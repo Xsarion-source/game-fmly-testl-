@@ -1517,7 +1517,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-11-29.212';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-11-29.213';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -9678,6 +9678,8 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-11-29.213', t: 'Исправления', items: [
+    ['✨', '«Что нового» снова открывается сам', 'После обновления этот экран появляется сразу, даже если день ещё не начат'] ] },
   { v: '2026-11-29.212', t: 'Исправления', items: [
     ['🌬️', 'Мельница', 'Пшеницу и свёклу засыпают отдельными кнопками. Ночью из окон курятника, коровника и мельницы всё делается сразу'],
     ['🌱', '«Засеять всё»', 'Засевает все пустые грядки поля и теплицы — и там, где работает помощник'],
@@ -9781,7 +9783,7 @@ function openWhatsNew(since) {
 if (S.tut && !S.tut.done && !(S.tut.read || []).includes('hello')) setTimeout(() => openLetter('hello'), 900);   // новая ферма — первое письмо бабушки
 else setTimeout(tutRender, 300);
 { const seen = S.seenBuild; S.seenBuild = BUILD;
-  if (seen !== BUILD && S.started && WHATSNEW.some(r => !seen || r.v > seen)) setTimeout(() => openWhatsNew(seen), 50);   // обновилась игра — показываем новинки
+  if (seen !== BUILD && (S.day > 1 || S.life?.harvested) && WHATSNEW.some(r => !seen || r.v > seen)) setTimeout(() => openWhatsNew(seen), 50);   // и утром до начала дня; совсем новой ферме — письмо бабушки вместо новинок   // обновилась игра — показываем новинки
   else if (S.night) openCalendar(); }
 // Приложение на экране «Домой» держит старую версию в памяти — проверяем сайт и обновляемся сами (ферма сохраняется до перезагрузки)
 let updBusy = false;
