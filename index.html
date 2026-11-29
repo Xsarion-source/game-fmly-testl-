@@ -985,7 +985,7 @@ const UPGRADES = {
   fert:   { name: 'Удобрения',         ico: '🧪', desc: l => `Рост быстрее (+${l*20}% → +${(l+1)*20}%)`, cost: l => 50 + l*60, max: 5 },
   slots:  { name: 'Место на прилавке',  ico: '🧺', desc: l => `Ещё одно место для товара на прилавке: ${3 + l} → ${4 + l}`, cost: l => [150, 450, 1000][l], max: 3 },
   stall2: { name: 'Вторая лавка',      ico: '🏪', desc: l => 'Ещё одна лавка слева от первой: 6 мест под товар и своя очередь. Торгуют фермер и помощники со станцией «Лавка»', cost: l => [10000][l], max: 1, need: () => S.up.slots >= 3, needText: 'Откроется, когда на прилавке будет 6 мест 🧺' },
-  seasonstand: { name: 'Сезонная пристройка', ico: '🍦', desc: l => `Пристройка к лавке на 2 места: в каждом сезоне свои 2 товара — их пекут в пекарне и варят в Молочном доме. Продаются только здесь и дорого`, cost: l => [8000][l], max: 1, need: () => S.up.bakery > 0 && S.up.dhouse > 0, needText: 'Откроется, когда будут пекарня 🏤 и Молочный дом 🏦' },
+  seasonstand: { name: 'Сезонная пристройка', ico: '🍦', desc: l => `Пристройка к лавке на 2 места: в каждом сезоне свои 2 товара — их пекут в пекарне и варят в Молочном доме. Продаются только здесь и дорого`, cost: l => [8000][l], max: 1, need: () => Object.keys(GOODS).some(g => seasonal(g) && recipeOpen(g) && (BAKE[g] ? S.up.bakery : S.up.dhouse)), needText: 'Откроется, когда в пекарне 2 ур. или Молочном доме 2 ур. появятся сезонные рецепты' },
   sign:   { name: 'Нарядная лавка',    ico: '🪧', desc: l => `${STALL_DECOR[l]}. В нарядной лавке покупатели берут больше: +${l * 5}% → +${(l + 1) * 5}% товара`, cost: l => [150, 300, 550, 900, 1400, 2000][l], max: 6 },
   helper: { name: 'Помощник',         ico: '👷', desc: l => `Работает на одной или нескольких станциях: поле, сад, курятник, коровник, лавка (помощников: ${l} → ${l+1})`, cost: l => [300, 1500, 4000, 8000, 12000, 16000, 20000, 25000, 30000, 40000][l], max: 10 },
   fairbake:  { name: 'Хлебный лоток',     ico: '🥐', desc: l => `Свой лоток для выпечки на ярмарке: ещё ${BAKE_CRATES} ящика — только под ${Object.keys(BAKE).filter(r => !seasonal(r)).map(r => GOODS[r].e).join('')}`, cost: l => [6000][l], max: 1, need: () => S.up.bakery >= 1, needText: 'Откроется, когда пристроишь пекарню 🏤' },
@@ -1517,7 +1517,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-11-28.211';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-11-29.212';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2765,13 +2765,13 @@ function prodHave(k, byHelper) {   // сколько сырья можно вз�
   if (byHelper && P.in === 'wheat' && cows()) have -= cows() * feedPerCow();   // помощник оставляет пшеницу коровам
   return Math.max(0, have);
 }
-function loadProd(k, byHelper) {
+function loadProd(k, byHelper, only) {   // only: 'in' — только зерно, 'beet' — только свёклу
   if (PROD[k].multi) return byHelper ? dairyLoad() : 0;   // котлы заполняет помощник по нормам, игрок — в окне
   const P = PROD[k], st = S.prod[k];
-  const n = Math.min(prodCap(k) - st.q, Math.floor(prodHave(k, byHelper) / P.n));
+  const n = only === 'beet' ? 0 : Math.min(prodCap(k) - st.q, Math.floor(prodHave(k, byHelper) / P.n));
   if (n > 0) { S.inv[P.in] -= n * P.n; st.q += n; addFloat(P.spot.x + .5, P.spot.y + .5, `−${n * P.n} ${GOODS[P.in].e}`); }
   let m = 0;
-  if (k === 'mill' && sugarOn()) {   // и свёклу — на сахар
+  if (k === 'mill' && sugarOn() && only !== 'in') {   // и свёклу — на сахар
     m = Math.min(prodCap(k) - st.s.q, sugarHave());
     if (m > 0) { S.inv.beet -= m * SUGAR.n; st.s.q += m; addFloat(P.spot.x + .5, P.spot.y + .1, `−${m * SUGAR.n} ${GOODS.beet.e}`); } else m = 0;
   }
@@ -2789,10 +2789,10 @@ function collectProd(k) {
   addFloat(P.spot.x + .5, P.spot.y - .5, `+${n} ${GOODS[P.out].e}`);
   st.out -= n; save(); renderUI(); return true;
 }
-function prodAct(k, byHelper) {   // забрать готовое и догрузить сырьё
+function prodAct(k, byHelper, only) {   // забрать готовое и догрузить сырьё
   const P = PROD[k], st = S.prod[k];
   if (!S.up[k]) return false;
-  const got = collectProd(k), n = S.night || P.multi ? loadProd(k, byHelper) : 0;   // мельницу засыпают ночью; молоко в котлы — когда угодно
+  const got = collectProd(k), n = S.night || P.multi ? loadProd(k, byHelper, only) : 0;   // мельницу засыпают ночью; молоко в котлы — когда угодно
   const out = P.multi ? 'cheese' : P.out, need = prodNeed(k);
   if (!got && !n) {
     if (!byHelper) toast(P.multi ? `${P.ico} Забирать пока нечего` : !S.night ? `${P.ico} Забирать пока нечего. Засыпать ${GOODS[P.in].e} можно ночью 🌙` : prodFull(k) ? `${P.ico} ${P.name}: загружено полностью — ${prodQ(k)} в работе`
@@ -3045,6 +3045,10 @@ function openProd(k) {
   h += `<div class="phelp">${helper.length ? `👷 Загружает и забирает: ${helper.join(', ')}` : '👷 Помощник не назначен — <a href="#" onclick="event.preventDefault();openHelpers()">назначить в «Команде»</a>'}</div>`;
   const ldN = S.night ? Math.max(0, loadN) : 0, ldS = S.night && sw ? Math.max(0, Math.min(prodCap(k) - ss.q, sugarHave())) : 0;
   const ld = [ldN ? `${ldN * P.n} ${inE}` : '', ldS ? `${ldS * SUGAR.n} ${btE}` : ''].filter(Boolean).join(' + '), og = [st.out ? `${st.out} ${outE}` : '', sw && ss.out ? `${ss.out} ${sgE}` : ''].filter(Boolean).join(' + ');
+  if (sw && S.night && (ldN || ldS)) {   // мельница с сахаром: зерно и свёклу — отдельными кнопками
+    h += `<div class="row" style="margin-top:8px"><button class="wide" ${ldN ? '' : 'disabled'} onclick="prodAct('${k}', false, 'in'); refreshSheet()">${ldN ? `Засыпать ${ldN * P.n} ${inE}` : `Нет ${inE}`}</button><button class="wide" ${ldS ? '' : 'disabled'} onclick="prodAct('${k}', false, 'beet'); refreshSheet()">${ldS ? `Засыпать ${ldS * SUGAR.n} ${btE}` : `Нет ${btE}`}</button></div>`;
+    if (og) h += `<button class="wide alt" style="width:100%;margin-top:8px" onclick="collectProd('${k}'); refreshSheet()">Забрать ${og}</button>`;
+  } else
   h += `<button class="wide" style="width:100%;margin-top:8px" ${ld || og ? '' : 'disabled'} onclick="${S.night ? `prodAct('${k}'); refreshSheet()` : `closeNight(); setTasks([{ ...PROD['${k}'].spot, fn: () => prodAct('${k}') }])`}">${ld ? `Засыпать ${ld}` : ''}${ld && og ? ' · ' : ''}${og ? `${ld ? 'забрать' : 'Забрать'} ${og}` : ''}${!ld && !og ? (!S.night ? `🌙 Засыпать ${inE} — ночью` : st.q >= prodCap(k) ? 'Очередь полная' : `Нужно хотя бы ${P.n} ${inE}`) : ''}</button>${!S.night && og ? `<div style="font-size:12px;color:#7a6650;margin-top:4px">🌙 Засыпать ${inE}${sw ? ' и ' + btE : ''} — ночью</div>` : ''}`;
   // улучшения цеха: «сейчас → будет»
   const ups = [k, PROD_BIN[k], k === 'mill' ? 'stones' : null].filter(u => UPGRADES[u]);
@@ -3769,6 +3773,7 @@ function buyUpgrade(key) {
   if (key === 'greenhouse') syncGh();
   if (key === 'store') { if (!S.truck.c && S.day < truckDue()) S.truck.c = truckMake(); NEAR = null; }
   if (key === 'coop' || key === 'rooster') syncHens();
+  if (key === 'barn' && S.night && S.up.hay && cowsFedTomorrow() < cows() && cowFoodStock() >= feedPerCow()) feedCows('hay');   // новых коров сеновал кормит сразу
   if (key === 'yard') {   // в новые места переезжают цыплята со склада — завтра станут курами
     applyYard();
     const n = Math.min(S.inv.chick || 0, hensCap() - hens() - (S.coop.chicks || 0));
@@ -3952,12 +3957,12 @@ function openUpgrade(key) {
   if (key === 'cozy') h += `<div class="summary">${COZY.map((c, k) => `${k < S.up.cozy ? '✔' : '◻️'} ${c}`).join('<br>')}</div>`;
   if (key === 'barn' && cows()) h += `<div class="summary">🐄 Коров: ${cows()}, накормлено на завтра: ${cowsFedTomorrow()}. Каждой нужно ${feedPerCow()} 🌻 или 🌾, на складе ${cowFoodStock()}</div>`;
   h += `<div class="row">`;
-  if (key === 'coop' && hens()) h += `<button class="wide alt" ${fedTomorrow() >= hens() ? 'disabled' : ''} onclick="closeNight(); setTasks([{ ...COOP_SPOT, fn: feedHens }])">🌾 Покормить</button>`;
-  if (key === 'barn' && cows()) h += `<button class="wide alt" ${cowsFedTomorrow() >= cows() ? 'disabled' : ''} onclick="closeNight(); setTasks([{ ...BARN_SPOT, fn: feedCows }])">🌻 Покормить</button>`;
+  if (key === 'coop' && hens()) h += `<button class="wide alt" ${fedTomorrow() >= hens() ? 'disabled' : ''} onclick="feedHens(); openUpgrade('coop')">🌾 Покормить</button>`;
+  if (key === 'barn' && cows()) h += `<button class="wide alt" ${cowsFedTomorrow() >= cows() ? 'disabled' : ''} onclick="feedCows(); openUpgrade('barn')">🌻 Покормить</button>`;
   if (key === 'house') h += `<button class="wide alt" onclick="openUpgrade('helper')">👷 Нанять помощника</button>`;
   if ((key === 'bakery' || key === 'trays') && S.up.bakery) h += `<button class="wide alt" onclick="openBakery()">🏤 Пекарня</button>`;
   if (key === 'bakery' && S.up.bakery && S.up.trays < UPGRADES.trays.max) h += `<button class="wide alt" onclick="openUpgrade('trays')">🥘 Противни</button>`;
-  if (PROD[key] && l) h += `<button class="wide alt" onclick="closeNight(); setTasks([{ ...PROD['${key}'].spot, fn: () => prodAct('${key}') }])">${GOODS[PROD[key].in].e} Загрузить${prodOut(key) ? ' и забрать' : ''}</button>`;
+  if (PROD[key] && l) h += `<button class="wide alt" onclick="${S.night ? `prodAct('${key}'); openUpgrade('${key}')` : `closeNight(); setTasks([{ ...PROD['${key}'].spot, fn: () => prodAct('${key}') }])`}">${GOODS[PROD[key].in].e} Загрузить${prodOut(key) ? ' и забрать' : ''}</button>`;
   h += maxed ? `<button class="wide" disabled>✔ Максимум</button>`
     : upLocked(key) ? `<button class="wide" disabled>🔒 ${needTxt(key)}</button>`
     : `<button class="wide" ${S.coins < cost ? 'disabled' : ''} onclick="buyUpgrade('${key}')">Купить за ${cost}💰</button>`;
@@ -8294,7 +8299,7 @@ function storeFlyIn(id, n) {   // пришёл товар — его плитк�
 // полка ресурсов под верхней доской: всё открытое в постоянном порядке, ноль — бледно; что на прилавке — зелёным
 function shelfGoods() {
   const out = [];
-  for (const [, ids] of STORE_GROUPS) for (const g of ids()) if (GOODS[g] && !goodLock(g) && !GOODS[g].sp && (!seasonal(g) || GOODS[g].season === season().id) && !['chick', 'goldegg'].includes(g) || (S.inv[g] > 0 && GOODS[g] && !GOODS[g].sp)) out.includes(g) || out.push(g);   // уникальные находки — только в окне склада
+  for (const [, ids] of STORE_GROUPS) for (const g of ids()) if (GOODS[g] && !goodLock(g) && !GOODS[g].sp && (!seasonal(g) || GOODS[g].season === season().id) && (g !== 'goldegg') || (S.inv[g] > 0 && GOODS[g] && !GOODS[g].sp)) out.includes(g) || out.push(g);   // уникальные находки — только в окне склада
   return out;
 }
 let shelfSig = '';
@@ -8325,6 +8330,7 @@ const goodLock = g => { if (CROP[g]?.fl || ['cherry', 'pear', 'peach'].includes(
   const c = CROP[g]; if (c) return S.unlocked.includes(g) ? '' : `⭐${c.lvl}`;
   const req = { apple: 'orchard', egg: 'coop', goldegg: 'coop', chick: 'rooster', milk: 'barn', flour: 'mill', sugar: 'mill', honey: 'hive', comb: 'hive', cheese: 'dairy', sour: 'dhouse', butter: 'dhouse' }[g] || (BAKE[g] ? 'bakery' : PRESS[g] ? 'press' : FLORAL[g] ? (FLORAL[g].kind === 'gift' ? 'giftwrap' : 'floral') : DAIRY[g] ? 'dhouse' : null);
   if (seasonal(g) && !S.up.seasonstand) return '🍦';
+  if (recipeBld(g) && S.up[recipeBld(g)] && !recipeOpen(g)) return `${BLD_NAME[recipeBld(g)]} ${recipeLv(g)} ур.`;
   return req && !S.up[req] ? `⭐${UP_LVL[req] || ''}` : ''; };
 const SHELF_FAV = 8;
 function toggleFav(g) {
@@ -8946,7 +8952,7 @@ function shopRows() {
     const tab = FARM_UPS.includes(key) ? 'farm' : 'build';
     const l = S.up[key], maxed = l >= u.max, cost = u.cost(l), lock = upLocked(key);
     if (lock) { const known = upKnown(key);
-      rows[tab].push({ rank: 2, i, lv: UP_LVL[key] || 1, cost, h: `<div class="up" data-why="🔒 ${needTxt(key)}"><div class="ico"${known ? ' style="opacity:.55"' : ''}>${known ? u.ico : '❓'}</div><div class="txt"><b>${known ? u.name : '???'}</b><small>${needTxt(key)}</small></div><button disabled>${known ? '⭐' + upLvl(key) : '???'}</button></div>` }); return; }
+      rows[tab].push({ rank: 2, i, lv: UP_LVL[key] || 1, cost, h: `<div class="up" data-why="🔒 ${needTxt(key)}"><div class="ico"${known ? ' style="opacity:.55"' : ''}>${known ? u.ico : '❓'}</div><div class="txt"><b>${known ? u.name : '???'}${known && l ? ` <small>ур. ${l}/${u.max}</small>` : ''}</b><small>${known && l ? `${u.desc(l)}<br>🔒 ${needTxt(key)}` : needTxt(key)}</small></div><button disabled>${!known ? '???' : lvlLocked(key) ? '⭐' + upLvl(key) : key === 'greenhouse' ? '⭐' + GH2_LVL : '🔒'}</button></div>` }); return; }   // уже построено — уровень и что даст следующий
     rows[tab].push({ rank: maxed ? 3 : S.coins >= cost ? 0 : 1, cost, i, h: `<div class="up" data-why="${maxed ? (key === 'cozy' && l < 5 ? 'Фонарики вешать некуда — сначала построй веранду: «Дом фермера»' : key === 'coop' && l < 8 ? 'Вольер полон — расширь его' : key === 'barn' && l < 7 ? 'Пастбище полное — расширь его' : u.max === 1 ? 'Это у вас уже есть' : 'Улучшено на максимум') : 'Недостаточно средств'}"><div class="ico">${u.ico}</div><div class="txt"><b>${u.name} <small>ур. ${l}/${u.max}</small></b><small>${maxed ? 'Максимум' : u.desc(l)}</small></div>
       <button ${maxed || S.coins < cost ? 'disabled' : ''} onclick="buyUpgrade('${key}')">${maxed ? '✔' : cost + '💰'}</button></div>` });
   });
@@ -9163,7 +9169,7 @@ function openStall(sel, shop) {
   const n = shopCap(shopSel), A = shopArr(shopSel); if (slotSel >= n) slotSel = 0;
   const has = { apple: S.up.orchard, egg: hens(), goldegg: hens(), chick: S.up.rooster, milk: cows(), flour: S.up.mill, cheese: S.up.dairy, sour: S.up.dhouse, butter: S.up.dhouse, bread: S.up.bakery, pie: S.up.bakery, pizza: S.up.bakery, cake: S.up.bakery, croissant: S.up.bakery && S.up.dhouse };
   // всё, что ферма умеет производить или когда-либо было на складе — даже если сейчас 0 шт.
-  const known = Object.keys(GOODS).filter(id => !GOODS[id].sp && !seasonal(id) && (S.inv[id] > 0 || S.shop.a.includes(id) || S.unlocked.includes(id) || has[id] || S.seenGoods.includes(id) || (S.life.sold || {})[id]));
+  const known = Object.keys(GOODS).filter(id => !GOODS[id].sp && !seasonal(id) && (S.inv[id] > 0 || (!goodLock(id) && (!recipeBld(id) || recipeOpen(id)))) && (S.inv[id] > 0 || S.shop.a.includes(id) || S.unlocked.includes(id) || has[id] || S.seenGoods.includes(id) || (S.life.sold || {})[id]));
   let h = `<h2>🏪 Лавка</h2><div class="fpinfo">Покупатели приходят только за тем, что стоит на прилавке, и берут со склада. Остальное копится — для заказов, ярмарки и производства. Менять можно в любой момент.</div>
     
     ${S.up.stall2 ? `<div class="pmrow" style="margin-bottom:8px">${['🏪 Лавка 1', '🏪 Лавка 2'].map((t, k) => `<button class="${k === shopSel ? '' : 'alt'}" onclick="openStall(0, ${k})">${t}</button>`).join('')}</div>
@@ -9526,8 +9532,8 @@ function harvestRefresh() {   // созрело новое — добавить 
 let trayOpen = false;
 const sowHelperField = i => { const o = zoneOwner(zoneOf(i)); return o >= 0 && S.helpers[o].replant; };   // там сажает помощник
 const sowHelperGh = () => S.helpers.some(h => h.stations.includes('gh') && h.ghReplant);
-const emptyBeds = () => S.plots.filter((p, i) => !p.crop && !sowHelperField(i)).length;
-const emptyGh = () => sowHelperGh() ? 0 : S.gh.filter(p => !p.crop).length;
+const emptyBeds = () => S.plots.filter(p => !p.crop).length;
+const emptyGh = () => S.gh.filter(p => !p.crop).length;
 const emptyFl = () => S.fl.filter(p => !p.crop).length;
 function renderSeedBtn() {
   const c = CROP[S.sel] || CROP.sunflower, b = $('plantAll');
@@ -9583,12 +9589,12 @@ function sowAll() {   // засеять все пустые грядки выб�
     if (!list.length) { toast('Свободных цветочных грядок нет'); return false; }
   } else if (GH_CROPS.includes(S.sel)) {
     if (!S.gh.length) { toast(`${c.e} растёт только в теплице 🏡 — построй её ночью`); return false; }
-    S.gh.forEach((p, i) => { if (!p.crop && !sowHelperGh()) list.push({ x: GH_SLOTS[i].x, y: GH_SLOTS[i].y, fn: () => plotAct(i, 'plant', true) }); });
-    if (!list.length) { toast(sowHelperGh() && S.gh.some(p => !p.crop) ? '👷 Теплицу засеет помощник' : 'В теплице свободных грядок нет'); return false; }
+    S.gh.forEach((p, i) => { if (!p.crop) list.push({ x: GH_SLOTS[i].x, y: GH_SLOTS[i].y, fn: () => plotAct(i, 'plant', true) }); });
+    if (!list.length) { toast('В теплице свободных грядок нет'); return false; }
   } else {
     if (isWinter()) { toast(WINTER_FIELD()); return false; }
-    S.plots.forEach((p, i) => { if (!p.crop && !sowHelperField(i)) list.push({ x: PLOT_SLOTS[i].x, y: PLOT_SLOTS[i].y, fn: () => plotAct(i, 'plant') }); });
-    if (!list.length) { toast(S.plots.some(p => !p.crop) ? '👷 Пустые грядки засеют помощники' : 'Свободных грядок нет'); return false; }
+    S.plots.forEach((p, i) => { if (!p.crop) list.push({ x: PLOT_SLOTS[i].x, y: PLOT_SLOTS[i].y, fn: () => plotAct(i, 'plant') }); });
+    if (!list.length) { toast('Свободных грядок нет'); return false; }
   }
   if (!can) { toast('Не хватает монет — посади подсолнух 🌻, он бесплатный'); return false; }
   setTasks(routeThrough(list).slice(0, can));
@@ -9672,6 +9678,13 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-11-29.212', t: 'Исправления', items: [
+    ['🌬️', 'Мельница', 'Пшеницу и свёклу засыпают отдельными кнопками. Ночью из окон курятника, коровника и мельницы всё делается сразу'],
+    ['🌱', '«Засеять всё»', 'Засевает все пустые грядки поля и теплицы — и там, где работает помощник'],
+    ['🟨', 'Сеновал', 'Коров, купленных ночью, сеновал тоже кормит'],
+    ['🏪', 'Лавка', 'Рецепты, которые ещё не открыты, в лавке не показываются. Цыплята видны на полке, когда есть петух'],
+    ['🍦', 'Сезонная пристройка', 'Открывается вместе с первыми сезонными рецептами в пекарне или Молочном доме'],
+    ['⬆️', 'Улучшения зданий', 'Видно уровень здания, что даст следующий и когда он откроется'] ] },
   { v: '2026-11-28.211', t: 'Исправления', items: [
     ['🎪', 'Несколько ящиков одного товара', 'Каждый тап по товару кладёт ещё один ящик с ним, а ✕ на плитке убирает ящик'],
     ['⬆️', 'Улучшения видно заранее', 'Если до улучшения недалеко, видно его название и что нужно, чтобы открыть. Далёкие пока остаются под «???»'] ] },
