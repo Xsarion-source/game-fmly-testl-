@@ -1491,7 +1491,8 @@ delete S.queue;
 if (!S.stats) S.stats = { earned: 0, served: 0, missed: 0 };
 S.life ??= { earned: 0, served: 0, harvested: 0, eggs: 0 };
 S.life.milk ??= 0; S.hist ??= [];
-S.xp ??= Math.round((S.life.earned || 0) * 0.8);   // уровень фермы для старых сохранений — по всему, что заработано S.life.flour ??= 0; S.life.cheese ??= 0;
+S.xp ??= Math.round((S.life.earned || 0) * 0.8);   // уровень фермы для старых сохранений — по всему, что заработано
+S.life.flour ??= 0; S.life.cheese ??= 0;
 S.up.clear ??= 0; S.up.mill ??= 0; S.up.dairy ??= 0;
 S.up.house ??= 0; S.up.bakery ??= 0; S.up.cozy ??= 0;
 if (!S.tut) { S.tut = S.day <= 1 && !S.life?.harvested ? { step: 0, newbie: 1 } : { done: 1 }; if (!S.tut.done) S.sel = 'sunflower'; }   // обучение — только для новой фермы
@@ -1517,7 +1518,8 @@ S.up.press ??= 0; S.press ??= { q: [], sl: [null, null], out: {} };
 S.up.hive ??= 0; S.hive ??= { honey: 0, comb: 0, t: 0 };   // пасека: мёд и соты ждут сбора у ульев
 S.up.floral ??= 0; S.up.giftwrap ??= 0; S.floral ??= { q: [], sl: [null], out: {} };   // букетная мастерская   // домик соков и варенья: очередь, пресс и котёл, готовое
 S.up.trays ??= 0;
-S.up.far ??= 0; S.up.east ??= 0; S.up.motor ??= 0; S.up.combine ??= 0; if (S.up.east) syncBf(); if (!S.mig.bf2 && S.bf) { S.bf.tr.path = []; S.bf.tr.x = BF.park.x; S.bf.tr.y = BF.park.y; } S.mig.bf2 = 1;   // межа и гараж сдвинулись на ряд — трактор к гаражу S.up.fold ??= 0; if (S.up.fold) syncSheep(); S.up.weave ??= 0; S.weave ??= { q: [], sl: [null], out: {} };   // овчарня и ткацкая мастерская   // большое поле за рекой
+S.up.far ??= 0; S.up.east ??= 0; S.up.motor ??= 0; S.up.combine ??= 0; if (S.up.east) syncBf(); if (!S.mig.bf2 && S.bf) { S.bf.tr.path = []; S.bf.tr.x = BF.park.x; S.bf.tr.y = BF.park.y; } S.mig.bf2 = 1;   // большое поле за рекой; межа и гараж сдвинулись на ряд — трактор к гаражу
+S.up.fold ??= 0; if (S.up.fold) syncSheep(); S.up.weave ??= 0; S.weave ??= { q: [], sl: [null], out: {} };   // овчарня и ткацкая мастерская
 if (!S.bake.ov) { S.bake.ov = [null, null]; fillOven(); if (S.bake.ov[0]) S.bake.ov[0].t = S.bake.t || 0; }   // печь из одного места → два отделения
 if (S.order === undefined) { S.order = null; S.orderNext = S.day; }   // почта: первый заказ — в ближайшее утро
 initProd();
@@ -1566,7 +1568,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-11-29.217';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-11-29.218';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10439,6 +10441,8 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-11-29.218', t: 'Исправления', items: [
+    ['🧶', 'Ткацкая мастерская', 'Игра больше не ломается, когда мастерская открывается в новой игре или через «Все улучшения»'] ] },
   { v: '2026-11-29.217', t: 'Исправления', items: [
     ['🔍', 'Грядки при масштабе', 'Пока сводишь или разводишь пальцы, грядки дальнего поля, клумбы и снег на них больше не пропадают'] ] },
   { v: '2026-11-29.216', t: 'Дальнее поле', items: [
