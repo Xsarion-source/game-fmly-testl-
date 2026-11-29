@@ -992,6 +992,7 @@ const UPGRADES = {
   floral: { name: 'Букетная мастерская', ico: '💐🌹', desc: l => l === 0 ? 'Светлый домик в саду: из тюльпанов, гладиолусов и георгинов собираются букеты 💐. Розы и корзинки — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('floral', l + 1).filter(r => FLORAL[r].kind !== 'gift').map(r => GOODS[r].name.toLowerCase()).join(', ')}. Флорист собирает в ${[1, 1, 1.5, 2][l]} раза быстрее`, cost: l => [40000, 70000, 100000][l], max: 3, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
   giftwrap: { name: 'Подарочная упаковка', ico: '🎁', desc: () => 'Атласные ленты, открытки и зелень: в мастерской появятся подарочные букеты 🎁 — из тех же цветов и папоротника 🌿, они на 40% дороже', cost: () => 40000, max: 1, need: () => S.up.floral >= 1, needText: 'Откроется после букетной мастерской 💐' },
   hive: { name: 'Пасека', ico: '🐝', desc: l => l === 0 ? 'Два улья на западном краю сада. Пчёлы сами носят мёд 🍯 днём — чем больше цветёт цветочных грядок, тем быстрее. Иногда попадаются соты. Ночью, зимой и в дождь пчёлы в улье' : `Ещё 2 улья — всего ${[2, 4, 6, 8][l]}`, cost: l => [30000, 45000, 60000, 80000][l], max: 4, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
+  far: { name: 'Дальнее поле', ico: '🌾', desc: l => l === 0 ? 'Поле за складом: участок из 6 грядок, как на основном поле. Сей через «Засеять», а участок можно отдать помощнику' : `Ещё участок из 6 грядок (сейчас ${6 * l})`, cost: l => [3000, 5000, 8000, 12000][l], max: 4, need: () => S.up.store >= 1 && S.up.land >= 4, needText: 'Откроется, когда построишь склад 📦 и расширишь основное поле до конца' },
   east: { name: 'За рекой', ico: '🚜', desc: l => ['Новая зона за мостом: большое поле на 2 полосы, гараж и трактор с трактористом дядей Мишей. Он сам сеет 🌾 пшеницу и 🌻 подсолнухи, убирает урожай и везёт на склад — помощник не нужен', 'Третья полоса большого поля', 'Четвёртая полоса большого поля'][l], cost: l => [60000, 80000, 110000][l], max: 3 },
   weave: { name: 'Ткацкая мастерская', ico: '🧶', desc: l => l === 0 ? 'Мастерская в Цеховом дворе за мельницей: из шерсти 🐑 прядут пряжу 🧶 и вяжут носки 🧦. Шарфы, свитера и пледы — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('weave', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5, 2][l + 1]} раза быстрее`, cost: l => [50000, 75000, 100000][l], max: 3, need: () => S.up.fold >= 1, needText: 'Откроется, когда построишь овчарню 🐑' },
   fold: { name: 'Овчарня', ico: '🐑', desc: l => l === 0 ? 'Овчарня с загоном за рекой и 2 овцы. Шерсть 🐑 отрастает за полдня — стриги у калитки загона или назначь помощнику роль «Овцы»' : `+2 овцы (сейчас ${sheepN()})`, cost: l => [45000, 30000, 45000][l], max: 3, need: () => S.up.east >= 1, needText: 'Откроется, когда откроешь зону «За рекой» 🚜' },
@@ -1014,9 +1015,9 @@ const UPGRADES = {
 };
 
 // с какого уровня фермы ⭐ открывается улучшение (уже купленное не закрывается никогда)
-const UP_LVL = { land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 4, barn: 4, nests: 5, cozy: 5, greenhouse: 6, fairstall: 6, rooster: 6, milker: 6, clear: 6, mill: 6, hay: 8, clover: 8, store: 8, yard: 9, house: 9, millBin: 9, dairy: 8, bakery: 9, stones: 10, fairbake: 11, dairyBin: 12, trays: 12, pasture: 12, seasonstand: 12, stall2: 13, dhouse: 13, tank: 14, churn: 14, grove: 21, hive: 22, press: 22, floral: 23, giftwrap: 25, east: 24, motor: 25, combine: 27, fold: 25, weave: 26 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
+const UP_LVL = { land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 4, barn: 4, nests: 5, cozy: 5, greenhouse: 6, fairstall: 6, rooster: 6, milker: 6, clear: 6, mill: 6, hay: 8, clover: 8, store: 8, yard: 9, house: 9, millBin: 9, dairy: 8, bakery: 9, stones: 10, fairbake: 11, dairyBin: 12, trays: 12, pasture: 12, seasonstand: 12, stall2: 13, dhouse: 13, tank: 14, churn: 14, grove: 21, hive: 22, press: 22, floral: 23, giftwrap: 25, far: 10, east: 24, motor: 25, combine: 27, fold: 25, weave: 26 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
 // уровень фермы для следующего уровня здания: [для 1-го, 2-го, …] (у остальных улучшений — только для первой покупки)
-const UP_LVLS = { bakery: [9, 12, 14, 16, 18], dhouse: [13, 16, 19], press: [22, 24, 26], floral: [23, 25, 27], helper: [4, 10, 13, 16, 19, 22, 25, 28, 31, 34], east: [24, 26, 28], fold: [25, 26, 27], weave: [26, 27, 28] };
+const UP_LVLS = { bakery: [9, 12, 14, 16, 18], dhouse: [13, 16, 19], press: [22, 24, 26], floral: [23, 25, 27], helper: [4, 10, 13, 16, 19, 22, 25, 28, 31, 34], far: [10, 12, 14, 16], east: [24, 26, 28], fold: [25, 26, 27], weave: [26, 27, 28] };
 const upLvl = key => UP_LVLS[key] ? (UP_LVLS[key][S.up[key]] ?? 0) : S.up[key] ? 0 : UP_LVL[key] || 1;
 const lvlLocked = key => farmLevel() < upLvl(key);
 const upLocked = key => lvlLocked(key) || !!(UPGRADES[key].need && !UPGRADES[key].need());   // ещё не открыто
@@ -1036,7 +1037,7 @@ const decor = [];
 
 const ROAD = H - 2;   // дорога — две нижние полосы
 for (let x = 0; x < W; x++) { ground[ROAD][x] = 'r'; ground[ROAD + 1][x] = 'r'; }
-for (let y = 1; y < ROAD - 1; y++) ground[y][7] = 'p';                     // главная тропинка от дома к лавке
+for (let y = 0; y < ROAD - 1; y++) ground[y][7] = 'p';                     // главная тропинка от дома к лавке (верхняя клетка — калитка к складу, есть, когда он построен)
 for (let x = 8; x < W; x++) ground[8][x] = 'p';                            // тропинка через ферму в лес
 { const m = at('mill', 18, 7); for (let y = m.y + 1; y < 8; y++) ground[y][m.x] = 'p'; }   // дорожка к двери мельницы
 for (let x = 2; x <= 11; x++) ground[ROAD - 1][x] = 'p';                   // площадка у лавки
@@ -1045,11 +1046,17 @@ for (let x = 2; x <= 11; x++) ground[ROAD - 1][x] = 'p';                   // п
 const PLOT_SLOTS = [];
 for (const [xs, ys] of [[[6,7,8,9],[2,3]], [[6,7,8,9],[4]], [[6,7,8,9],[5]], [[10,11],[2,3]], [[10,11],[4,5]]])
   for (const y of ys) for (const x of xs) PLOT_SLOTS.push(at('field', x, y));
-const MAX_PLOTS = PLOT_SLOTS.length;
+const MAX_PLOTS = PLOT_SLOTS.length;   // основное поле; дальше в списке — дальнее поле за складом
 PLOT_SLOTS.forEach(s => ground[s.y][s.x] = 's');
+// 🌾 дальнее поле за складом: блок 6×4 — 4 участка по 3×2, как основное; открывается по участку
+const FAR = { x0: 9, y0: -12, x1: 14, y1: -9 }, FAR_ZONES = [[9, -12], [12, -12], [9, -10], [12, -10]];
+for (const [zx, zy] of FAR_ZONES) for (let y = zy; y < zy + 2; y++) for (let x = zx; x < zx + 3; x++) PLOT_SLOTS.push({ x, y });
+const farOpen = () => { try { return (S.up.far || 0) > 0; } catch { return false; } };
+const farPath = (x, y) => x === FAR.x1 && y > FAR.y1 && y <= -1;   // дорожка от грузовой дороги к углу поля
+const farWalk = (x, y) => farOpen() && ((x >= FAR.x0 - 1 && x <= FAR.x1 + 1 && y >= FAR.y0 - 1 && y <= FAR.y1 + 1) || farPath(x, y));
 const slotAt = (x, y) => PLOT_SLOTS.findIndex(s => s.x === x && s.y === y);
 // поле поделено на 4 участка 3×2 — у каждого помощника на поле свой участок, максимум 6 грядок
-const ZONES = [{ x0: 6, y0: 2 }, { x0: 9, y0: 2 }, { x0: 6, y0: 4 }, { x0: 9, y0: 4 }].map(z => at('field', z.x0, z.y0)).map(z => ({ x0: z.x, y0: z.y, x1: z.x + 2, y1: z.y + 1 }));
+const ZONES = [...[{ x0: 6, y0: 2 }, { x0: 9, y0: 2 }, { x0: 6, y0: 4 }, { x0: 9, y0: 4 }].map(z => at('field', z.x0, z.y0)), ...FAR_ZONES.map(([x, y]) => ({ x, y }))].map(z => ({ x0: z.x, y0: z.y, x1: z.x + 2, y1: z.y + 1 }));   // 5–8 — дальнее поле
 const zoneOfXY = (x, y) => ZONES.findIndex(z => x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1);
 const zoneOf = i => zoneOfXY(PLOT_SLOTS[i].x, PLOT_SLOTS[i].y);
 
@@ -1284,7 +1291,7 @@ const treeSpots = [[17, 11], [14, 8 + 2]];   // пара деревьев пос
 // в верхнем ряду деревьев нет — там изгородь (лес начинается сразу за ней)
 // по западному краю деревьев нет — там изгородь; на y = 9 — калитка в сад
 ground[9][0] = 'p';   // калитка в сад — видна, только когда сад открыт (см. gcell)
-const gcell = (x, y) => x === 0 && y === 9 && !S.up?.grove ? 'g' : ground[y][x];
+const gcell = (x, y) => (x === 0 && y === 9 && !S.up?.grove) || (x === 7 && y === 0 && !S.up?.store) ? 'g' : ground[y][x];
 const FOREST_X = 23;   // лес справа: в нём участки под мельницу и сыроварню
 // вокруг вырубок — поляна в клетку, иначе деревья заслоняют здания
 const lotFront = (x, y) => LOTS.some(L => x >= L.x0 - 1 && x <= L.x1 + 1 && y >= L.y0 - 1 && y <= L.y1 + 1 && !(x >= L.x0 && x <= L.x1 && y >= L.y0 && y <= L.y1));   // поляна вокруг вырубки
@@ -1510,7 +1517,7 @@ S.up.press ??= 0; S.press ??= { q: [], sl: [null, null], out: {} };
 S.up.hive ??= 0; S.hive ??= { honey: 0, comb: 0, t: 0 };   // пасека: мёд и соты ждут сбора у ульев
 S.up.floral ??= 0; S.up.giftwrap ??= 0; S.floral ??= { q: [], sl: [null], out: {} };   // букетная мастерская   // домик соков и варенья: очередь, пресс и котёл, готовое
 S.up.trays ??= 0;
-S.up.east ??= 0; S.up.motor ??= 0; S.up.combine ??= 0; if (S.up.east) syncBf(); if (!S.mig.bf2 && S.bf) { S.bf.tr.path = []; S.bf.tr.x = BF.park.x; S.bf.tr.y = BF.park.y; } S.mig.bf2 = 1;   // межа и гараж сдвинулись на ряд — трактор к гаражу S.up.fold ??= 0; if (S.up.fold) syncSheep(); S.up.weave ??= 0; S.weave ??= { q: [], sl: [null], out: {} };   // овчарня и ткацкая мастерская   // большое поле за рекой
+S.up.far ??= 0; S.up.east ??= 0; S.up.motor ??= 0; S.up.combine ??= 0; if (S.up.east) syncBf(); if (!S.mig.bf2 && S.bf) { S.bf.tr.path = []; S.bf.tr.x = BF.park.x; S.bf.tr.y = BF.park.y; } S.mig.bf2 = 1;   // межа и гараж сдвинулись на ряд — трактор к гаражу S.up.fold ??= 0; if (S.up.fold) syncSheep(); S.up.weave ??= 0; S.weave ??= { q: [], sl: [null], out: {} };   // овчарня и ткацкая мастерская   // большое поле за рекой
 if (!S.bake.ov) { S.bake.ov = [null, null]; fillOven(); if (S.bake.ov[0]) S.bake.ov[0].t = S.bake.t || 0; }   // печь из одного места → два отделения
 if (S.order === undefined) { S.order = null; S.orderNext = S.day; }   // почта: первый заказ — в ближайшее утро
 initProd();
@@ -1559,7 +1566,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-11-29.215';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-11-29.216';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -4397,6 +4404,7 @@ function buyUpgrade(key) {
   if (S.up[key] === 1 && LETTERS['b_' + key]) sendLetter('b_' + key);
   const before = S.plots.length;
   if (key === 'land') for (let k = 0; k < 4 && S.plots.length < MAX_PLOTS; k++) S.plots.push({ crop: null, prog: 0 });
+  if (key === 'far') { while (S.plots.length < MAX_PLOTS + 6 * S.up.far) S.plots.push({ crop: null, prog: 0 }); NEAR = null; }
   if (key === 'helper') syncHelpers();
   if (key === 'orchard') syncTrees();
   if (key === 'grove') { syncTrees(); syncFl(); NEAR = null; }
@@ -4420,7 +4428,7 @@ function buyUpgrade(key) {
   // закрываем меню и показываем камерой, что появилось на ферме
   const spot = key === 'clear' ? (S.up.clear === 1 ? at('mill', 18, 5) : at('dairy', 18, 9)) : key === 'land' ? PLOT_SLOTS[before] : key === 'fert' ? at('fert', 12, 2) : key === 'bench' ? BENCHES[S.up.bench - 1] : upSpot(key);
   const msg = {
-    east: ['', '🚜 За рекой открыто! Дядя Миша уже заводит трактор — тапни на поле, чтобы выбрать, что сеять', '🌾 Третья полоса вспахана', '🌻 Четвёртая полоса вспахана'][S.up.east], motor: '⚙️ Трактор с новым мотором ездит быстрее', weave: S.up.weave === 1 ? '🧶 Ткацкая мастерская готова! Тапни на неё — спряди пряжу из шерсти' : `🧶 Ткацкая мастерская ${S.up.weave} ур.: новые вещи`, fold: S.up.fold === 1 ? '🐑 Овчарня готова! Когда шерсть отрастёт — тапни на загон, фермер острижёт овец' : '🐑 В загоне новые овцы', combine: '🌾 Комбайн прицеплен — урожая с полосы больше',
+    east: ['', '🚜 За рекой открыто! Дядя Миша уже заводит трактор — тапни на поле, чтобы выбрать, что сеять', '🌾 Третья полоса вспахана', '🌻 Четвёртая полоса вспахана'][S.up.east], motor: '⚙️ Трактор с новым мотором ездит быстрее', far: S.up.far === 1 ? '🌾 Дальнее поле вспахано! Выбери семена в «Засеять» и тапни по грядкам за складом' : '🌾 На дальнем поле ещё 6 грядок', weave: S.up.weave === 1 ? '🧶 Ткацкая мастерская готова! Тапни на неё — спряди пряжу из шерсти' : `🧶 Ткацкая мастерская ${S.up.weave} ур.: новые вещи`, fold: S.up.fold === 1 ? '🐑 Овчарня готова! Когда шерсть отрастёт — тапни на загон, фермер острижёт овец' : '🐑 В загоне новые овцы', combine: '🌾 Комбайн прицеплен — урожая с полосы больше',
     grove: ['', '🌸 Сад и цветы открыт! Тапни на лунку — посадишь вишню, а цветы сажай через «Засеять»', '🍐 Ряд груш и новые грядки готовы', '🍑 Ряд персиков и новые грядки готовы'][S.up.grove],
     land: '🚜 Новые грядки готовы', orchard: '🌳 Сад готов — тапни на место, чтобы посадить яблоню',
     barn: S.up.barn === 1 ? '🐄 Коровник построен! Ночью тапни на пастбище — фермер покормит коров 🌻 или 🌾' : '🐄 На пастбище новая корова',
@@ -4466,7 +4474,7 @@ function buyUpgrade(key) {
 function upSpot(key) {
   const l = S.up[key];
   return {
-    weave: { x: 28, y: -3 }, fold: { x: 43, y: 11 }, east: { x: 49, y: 11 }, motor: { x: 49, y: 11 }, combine: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
+    far: PLOT_SLOTS[Math.min(MAX_PLOTS + 6 * (S.up.far || 0), PLOT_SLOTS.length - 1)], weave: { x: 28, y: -3 }, fold: { x: 43, y: 11 }, east: { x: 49, y: 11 }, motor: { x: 49, y: 11 }, combine: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
     coop: at('coop', 8, 10), nests: at('coop', 8.6, 9), rooster: at('coop', 6.6, 10.2), yard: at('coop', 9.4, 11), barn: at('barn', 14, 5), milker: at('barn', 16.4, 2.6), clover: at('barn', 15, 4), hay: at('barn', 13, 1.4), tank: at('barn', 16.4, 2.6), pasture: at('barn', 12.5, 6), clear: S.up.clear ? at('dairy', 18, 9) : at('mill', 18, 5), mill: at('mill', 18, 5), dairy: at('dairy', 17, 9), millBin: at('mill', 18, 5), stones: at('mill', 18, 5), dairyBin: at('dairy', 17, 9), dhouse: at('dairy', 17, 9), churn: at('dairy', 17, 9), greenhouse: at('gh', 14, S.up.greenhouse ? 9 : 8), helper: at('home', 3, 3),
     house: at('home', 2, 2), bakery: at('home', 4, 3), trays: at('home', 4, 2), cozy: COZY_SPOTS[Math.min(l, 4)], ads: at('ads', 12, 10),
     fert: at('fert', 12, 2), sign: at('stall', 4, 10), slots: at('stall', 3, 10), stall2: at('stall', 0, 10), seasonstand: at('stall', 2, 10), fairstall: { x: 21 + 2 * Math.min(l, 1), y: 23 }, fairbake: { x: 16, y: 28 }, bench: BENCHES[Math.min(l, BENCHES.length - 1)],
@@ -4619,7 +4627,7 @@ function unlockCrop(id) {
 }
 
 // ================== ПЕРЕДВИЖЕНИЕ ==================
-const walkable = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? !blocked[y][x] : groveWalk(x, y) || eastWalk(x, y) || yardWalk(x, y);   // за краем — только открытая зона сада
+const walkable = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? !blocked[y][x] : groveWalk(x, y) || eastWalk(x, y) || yardWalk(x, y) || farWalk(x, y) || laneAt(x, y);   // по грузовой дороге к складу тоже ходят   // за краем — только открытая зона сада
 // ярмарка за дорогой — вне карты: туда и обратно через «ворота» на нижнем ряду дороги
 function findPath(sx, sy, tx, ty) {
   const offS = sy >= H, offT = ty >= H;
@@ -4630,7 +4638,7 @@ function findPath(sx, sy, tx, ty) {
   if (offT) { const p = gridPath(sx, sy, FAIR_GATE, H - 1); return p ? [...p, ...lane(tx), [tx, ty]] : null; }
   const p = gridPath(FAIR_GATE, H - 1, tx, ty); return p ? [...lane(sx).reverse(), ...p] : null;
 }
-const onRoad = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? gcell(x, y) === 'p' || gcell(x, y) === 'r' : grovePath(x, y) || (eastOpen() && eastPath(x, y)) || (S.up.weave > 0 && yardPath(x, y));
+const onRoad = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? gcell(x, y) === 'p' || gcell(x, y) === 'r' : grovePath(x, y) || (eastOpen() && eastPath(x, y)) || (S.up.weave > 0 && yardPath(x, y)) || (farOpen() && farPath(x, y)) || laneAt(x, y);
 function gridPath(sx, sy, tx, ty) {   // кратчайший путь, но по дорожкам «дешевле», чем по траве: фермер и помощники ходят по тропинкам, если это не большой крюк
   if (!walkable(tx, ty)) return null;
   const key = (x, y) => (y + 40) * 256 + x + 40, prev = new Map([[key(sx, sy), -1]]), dist = new Map([[key(sx, sy), 0]]), heap = [[0, sx, sy]];
@@ -5341,7 +5349,11 @@ function onTap(sx, sy) {
     if (S.night && !upLocked('weave')) { openUpgrade('weave'); return; }
   }
   if (eastOpen() && tx >= 40 && tx <= 45 && ty >= 9 && ty <= 14) { tapFold(); return; }   // овчарня и загон
-  if (eastWalk(tx, ty) || yardWalk(tx, ty)) { setTasks([{ x: tx, y: ty }]); return; }
+  { const si = slotAt(tx, ty); if (si >= MAX_PLOTS && S.up.store) {   // дальнее поле за складом
+    if (si < S.plots.length) { tapPlot(si); return; }
+    if (S.night && !upLocked('far')) { openUpgrade('far'); return; }
+    toast(upLocked('far') ? `🔒 ${needTxt('far')}` : '🌾 Здесь ночью можно вспахать дальнее поле'); return; } }
+  if (eastWalk(tx, ty) || yardWalk(tx, ty) || farWalk(tx, ty)) { setTasks([{ x: tx, y: ty }]); return; }
   if (groveWalk(tx, ty)) {   // сад и цветы за краем фермы
     const oi = orchardAt(tx, ty); if (oi >= 0) { tapTree(oi); return; }
     const fi = flAt(tx, ty); if (fi >= 0) { tapFl(fi); return; }
@@ -6960,6 +6972,9 @@ function drawOutside(V = viewRect()) {
     if (road) { seg(iso(x, y + .5), iso(x + 1, y + .5), 'rgba(150,110,65,.16)', 4); if (h > .88) pebble(c.x + (h - .94) * 60, c.y, 1.6, '#cdbb98'); continue; }
     const behind = x < 0 || y < 0 || (x >= W && y < ROAD);   // за фермой и справа — лес, перед ней — открытый луг
     if (riverAt(x, y, .4)) continue;
+    if (S.up.store && x >= FAR.x0 && x <= FAR.x1 && y >= FAR.y0 && y <= FAR.y1) { const i = slotAt(x, y), open = i < (S.plots?.length || 0);   // дальнее поле: земля под грядками; закрытые — пунктиром
+      if (open) poly(tilePts(x, y), '#8a5a36', '#8a5a36'); else { ctx.setLineDash([4, 4]); poly(tilePts(x, y), 'rgba(255,255,255,.06)', 'rgba(255,255,255,.4)', 1.2); ctx.setLineDash([]); } continue; }
+    if (farOpen() && farPath(x, y) && !laneAt(x, y)) { poly(tilePts(x, y), '#cfae78', '#cfae78'); continue; }
     if (laneAt(x, y)) { poly(tilePts(x, y), '#cfae78', '#cfae78'); if (h > .75) pebble(c.x + (h - .87) * 40, c.y, 1.4, '#b8935e'); continue; }   // грунтовка к складу
     if (onRail(x, y)) { if (y === RAIL_Y) poly(tilePts(x, y), '#b9ab8e', '#b9ab8e'); continue; }   // насыпь
     if (groveWalk(x, y)) { groveCell(x, y, c, h); continue; }
@@ -10378,7 +10393,7 @@ const CHEATS = {
   maxup:   ['⭐ Все улучшения', () => {
     for (const [k, u] of Object.entries(UPGRADES)) S.up[k] = u.max;
     for (const c of CROPS) if (!S.unlocked.includes(c.id)) S.unlocked.push(c.id);   // и все культуры в лавке семян
-    while (S.plots.length < MAX_PLOTS) S.plots.push({ crop: null, prog: 0 });
+    while (S.plots.length < MAX_PLOTS + 6 * S.up.far) S.plots.push({ crop: null, prog: 0 });
     syncHelpers(); syncTrees(); syncHens(); syncCows(); syncGh(); syncFl(); syncBf(); syncSheep(); applyLots(); NEAR = null;   // цветочные грядки сада, большое поле и овцы — тоже
   }],
   feed:    ['🐔🐄 Накормить всех', () => { if (hens()) { S.coop.fedDay = S.night ? S.day + 1 : S.day; S.coop.fedHens = hens(); } if (cows()) { S.barn.fedDay = S.night ? S.day + 1 : S.day; S.barn.fedCows = cows(); } }],
@@ -10424,6 +10439,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-11-29.216', t: 'Дальнее поле', items: [
+    ['🌾', 'Дальнее поле за складом', 'С ⭐10 уровня за складом можно вспахать ещё 24 грядки — четыре участка по 6, как на основном поле. Сей через «Засеять», а участки отдавай помощникам: они теперь видят участки 5–8'],
+    ['🛤️', 'Дорожки соединены', 'Тропинка от дома выходит через калитку на грузовую дорогу к складу и дальнему полю — фермер и помощники ходят по ним'] ] },
   { v: '2026-11-29.215', t: 'Трактор и мостик', items: [
     ['🚜', 'Трактор ходит змейкой', 'Дядя Миша объезжает полосы по очереди и с ближнего конца, а не всегда слева. За комбайном сразу идёт сеялка: убранная полоса тут же засеяна снова. Теперь успевает на все четыре полосы'],
     ['🌉', 'Пешеходный мостик', 'Дорожка фермы теперь продолжается мостиком через реку прямо на межу у большого поля — фермер и помощники больше не обходят ферму по дороге'],
