@@ -1566,7 +1566,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-11-29.216';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-11-29.217';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -6734,7 +6734,7 @@ function bgTile(i, j, k) {
   return c;
 }
 function drawBackdrop(now) {
-  if (!zoomSettled(now)) { drawOutside(viewRect()); drawGround(0); drawPaths(); drawPicnic(); drawOutsideTrees(); return; }   // зум пальцами — напрямую
+  if (!zoomSettled(now)) { drawOutside(viewRect()); drawGround(0); drawPaths(); drawPicnic(); drawOutsideTrees(); drawPlotsLive(); return; }   // зум пальцами — напрямую (грядки, клумбы и снег на них — тоже)
   const k = dpr * zoom, key = k + '/' + [season().id, isFair() && !S.night, contestOf(), JSON.stringify(S.up)].join('|') + swayOn(), fs = farmSig();
   if (bakedFor !== treeKey()) { bakedTrees = null; bgTiles.clear(); }
   bakedTrees ??= bakeTreeSet();
@@ -10439,6 +10439,8 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-11-29.217', t: 'Исправления', items: [
+    ['🔍', 'Грядки при масштабе', 'Пока сводишь или разводишь пальцы, грядки дальнего поля, клумбы и снег на них больше не пропадают'] ] },
   { v: '2026-11-29.216', t: 'Дальнее поле', items: [
     ['🌾', 'Дальнее поле за складом', 'С ⭐10 уровня за складом можно вспахать ещё 24 грядки — четыре участка по 6, как на основном поле. Сей через «Засеять», а участки отдавай помощникам: они теперь видят участки 5–8'],
     ['🛤️', 'Дорожки соединены', 'Тропинка от дома выходит через калитку на грузовую дорогу к складу и дальнему полю — фермер и помощники ходят по ним'] ] },
