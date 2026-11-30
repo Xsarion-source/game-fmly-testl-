@@ -1570,7 +1570,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-11-30.220';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-11-30.221';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -5364,7 +5364,7 @@ function onTap(sx, sy) {
     if (si < S.plots.length) { tapPlot(si); return; }
     if (S.night && !upLocked('far')) { openUpgrade('far'); return; }
     toast(upLocked('far') ? `🔒 ${needTxt('far')}` : '🌾 Здесь ночью можно вспахать дальнее поле'); return; } }
-  if (eastWalk(tx, ty) || yardWalk(tx, ty) || farWalk(tx, ty)) { setTasks([{ x: tx, y: ty }]); return; }
+  if (eastWalk(tx, ty) || yardWalk(tx, ty) || farWalk(tx, ty) || storeWalk(tx, ty)) { setTasks([{ x: tx, y: ty }]); return; }
   if (groveWalk(tx, ty)) {   // сад и цветы за краем фермы
     const oi = orchardAt(tx, ty); if (oi >= 0) { tapTree(oi); return; }
     const fi = flAt(tx, ty); if (fi >= 0) { tapFl(fi); return; }
@@ -10450,6 +10450,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-11-30.221', t: 'Прогулка у склада', items: [
+    ['📦', 'У склада можно гулять', 'Тапни по траве вокруг склада или у дальнего поля — фермер пойдёт туда. Раньше он ходил только по дорожке'],
+  ] },
   { v: '2026-11-30.220', t: 'Ровный путь фермера', items: [
     ['⭐', 'Награда на каждом уровне', 'Теперь каждый уровень фермы что-нибудь открывает: новое здание, рецепты или улучшения. Больше нет уровней, где ничего не происходит, и нет таких, где всё сваливается разом'],
     ['🚜', 'Трактор засевает всё', 'Дядя Миша сначала засевает все полосы большого поля и только потом убирает урожай — ни одна полоса больше не простаивает пустой'],

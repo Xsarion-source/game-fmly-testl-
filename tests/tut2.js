@@ -1,0 +1,20 @@
+const GAME = 'file://' + require('path').resolve(__dirname, '../index.html'), OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
+const { chromium, devices } = require('playwright'); const S0 = OUT;
+(async () => {
+  const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { try { localStorage.clear(); } catch {} });
+  await p.goto(GAME); await p.waitForTimeout(2000);
+  await p.screenshot({ path: S0 + 'tut1.png' });
+  await p.evaluate(() => { document.querySelector('#sheet button.wide')?.click(); }); await p.waitForTimeout(900);
+  await p.screenshot({ path: S0 + 'tut2.png' });
+  await p.evaluate(() => { window.__t = []; const t0 = window.toast; window.toast = m => { __t.push(m); t0(m); }; plotAct(0, 'plant', false, 'sunflower'); }); await p.waitForTimeout(1000);
+  await p.screenshot({ path: S0 + 'tut3.png' });
+  await p.evaluate(() => { S.plots[0].prog = 1; plotAct(0, 'harvest'); }); await p.waitForTimeout(900);
+  await p.evaluate(() => { S.shop.a[0] = 'sunflower'; }); await p.waitForTimeout(900);
+  await p.screenshot({ path: S0 + 'tut4.png' });
+  await p.evaluate(() => { S.life.served = 1; }); await p.waitForTimeout(900);
+  await p.evaluate(() => { S.life.spent = { up: 40 }; }); await p.waitForTimeout(900);
+  await p.evaluate(() => { openGoals(); closeNight(); }); await p.waitForTimeout(1700);
+  await p.screenshot({ path: S0 + 'tut5.png' });
+  console.log(JSON.stringify(await p.evaluate(() => [S.tut, __t])), errs); await b.close();
+})();

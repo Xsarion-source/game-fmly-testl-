@@ -1,0 +1,21 @@
+const GAME = 'file://' + require('path').resolve(__dirname, '../index.html'), OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
+const { chromium, devices } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(GAME); await p.waitForTimeout(300);
+  await p.evaluate(() => { const o = JSON.parse(JSON.stringify(S)); o.coins = 22539; o.day = 60; o.xp = 1e6; o.night = true; o.started = true; o.tut = { done: 1 }; o.seenWn = "9999"; o.wnSeen = "9999";
+    Object.assign(o.up, { clear: 2, mill: 2, dairy: 1, bakery: 2, helper: 1 }); o.unlocked = [...new Set([...(o.unlocked||[]), 'wheat', 'beet'])]; o.inv = { wheat: 1036, beet: 40, flour: 0 }; o.prod = { mill: { q: 0, t: 0, out: 0, s: { q: 0, t: 0, out: 0 } }, dairy: { q: 0, t: 0, out: 0 } };
+    localStorage.setItem('farm-save-v1', JSON.stringify(o)); localStorage.setItem = () => {}; });
+  await p.reload(); await p.waitForTimeout(700);
+  await p.evaluate(() => { S.night = true; document.querySelectorAll('.wn,.modal').forEach(e=>e.remove()); openProd('mill'); }); await p.waitForTimeout(600);
+  await p.screenshot({ path: 'mt1.png' });
+  await p.click('.chain .ch.work >> nth=0'); await p.waitForTimeout(500);
+  const r1 = await p.evaluate(() => [S.prod.mill.q, S.inv.wheat, S.prod.mill.s.q, S.inv.beet]);
+  await p.screenshot({ path: 'mt2.png' });
+  await p.click('.chain .ch.work >> nth=1'); await p.waitForTimeout(500);
+  const r2 = await p.evaluate(() => [S.prod.mill.q, S.inv.wheat, S.prod.mill.s.q, S.inv.beet]);
+  await p.evaluate(() => { S.night = false; S.prod.mill.out = 7; openProd('mill'); }); await p.waitForTimeout(500);
+  await p.screenshot({ path: 'mt3.png' });
+  console.log(JSON.stringify({ r1, r2 }), errs); await b.close();
+})();
