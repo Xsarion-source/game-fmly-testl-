@@ -437,10 +437,16 @@
   .dsnext { border-top: 1.5px dashed #d9c49c; margin-top: 10px; padding-top: 8px; }
   .chain { display: flex; align-items: stretch; gap: 4px; margin: 6px 0 8px; }
   .chain .ch { flex: 1; min-width: 0; background: #fff; border: 2px solid #ead9b5; border-radius: 14px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+  .chain .ch .fmin { display: flex; align-items: center; gap: 4px; line-height: 1.15; } .chain .ch .fmin .ce { font-size: 20px; } .chain .ch .fmin b { font-size: 16px; }
   .chain .ch .ce { font-size: 26px; } .chain .ch b { font-size: 18px; color: #4a2e18; } .chain .ch small { font-size: 11px; color: #7a6650; text-align: center; }
   .chain .ch.work { border-color: #e9c46a; background: #fff8e3; position: relative; } .chain .ch.work.go { cursor: pointer; border-color: #5fae45; background: #f0fae8; box-shadow: 0 3px 0 #4f9a38; animation: chGo 1.4s ease-in-out infinite; } .chain .ch.work.go:active { transform: translateY(2px); box-shadow: 0 1px 0 #4f9a38; } .chain .ch .ld { position: absolute; top: -9px; right: -4px; background: #5fae45; color: #fff; font-style: normal; font-weight: 900; font-size: 12px; border-radius: 999px; padding: 1px 7px; border: 2px solid #fff; white-space: nowrap; } @keyframes chGo { 50% { box-shadow: 0 3px 0 #4f9a38, 0 0 0 4px rgba(95,174,69,.25); } } .chain .ch.done.has { border-color: #8cc56a; background: #effae6; }
   .chain .arr { align-self: center; font-style: normal; font-weight: 900; font-size: 20px; color: #c9a86a; }
   .pbar { width: 86%; height: 7px; border-radius: 4px; background: #eadbbb; overflow: hidden; margin-top: 4px; } .pbar i { display: block; height: 100%; background: #f4a92b; transition: width .45s linear; }
+  .chain .ch .fmout { display: flex; align-items: center; gap: 4px; } .chain .ch .fmout b { font-size: 30px; } .chain .ch .fmout .ce { font-size: 36px; }
+  .chain .ch.fmd { justify-content: center; gap: 4px; } .chain .ch small.fmhave { font-size: 15px; font-weight: 900; color: #5a4632; }
+  .fmrec { margin: 2px 2px 2px; font-size: 18px; font-weight: 900; color: #4a2e18; } .fmneed { margin: 0 2px 8px; font-size: 15px; color: #5a4632; } .fmneed b { font-weight: 900; color: #4a2e18; }
+  .chain .ch.work small { font-size: 13px; font-weight: 900; color: #3e7d32; }
+  .fmnote { margin: 6px 2px 0; font-size: 15px; line-height: 1.4; color: #4a2e18; } .fmnote b { font-weight: 900; }
   .pfacts { display: flex; flex-wrap: wrap; gap: 5px; } .pfacts span { background: #f3e7cc; border-radius: 999px; padding: 2px 9px; font-size: 12.5px; font-weight: 700; color: #5a4430; }
   .pneed { margin-top: 8px; font-size: 13.5px; font-weight: 700; color: #2f6b2a; } .pneed.low { color: #b0503a; }
   .pkeep { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; background: #f6ecd6; border-radius: 14px; padding: 8px 10px; }
@@ -863,7 +869,7 @@ const PROD = {
 const DAIRY = { cheese: { n: 2, time: 30 }, sour: { n: 2, time: 15 }, butter: { n: 3, time: 40 },
   icecream: { n: 2, in: { strawberry: 2 }, time: 30 }, shake: { n: 1, in: { strawberry: 2, sour: 1 }, time: 25 }, caramelapple: { n: 1, in: { apple: 2, butter: 1 }, time: 35 },
   cherryyog: { n: 2, in: { cherry: 4 }, time: 25 }, peachmousse: { n: 2, in: { peach: 2 }, time: 30 } };   // n — молоко; in — остальное (сезонные)
-// Домик соков и варенья (в саду): пресс давит сок, котёл варит варенье — из одной закладки 2 банки
+// Домик соков и варенья (в саду): пресс давит сок, котёл варит варенье — из одной варки 2 банки
 const PRESS = {
   juiceApple: { in: { apple: 4 }, time: 20, n: 1, kind: 'juice' }, juiceCherry: { in: { cherry: 8 }, time: 20, n: 1, kind: 'juice' },
   juiceStraw: { in: { strawberry: 3 }, time: 25, n: 1, kind: 'juice' }, juicePear: { in: { pear: 3 }, time: 20, n: 1, kind: 'juice' }, juicePeach: { in: { peach: 3 }, time: 25, n: 1, kind: 'juice' },
@@ -964,7 +970,7 @@ const FM = {
   hen: { name: 'Корм для кур',   e: '🐔', in: { wheat: 1, sunflower: 1 }, out: 2, time: 12, bag: '🎒' },   // 2 растения → 2 мешка (вместо 3 растений на курицу)
   cow: { name: 'Корм для коров', e: '🐄', in: { sunflower: 2, wheat: 1 }, out: 1, time: 15, bag: '👝' },   // 3 растения → 1 мешок (вместо 4); клевер добавляет мешков
 };
-const FM_CAP = 20, FM_BIN = 60;   // очередь закладок на линии и сколько мешков лежит в цеху
+const FM_CAP = 20, FM_BIN = 60;   // очередь порций на линии и сколько мешков лежит в цеху
 const FM_CELLS = { x0: 15, y0: 0, x1: 17, y1: 1 }, FM_SPOT = { x: 16, y: 2 };   // здание 2×2 справа от поля, к двери — своя тропинка от дорожки через ферму
 const fmPath = (x, y) => x === 16 && y >= 2 && y <= 7;   // тропинка к кормоцеху (видна, когда он построен)
 const fmBags = a => S.fm?.[a]?.out || 0;   // готовые мешки корма
@@ -984,7 +990,7 @@ const UPGRADES = {
   milker: { name: 'Доильный аппарат',  ico: '🥛', desc: l => `Каждая корова даёт больше молока: ${Math.round(4 * (1 + l / 3))} → ${Math.round(4 * (1 + (l + 1) / 3))} бутылок в день`, cost: l => [500, 1000, 1800, 2800, 4000][l], max: 5, need: () => cows() > 0, needText: 'Откроется, когда построишь коровник 🐄' },
   clover: { name: 'Клевер на пастбище', ico: '🍀', desc: l => `Коровы едят меньше: из кормоцеха выходит +${l * 50}% → +${(l + 1) * 50}% мешков корма для коров, а урожая без корма нужно ${feedPerCow()} → ${feedPerCow() - 1} 🌻/🌾`, cost: l => [700, 1400][l], max: 2, need: () => cows() > 0, needText: 'Откроется, когда построишь коровник 🐄' },
   tank:   { name: 'Молочный танк',     ico: '🛢', desc: l => 'Коровник хранит до 120 бутылок молока вместо 40 — молоко не пропадает, даже если долго не забирать', cost: l => [12000][l], max: 1, need: () => S.up.milker >= 1, needText: 'Откроется после доильного аппарата 🥛' },
-  feedmill: { name: 'Кормоцех', ico: '🏭', desc: l => l === 0 ? 'Домик между полем и коровником: из 🌾 и 🌻 делает мешки корма для кур и коров. С кормом урожая уходит меньше, а без него животные едят урожай, как раньше' : `Быстрее: ${fmPerDay('hen', l)} → ${fmPerDay('hen', l + 1)} закладок корма для кур в день`, cost: l => [100, 1500, 5000][l], max: 3 },
+  feedmill: { name: 'Кормоцех', ico: '🏭', desc: l => l === 0 ? 'Домик между полем и коровником: из 🌾 и 🌻 делает мешки корма для кур и коров. С кормом урожая уходит меньше, а без него животные едят урожай, как раньше' : `Быстрее: ${fmPerDay('hen', l)} → ${fmPerDay('hen', l + 1)} порций корма для кур в день`, cost: l => [100, 1500, 5000][l], max: 3 },
   pasture:{ name: 'Большое пастбище',  ico: '🐄', desc: l => `+2 места для коров (сейчас ${3 + 2 * l}). Новых коров покупай в «Коровнике»`, cost: l => [6000, 15000, 30000][l], max: 3, need: () => S.up.barn >= 3, needText: 'Откроется, когда в коровнике будет 3 коровы 🐄' },
   grove: { name: 'Сад и цветы', ico: '🌸', desc: l => ['Новая зона слева от фермы: ряд вишен 🍒 и 12 цветочных грядок 🌷. Деревья и цветы плодоносят каждый в свой сезон', 'Ряд груш 🍐 и ещё 6 цветочных грядок', 'Ряд персиков 🍑 и ещё 6 цветочных грядок'][l], cost: l => [90000, 100000, 130000][l], max: 3 },
   store: { name: 'Склад', ico: '📦', desc: () => 'Красный амбар за полем: лес расчистят, к нему проложат дорогу. Раз в месяц, в последнее воскресенье, приезжает грузовик 🚚 с заказом — погрузи товар заранее, заплатят дороже обычного', cost: () => 6000, max: 1 },
@@ -1590,7 +1596,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-01.223';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-01.224';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3156,14 +3162,16 @@ setInterval(() => {
 }, 500);
 
 // ---------- 🏭 Кормоцех: две линии — корм для кур и для коров. Мешки лежат в цеху, животные едят их ночью ----------
+const fmW = (n, one, few, many) => { const m = n % 100, k = n % 10; return m > 10 && m < 20 ? many : k === 1 ? one : k >= 2 && k <= 4 ? few : many; };
+const fmBagW = n => fmW(n, 'мешок', 'мешка', 'мешков');
 const fmAnimals = a => a === 'hen' ? hens() : cows();
 const fmBusy = () => S.up.feedmill > 0 && (S.fm.hen.q + S.fm.cow.q) > 0;
-const fmPerDay = (a, l = S.up.feedmill) => Math.floor(DAY_LEN / FM[a].time * Math.max(1, l));   // закладок в день
-const fmYield = a => FM[a].out * (a === 'cow' ? 1 + .5 * (S.up.clover || 0) : 1);   // мешков с закладки (клевер — для коров)
+const fmPerDay = (a, l = S.up.feedmill) => Math.floor(DAY_LEN / FM[a].time * Math.max(1, l));   // порций в день
+const fmYield = a => FM[a].out * (a === 'cow' ? 1 + .5 * (S.up.clover || 0) : 1);   // мешков с порции (клевер — для коров)
 const fmIn = (a, n = 1) => Object.entries(FM[a].in).map(([g, k]) => `${k * n} ${GOODS[g].e}`).join(' + ');
-const fmHave = (a, byHelper) => Math.min(...Object.entries(FM[a].in).map(([g, k]) => Math.floor(Math.max(0, (S.inv[g] || 0) - (byHelper && g === 'wheat' ? keepOf('wheat') : 0)) / k)));   // сколько закладок хватит со склада
+const fmHave = (a, byHelper) => Math.min(...Object.entries(FM[a].in).map(([g, k]) => Math.floor(Math.max(0, (S.inv[g] || 0) - (byHelper && g === 'wheat' ? keepOf('wheat') : 0)) / k)));   // сколько порций хватит со склада
 const fmWant = a => fmAnimals(a) > 0 && S.fm[a].q < FM_CAP && fmHave(a, true) > 0 && Math.ceil((fmAnimals(a) * 2 - S.fm[a].out) / fmYield(a)) - S.fm[a].q > 0;   // помощнику есть что засыпать
-const fmDay = a => Math.max(1, Math.ceil(Math.max(2, fmAnimals(a)) / fmYield(a)));   // закладок на день корма
+const fmDay = a => Math.max(1, Math.ceil(Math.max(2, fmAnimals(a)) / fmYield(a)));   // порций на день корма
 function fmLoad(a, byHelper, days = 1) {   // засыпать урожай на линию: по умолчанию — корма на день
   const st = S.fm[a], F = FM[a];
   let n = Math.min(FM_CAP - st.q, fmHave(a, byHelper), fmDay(a) * days);
@@ -3177,12 +3185,12 @@ function fmLoadTap(a) {
   if (!S.up.feedmill) return;
   if (S.fm[a].q >= FM_CAP) { toast('🏭 Очередь полная'); return; }
   const n = fmLoad(a);
-  if (!n) { toast(`🏭 Нужно ${fmIn(a)} на закладку`); return; }
+  if (!n) { toast(`🏭 Нужно ${fmIn(a)} на одну порцию`); return; }
   toast(`🏭 Засыпано ${fmIn(a, n)} → будет ${Math.floor(n * fmYield(a))} мешков: ${FM[a].name.toLowerCase()}`);
   if (!S.night) beginClock();
   save(); renderUI(); refreshSheet();
 }
-function fmLoadAll(byHelper) { const n = (hens() ? fmLoad('hen', byHelper) : 0) + (cows() ? fmLoad('cow', byHelper) : 0); if (n) { save(); renderUI(); } return n; }
+function fmLoadAll(byHelper, hen = true, cow = true) { const n = (hen && hens() ? fmLoad('hen', byHelper) : 0) + (cow && cows() ? fmLoad('cow', byHelper) : 0); if (n) { save(); renderUI(); } return n; }
 function updateFeedMill(dt) {
   if (!S.up.feedmill) return;
   for (const a in FM) {
@@ -3197,25 +3205,25 @@ function openFeedMill() {
   prodOpen = 'feedmill';
   let h = `<h2>🏭 Кормоцех</h2><div class="fpinfo">Засыпай 🌾 и 🌻 со склада — цех делает мешки корма. Ночью курам и коровам нужно по 1 мешку на день, и урожая так уходит меньше. Кончились мешки — животные едят урожай, как раньше.</div>${prodTabs('feedmill')}`;
   for (const a in FM) {
-    const F = FM[a], st = S.fm[a], n = fmAnimals(a), can = st.q < FM_CAP && fmHave(a) > 0, ld = can ? Math.min(FM_CAP - st.q, fmHave(a), fmDay(a)) : 0;
-    h += `<h3 class="bk-h">${F.e} ${F.name}</h3><div class="chain">
-      <div class="ch"><span class="ce">${Object.keys(F.in).map(g => GOODS[g].e).join('')}</span><b>${fmHave(a)}</b><small>закладок на складе</small></div><i class="arr">›</i>
-      <div class="ch work${ld ? ' go' : ''}" onclick="fmLoadTap('${a}')">${ld ? `<i class="ld">+${fmIn(a, ld)}</i>` : ''}<span class="ce">🏭</span><b id="fmQ_${a}">${st.q}</b><small>в очереди из ${FM_CAP}</small><div class="pbar"><i id="fmBar_${a}" style="width:${st.q ? Math.min(100, st.t / F.time * 100) : 0}%"></i></div></div><i class="arr">›</i>
-      <div class="ch done${st.out ? ' has' : ''}"><span class="ce">${FM[a].bag}</span><b id="fmOut_${a}">${st.out}</b><small>мешков</small></div>
-    </div>
-    <div class="pfacts"><span>${fmIn(a)} → ${fmYield(a)} ${fmYield(a) === 1 ? 'мешок' : 'мешка'}${a === 'cow' && S.up.clover ? ` · клевер +${S.up.clover * 50}%` : ''}</span><span>1 закладка за ${fmtMs(F.time / S.up.feedmill)}</span>${n ? `<span>${n} ${a === 'hen' ? 'кур' : 'коров'} — ${n} мешков за ночь, хватит на ${Math.floor(st.out / n)} дн.</span>` : `<span>${a === 'hen' ? 'Корм пригодится, когда построишь курятник 🐔' : 'Корм пригодится, когда построишь коровник 🐄'}</span>`}</div>`;
+    const F = FM[a], st = S.fm[a], n = fmAnimals(a), ld = st.q < FM_CAP && fmHave(a) > 0;
+    h += `<h3 class="bk-h">${F.e} ${F.name}</h3>
+    <div class="fmrec">${fmYield(a)} ${F.bag} = ${Object.entries(F.in).map(([g, k]) => `${k} ${GOODS[g].e}`).join(' + ')}</div>
+    <div class="fmneed">Вам нужно: <b>${n} ${F.bag}/день</b></div>
+    <div class="chain">
+      <div class="ch work${ld ? ' go' : ''}" onclick="fmLoadTap('${a}')"><span class="ce">🏭</span><b id="fmQ_${a}">${st.q}/${FM_CAP}</b><small>Пополнить</small><div class="pbar"><i id="fmBar_${a}" style="width:${st.q ? Math.min(100, st.t / F.time * 100) : 0}%"></i></div></div><i class="arr">›</i>
+      <div class="ch done fmd${st.out ? ' has' : ''}"><small class="fmhave">У вас</small><div class="fmout"><b id="fmOut_${a}">${st.out}</b><span class="ce">${F.bag}</span></div></div>
+    </div>`;
   }
   const helped = S.helpers.some(c => c.feed && (c.stations.includes('coop') || c.stations.includes('barn')));
-  h += `<div class="phelp">${helped ? '👷 Помощник, который кормит животных, сам засыпает цех — держит запас на 2 дня' : '👷 Помощник, который кормит кур или коров, будет и засыпать цех'}</div>
-    <div class="phelp" style="margin-top:8px">👆 Тапни на 🏭 в середине — засыплю урожая на день корма</div>`;
+  if (helped) h += `<div class="phelp">👷 Пополняет помощник</div>`;
   const U = UPGRADES.feedmill, l = S.up.feedmill;
-  h += upList(['feedmill'], upRow('feedmill', 'Привод', `${fmPerDay('hen')} закладок в день`, l >= U.max ? 'максимум' : `${fmPerDay('hen', l + 1)} закладок в день`));
+  h += upList(['feedmill'], upRow('feedmill', 'Привод', `${fmPerDay('hen')} порций в день`, l >= U.max ? 'максимум' : `${fmPerDay('hen', l + 1)} порций в день`));
   $('sheet').dataset.view = 'feedmill'; $('sheet').innerHTML = h; $('overlay').classList.add('show');
 }
 setInterval(() => {   // окно кормоцеха открыто — полоски живые
   if ($('sheet').dataset.view !== 'feedmill' || !$('overlay').classList.contains('show')) return;
   for (const a in FM) { const st = S.fm[a], q = $('fmQ_' + a), o = $('fmOut_' + a), b = $('fmBar_' + a); if (!q) return;
-    if (q.textContent !== String(st.q) || o.textContent !== String(st.out)) { if (!sheetBusy()) refreshSheet(); return; }
+    if (q.textContent !== st.q + '/' + FM_CAP || o.textContent !== String(st.out)) { if (!sheetBusy()) refreshSheet(); return; }
     b.style.width = (st.q ? Math.min(100, st.t / FM[a].time * 100) : 0) + '%'; }
 }, 500);
 function tapFeedMill() {
@@ -3600,7 +3608,7 @@ function openPress() {
   const st = S.press, q = st.q, sp = pressRate();
   const helper = S.helpers.map((c, i) => c.stations.includes('press') ? hName(i) : '').filter(Boolean);
   const state = !pressBusy() ? 'Добавь сок или варенье из списка ниже' : pressOut() >= 20 ? 'Полка заставлена — забери готовое' : S.night ? '🌙 Ночью домик не работает — утром продолжит' : !S.started ? '☀️ Ждёт начала дня' : 'Пресс и котёл работают одновременно';
-  let h = `<h2>🧃🍎 Соки и варенье</h2><div class="fpinfo">Пресс давит соки из фруктов и клубники, котёл варит варенье с сахаром 🧂 — из одной закладки 2 банки. Продукты уходят со склада сразу, в очередь до ${PRESS_CAP} штук.</div>${prodTabs('press')}
+  let h = `<h2>🧃🍎 Соки и варенье</h2><div class="fpinfo">Пресс давит соки из фруктов и клубники, котёл варит варенье с сахаром 🧂 — из одной варки 2 банки. Продукты уходят со склада сразу, в очередь до ${PRESS_CAP} штук.</div>${prodTabs('press')}
     <div class="pr-wrap"><div class="pr-row">`;
   st.sl.forEach((o, i) => {   // в окошке пресса и котла поднимается сок / варенье своего цвета
     const S2 = PRESS_SLOTS[i], pal = o ? JJ_PAL[[...GOODS[o.r].e][1]] : null, col = pal ? pal[i][1] : 'transparent';
@@ -5012,7 +5020,7 @@ function helperJobs(cfg) {
     const ready = p.crop && p.prog >= 1 && fits(p.crop), empty = !p.crop && flHelperSeed(cfg, p);
     if (ready || empty) jobs.push({ x: FL_SLOTS[i].x, y: FL_SLOTS[i].y, k: 'flowers', act: () => { if (p.crop) plotAct(i, 'harvest', 'fl'); const id = !p.crop && flHelperSeed(cfg, p); if (id) plotAct(i, 'plant', 'fl', id); return true; } });
   });
-  if (cfg.feed && S.night && S.up.feedmill && ((has('coop') && fmWant('hen')) || (has('barn') && fmWant('cow')))) jobs.push({ ...FM_SPOT, k: has('coop') ? 'coop' : 'barn', act: () => { fmLoadAll(true); refreshSheet(); } });   // кто кормит — тот и засыпает кормоцех
+  if (cfg.feed && S.night && S.up.feedmill && ((has('coop') && fmWant('hen')) || (has('barn') && fmWant('cow')))) jobs.push({ ...FM_SPOT, k: has('coop') ? 'coop' : 'barn', act: () => { fmLoadAll(true, has('coop'), has('barn')); refreshSheet(); } });   // кто кормит — тот и засыпает кормоцех (только для своих животных)
   if (has('coop')) {
     if ((S.coop.gold || 0) + (S.coop.eggs && fits('egg')) > 0) jobs.push({ ...COOP_SPOT, k: 'coop', act: collectEggs });
     if (cfg.feed && S.night && hens() && fedTomorrow() < hens() && henFoodOk()) jobs.push({ ...COOP_SPOT, k: 'coop', act: () => { feedHens(true); refreshSheet(); } });
@@ -10595,6 +10603,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-01.224', t: 'Понятный кормоцех', items: [
+    ['🏭', 'Окно кормоцеха проще', 'Сверху — рецепт и сколько мешков корма нужно твоим животным в день. Слева — кнопка «Пополнить», справа — сколько мешков у тебя уже есть'],
+    ['👷', 'Помощник пополняет своё', 'Помощник в курятнике пополняет корм для кур, в коровнике — для коров'],
+  ] },
   { v: '2026-12-01.223', t: 'Новый кормоцех', items: [
     ['🏭', 'Кормоцех переехал и похорошел', 'Теперь он стоит справа от поля, у верхнего забора: просторный домик с широкой дверью, окнами и высоким силосом для зерна. Место хватит на любой ферме — даже с большим пастбищем'],
     ['🛤️', 'Тропинка к кормоцеху', 'От дорожки через ферму к двери кормоцеха ведёт своя тропинка'],
