@@ -38,7 +38,7 @@
 
 ## Тесты
 - `tests/*.js` — Playwright (Chromium уже установлен, `require('playwright')`). Скриншоты — в `tests/out/` (в git не идёт).
-- `tests/run.sh` гоняет регрессии: tday, t4bugs, tfair2, tprod, mig (старое сохранение из `tests/fixtures/save.json`), wn2, tut2, teast.
+- `tests/run.sh` гоняет регрессии: tday, t4bugs, tfair2, tprod, mig (старое сохранение из `tests/fixtures/save.json`), wn2, tut2, teast, toil (пресс на мельнице).
 - `tests/tmilltap.js`, `tests/tstore4.js` — примеры проверки окна цеха и настоящих нажатий по карте.
 - Шаблон теста: сохранение кладётся в `localStorage['farm-save-v1']` с `o.tut = { done: 1 }`, `o.started = true`, потом `reload`.
 
