@@ -42,10 +42,11 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../index.
         for (const k in PROD) if (S.up[k]) for (let j = 0; j < 5; j++) try { prodAct(k, true); } catch {}   // ночью засыпать мельницу и сыроварню
         if (hens() && fedTomorrow() < hens()) feedHens(true);
         if (cows() && cowsFedTomorrow() < cows()) feedCows(true);
+        if (typeof pigN === 'function' && pigN()) { if (S.up.feedmill) fmLoad('pig', true); if (pigsFedTomorrow() < pigN()) feedPigs(true); }
       };
       const cap = id => (30 + farmLevel() * 4) * (season().id === 'autumn' ? 2 : 1), stk = id => (S.inv[id] || 0);
       const aut = () => season().id === 'autumn' ? 3 : 1;
-      const need = { wheat: () => (S.up.mill ? 150 : 0) * aut() + (cows() * 4 * 21 * (aut() - 1)) / 2, beet: () => sugarOn?.() ? 60 : 0, carrot: () => 40, sunflower: () => (hens() * 3 + cows() * 4) * (aut() > 1 ? 21 : 3) };
+      const need = { wheat: () => (S.up.mill ? 150 : 0) * aut() + (cows() * 4 * 21 * (aut() - 1)) / 2, beet: () => (sugarOn?.() ? 60 : 0) + (S.up.sty ? 40 : 0), carrot: () => 40 + (S.up.sty ? 40 : 0), sunflower: () => (hens() * 3 + cows() * 4) * (aut() > 1 ? 21 : 3) };
       const urgent = () => Object.keys(need).find(id => S.unlocked.includes(id) && stk(id) < need[id]() && S.coins >= CROP[id].seed);
       const bestNorm = () => CROPS.filter(c => S.unlocked.includes(c.id) && !GH_CROPS.includes(c.id) && S.coins >= c.seed && (stk(c.id) < cap(c.id) || !c.seed)).sort((a, b) => (b.price - b.seed) / b.grow * seasonGrow(b.id) - (a.price - a.seed) / a.grow * seasonGrow(a.id))[0]?.id;
       const bestGh = () => GH_CROPS.filter(id => S.unlocked.includes(id) && stk(id) < cap(id)).sort((a, b) => CROP[b].price / CROP[b].grow - CROP[a].price / CROP[a].grow)[0];
@@ -57,7 +58,7 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../index.
         const gc = bestGh(); S.gh.forEach((pl, i) => { if (pl.crop && pl.prog >= 1) plotAct(i, 'harvest', true); if (!pl.crop && gc) plotAct(i, 'plant', true, gc); });
         const flc = bestFl(); S.fl.forEach((pl, i) => { if (pl.crop && pl.prog >= 1) plotAct(i, 'harvest', 'fl'); if (!pl.crop && flc) plotAct(i, 'plant', 'fl', flc); });
         S.trees.forEach((t, i) => { if (t.kind && treeReady(t)) treeAct(i, 'harvest'); });
-        try { collectEggs(); } catch {} try { collectMilk(); } catch {} try { if (S.up.hive) collectHive(); } catch {}
+        try { collectEggs(); } catch {} try { collectMilk(); } catch {} try { if (S.up.hive) collectHive(); } catch {} try { if (S.up.sty) collectBacon(); } catch {}
         for (const k in PROD) if (S.up[k]) try { prodAct(k); } catch {}
         // прилавок: самое дорогое из того, что есть
         const sale = Object.keys(GOODS).filter(id => !GOODS[id].sp && (S.inv[id] || 0) > 0 && !seasonal(id) && id !== 'chick' && id !== 'goldegg').sort((a, b) => sellPrice(b) * Math.min(S.inv[b], 10) - sellPrice(a) * Math.min(S.inv[a], 10));

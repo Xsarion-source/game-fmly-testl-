@@ -812,6 +812,7 @@ const GOODS = {
   milk:  { e: '🥛', name: 'Молоко', price: 22 },
   flour: { e: '🍚', name: 'Мука',   price: 30 },
   sugar: { e: '🧂', name: 'Сахар',  price: 60 },
+  bacon: { e: '🥓', name: 'Бекон', price: 160 },   // свинарник
   wool: { e: '🐑', name: 'Шерсть', price: 30 }, yarn: { e: '🧶', name: 'Пряжа', price: 90 },   // овчарня и ткацкая мастерская
   socks: { e: '🧦', name: 'Вязаные носки', price: 230 }, scarf: { e: '🧣', name: 'Шарф', price: 330 }, sweater: { e: '🧥', name: 'Свитер', price: 560 }, plaid: { e: '🛏️', name: 'Плед', price: 780 },
   honey: { e: '🍯', name: 'Мёд', price: 45 }, comb: { e: '🍯🐝', name: 'Соты', price: 250 },   // пасека
@@ -969,13 +970,17 @@ const MILK_EVERY = DAY_LEN / 4;    // сытая корова даёт ~4 бут
 const FM = {
   hen: { name: 'Корм для кур',   e: '🐔', in: { wheat: 1, sunflower: 1 }, out: 2, time: 12, bag: '🎒' },   // 2 растения → 2 мешка (вместо 3 растений на курицу)
   cow: { name: 'Корм для коров', e: '🐄', in: { sunflower: 2, wheat: 1 }, out: 1, time: 15, bag: '👝' },   // 3 растения → 1 мешок (вместо 4); клевер добавляет мешков
+  pig: { name: 'Корм для свиней', e: '🐖', in: { carrot: 2, beet: 1 }, out: 1, time: 15, bag: '🛍️' },   // 3 овоща → 1 мешок (без корма свинья съедает 4 овоща)
 };
+const PIG_FOOD = ['carrot', 'beet', 'pumpkin'], FEED_PER_PIG = 4;   // без мешков свиньи едят овощи: сначала морковь, потом свёклу и тыкву
 const FM_CAP = 20, FM_BIN = 60;   // очередь порций на линии и сколько мешков лежит в цеху
 const FM_CELLS = { x0: 15, y0: 0, x1: 17, y1: 1 }, FM_SPOT = { x: 16, y: 2 };   // здание 2×2 справа от поля, к двери — своя тропинка от дорожки через ферму
 const fmPath = (x, y) => x === 16 && y >= 2 && y <= 7;   // тропинка к кормоцеху (видна, когда он построен)
 const fmBags = a => S.fm?.[a]?.out || 0;   // готовые мешки корма
 const henFoodOk = () => fmBags('hen') > 0 || feedStock() >= FEED_PER_HEN;
 const cowFoodOk = () => fmBags('cow') > 0 || cowFoodStock() >= feedPerCow();
+const pigFoodStock = () => PIG_FOOD.reduce((n, id) => n + (S.inv[id] || 0), 0);
+const pigFoodOk = () => fmBags('pig') > 0 || pigFoodStock() >= FEED_PER_PIG;
 
 const UPGRADES = {
   land:   { name: 'Расширить участок', ico: '🚜', desc: l => `+4 грядки (сейчас ${8 + l*4})`, cost: l => 40 + l*l*40 + l*30, max: 4 },
@@ -1012,6 +1017,7 @@ const UPGRADES = {
   far: { name: 'Дальнее поле', ico: '🌾', desc: l => l === 0 ? 'Поле за складом: участок из 6 грядок, как на основном поле. Сей через «Засеять», а участок можно отдать помощнику' : `Ещё участок из 6 грядок (сейчас ${6 * l})`, cost: l => [3000, 5000, 8000, 12000][l], max: 4, need: () => S.up.store >= 1 && S.up.land >= 4, needText: 'Откроется, когда построишь склад 📦 и расширишь основное поле до конца' },
   east: { name: 'За рекой', ico: '🚜', desc: l => ['Новая зона за мостом: большое поле на 2 полосы, гараж и трактор с трактористом дядей Мишей. Он сам сеет 🌾 пшеницу и 🌻 подсолнухи, убирает урожай и везёт на склад — помощник не нужен', 'Третья полоса большого поля', 'Четвёртая полоса большого поля'][l], cost: l => [60000, 80000, 110000][l], max: 3 },
   weave: { name: 'Ткацкая мастерская', ico: '🧶', desc: l => l === 0 ? 'Мастерская в Цеховом дворе за мельницей: из шерсти 🐑 прядут пряжу 🧶 и вяжут носки 🧦. Шарфы, свитера и пледы — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('weave', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5, 2][l + 1]} раза быстрее`, cost: l => [80000, 100000, 140000][l], max: 3, need: () => S.up.fold >= 1, needText: 'Откроется, когда построишь овчарню 🐑' },
+  sty: { name: 'Свинарник', ico: '🐖', desc: l => l === 0 ? 'Сарайчик с загоном и лужей справа от склада и 2 свиньи. Ночью корми их кормом из кормоцеха (из 🥕 и 🫜) или овощами — днём каждая сытая свинья даёт 2 🥓 бекона' : `+1 свинья (сейчас ${pigN()})`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.store >= 1, needText: 'Откроется, когда построишь склад 📦' },
   fold: { name: 'Овчарня', ico: '🐑', desc: l => l === 0 ? 'Овчарня с загоном за рекой и 2 овцы. Шерсть 🐑 отрастает за полдня — стриги у калитки загона или назначь помощнику роль «Овцы»' : `+2 овцы (сейчас ${sheepN()})`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.east >= 1, needText: 'Откроется, когда откроешь зону «За рекой» 🚜' },
   press: { name: 'Соки и варенье', ico: '🧃🍎', desc: l => l === 0 ? 'Домик в саду: пресс давит яблочный сок 🧃, котёл варит яблочное варенье с сахаром — по 2 банки за раз. Другие соки и варенья — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('press', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Пресс и котёл работают в ${[1, 1.5, 2][l]} раза быстрее`, cost: l => [60000, 70000, 100000][l], max: 3, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
   bakery: { name: 'Пекарня',           ico: '🏤', desc: l => l === 0 ? 'Пристройка к дому. Печёт 🍞 хлеб из 🍚 муки и 🥚 яиц. Новые рецепты — на следующих уровнях пекарни' : `${l + 1} уровень: новые рецепты — ${recipesAt('bakery', l + 1).map(r => GOODS[r].e + ' ' + GOODS[r].name.toLowerCase()).join(', ')}. Печь работает в ${String(BAKE_SPEED[l]).replace('.', ',')} раза быстрее`, cost: l => [6000, 15000, 30000, 50000, 80000][l], max: 5, need: () => S.up.mill >= 1, needText: 'Откроется после новой постройки в лесу 🪓' },
@@ -1030,9 +1036,9 @@ const UPGRADES = {
 };
 
 // с какого уровня фермы ⭐ открывается улучшение (уже купленное не закрывается никогда)
-const UP_LVL = { land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
+const UP_LVL = { land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 28 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
 // уровень фермы для следующего уровня здания: [для 1-го, 2-го, …] (у остальных улучшений — только для первой покупки)
-const UP_LVLS = { feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 33], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27] };
+const UP_LVLS = { feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 33], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [28, 29, 31] };
 const upLvl = key => UP_LVLS[key] ? (UP_LVLS[key][S.up[key]] ?? 0) : S.up[key] ? 0 : UP_LVL[key] || 1;
 const lvlLocked = key => farmLevel() < upLvl(key);
 const upLocked = key => lvlLocked(key) || !!(UPGRADES[key].need && !UPGRADES[key].need());   // ещё не открыто
@@ -1069,7 +1075,7 @@ for (const [zx, zy] of FAR_ZONES) for (let y = zy; y < zy + 2; y++) for (let x =
 const farOpen = () => { try { return (S.up.far || 0) > 0; } catch { return false; } };
 const farPath = (x, y) => x === FAR.x1 && y > FAR.y1 && y <= -1;   // дорожка от грузовой дороги к углу поля
 const storeBarnCell = (x, y) => x >= 9 && x <= 12 && y >= -5 && y <= -2;   // амбар склада с пандусом и ящиками
-const storeWalk = (x, y) => (S.up.store || 0) > 0 && x >= 8 && x <= 21 && y >= -13 && y <= -1 && !storeBarnCell(x, y);   // вся зона склада вокруг амбара — проходима
+const storeWalk = (x, y) => (S.up.store || 0) > 0 && x >= 8 && x <= 21 && y >= -13 && y <= -1 && !storeBarnCell(x, y) && !styCell(x, y);   // вся зона склада вокруг амбара — проходима
 const farWalk = (x, y) => farOpen() && ((x >= FAR.x0 - 1 && x <= FAR.x1 + 1 && y >= FAR.y0 - 1 && y <= FAR.y1 + 1) || farPath(x, y));
 const slotAt = (x, y) => PLOT_SLOTS.findIndex(s => s.x === x && s.y === y);
 // поле поделено на 4 участка 3×2 — у каждого помощника на поле свой участок, максимум 6 грядок
@@ -1274,6 +1280,12 @@ decor.push({ kind: 'fmill', x: FM_CELLS.x0, y: FM_CELLS.y0, z: FM_CELLS.x1 + 1 +
 deco('dairy', { kind: 'dairy', z: 17 + 2 + 8 + 2 - 1.01 });
 decor.push({ kind: 'garage', x: GARAGE.x, y: GARAGE.y, z: GARAGE.x + GARAGE.y + 3 + 2 - 1.01 }, { kind: 'bales', x: 51, y: 14, z: 51 + 14 + 1 }, { kind: 'foldB', x: 43, y: 9, z: 43 + 9 + 2 + 2 - 1.01 });
 decor.push({ kind: 'footDeck', x: W, y: 8, z: W + 8 - 1.5 }, { kind: 'footFront', x: W + 3, y: 9, z: W + 3.6 + 8.9 });   // пешеходный мостик за реку
+// свинарник: сарайчик 2×2 у дальнего края поляны за складом, загон 6×6 перед ним, калитка слева; MUD — лужа в загоне
+const STY = { x: 19, y: -12 }, SPEN = { x0: 15, y0: -10, x1: 21, y1: -4 }, STY_SPOT = { x: 14, y: -7 }, MUD = { x: 18.5, y: -6.4, rx: 1.5, ry: 1 };
+decor.push({ kind: 'styB', x: STY.x, y: STY.y, z: STY.x + STY.y + 2 + 2 - 1.01 });   // свинарник
+for (let y = SPEN.y0; y < SPEN.y1; y++) decor.push({ kind: 'styF', side: 'l', fy: y, x: SPEN.x0, y, z: SPEN.x0 + y + .5 });
+for (let y = SPEN.y0; y < SPEN.y1; y++) decor.push({ kind: 'styF', side: 'r', fy: y, x: SPEN.x1, y, z: SPEN.x1 + y + .5 });
+for (let x = SPEN.x0; x < SPEN.x1; x++) decor.push({ kind: 'styF', side: 'f', fx: x, x, y: SPEN.y1, z: x + SPEN.y1 + .5 });
 decor.push({ kind: 'weave', x: 27, y: -4, z: 27 - 4 + 2 + 2 - 1.01 });   // ткацкая мастерская
 for (let y = 11; y < 15; y++) decor.push({ kind: 'foldF', fy: y, x: 45, y, z: 45 + y + .51 });   // правый забор загона — по клетке: овцы за ним, люди на дорожке перед ним   // гараж трактора и тюки за рекой
 decor.push({ kind: 'press', x: -2, y: 3, z: -2 + 3 + 2 + 2 - 1.01 }, { kind: 'floral', x: -2, y: 11, z: -2 + 11 + 2 + 2 - 1.01 });
@@ -1532,6 +1544,7 @@ S.hold ??= {};   // «держать на складе»: сколько шту�
 S.up.millBin ??= 0; S.up.stones ??= 0; S.up.dairyBin ??= 0; S.keep ??= {}; S.up.dhouse ??= 0; S.up.churn ??= 0;   // бункер мельницы, чаны сыроварни, запас для пекарни
 S.up.milker ??= 0; S.up.clover ??= 0; S.up.pasture ??= 0; S.up.tank ??= 0;
 S.up.feedmill ??= 0; S.fm ??= { hen: { q: 0, t: 0, out: 0 }, cow: { q: 0, t: 0, out: 0 } };
+S.fm.pig ??= { q: 0, t: 0, out: 0 }; S.up.sty ??= 0; S.sty ??= { fedDay: 0, fed: 0, b: 0, t: 0, day: 0 };   // свинарник
 if (!S.mig.fm) {   // кормоцех: у кого уже есть куры или коровы — получают его в подарок с запасом корма; сеновал убран — деньги за него вернули
   S.mig.fm = 1;
   if (S.up.coop || S.up.barn) { S.up.feedmill ||= 1; S.fm.hen.out += S.up.coop ? 10 : 0; S.fm.cow.out += S.up.barn ? 10 : 0; S.mig.fmGift = 1; }
@@ -1596,7 +1609,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-01.225';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-03.226';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3164,8 +3177,9 @@ setInterval(() => {
 // ---------- 🏭 Кормоцех: две линии — корм для кур и для коров. Мешки лежат в цеху, животные едят их ночью ----------
 const fmW = (n, one, few, many) => { const m = n % 100, k = n % 10; return m > 10 && m < 20 ? many : k === 1 ? one : k >= 2 && k <= 4 ? few : many; };
 const fmBagW = n => fmW(n, 'мешок', 'мешка', 'мешков');
-const fmAnimals = a => a === 'hen' ? hens() : cows();
-const fmBusy = () => S.up.feedmill > 0 && (S.fm.hen.q + S.fm.cow.q) > 0;
+const fmAnimals = a => a === 'hen' ? hens() : a === 'pig' ? pigN() : cows();
+const fmOn = a => a !== 'pig' || S.up.sty > 0;   // линия свиного корма — когда есть свинарник
+const fmBusy = () => S.up.feedmill > 0 && (S.fm.hen.q + S.fm.cow.q + S.fm.pig.q) > 0;
 const fmPerDay = (a, l = S.up.feedmill) => Math.floor(DAY_LEN / FM[a].time * Math.max(1, l));   // порций в день
 const fmYield = a => FM[a].out * (a === 'cow' ? 1 + .5 * (S.up.clover || 0) : 1);   // мешков с порции (клевер — для коров)
 const fmIn = (a, n = 1) => Object.entries(FM[a].in).map(([g, k]) => `${k * n} ${GOODS[g].e}`).join(' + ');
@@ -3190,7 +3204,7 @@ function fmLoadTap(a) {
   if (!S.night) beginClock();
   save(); renderUI(); refreshSheet();
 }
-function fmLoadAll(byHelper, hen = true, cow = true) { const n = (hen && hens() ? fmLoad('hen', byHelper) : 0) + (cow && cows() ? fmLoad('cow', byHelper) : 0); if (n) { save(); renderUI(); } return n; }
+function fmLoadAll(byHelper, hen = true, cow = true, pig = true) { const n = (hen && hens() ? fmLoad('hen', byHelper) : 0) + (cow && cows() ? fmLoad('cow', byHelper) : 0) + (pig && pigN() ? fmLoad('pig', byHelper) : 0); if (n) { save(); renderUI(); } return n; }
 function updateFeedMill(dt) {
   if (!S.up.feedmill) return;
   for (const a in FM) {
@@ -3203,8 +3217,8 @@ function updateFeedMill(dt) {
 }
 function openFeedMill() {
   prodOpen = 'feedmill';
-  let h = `<h2>🏭 Кормоцех</h2><div class="fpinfo">Засыпай 🌾 и 🌻 со склада — цех делает мешки корма. Ночью курам и коровам нужно по 1 мешку на день, и урожая так уходит меньше. Кончились мешки — животные едят урожай, как раньше.</div>${prodTabs('feedmill')}`;
-  for (const a in FM) {
+  let h = `<h2>🏭 Кормоцех</h2><div class="fpinfo">Засыпай ${S.up.sty ? '🌾, 🌻, 🥕 и 🫜' : '🌾 и 🌻'} со склада — цех делает мешки корма. Ночью ${S.up.sty ? 'курам, коровам и свиньям' : 'курам и коровам'} нужно по 1 мешку на день, и урожая так уходит меньше. Кончились мешки — животные едят урожай, как раньше.</div>${prodTabs('feedmill')}`;
+  for (const a in FM) { if (!fmOn(a)) continue;
     const F = FM[a], st = S.fm[a], n = fmAnimals(a), ld = st.q < FM_CAP && fmHave(a) > 0;
     h += `<h3 class="bk-h">${F.e} ${F.name}</h3>
     <div class="fmrec">${fmYield(a)} ${F.bag} = ${Object.entries(F.in).map(([g, k]) => `${k} ${GOODS[g].e}`).join(' + ')}</div>
@@ -3214,7 +3228,7 @@ function openFeedMill() {
       <div class="ch done fmd${st.out ? ' has' : ''}"><small class="fmhave">У вас</small><div class="fmout"><b id="fmOut_${a}">${st.out}</b><span class="ce">${F.bag}</span></div></div>
     </div>`;
   }
-  const helped = S.helpers.some(c => c.feed && (c.stations.includes('coop') || c.stations.includes('barn')));
+  const helped = S.helpers.some(c => c.feed && (c.stations.includes('coop') || c.stations.includes('barn') || c.stations.includes('pigs')));
   if (helped) h += `<div class="phelp">👷 Пополняет помощник</div>`;
   const U = UPGRADES.feedmill, l = S.up.feedmill;
   h += upList(['feedmill'], upRow('feedmill', 'Привод', `${fmPerDay('hen')} порций в день`, l >= U.max ? 'максимум' : `${fmPerDay('hen', l + 1)} порций в день`));
@@ -3222,7 +3236,7 @@ function openFeedMill() {
 }
 setInterval(() => {   // окно кормоцеха открыто — полоски живые
   if ($('sheet').dataset.view !== 'feedmill' || !$('overlay').classList.contains('show')) return;
-  for (const a in FM) { const st = S.fm[a], q = $('fmQ_' + a), o = $('fmOut_' + a), b = $('fmBar_' + a); if (!q) return;
+  for (const a in FM) { if (!fmOn(a)) continue; const st = S.fm[a], q = $('fmQ_' + a), o = $('fmOut_' + a), b = $('fmBar_' + a); if (!q) return;
     if (q.textContent !== st.q + '/' + FM_CAP || o.textContent !== String(st.out)) { if (!sheetBusy()) refreshSheet(); return; }
     b.style.width = (st.q ? Math.min(100, st.t / FM[a].time * 100) : 0) + '%'; }
 }, 500);
@@ -3261,6 +3275,7 @@ const LETTERS = {
   b_dhouse: () => ({ text: [grannyHi(), 'Молочный дом! Сметана, масло, а дальше — и мороженое. Улучшай его, чтобы открыть новые рецепты.'] }),
   b_east: () => ({ text: [grannyHi(), 'Слышала, за рекой у тебя теперь большое поле! Дядю Мишу я знаю давно — тракторист золотой, сам и посеет, и уберёт. Ты только скажи ему, где пшеница, а где подсолнухи.'] }),
   b_weave: () => ({ text: [grannyHi(), 'Ткацкая мастерская! Тёплые носки и пледы зимой разбирают первыми — вот увидишь. А пряжу сначала спряди, без неё не повяжешь.'] }),
+  b_sty: () => ({ text: [grannyHi(), 'Свинки! Они только с виду неряхи — в луже валяются, чтобы не жарко было. Корми их морковкой да свёклой, и бекон будет каждый день.'] }),
   b_fold: () => ({ text: [grannyHi(), 'Овечки! Я в молодости сама пряла — шерсть у них отрастает быстро, только успевай стричь. Будет из чего вязать долгими зимними вечерами.'] }),
   b_grove: () => ({ text: [grannyHi(), 'Сад и цветы — какая красота! Фруктовые деревья плодоносят по своим сезонам, а цветы сажают, пока их время.'] }),
   done: () => ({ text: [grannyHi(), 'Вот ты и настоящий фермер! Дальше — сама жизнь: сажай, продавай, улучшай ферму. Цели на сезон — в Тетради.', 'И запомни главное: ❄️ зимой поля под снегом. Всё, что вырастишь летом и осенью, — твой запас на зиму. Я буду писать.'] }),
@@ -4057,6 +4072,146 @@ function drawSheep(c, t) {
   ctx.restore();
 }
 
+// ---------- 🐖 Свинарник (поляна справа от склада и дальних полей) ----------
+// сарайчик 2×2 у дальнего края, перед ним загон 6×6 с лужей и корытом; калитка слева — с дорожки у дальнего поля
+const pigN = () => [0, 2, 3, 4][S.up.sty || 0];
+const styCell = (x, y) => (S.up.sty || 0) > 0 && ((x >= SPEN.x0 && x < SPEN.x1 && y >= SPEN.y0 && y < SPEN.y1) || (x >= STY.x && x <= STY.x + 1 && y >= STY.y && y < SPEN.y0));   // свинарник и загон — не проход
+const pigsFedToday = () => S.sty.fedDay === S.day ? S.sty.fed : 0;
+const pigsFedTomorrow = () => S.sty.fedDay === S.day + 1 ? S.sty.fed : 0;
+const BACON_T = DAY_LEN * .55, BACON_N = 2, styBaconCap = () => 3 * BACON_N * pigN();   // бекон — к середине дня, по 2 куска с каждой сытой свиньи; в сарайчике лежит запас на 3 дня
+function feedPigs(byHelper) {
+  if (!pigN()) return false;
+  if (!S.night) { toast('🐖 Свиней кормят ночью — днём они дают бекон'); return false; }
+  const already = pigsFedTomorrow(), want = pigN() - already;
+  if (want <= 0) { if (!byHelper) toast('🐖 Свиньи уже накормлены на завтра'); return false; }
+  const bag = Math.min(want, fmBags('pig'));   // сначала мешки из кормоцеха
+  if (bag) S.fm.pig.out -= bag;
+  const n = bag + Math.min(want - bag, Math.floor(pigFoodStock() / FEED_PER_PIG));
+  if (!n) { toast(`🐖 Нужен мешок свиного корма из кормоцеха или ${FEED_PER_PIG} 🥕/🫜/🎃 на свинью, на складе ${pigFoodStock()}`); return false; }
+  let need = (n - bag) * FEED_PER_PIG;
+  for (const id of PIG_FOOD) { const k = Math.min(need, S.inv[id] || 0); S.inv[id] = (S.inv[id] || 0) - k; need -= k; if (!need) break; }
+  S.sty.fedDay = S.day + 1; S.sty.fed = already + n;
+  addFloat(STY_SPOT.x + .5, STY_SPOT.y + .5, `🐖 сыты: ${S.sty.fed}`);
+  if (byHelper) toast(`👷 Помощник покормил свиней (${S.sty.fed} из ${pigN()})`);
+  else toast(S.sty.fed < pigN() ? `🐖 Накормлено ${S.sty.fed} из ${pigN()} свиней — не хватило корма` : `🐖 Свиньи накормлены — завтра будет бекон${bag ? ` (мешков корма: ${bag})` : ''}`);
+  save(); renderUI(); return true;
+}
+function updateBacon(dt) {   // днём сытые свиньи дают бекон — один раз за день
+  if (!S.up.sty || S.night || !S.started) return;
+  if (S.sty.day !== S.day) { S.sty.day = S.day; S.sty.t = 0; S.sty.done = 0; }
+  if (S.sty.done || !pigsFedToday()) return;
+  S.sty.t += dt;
+  if (S.sty.t >= BACON_T) { S.sty.b = Math.min(styBaconCap(), (S.sty.b || 0) + BACON_N * pigsFedToday()); S.sty.done = 1; }
+}
+function collectBacon() {
+  if (!S.sty.b) return false;
+  const n = gain('bacon', S.sty.b); if (!n) { storeFullNote('bacon'); return false; }
+  S.sty.b -= n; S.life.harvested += n; goalEv('collect', 'bacon', n);
+  addFloat(STY_SPOT.x + .5, STY_SPOT.y - .5, `+${n} 🥓`);
+  save(); renderUI(); return true;
+}
+function tapSty() {
+  if (!S.up.sty) { if (S.night && !upLocked('sty')) openUpgrade('sty'); else toast(upLocked('sty') ? `🔒 ${needTxt('sty')}` : '🐖 Здесь ночью можно построить свинарник'); return; }
+  if (S.night) { setTasks([{ ...STY_SPOT, fn: feedPigs }]); return; }
+  if (!S.sty.b) { toast(pigsFedToday() ? (S.sty.done ? '🐖 Бекон на сегодня уже забрали — покорми свиней ночью' : '🐖 Свиньи сыты — бекон будет к середине дня') : '🐖 Свиньи голодные — покорми их ночью кормом из кормоцеха или 🥕/🫜'); return; }
+  setTasks([{ ...STY_SPOT, fn: collectBacon }]);
+}
+function drawStyBubble() {
+  if (!S.up.sty || S.night || !S.sty.b) return;
+  drawBubbleAt(lift(STY.x + 1, STY.y + 1, 70), `🥓${S.sty.b}`, true);
+}
+let pigState = [];
+function updatePigs(dt) {
+  if (!S.up.sty) { pigState.length = 0; return; }
+  while (pigState.length < pigN()) pigState.push({ x: SPEN.x0 + .8 + Math.random() * 4.4, y: SPEN.y0 + 1 + Math.random() * 4, tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 });
+  pigState.length = pigN();
+  pigState.forEach((c, i) => {
+    if (S.night) { const p = { x: STY.x + .4 + (i % 2) * .8, y: SPEN.y0 + .6 + Math.floor(i / 2) * .6 }, done = stepToward(c, p.x, p.y, .45, dt); c.moving = !done; c.mud = false; c.phase += dt * 6; return; }   // ночью — у дверей свинарника
+    if (c.wait > 0) { c.wait -= dt; c.moving = false; if ((c.gt = (c.gt || 0) - dt) <= 0) { c.graze = !c.graze; c.gt = 3 + Math.random() * 5; } return; }
+    if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mud = Math.random() < .3;   // иногда — поваляться в луже
+      c.tx = mud ? MUD.x + (Math.random() - .5) * 1.4 : cl(c.x + (Math.random() - .5) * 2.4, SPEN.x0 + .5, SPEN.x1 - .5); c.ty = mud ? MUD.y + (Math.random() - .5) * .9 : cl(c.y + (Math.random() - .5) * 2, SPEN.y0 + .6, SPEN.y1 - .5);
+      c.moving = true; c.flip = c.tx < c.x; c.mud = false; }
+    if (stepToward(c, c.tx, c.ty, .45, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; c.mud = Math.hypot((c.x - MUD.x) / MUD.rx, (c.y - MUD.y) / MUD.ry) < .9; }
+    c.phase += dt * 9;
+  });
+}
+function styRail(a, b, noPost) { for (const z of [3, 6.5]) { const p = lift(a[0], a[1], z), q = lift(b[0], b[1], z); seg(p, q, INK, 3); seg(p, q, '#c99a62', 1.8); }
+  for (const [x, y] of noPost ? [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]] : [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]]) { vline(x, y, 0, 9, INK, 3.4); vline(x, y, 0, 8.5, '#a8764a', 2); } }
+function styFence(d) {   // ближние стороны загона — по клетке: слева, справа и спереди
+  if (d.side === 'l') { const y = d.fy;
+    styRail([SPEN.x0, y], [SPEN.x0, y + 1]); return; }
+  if (d.side === 'r') { styRail([SPEN.x1, d.fy], [SPEN.x1, d.fy + 1], d.fy === SPEN.y0); return; }   // верхний пролёт начинается от угловой стойки сарайчика
+  const x = d.fx; styRail([x, SPEN.y1], [x + 1, SPEN.y1]); if (x === SPEN.x1 - 1) penPost(x + 1, SPEN.y1);
+}
+function drawStyGround() {   // пол загона и лужа — поверх кэша фона
+  if (!S.up.sty) return;
+  const win = isWinter();
+  for (let x = SPEN.x0; x < SPEN.x1; x++) for (let y = SPEN.y0; y < SPEN.y1; y++) { const c = win ? ((x + y) % 2 ? '#e6e2da' : '#dfdad1') : (x + y) % 2 ? '#c4ad7c' : '#bea675'; poly(tilePts(x, y), c, c);
+    const h = hash(x * 5, y * 3), q = iso(x + .5, y + .5); if (!win && h > .55) grassTuft(q.x + (h - .75) * 30, q.y + 2, .8); if (h < .25) pebble(q.x + (h - .12) * 60, q.y, 1.6, '#a88f62'); }
+  const ell = (m, k) => { const pts = []; for (let a = 0; a < 6.29; a += .2) { const w = 1 + .08 * Math.sin(a * 3 + 1); pts.push(iso(MUD.x + Math.cos(a) * (MUD.rx * w + m), MUD.y + Math.sin(a) * (MUD.ry * w + m))); } return pts; };
+  const fill = (pts, col) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+  fill(ell(.25), win ? '#cfc6b8' : '#9b7a4c'); fill(ell(0), win ? '#b8c8d2' : '#7a5a36'); fill(ell(-.45), win ? '#d4e2ea' : '#8c6a42');
+  if (!win) for (const [dx, dy] of [[-.5, -.2], [.4, .3], [.7, -.4]]) { const p = iso(MUD.x + dx, MUD.y + dy); ctx.strokeStyle = 'rgba(255,240,210,.35)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(p.x, p.y, 5, 2, 0, 0, 7); ctx.stroke(); }
+}
+// сарайчик: кирпичный цоколь, тёплые доски, черепичная крыша; дверца в загон, окошко, корыто у забора
+function drawSty(d) {
+  const x0 = STY.x, y0 = STY.y, X = x0 + 2, Y = y0 + 2, h = 34, rz = 60, mid = y0 + 1, bz = 9;   // bz — высота кирпичного цоколя
+  softShadow(x0, y0, X, Y, .3);
+  for (let x = SPEN.x0; x < x0; x++) styRail([x, SPEN.y0], [x + 1, SPEN.y0]);   // дальний забор — от угла загона до стены сарайчика
+  penPost(SPEN.x0, SPEN.y0);
+  gface(fY(x0, X, Y, 0, bz), '#c46a4a', '#9e4e34'); gface(fX(X, y0, Y, 0, bz), '#ad5a3e', '#88442c');   // кирпичный цоколь на обеих стенах
+  { const rows = 3, rh = bz / rows, mort = 'rgba(250,220,200,.4)';
+    for (let r = 1; r < rows; r++) { seg(lift(x0, Y, r * rh), lift(X, Y, r * rh), mort, .8); seg(lift(X, y0, r * rh), lift(X, Y, r * rh), mort, .8); }
+    for (let r = 0; r < rows; r++) for (let k = 0; k < 8; k++) { const o = (k + (r % 2) / 2) / 4; if (o <= 0 || o >= 2) continue;
+      seg(lift(x0 + o, Y, r * rh + .3), lift(x0 + o, Y, (r + 1) * rh - .3), mort, .8); seg(lift(X, y0 + o, r * rh + .3), lift(X, y0 + o, (r + 1) * rh - .3), mort, .8); } }
+  gface(fY(x0, X, Y, bz, h), '#f0c894', '#d6a96e'); gface(fX(X, y0, Y, bz, h), '#dcb27c', '#bf935c');
+  for (let k = 1; k < 8; k++) seg(lift(x0 + k / 4, Y, bz + 1), lift(x0 + k / 4, Y, h - 1), 'rgba(150,100,55,.35)', 1);
+  for (let k = 1; k < 8; k++) seg(lift(X, y0 + k / 4, bz + 1), lift(X, y0 + k / 4, h - 1), 'rgba(130,85,45,.35)', 1);
+  gface([lift(X, y0, h), lift(X, Y, h), lift(X, mid, rz)], '#dcb27c', '#c9a06a', INK, 1.4);   // фронтон
+  for (const [x, y] of [[x0, Y], [X, Y], [X, y0]]) { vline(x, y, 0, h, INK, 4.5); vline(x, y, 0, h, '#8a5a36', 3); }
+  const d0 = x0 + .55, d1 = x0 + 1.25;   // низкая дверца в загон
+  gface(fY(d0, d1, Y, 0, 20), '#a8764a', '#865a32', INK, 1.3);
+  for (const t of [.33, .66]) seg(lift(d0 + (d1 - d0) * t, Y, 1), lift(d0 + (d1 - d0) * t, Y, 19), 'rgba(90,55,25,.45)', 1);
+  { const a = lift(d0, Y, 2), b = lift(d1, Y, 19); seg(a, b, 'rgba(90,55,25,.5)', 1.4); }
+  toonWin('y', Y, x0 + 1.45, x0 + 1.8, 17, 27, false, S.night ? ['#f2dc9a', '#d9b65a'] : null);
+  gableRoofX(x0, y0, X, Y, h, rz, .2, '#d0674a', '#a84a32', 4, 4, true);   // черепица
+  // корыто у дальнего забора: доски и корм
+  { const tx = SPEN.x0 + .3, ty = SPEN.y0 + .15, TX = tx + 1.3, TY = ty + .42, th = 6, e = .09;   // корыто: наружные стенки, сверху — рамка из четырёх бортов, внутри корм
+    toonBox(tx, ty, 1.3, .42, th, ['#b07a48', '#8a5a32'], ['#9a6a3c', '#7a5028'], null, 0, 1.2);
+    const q = (a, b, c, d, z) => [lift(a, b, z), lift(c, b, z), lift(c, d, z), lift(a, d, z)];
+    gface(q(tx, ty, TX, TY, th), '#c99a62', '#b0814c', INK, 1.2);   // верх бортов
+    gface(q(tx + e, ty + e, TX - e, TY - e, th), '#e8c46a', '#c99a3a', INK, 1);   // корм вровень с бортами, в рамке
+    for (const k of [.2, .5, .8]) { const p = lift(tx + e + (1.3 - 2 * e) * k, ty + .21, th); circle(p.x, p.y, 1.5, k === .5 ? '#f08a3a' : '#c46a8a'); } }
+}
+// свинка: круглое розовое тельце, пятачок, ушки-треугольники и хвостик-завиток; mud — в луже (испачкана, лежит)
+function drawPig(c, t) {
+  const p = iso(c.x, c.y), lie = (S.night && !c.moving) || c.mud, s = c.s || 1;
+  const bob = c.moving ? Math.abs(Math.sin(c.phase)) * 1.2 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 12 * s, 4 * s, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(p.x, p.y - bob); ctx.scale(c.flip ? -s : s, s);
+  const by = lie ? -6 : -10, sw = c.moving ? Math.sin(c.phase) * 1.6 : 0, body = '#f6b3bf', shade = '#e48e9e';
+  if (!lie) { ctx.strokeStyle = INK; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    for (const [x, k] of [[-6, 1], [-2.5, -1], [3, 1], [6.5, -1]]) { ctx.beginPath(); ctx.moveTo(x, by + 3); ctx.lineTo(x + sw * k, -1); ctx.stroke(); }
+    ctx.strokeStyle = shade; ctx.lineWidth = 2; for (const [x, k] of [[-6, 1], [-2.5, -1], [3, 1], [6.5, -1]]) { ctx.beginPath(); ctx.moveTo(x, by + 3); ctx.lineTo(x + sw * k, -1.2); ctx.stroke(); } }
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-9.5, by - 1); ctx.bezierCurveTo(-13, by - 3, -13, by + 1.5, -11, by + .5); ctx.bezierCurveTo(-9.8, by - .4, -11.8, by - 3.2, -12.6, by - 1.6); ctx.stroke();   // хвостик-завиток
+  ctx.beginPath(); ctx.ellipse(0, by, 10, 6.6, 0, 0, 7); ctx.fillStyle = body; ctx.fill();
+  ctx.save(); ctx.clip();   // тень на пузе, блик и грязь — только внутри контура тела
+  ctx.beginPath(); ctx.ellipse(0, by + 5.5, 11, 4, 0, 0, 7); ctx.fillStyle = shade; ctx.globalAlpha = .55; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.ellipse(-2, by - 3, 5, 1.8, 0, 0, 7); ctx.fillStyle = 'rgba(255,235,240,.7)'; ctx.fill();   // блик
+  if (c.mud) for (const [x, y, r] of [[-4, 2, 2.4], [2, 3, 2], [5, 0, 1.6], [-7, -1, 1.4]]) circle(x, by + y, r, 'rgba(122,90,54,.75)');   // пятна грязи
+  ctx.restore();
+  ctx.beginPath(); ctx.ellipse(0, by, 10, 6.6, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  const graze = !c.moving && !lie && c.graze ? 3 : 0, hx = 9, hy = by - 2 + graze;
+  ctx.beginPath(); ctx.ellipse(hx, hy, 5.6, 5, 0, 0, 7); ctx.fillStyle = body; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+  for (const dx of [-2.6, 1.4]) { ctx.beginPath(); ctx.moveTo(hx + dx - 1.6, hy - 3.6); ctx.lineTo(hx + dx + .4, hy - 8.4); ctx.lineTo(hx + dx + 2.6, hy - 3.4); ctx.closePath(); ctx.fillStyle = dx < 0 ? shade : body; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke(); }   // ушки
+  ctx.beginPath(); ctx.ellipse(hx + 5, hy + 1.4, 3, 2, 0, 0, 7); ctx.fillStyle = '#f08ea2'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();   // пятачок — горизонтальный овал
+  circle(hx + 4, hy + 1.4, .6, '#8a3a4a'); circle(hx + 6, hy + 1.4, .6, '#8a3a4a');
+  if (lie && S.night) { ctx.strokeStyle = '#3b302c'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(hx, hy - .8); ctx.lineTo(hx + 1.8, hy - .8); ctx.stroke(); }
+  else circle(hx + 1, hy - 1, .95, '#222');
+  circle(hx - 1.2, hy + 1.6, 1.4, 'rgba(240,120,140,.45)');   // румянец
+  ctx.restore();
+}
+
 // ---------- 🧶 Ткацкая мастерская (Цеховой двор за мельницей) ----------
 const WEAVE_SPOT = { x: 29, y: -3 }, WEAVE_B = { x: 27, y: -4 };   // у двери сбоку
 const WEAVE_SLOTS = [{ name: 'Прялка и станок', ico: '🧶' }];
@@ -4489,6 +4644,7 @@ function readyJobs() {
   if (S.up.weave && weaveOut() > 0 && weaveFits()) jobs.push({ ...WEAVE_SPOT, act: collectWeave });
   if (S.up.hive && hiveOut() > 0 && hiveFits()) jobs.push({ ...HIVE_SPOT, act: collectHive });
   if (S.up.fold && sheepReady() && fits('wool', WOOL_N)) jobs.push({ ...FOLD_SPOT, act: shearSheep });
+  if (S.up.sty && S.sty.b > 0 && fits('bacon')) jobs.push({ ...STY_SPOT, act: collectBacon });
   return jobs;
 }
 
@@ -4516,6 +4672,7 @@ function buyUpgrade(key) {
   if (key === 'grove') { syncTrees(); syncFl(); NEAR = null; }
   if (key === 'east') { syncBf(); NEAR = null; }
   if (key === 'fold') syncSheep();
+  if (key === 'sty') NEAR = null;
   if (key === 'weave') NEAR = null;
   if (key === 'greenhouse') syncGh();
   if (key === 'store') { if (!S.truck.c && S.day < truckDue()) S.truck.c = truckMake(); NEAR = null; }
@@ -4579,7 +4736,7 @@ function buyUpgrade(key) {
 function upSpot(key) {
   const l = S.up[key];
   return {
-    far: PLOT_SLOTS[Math.min(MAX_PLOTS + 6 * (S.up.far || 0), PLOT_SLOTS.length - 1)], weave: { x: 28, y: -3 }, fold: { x: 43, y: 11 }, east: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
+    far: PLOT_SLOTS[Math.min(MAX_PLOTS + 6 * (S.up.far || 0), PLOT_SLOTS.length - 1)], weave: { x: 28, y: -3 }, fold: { x: 43, y: 11 }, sty: { x: STY_SPOT.x, y: STY_SPOT.y }, east: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
     coop: at('coop', 8, 10), nests: at('coop', 8.6, 9), rooster: at('coop', 6.6, 10.2), yard: at('coop', 9.4, 11), barn: at('barn', 14, 5), milker: at('barn', 16.4, 2.6), clover: at('barn', 15, 4), feedmill: { x: 16, y: 0.5 }, tank: at('barn', 16.4, 2.6), pasture: at('barn', 12.5, 6), clear: S.up.clear ? at('dairy', 18, 9) : at('mill', 18, 5), mill: at('mill', 18, 5), dairy: at('dairy', 17, 9), millBin: at('mill', 18, 5), stones: at('mill', 18, 5), dairyBin: at('dairy', 17, 9), dhouse: at('dairy', 17, 9), churn: at('dairy', 17, 9), greenhouse: at('gh', 14, S.up.greenhouse ? 9 : 8), helper: at('home', 3, 3),
     house: at('home', 2, 2), bakery: at('home', 4, 3), trays: at('home', 4, 2), cozy: COZY_SPOTS[Math.min(l, 4)], ads: at('ads', 12, 10),
     fert: at('fert', 9, 1), sign: at('stall', 4, 10), slots: at('stall', 3, 10), stall2: at('stall', 0, 10), seasonstand: at('stall', 2, 10), fairstall: { x: 21 + 2 * Math.min(l, 1), y: 23 }, fairbake: { x: 16, y: 28 }, bench: BENCHES[Math.min(l, BENCHES.length - 1)],
@@ -4615,6 +4772,7 @@ const BADGE_GROUPS = [
   { name: '🚜 Большое поле', keys: ['east'], at: () => lift(49.1, 10.3, S.up.east ? 64 : 30) },
   { name: '🧶 Ткацкая мастерская', keys: ['weave'], prodOpen: 'weave', at: () => lift(WEAVE_B.x + 1, WEAVE_B.y + 1, S.up.weave ? 76 : 30) },
   { name: '🐑 Овчарня', keys: ['fold'], at: () => lift(FOLD.x + 1, FOLD.y + 1, S.up.fold ? 60 : 30) },
+  { name: '🐖 Свинарник', keys: ['sty'], at: () => S.up.sty ? lift(STY.x + 1, STY.y + 1, 66) : lift(18, -7, 30) },
   { name: '🐝 Пасека', keys: ['hive'], at: () => lift(-12, 11.5, 40) },
   { name: '💐🌹 Букетная мастерская', keys: ['floral', 'giftwrap'], at: () => lift(-1, 12, S.up.floral ? 62 : 30) },
   { name: '🧃🍎 Соки и варенье', keys: ['press'], at: () => lift(-1, 4, S.up.press ? 66 : 30) },
@@ -4901,6 +5059,7 @@ const STATIONS = {
   dairy:   { get ico() { return PROD.dairy.ico; }, get name() { return PROD.dairy.name; }, idle: at('dairy', 16, 7), get hint() { return 'Варит то, чего на складе меньше нормы (нормы — в окне дома), и забирает готовое'; } },
   weave:   { ico: '🧶', name: 'Ткацкая', idle: { x: 29, y: -2 }, hint: 'Прядёт и вяжет то, чего на складе меньше нормы, и забирает готовое' },
   sheep:   { ico: '✂️🐑', name: 'Овцы', idle: { x: 44, y: 14 }, hint: 'Стрижёт овец и несёт шерсть на склад' },
+  pigs:    { ico: '🐖', name: 'Свиньи', idle: { x: 14, y: -6 }, hint: 'Забирает бекон, засыпает свиной корм в кормоцех и ночью кормит свиней (если включено «Кормить ночью сам»)' },
   hive:    { ico: '🐝', name: 'Пасека', idle: { x: -11, y: 9 }, hint: 'Собирает мёд и соты у ульев' },
   floral:  { ico: '💐🌹', name: 'Букеты', idle: { x: -3, y: 13 }, hint: 'Собирает букеты — то, чего на складе меньше нормы, и забирает готовое' },
   press:   { ico: '🧃🍎', name: 'Соки',  idle: { x: -3, y: 5 }, hint: 'Давит сок и варит варенье — то, чего на складе меньше нормы, и забирает готовое' },
@@ -4911,7 +5070,7 @@ const REST = { ico: '😴', idle: at('home', 3, 4) };
 let helpers = [];
 const indoors = h => S.night && !h.moving && !h.path.length && !h.target && h.work <= 0 && Math.floor(h.x) === REST.idle.x && Math.floor(h.y) === REST.idle.y;   // ночью дошёл до двери — ушёл в дом (не рисуем)
 // работа недоступна, пока нет здания (сада, кур, коров, теплицы…)
-const stationOff = k => (k === 'sheep' && !S.up.fold) || (k === 'weave' && !S.up.weave) || (k === 'hive' && !S.up.hive) || (k === 'floral' && !S.up.floral) || (k === 'press' && !S.up.press) || (k === 'flowers' && (!S.up.grove || flWinter())) || (k === 'field' && fieldWinter()) || (k === 'orchard' && !S.up.orchard && !S.up.grove) || (k === 'coop' && !hens()) || (k === 'barn' && !cows()) || (k === 'gh' && !S.up.greenhouse) || (k === 'mill' && !S.up.mill) || (k === 'dairy' && !S.up.dairy) || (k === 'bakery' && !S.up.bakery);
+const stationOff = k => (k === 'sheep' && !S.up.fold) || (k === 'pigs' && !S.up.sty) || (k === 'weave' && !S.up.weave) || (k === 'hive' && !S.up.hive) || (k === 'floral' && !S.up.floral) || (k === 'press' && !S.up.press) || (k === 'flowers' && (!S.up.grove || flWinter())) || (k === 'field' && fieldWinter()) || (k === 'orchard' && !S.up.orchard && !S.up.grove) || (k === 'coop' && !hens()) || (k === 'barn' && !cows()) || (k === 'gh' && !S.up.greenhouse) || (k === 'mill' && !S.up.mill) || (k === 'dairy' && !S.up.dairy) || (k === 'bakery' && !S.up.bakery);
 function syncHelpers() {
   while (S.helpers.length < S.up.helper) {
     S.helpers.push({ stations: [], replant: false, seed: 'same', zones: [], feed: false, ghReplant: false, ghSeed: 'same', fold: false, flSeed: 'same' });   // новый — отдыхает, работу даёшь ты
@@ -5012,6 +5171,11 @@ function helperJobs(cfg) {
   if (has('bakery') && S.up.bakery && ((bakeOut() > 0 && bakeFits()) || bakeWant())) jobs.push({ ...BAKE_SPOT, k: 'bakery', act: () => bakeAct(true) });
   if (has('hive') && S.up.hive && hiveOut() > 0 && hiveFits()) jobs.push({ ...HIVE_SPOT, k: 'hive', act: collectHive });
   if (has('sheep') && S.up.fold && sheepReady() && fits('wool', WOOL_N)) jobs.push({ ...FOLD_SPOT, k: 'sheep', act: shearSheep });
+  if (has('pigs') && S.up.sty) {
+    if (S.sty.b > 0 && fits('bacon')) jobs.push({ ...STY_SPOT, k: 'pigs', act: collectBacon });
+    if (cfg.feed && S.night && pigsFedTomorrow() < pigN() && pigFoodOk()) jobs.push({ ...STY_SPOT, k: 'pigs', act: () => { feedPigs(true); refreshSheet(); } });
+    if (cfg.feed && S.night && S.up.feedmill && fmWant('pig')) jobs.push({ ...FM_SPOT, k: 'pigs', act: () => { fmLoad('pig', true); save(); renderUI(); refreshSheet(); } });
+  }
   if (has('floral') && S.up.floral && ((floralOut() > 0 && floralFits()) || floralWant())) jobs.push({ ...FLORAL_SPOT, k: 'floral', act: () => floralAct(true) });
   if (has('weave') && S.up.weave && ((weaveOut() > 0 && weaveFits()) || weaveWant())) jobs.push({ ...WEAVE_SPOT, k: 'weave', act: () => weaveAct(true) });
   if (has('press') && S.up.press && ((pressOut() > 0 && pressFits()) || pressWant())) jobs.push({ ...PRESS_SPOT, k: 'press', act: () => pressAct(true) });
@@ -5020,7 +5184,7 @@ function helperJobs(cfg) {
     const ready = p.crop && p.prog >= 1 && fits(p.crop), empty = !p.crop && flHelperSeed(cfg, p);
     if (ready || empty) jobs.push({ x: FL_SLOTS[i].x, y: FL_SLOTS[i].y, k: 'flowers', act: () => { if (p.crop) plotAct(i, 'harvest', 'fl'); const id = !p.crop && flHelperSeed(cfg, p); if (id) plotAct(i, 'plant', 'fl', id); return true; } });
   });
-  if (cfg.feed && S.night && S.up.feedmill && ((has('coop') && fmWant('hen')) || (has('barn') && fmWant('cow')))) jobs.push({ ...FM_SPOT, k: has('coop') ? 'coop' : 'barn', act: () => { fmLoadAll(true, has('coop'), has('barn')); refreshSheet(); } });   // кто кормит — тот и засыпает кормоцех (только для своих животных)
+  if (cfg.feed && S.night && S.up.feedmill && ((has('coop') && fmWant('hen')) || (has('barn') && fmWant('cow')))) jobs.push({ ...FM_SPOT, k: has('coop') ? 'coop' : 'barn', act: () => { fmLoadAll(true, has('coop'), has('barn'), has('pigs')); refreshSheet(); } });   // кто кормит — тот и засыпает кормоцех (только для своих животных)
   if (has('coop')) {
     if ((S.coop.gold || 0) + (S.coop.eggs && fits('egg')) > 0) jobs.push({ ...COOP_SPOT, k: 'coop', act: collectEggs });
     if (cfg.feed && S.night && hens() && fedTomorrow() < hens() && henFoodOk()) jobs.push({ ...COOP_SPOT, k: 'coop', act: () => { feedHens(true); refreshSheet(); } });
@@ -5112,7 +5276,7 @@ function updateHelper(h, dt) {
   if (!found) {   // работы нет — ждёт на своей станции
     // одно место — стоит прямо у точки сбора; несколько — переходит между точками своих мест (лавка — всегда за прилавком)
     // грядки, теплица и сад растут долго — ждём у производства (молочка, пекарня, мельница, курятник, коровник), а к грядкам идём, когда созрело
-    const PRODK = ['dairy', 'bakery', 'press', 'floral', 'weave', 'hive', 'sheep', 'mill', 'coop', 'barn'], pr = cfg.stations.filter(k => PRODK.includes(k));
+    const PRODK = ['dairy', 'bakery', 'press', 'floral', 'weave', 'hive', 'sheep', 'pigs', 'mill', 'coop', 'barn'], pr = cfg.stations.filter(k => PRODK.includes(k));
     const st = cfg.stations.includes('stall') ? ['stall'] : pr.length ? pr : cfg.stations.slice(0, 1), n = st.length;
     // несколько мест — дошёл, постоял 12 с и только потом идёт к следующему (раньше менял цель каждые 7 с — и разворачивался на полпути между пекарней и садом)
     if (!st.includes(h.idleK)) { h.idleK = st[0]; h.idleAt = 0; }
@@ -5129,7 +5293,7 @@ function workSpot(k, cfg, h) {   // где помощник ждёт работ�
   if (k === 'stall') return fairOn() ? FAIR_HELP : shopSpot(h.shopK || 0);
   if (k === 'field') return cfg.zones.length ? zoneIdle(cfg.zones[0]) : STATIONS.field.idle;
   if (k === 'gh') return (cfg.ghZones ?? [0, 1]).includes(0) || S.up.greenhouse < 3 ? GH_IDLE : GH2_IDLE;
-  const p = { coop: COOP_SPOT, barn: BARN_SPOT, bakery: BAKE_SPOT, press: PRESS_SPOT, floral: FLORAL_SPOT, weave: WEAVE_SPOT, hive: HIVE_SPOT, sheep: FOLD_SPOT, mill: PROD.mill.spot, dairy: PROD.dairy.spot }[k];
+  const p = { coop: COOP_SPOT, barn: BARN_SPOT, bakery: BAKE_SPOT, press: PRESS_SPOT, floral: FLORAL_SPOT, weave: WEAVE_SPOT, hive: HIVE_SPOT, sheep: FOLD_SPOT, pigs: STY_SPOT, mill: PROD.mill.spot, dairy: PROD.dairy.spot }[k];
   return p && walkable(p.x, p.y) ? p : STATIONS[k].idle;
 }
 // ---------- Панель помощников ----------
@@ -5207,8 +5371,8 @@ function openHelpers() {
         ...FLOWERS.map(f => [f.id, f.e, flSeason(f.id) ? f.seed + '💰' : 'не сезон', !flSeason(f.id)])].map(([id, e, t, off]) => tile(fs === id, e, t, `setFl(${i},'${id}')`, off ? ' dim' : '')).join('')}</div>
         <div class="hy-note">${fs === 'season' ? `Весной 💮, летом 🌺, осенью 🪻` : fs === 'same' ? 'После сбора сажает тот же цветок, пока его сезон' : fs === 'none' ? 'Только собирает' : flSeason(fs) ? '' : `${CROP[fs].e} сейчас не сезон — грядки ждут`}</div>`);
     }
-    if (c.stations.includes('coop') || c.stations.includes('barn'))
-      h += sec(c.stations.includes('coop') ? stI('coop') : stI('barn'), 'Кто кормит животных ночью', `<div class="hz-two"><button class="hy-who2${c.feed ? ' on' : ''}" onclick="setHelper(${i},'feed',true)"><img src="${lookImg(hLook(i), 'head')}" alt=""><b>${esc(hName(i))}</b></button><button class="hy-who2${c.feed ? '' : ' on'}" onclick="setHelper(${i},'feed',false)"><img src="${lookImg(PLAYER_LOOK, 'head')}" alt=""><b>Я сам</b></button></div>`);
+    if (c.stations.includes('coop') || c.stations.includes('barn') || c.stations.includes('pigs'))
+      h += sec(c.stations.includes('coop') ? stI('coop') : c.stations.includes('barn') ? stI('barn') : stI('pigs'), 'Кто кормит животных ночью', `<div class="hz-two"><button class="hy-who2${c.feed ? ' on' : ''}" onclick="setHelper(${i},'feed',true)"><img src="${lookImg(hLook(i), 'head')}" alt=""><b>${esc(hName(i))}</b></button><button class="hy-who2${c.feed ? '' : ' on'}" onclick="setHelper(${i},'feed',false)"><img src="${lookImg(PLAYER_LOOK, 'head')}" alt=""><b>Я сам</b></button></div>`);
     h += `<button class="wide" style="width:100%;margin-top:14px" onclick="hmGo('list')">Готово</button>`;
   } else {   // список
     hmView = 'list';
@@ -5273,7 +5437,7 @@ function step(dt) {
   updateHens(dt);
   updateCows(dt);
   updateTractor(dt);
-  updateSheep(dt);
+  updateSheep(dt); updatePigs(dt); updateBacon(dt);
   if (!S.night && !S.started && shouldAutoStart()) beginClock();
   if (!S.night && S.started) {
     S.t += dt;
@@ -5461,6 +5625,7 @@ function onTap(sx, sy) {
     if (S.night && !upLocked('weave')) { openUpgrade('weave'); return; }
   }
   if (eastOpen() && tx >= 40 && tx <= 45 && ty >= 9 && ty <= 14) { tapFold(); return; }   // овчарня и загон
+  if (S.up.store && (S.up.sty || S.night) && ((tx >= SPEN.x0 && tx < SPEN.x1 && ty >= STY.y && ty < SPEN.y1) || (S.up.sty && tx >= STY.x - 2 && tx <= STY.x + 1 && ty >= STY.y - 2 && ty < STY.y))) { tapSty(); return; }   // крыша сарайчика — клетки позади него   // свинарник и загон
   { const si = slotAt(tx, ty); if (si >= MAX_PLOTS && S.up.store) {   // дальнее поле за складом
     if (si < S.plots.length) { tapPlot(si); return; }
     if (S.night && !upLocked('far')) { openUpgrade('far'); return; }
@@ -5532,7 +5697,7 @@ function feedSack(K, a) {   // мешок корма: крафтовый меш�
   K.D(c => { c.moveTo(20, 14); c.quadraticCurveTo(7, 26, 8, 45); c.quadraticCurveTo(9, 59, 32, 59); c.quadraticCurveTo(55, 59, 56, 45); c.quadraticCurveTo(57, 26, 44, 14); c.closePath(); }, K.G(0, 14, 0, 59, '#f1dfb4', '#cfae72'));   // мешок
   K.D(c => { c.moveTo(20, 14); c.quadraticCurveTo(17, 5, 23, 3); c.lineTo(32, 8); c.lineTo(41, 3); c.quadraticCurveTo(47, 5, 44, 14); c.closePath(); }, K.G(0, 3, 0, 14, '#f4e6c0', '#d9bd85'), 2.6);   // горловина
   K.R(19, 11, 26, 6, 3, '#b0743c', 2.4);   // бечёвка
-  const c = K.c; c.save(); c.translate(17, 24); c.scale(.47, .47); ICON_DRAW[a === 'hen' ? '🐔' : '🐄'](K); c.restore();   // иконка животного
+  const c = K.c; c.save(); c.translate(17, 24); c.scale(.47, .47); ICON_DRAW[{ hen: '🐔', cow: '🐄', pig: '🐖' }[a]](K); c.restore();   // иконка животного
   K.H(16, 34, 3.5, 7, .3);
 }
 const face = (K, col) => { K.C(32, 32, 25, K.G(0, 8, 0, 58, '#ffe27a', col)); K.H(22, 20, 7, 4, .5); };
@@ -6435,6 +6600,22 @@ const ICON_DRAW = {
     K.D(can, null, 2.4); K.R(50, 32.5, 8, 3, 1.2, '#9aa6b2', 2);
   },
   '🎒': K => feedSack(K, 'hen'),   // мешок корма для кур: открытый, сверху гранулы, на этикетке курица
+  '🛍️': K => feedSack(K, 'pig'),   // мешок свиного корма: на этикетке свинка
+  '🐖': K => {   // мордочка свинки: ушки, круглая голова, пятачок
+    K.P([[14, 22], [10, 4], [27, 13]], '#e48e9e', 2.5); K.P([[50, 22], [54, 4], [37, 13]], '#e48e9e', 2.5);
+    K.E(32, 34, 23, 21, K.G(0, 12, 0, 56, '#fcc6cf', '#f0a0b0'));
+    K.E(32, 42, 11, 8, '#f08ea2', 0, 2.5); K.E(27.5, 42, 2.2, 3, '#8a3a4a', 0, 0); K.E(36.5, 42, 2.2, 3, '#8a3a4a', 0, 0);
+    K.C(23, 29, 2.8, '#222', 0); K.C(41, 29, 2.8, '#222', 0); K.C(23.8, 28.2, 1, '#fff', 0); K.C(41.8, 28.2, 1, '#fff', 0);
+    K.E(17, 38, 3.5, 2.2, 'rgba(240,110,130,.45)', 0, 0); K.E(47, 38, 3.5, 2.2, 'rgba(240,110,130,.45)', 0, 0); },
+  '🥓': K => {   // две полоски бекона: розовое мясо с белыми прослойками, волной
+    const strip = (dy, rot) => { const c = K.c; c.save(); c.translate(32, 32 + dy); c.rotate(rot);
+      const wave = (y, c) => { c.moveTo(-26, y); c.bezierCurveTo(-14, y - 7, -6, y + 7, 4, y); c.bezierCurveTo(12, y - 7, 20, y + 6, 26, y); };
+      const band = c => { wave(-6, c); c.lineTo(26, 6); c.bezierCurveTo(20, 12, 12, -1, 4, 6); c.bezierCurveTo(-6, 13, -14, -1, -26, 6); c.closePath(); };
+      K.D(band, '#e0606a', 3);
+      c.save(); c.beginPath(); band(c); c.clip();   // прослойки и блик — внутри полоски
+      for (const y of [-1.5, 3]) { c.beginPath(); wave(y, c); c.strokeStyle = y < 0 ? '#fbe3d4' : '#f6c9b8'; c.lineWidth = y < 0 ? 2.6 : 1.8; c.stroke(); }
+      c.restore(); K.D(band, null, 3); c.restore(); };
+    strip(-9, -.12); strip(9, .1); },
   '👝': K => feedSack(K, 'cow'),   // мешок корма для коров: на этикетке корова
   '🏭': K => {   // цеха: домик-пекарня с трубой и дымком
     K.E(32, 60, 26, 3.5, 'rgba(90,58,36,.16)', 0, 0);
@@ -6746,6 +6927,7 @@ function outTreeAt(x, y) {
   if (riverAt(x, y, .6) || onRail(x, y) || zoneEdge(x, y) || laneAt(x, y)) return 0;
   { const Z = zoneIn(x, y); if (Z && zoneOpen(Z) && !(Z.key === 'weave' && y < WYARD.front)) return 0; }   // в Цеховом дворе дальний лес пока стоит
   if (groveWalk(x, y)) return 0;   // дорожка из сада к дороге
+  if (S.up?.sty > 0 && x === SPEN.x1 + 1 && y >= STY.y - 1 && y <= 0) return 0;   // у загона свиней лес отступает — кроны не закрывают свинок
   if (eastOpen() && ((x >= EAST.x0 - 1 && x <= EAST.x1 + 2 && y >= EAST.y0 && y < ROAD) || (x >= W && y >= 7 && y <= 9))) return 0;   // за рекой лес отступает от поля и дорожки
   if (S.up?.grove && x >= GROVE.x0 - 1 && x <= GROVE.x1 + 2 && y >= GROVE.y0 - 1 && y <= GROVE.y1 + 3) return 0;   // вокруг открытого сада лес отступает — грядки не прячутся за кронами   // открытая зона — расчищена   // река, берег, насыпь, просека вокруг будущей зоны
   if (meadowAt(x, y)) return groveAt(x, y) ? 0.75 + hash(y, x) * 0.4 : 0;
@@ -6990,7 +7172,7 @@ function draw(t) {
   if (!zoomSettled(t) || !bg.r || !inside(viewRect(), bg.r)) { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // фон и так закроет весь экран
   setWorld();
   drawBackdrop(t);
-  drawBigField();
+  drawBigField(); drawStyGround();
   drawGroundGlow(t);
   drawZones();
   drawReserved();
@@ -6999,7 +7181,7 @@ function draw(t) {
 
   const list = [];
   // вырубленный лес — чистая трава, без пеньков
-  const DRAW = { fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
+  const DRAW = { styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
   const settled = zoomSettled(t);
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
@@ -7031,6 +7213,7 @@ function draw(t) {
   if (fairOn()) fairDrawList(list, t);
   if (truckCar) list.push({ z: truckCar.x + truckCar.y, f: drawTruckCar });
   bfDrawList(list, t);
+  for (const c of pigState) list.push({ z: c.x + c.y, f: () => { const key = animKey(c, (c.graze ? 'g' : '') + (c.mud ? 'm' : '')); drawCachedAt(c, key, 48, 44, 24, 34, o => drawPig({ ...o, mud: c.mud, phase: phaseOf(key) }, 0)); } });
   for (const c of sheepState) list.push({ z: c.x + c.y, f: () => { const wq = c.wool < .15 ? 0 : c.wool < .5 ? 1 : c.wool < 1 ? 2 : 3, key = animKey(c, (c.graze ? 'g' : '') + wq); drawCachedAt(c, key, 48, 46, 24, 36, o => drawSheep({ ...o, wool: [0, .35, .7, 1][wq], phase: phaseOf(key) }, 0)); } });
   list.sort((a, b) => a.z - b.z).forEach(o => o.f());
 
@@ -7042,6 +7225,7 @@ function draw(t) {
   drawCoopBubble();
   drawBarnBubble();
   drawFoldBubble();
+  drawStyBubble();
   drawProdBubbles();
   drawUpBadges(t);
   visitors.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y)).forEach(v => drawBubble(v));
@@ -7052,7 +7236,7 @@ function draw(t) {
 const hash = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
 let outTrees = [];
 const swayOn = () => weather() === 'wind' && !S.night && !fairOn();   // в ветер качаются сад и деревья на ферме и в двух рядах вокруг неё (дальний лес — в картинке фона, неподвижен)
-const treeKey = () => clearKey() + (swayOn() ? 100 : 0) + (S.up.store ? 1000 : 0) + (S.up.grove ? 10000 : 0) + (S.up.press ? 100000 : 0) + (S.up.floral ? 200000 : 0) + (eastOpen() ? 400000 : 0) + (S.up.weave ? 800000 : 0);
+const treeKey = () => clearKey() + (swayOn() ? 100 : 0) + (S.up.store ? 1000 : 0) + (S.up.grove ? 10000 : 0) + (S.up.press ? 100000 : 0) + (S.up.floral ? 200000 : 0) + (eastOpen() ? 400000 : 0) + (S.up.weave ? 800000 : 0) + (S.up.sty ? 1600000 : 0);
 let NEAR = null;
 function nearFarm(d) {   // дерево фермы в пределах двух клеток от открытой земли фермы
   if (!NEAR) { const tr = new Set(decor.filter(o => o.kind === 'tree').map(o => o.x + ',' + o.y)); NEAR = new Set();
@@ -7060,11 +7244,13 @@ function nearFarm(d) {   // дерево фермы в пределах двух
   return NEAR.has(d);
 }
 const outFlat = () => { const [a, b] = look().out, m = i => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0'); return '#' + m(1) + m(3) + m(5); };   // земля вне фермы — ровным цветом: шахматка только там, где строим
+function zoneGrass(x, y, c, h) { const g = look().g[(x + y) % 2]; poly(tilePts(x, y), g, g); groundDeco(x, y, c, hash(x * 3 + 1, y * 5 + 2), h); }   // трава открытой зоны — клеточками и с травинками, как на ферме
 function groveCell(x, y, c, h) {   // земля открытой зоны сада: светлая трава, дорожка, лунки деревьев, грядки
   const pts = tilePts(x, y), win = season().id === 'winter';
   if (grovePath(x, y)) { poly(pts, '#d8bd86', '#d8bd86'); if (h > .8) pebble(c.x + (h - .9) * 40, c.y, 1.4, '#b8935e'); return; }
-  const g = win ? ((x + y) % 2 ? '#eef3f6' : '#e6edf2') : ((x + y) % 2 ? '#6cbf4f' : '#66b84a'); poly(pts, g, g);
-  const fi = flAt(x, y);
+  const fi = flAt(x, y), ti0 = orchardAt(x, y);
+  if (fi < 0 && ti0 < 0) { zoneGrass(x, y, c, h); return; }
+  const g = look().g[(x + y) % 2]; poly(pts, g, g);
   if (fi >= 0) {
     if (fi < FL_OPEN[S.up.grove || 0]) { if (fi < S.fl.length) return; poly(pts, win ? '#cbb59a' : '#8a5a36', win ? '#cbb59a' : '#8a5a36'); for (const k of [-.25, 0, .25]) seg(iso(x + .15, y + .5 + k), iso(x + .85, y + .5 + k), 'rgba(60,35,15,.35)', 1.2); }
     else { ctx.setLineDash([4, 4]); poly(pts, null, 'rgba(255,255,255,.4)', 1.2); ctx.setLineDash([]); }
@@ -7072,15 +7258,13 @@ function groveCell(x, y, c, h) {   // земля открытой зоны са�
   }
   const ti = orchardAt(x, y);
   if (ti >= 0) { if (treeOpen(ti)) { ctx.fillStyle = win ? '#d8cbb8' : '#8a5a36'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 18, 9, 0, 0, 7); ctx.fill(); } else { ctx.setLineDash([4, 4]); poly(pts, null, 'rgba(255,255,255,.4)', 1.2); ctx.setLineDash([]); } return; }
-  if (!win && h > .86) circle(c.x + (h - .93) * 40, c.y, 2, ['#ffffff', '#ffd84d', '#ff8fb1'][Math.floor(h * 1000) % 3]);
 }
 function eastCell(x, y, c, h) {   // земля открытой зоны за рекой: трава, межа и дорожки; под полосами — земля (полосы рисуются поверх)
   const pts = tilePts(x, y), win = season().id === 'winter';
   if (eastPath(x, y)) { const col = '#cfae78'; poly(pts, col, col);   // дорожки — как на ферме
  if (h > .8) pebble(c.x + (h - .9) * 40, c.y, 1.4, '#b8935e'); return; }
   if (bfCell(x, y)) { const j = Math.floor((y - BF.y0) / 2); if (j >= bfN()) { const g = look().g[(x + y) % 2]; poly(pts, g, g); ctx.setLineDash([4, 4]); poly(pts, null, 'rgba(255,255,255,.35)', 1); ctx.setLineDash([]); } return; }
-  const g = look().g[(x + y) % 2]; poly(pts, g, g);   // трава — как на ферме
-  if (!win && h > .88) circle(c.x + (h - .94) * 40, c.y, 2, ['#ffffff', '#ffd84d', '#ff8fb1'][Math.floor(h * 1000) % 3]);
+  zoneGrass(x, y, c, h);   // трава — как на ферме
 }
 function drawOutside(V = viewRect()) {
   const R = 30, trees = outTrees = [];
@@ -7101,9 +7285,10 @@ function drawOutside(V = viewRect()) {
     if (onRail(x, y)) { if (y === RAIL_Y) poly(tilePts(x, y), '#b9ab8e', '#b9ab8e'); continue; }   // насыпь
     if (groveWalk(x, y)) { groveCell(x, y, c, h); continue; }
     if (eastOpen() && (eastIn(x, y) || eastPath(x, y))) { eastCell(x, y, c, h); continue; }
-    if (yardWalk(x, y) || (S.up.weave > 0 && x >= 27 && x <= 28 && y >= -4 && y <= -2)) { const win = season().id === 'winter', col = yardPath(x, y) ? '#cfae78' : look().g[(x + y) % 2]; poly(tilePts(x, y), col, col); continue; }
+    if (yardWalk(x, y) || (S.up.weave > 0 && x >= 27 && x <= 28 && y >= -4 && y <= -2)) { if (yardPath(x, y)) poly(tilePts(x, y), '#cfae78', '#cfae78'); else zoneGrass(x, y, c, h); continue; }
     if (meadowAt(x, y) && !groveAt(x, y)) { meadowCell(x, y, c, h); continue; }
     const sz = outTreeAt(x, y);
+    if (!sz && ownedCell(x, y)) { zoneGrass(x, y, c, h); continue; }   // открытая зона (склад и др.) — трава, как на ферме
     if (sz) trees.push({ x, y, s: sz });
     else if (h > .82 && season().id !== 'winter') circle(c.x + (h - .9) * 40, c.y, 2.2, season().id === 'autumn' ? ['#e0892f', '#d8b23a', '#c9542f'][Math.floor(h * 1000) % 3] : ['#ffffff', '#ffd84d', '#ff8fb1'][Math.floor(h * 1000) % 3]);
     else if (!behind && h < .06) { circle(c.x - 5, c.y - 5, 7, look().bush[0]); circle(c.x + 5, c.y - 4, 6, look().bush[1]); }   // кусты
@@ -7842,7 +8027,7 @@ function drawFeedMill(d, t) {
   toonWin('x', X, my - .32, my + .32, 13, 25, true, glow);
   gableRoofX(x0, y0, X, Y, h, rz, .14, '#7fb46a', '#4f8a45', 5, 4, true);
   { const sc = lift(X + .9, y0 + .1, 0); fmSilo(sc.x, sc.y, 20, 86); }   // силос стоит восточнее дома — рисуется перед его крышей
-  const bags = Math.min(6, Math.ceil((fmBags('hen') + fmBags('cow')) / 10));   // мешки корма у двери: чем больше запас, тем выше горка
+  const bags = Math.min(6, Math.ceil((fmBags('hen') + fmBags('cow') + fmBags('pig')) / 10));   // мешки корма у двери: чем больше запас, тем выше горка
   for (let k = 0; k < bags; k++) {
     const r = k < 3 ? 0 : k < 5 ? 1 : 2, i = k < 3 ? k : k < 5 ? k - 3 : 0;
     const c = lift(FM_SPOT.x + 1.38 + i * .2 + r * .1, Y + .22, r * 7);   // у стены справа от двери
@@ -7941,6 +8126,10 @@ function drawReserved() {
     poly([[14, 1], [16, 1], [16, 7], [13, 7], [13, 3], [14, 3]].map(([x, y]) => isoG('barn', x, y)), 'rgba(255,255,255,.08)', 'rgba(255,255,255,.45)', 1.4);
     ctx.setLineDash([]);
     const c = isoG('barn', 14.5, 5); ctx.globalAlpha = .45; emoji('🐄', c.x - 8, c.y - 4, 16); ctx.globalAlpha = .9; emoji('🔒', c.x + 10, c.y - 4, 12); ctx.globalAlpha = 1;
+  }
+  if (S.up.store && !S.up.sty && !upLocked('sty')) {   // место под свинарник справа от склада
+    ctx.setLineDash([5, 5]); poly([iso(SPEN.x0, STY.y), iso(SPEN.x1, STY.y), iso(SPEN.x1, SPEN.y1), iso(SPEN.x0, SPEN.y1)], 'rgba(255,255,255,.08)', 'rgba(255,255,255,.5)', 1.4); ctx.setLineDash([]);
+    const c = iso(18, -7); ctx.globalAlpha = .6; emoji('🐖', c.x - 8, c.y - 4, 15); ctx.globalAlpha = .9; emoji('🔒', c.x + 10, c.y - 4, 12); ctx.globalAlpha = 1;
   }
   if (eastOpen() && !S.up.fold && !upLocked('fold')) {   // место под овчарню за рекой
     ctx.setLineDash([5, 5]); poly([iso(40, 9), iso(45, 9), iso(45, 15), iso(40, 15)], 'rgba(255,255,255,.08)', 'rgba(255,255,255,.5)', 1.4); ctx.setLineDash([]);
@@ -9238,7 +9427,7 @@ function renderShelf() {
 const STORE_GROUPS = [
   ['🌾 Урожай', () => [...CROPS.map(c => c.id), 'apple']],
   ['🌸 Сад и цветы', () => ['cherry', 'pear', 'peach', 'honey', 'comb', ...FLOWERS.map(f => f.id)]],
-  ['🐔 Животные', () => ['egg', 'goldegg', 'chick', 'milk']],
+  ['🐔 Животные', () => ['egg', 'goldegg', 'chick', 'milk', 'bacon']],
   ['🧃 Соки и варенье', () => Object.keys(PRESS)],
   ['💐 Букеты', () => Object.keys(FLORAL)],
   ['🐑 Шерсть и вязание', () => ['wool', ...Object.keys(WEAVE)]],
@@ -9248,7 +9437,7 @@ const STORE_GROUPS = [
 ];
 const goodLock = g => { if (CROP[g]?.fl || ['cherry', 'pear', 'peach'].includes(g)) return S.up.grove ? '' : `⭐${UP_LVL.grove}`;
   const c = CROP[g]; if (c) return S.unlocked.includes(g) ? '' : `⭐${c.lvl}`;
-  const req = { apple: 'orchard', egg: 'coop', goldegg: 'coop', chick: 'rooster', milk: 'barn', flour: 'mill', sugar: 'mill', honey: 'hive', comb: 'hive', wool: 'fold', cheese: 'dairy', sour: 'dhouse', butter: 'dhouse' }[g] || (BAKE[g] ? 'bakery' : PRESS[g] ? 'press' : WEAVE[g] ? 'weave' : FLORAL[g] ? (FLORAL[g].kind === 'gift' ? 'giftwrap' : 'floral') : DAIRY[g] ? 'dhouse' : null);
+  const req = { apple: 'orchard', egg: 'coop', goldegg: 'coop', chick: 'rooster', milk: 'barn', flour: 'mill', sugar: 'mill', honey: 'hive', comb: 'hive', wool: 'fold', bacon: 'sty', cheese: 'dairy', sour: 'dhouse', butter: 'dhouse' }[g] || (BAKE[g] ? 'bakery' : PRESS[g] ? 'press' : WEAVE[g] ? 'weave' : FLORAL[g] ? (FLORAL[g].kind === 'gift' ? 'giftwrap' : 'floral') : DAIRY[g] ? 'dhouse' : null);
   if (seasonal(g) && !S.up.seasonstand) return '🍦';
   if (recipeBld(g) && S.up[recipeBld(g)] && !recipeOpen(g)) return `${BLD_NAME[recipeBld(g)]} ${recipeLv(g)} ур.`;
   return req && !S.up[req] ? `⭐${UP_LVL[req] || ''}` : ''; };
@@ -9848,7 +10037,8 @@ function feedTiles(only) {
   const helperFeeds = st => S.helpers.some(c => c.feed && c.stations.includes(st));
   if (hens() && only !== 'cow') tile('🐔', 'кур', fedTomorrow(), hens(), henFoodOk(), 'feedHens()', helperFeeds('coop') ? '👷' : '');
   if (cows() && only !== 'hen') tile('🐄', 'коров', cowsFedTomorrow(), cows(), cowFoodOk(), 'feedCows()', helperFeeds('barn') ? '👷' : '');
-  if (!only && S.up.feedmill && (hens() || cows())) { const q = S.fm.hen.q + S.fm.cow.q, can = (hens() && S.fm.hen.q < FM_CAP && fmHave('hen')) || (cows() && S.fm.cow.q < FM_CAP && fmHave('cow'));
+  if (pigN() && !only) tile('🐖', 'свиней', pigsFedTomorrow(), pigN(), pigFoodOk(), 'feedPigs()', helperFeeds('pigs') ? '👷' : '');
+  if (!only && S.up.feedmill && (hens() || cows() || pigN())) { const q = S.fm.hen.q + S.fm.cow.q + S.fm.pig.q, can = (hens() && S.fm.hen.q < FM_CAP && fmHave('hen')) || (cows() && S.fm.cow.q < FM_CAP && fmHave('cow')) || (pigN() && S.fm.pig.q < FM_CAP && fmHave('pig'));
     T.push(`<button class="feedt ${q && !can ? 'ok' : can ? 'go' : 'no'}" onclick="fmLoadAll() ? toast('🏭 Кормоцех засыпан — днём будут мешки корма') : toast('🏭 Не хватает 🌾/🌻 или очередь полная'); refreshSheet()"><span class="fe">🏭</span><b>${can ? 'Засыпать' : q ? 'Засыпано' : 'Нет 🌾/🌻'}</b><small>мешков ${hens() ? '🐔' + S.fm.hen.out : ''} ${cows() ? '🐄' + S.fm.cow.out : ''}</small></button>`); }
   if (!only) for (const k in PROD) if (S.up[k] && !PROD[k].multi) {   // цеха: засыпать на завтра (котлы Молочного дома ночью не заряжают)
     const P = PROD[k], st = S.prod[k], full = !P.multi && prodFull(k), can = P.multi || (!full && prodHave(k) >= prodNeed(k)) || (k === 'mill' && sugarLoadable()), helped = S.helpers.some(c => c.stations.includes(k));
@@ -10424,9 +10614,9 @@ $('toast').onclick = () => { clearTimeout(toastT); $('toast').classList.remove('
 $('harvestAll').onclick = () => { if (harvestRoute(false)) autoHarvest = true; };
 function harvestRoute(again) {   // грядки, яблони и гнездо — по кратчайшему маршруту
   const covered = new Set(S.helpers.flatMap(c => c.stations));
-  const kindOf = j => Object.keys(PROD).find(k => PROD[k].spot.x === j.x && PROD[k].spot.y === j.y) || (flAt(j.x, j.y) >= 0 ? 'flowers' : 0) || (j.x === PRESS_SPOT.x && j.y === PRESS_SPOT.y ? 'press' : j.x === FLORAL_SPOT.x && j.y === FLORAL_SPOT.y ? 'floral' : j.x === HIVE_SPOT.x && j.y === HIVE_SPOT.y ? 'hive' : j.x === FOLD_SPOT.x && j.y === FOLD_SPOT.y ? 'sheep' : j.x === WEAVE_SPOT.x && j.y === WEAVE_SPOT.y ? 'weave' : j.x === BAKE_SPOT.x && j.y === BAKE_SPOT.y ? 'bakery' : j.x === COOP_SPOT.x && j.y === COOP_SPOT.y ? 'coop' : j.x === BARN_SPOT.x && j.y === BARN_SPOT.y ? 'barn' : orchardAt(j.x, j.y) >= 0 ? 'orchard' : ghAt(j.x, j.y) >= 0 ? 'gh' : 'field');
+  const kindOf = j => Object.keys(PROD).find(k => PROD[k].spot.x === j.x && PROD[k].spot.y === j.y) || (flAt(j.x, j.y) >= 0 ? 'flowers' : 0) || (j.x === PRESS_SPOT.x && j.y === PRESS_SPOT.y ? 'press' : j.x === FLORAL_SPOT.x && j.y === FLORAL_SPOT.y ? 'floral' : j.x === HIVE_SPOT.x && j.y === HIVE_SPOT.y ? 'hive' : j.x === FOLD_SPOT.x && j.y === FOLD_SPOT.y ? 'sheep' : j.x === STY_SPOT.x && j.y === STY_SPOT.y ? 'pigs' : j.x === WEAVE_SPOT.x && j.y === WEAVE_SPOT.y ? 'weave' : j.x === BAKE_SPOT.x && j.y === BAKE_SPOT.y ? 'bakery' : j.x === COOP_SPOT.x && j.y === COOP_SPOT.y ? 'coop' : j.x === BARN_SPOT.x && j.y === BARN_SPOT.y ? 'barn' : orchardAt(j.x, j.y) >= 0 ? 'orchard' : ghAt(j.x, j.y) >= 0 ? 'gh' : 'field');
   const zoneTaken = j => zoneOwner(zoneOfXY(j.x, j.y)) >= 0;   // на поле — только участки без помощника
-  const steady = j => ['coop', 'barn', 'bakery', 'press', 'floral', 'weave', 'hive', 'sheep', ...Object.keys(PROD)].includes(kindOf(j));   // куры, коровы и мастерские дают продукцию всё время
+  const steady = j => ['coop', 'barn', 'bakery', 'press', 'floral', 'weave', 'hive', 'sheep', 'pigs', ...Object.keys(PROD)].includes(kindOf(j));   // куры, коровы и мастерские дают продукцию всё время
   // повторный обход — только за созревшим на грядках и в саду: иначе фермер так и ходил бы к курятнику за каждым новым яйцом
   const all = readyJobs().filter(j => !again || !steady(j)), mine = all.filter(j => kindOf(j) === 'field' ? !zoneTaken(j) : !covered.has(kindOf(j)));
   const list = mine.map(j => ({ x: j.x, y: j.y, steady: steady(j), fn: () => j.act('player') }));
@@ -10603,6 +10793,13 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-03.226', t: 'Свинарник', items: [
+    ['🐖', 'Свинарник у склада', 'На поляне справа от склада можно построить свинарник: уютный сарайчик и загон с лужей, где свинки любят поваляться. Откроется на ⭐ 28 уровне фермы'],
+    ['🥓', 'Бекон каждый день', 'Ночью покорми свинок — днём каждая сытая свинка даст 2 куска бекона. Тапни на сарайчик, чтобы забрать. Покупатели в лавке тоже будут его спрашивать'],
+    ['🛍️', 'Корм для свиней', 'В кормоцехе появился корм для свиней из 🥕 моркови и 🫜 свёклы. Нет корма — свинки съедят овощи прямо со склада'],
+    ['👷', 'Помощник для свинок', 'Помощнику можно дать работу «Свиньи»: он забирает бекон и, если разрешишь, кормит свинок ночью'],
+    ['🌿', 'Красивая трава в новых зонах', 'У склада, в саду, за рекой и в Цеховом дворе трава теперь такая же нарядная, как на ферме'],
+  ] },
   { v: '2026-12-01.225', t: 'Мелкие правки', items: [
     ['🏭', 'Описание кормоцеха', 'В улучшениях кормоцех теперь правильно описан — он стоит справа от поля'],
   ] },
