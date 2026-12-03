@@ -29,15 +29,20 @@ const { chromium, devices } = require('playwright');
   await p.screenshot({ path: OUT + 'oil3.png' });
   // переключатель: выключенный пресс не засыпается тапом по мельнице, мука — засыпается; ручной тап по плитке — засыпает
   await p.evaluate(() => { S.night = true; S.prod.mill.o = { q: 0, t: 0, out: 0 }; S.prod.mill.q = 0; S.inv.sunflower = 20; S.inv.wheat = 30; openProd('mill'); }); await p.waitForTimeout(300);
-  await p.locator('.ltog').scrollIntoViewIfNeeded(); await p.click('.ltog'); await p.waitForTimeout(300);
+  await p.locator('.mline:has-text("Подсолнечное масло") .ltog').scrollIntoViewIfNeeded(); await p.click('.mline:has-text("Подсолнечное масло") .ltog'); await p.waitForTimeout(300);
   await p.screenshot({ path: OUT + 'oil4.png' });
   const r4 = await p.evaluate(() => { prodAct('mill'); return [S.prod.mill.o.off, S.prod.mill.o.q, S.inv.sunflower, S.prod.mill.q, millSideLoadable(true)]; });
   ok.push(['выкл: подсолнухи не тронуты, мука засыпана', r4[0] === 1 && r4[1] === 0 && r4[2] === 20 && r4[3] === 10 && r4[4] === false]);
   await p.evaluate(() => openProd('mill')); await p.waitForTimeout(300);
   await p.click('.chain .ch.work >> nth=1'); await p.waitForTimeout(300);
   ok.push(['выкл: ручной тап по плитке засыпает', await p.evaluate(() => S.prod.mill.o.q === 4 && S.inv.sunflower === 0)]);
-  await p.click('.ltog'); await p.waitForTimeout(300);
+  await p.click('.mline:has-text("Подсолнечное масло") .ltog'); await p.waitForTimeout(300);
   ok.push(['включён обратно', await p.evaluate(() => S.prod.mill.o.off === 0)]);
+  // движок у муки: выключенная мука не засыпается тапом по мельнице, масло — засыпается
+  await p.evaluate(() => { S.prod.mill.q = 0; S.prod.mill.o = { q: 0, t: 0, out: 0 }; S.inv.wheat = 30; S.inv.sunflower = 10; openProd('mill'); }); await p.waitForTimeout(300);
+  await p.click('.mline:has-text("Мука") .ltog'); await p.waitForTimeout(300);
+  const r5 = await p.evaluate(() => { prodAct('mill'); return [S.prod.mill.off, S.prod.mill.q, S.inv.wheat, S.prod.mill.o.q]; });
+  ok.push(['мука выкл: пшеница не тронута, масло засыпано', r5[0] === 1 && r5[1] === 0 && r5[2] === 30 && r5[3] === 2]);
   for (const [n, v] of ok) console.log(v ? '✓' : '✗', n);
   await b.close(); console.log(JSON.stringify(errs));
   process.exit(ok.every(x => x[1]) && !errs.length ? 0 : 1);

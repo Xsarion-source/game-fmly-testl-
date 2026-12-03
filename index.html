@@ -363,8 +363,9 @@
   .m-box { border-radius: 16px; background: #fff; border: 2px solid #ecdcb8; overflow: hidden; }
   .ms-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; background: none; border: none; border-top: 1.5px solid #f2e7cf; font: inherit; color: var(--ink); text-align: left; box-shadow: none; margin: 0; border-radius: 0; }
   .ms-row:first-child { border-top: none; } .ms-e { font-size: 22px; width: 28px; text-align: center; } .ms-t { flex: 1; display: flex; flex-direction: column; font-weight: 900; font-size: 15px; } .ms-t small { font-size: 12px; color: #7a6650; font-weight: 800; }
-  .sw { position: relative; flex: none; width: 46px; height: 28px; border-radius: 14px; background: #d9ccb2; transition: background .15s; } .sw i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
-  .sw.on { background: #6cbf4f; } .sw.on i { left: 21px; }
+  .sw { position: relative; flex: none; width: 58px; height: 32px; box-sizing: border-box; border-radius: 999px; background: #eadbbb; border: 2px solid #c9b48c; box-shadow: inset 0 2px 3px rgba(90,60,20,.18), 0 2px 0 #c9b48c; transition: background .25s, border-color .25s, box-shadow .25s; }
+  .sw i { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; background: #fffdf6; border: 2px solid #c9b48c; box-shadow: 0 2px 2px rgba(90,50,10,.3); transition: left .25s ease, border-color .25s; }
+  .sw.on { background: linear-gradient(#ffe27a, #f4a92b); border-color: #c98f1c; box-shadow: inset 0 2px 3px rgba(120,70,0,.25), 0 2px 0 #c98f1c; } .sw.on i { left: 28px; border-color: #c98f1c; }   /* как движки мельницы */
   .m-foot { display: flex; gap: 8px; margin-top: 14px; } .m-foot button { flex: 1; padding: 9px; border-radius: 12px; background: none; border: 1.5px dashed #d8c4a0; color: #9a8466; font: 800 13px system-ui, sans-serif; box-shadow: none; } .m-foot .danger { color: #b0503a; border-color: #e3b0a0; }
   .menu button { display: block; width: 100%; text-align: left; margin-top: 6px; background: #f0e5cb; padding: 12px; }
   .stat { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
@@ -450,7 +451,12 @@
   .pfacts { display: flex; flex-wrap: wrap; gap: 5px; } .pfacts span { background: #f3e7cc; border-radius: 999px; padding: 2px 9px; font-size: 12.5px; font-weight: 700; color: #5a4430; }
   .pneed { margin-top: 8px; font-size: 13.5px; font-weight: 700; color: #2f6b2a; } .pneed.low { color: #b0503a; }
   .pkeep { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; background: #f6ecd6; border-radius: 14px; padding: 8px 10px; }
-  .ltog { position: relative; flex: none; width: 56px; height: 32px; border: none; border-radius: 999px; padding: 0; background: #7cc84a; box-shadow: inset 0 2px 3px rgba(0,0,0,.18); transition: background .2s; } .ltog::after { content: ''; position: absolute; top: 3px; left: 27px; width: 26px; height: 26px; border-radius: 50%; background: #fffaf0; box-shadow: 0 2px 3px rgba(0,0,0,.25); transition: left .2s; } .ltog.off { background: #d9c9a8; } .ltog.off::after { left: 3px; }
+  .ltog { position: relative; flex: none; width: 58px; height: 32px; border: 2px solid #c98f1c; border-radius: 999px; padding: 0; background: linear-gradient(#ffe27a, #f4a92b); box-shadow: inset 0 2px 3px rgba(120,70,0,.25), 0 2px 0 #c98f1c; transition: background .25s, border-color .25s, box-shadow .25s; } .ltog::after { content: ''; position: absolute; top: 2px; left: 28px; width: 24px; height: 24px; border-radius: 50%; background: #fffdf6; border: 2px solid #c98f1c; box-sizing: border-box; box-shadow: 0 2px 2px rgba(90,50,10,.3); transition: left .25s ease, border-color .25s; } .ltog.off { background: #eadbbb; border-color: #c9b48c; box-shadow: inset 0 2px 3px rgba(90,60,20,.18), 0 2px 0 #c9b48c; } .ltog.off::after { left: 2px; border-color: #c9b48c; }
+  .mline { margin-top: 10px; padding: 8px 10px 4px; background: #fffaf0; border: 2px solid #ead9b5; border-radius: 16px; } .mline .chain { margin-bottom: 4px; }
+  .ml-h { display: flex; align-items: center; gap: 8px; } .ml-h b { flex: 1; font-size: 17px; color: #4a2e18; } .ml-e { font-size: 24px; line-height: 1; }
+  .ml-r { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: #7a6650; }
+  .mline.off { background: #f3ead8; } .mline.off .chain, .mline.off .ml-r { opacity: .45; }
+  .ml-k { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0 4px; font-size: 13px; font-weight: 700; color: #6a5440; } .ml-k .stp button { width: 30px; height: 30px; font-size: 17px; } .ml-k .stp b { font-size: 15px; min-width: 24px; }
   .pkeep b { color: #4a2e18; } .pkeep small { display: block; font-size: 12px; color: #7a6650; }
   .stp { display: flex; align-items: center; gap: 8px; } .stp button { width: 36px; height: 36px; border-radius: 50%; border: none; background: #ffd34d; font: 900 20px system-ui; color: #4a2e18; box-shadow: 0 2px 0 #c98f1c; padding: 0; } .stp b { min-width: 28px; text-align: center; font-size: 17px; }
   .bf-state { background: #fff7e2; border: 1.5px solid #ecdcb8; border-radius: 12px; padding: 8px 10px; font: 800 14px system-ui, sans-serif; color: #5a4632; margin-bottom: 8px; }
@@ -1612,7 +1618,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-03.227';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-03.228';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2860,9 +2866,8 @@ const oilOn = () => S.up.mill > 0 && S.up.oilpress > 0;
 const oilHave = byHelper => Math.floor(Math.max(0, (S.inv.sunflower || 0) - (byHelper && cows() ? cows() * feedPerCow() : 0)) / OIL.n);   // помощник оставляет подсолнухи коровам
 const oilLoadable = byHelper => oilOn() && S.prod.mill.o.q < prodCap('mill') && oilHave(byHelper) > 0;
 const millSideLoadable = byHelper => (sugarLoadable() && !S.prod.mill.s.off) || (oilLoadable(byHelper) && !S.prod.mill.o.off);   // выключенную линию не засыпают ни тап по карте, ни помощник
-function millLineToggle(ln) { const L = S.prod.mill[ln]; L.off = L.off ? 0 : 1; toast(ln === 'o' ? (L.off ? `Пресс выключен — ${GOODS.sunflower.e} останутся на складе` : `Пресс снова работает`) : (L.off ? `Сахар выключен — ${GOODS.beet.e} останется на складе` : `Сахар снова мелется`)); save(); refreshSheet(); }
-const millLineRow = ln => { const off = !!S.prod.mill[ln]?.off, nm = ln === 'o' ? 'Пресс' : 'Сахар', inE = GOODS[ln === 'o' ? 'sunflower' : 'beet'].e;
-  return `<div class="pkeep"><div><b>${nm}: ${off ? 'выключен' : 'работает'}</b><small>${off ? `${inE} сам не засыпается — только тапом по средней плитке` : `ночью тап по мельнице и помощник засыпают и ${inE}`}</small></div><button class="ltog${off ? ' off' : ''}" aria-label="${off ? 'Включить' : 'Выключить'}" onclick="millLineToggle('${ln}')"></button></div>`; };
+function millLineToggle(ln, el) { const L = ln ? S.prod.mill[ln] : S.prod.mill; L.off = L.off ? 0 : 1;
+  if (el) { el.classList.toggle('off', !!L.off); el.setAttribute('aria-label', L.off ? 'Включить' : 'Выключить'); el.closest('.mline')?.classList.toggle('off', !!L.off); } { const g = { '': 'wheat', s: 'beet', o: 'sunflower' }[ln], nm = { '': 'Мука выключена', s: 'Сахар выключен', o: 'Масло выключено' }[ln]; toast(L.off ? `${nm} — ${GOODS[g].e} останется на складе` : `${GOODS[g].e} снова засыпается`); } save(); if (!el) refreshSheet(); }
 const prodSpeed = k => S.up[k];   // 2-й уровень — вдвое быстрее
 function prodHave(k, byHelper) {   // сколько сырья можно взять со склада
   const P = PROD[k];
@@ -2873,7 +2878,7 @@ function prodHave(k, byHelper) {   // сколько сырья можно вз�
 function loadProd(k, byHelper, only) {   // only: 'in' — только зерно, 'beet' — только свёклу, 'oil' — только подсолнухи
   if (PROD[k].multi) return byHelper ? dairyLoad() : 0;   // котлы заполняет помощник по нормам, игрок — в окне
   const P = PROD[k], st = S.prod[k];
-  const n = only === 'beet' || only === 'oil' ? 0 : Math.min(prodCap(k) - st.q, Math.floor(prodHave(k, byHelper) / P.n));
+  const n = only === 'beet' || only === 'oil' || (!only && st.off) ? 0 : Math.min(prodCap(k) - st.q, Math.floor(prodHave(k, byHelper) / P.n));
   if (n > 0) { S.inv[P.in] -= n * P.n; st.q += n; addFloat(P.spot.x + .5, P.spot.y + .5, `−${n * P.n} ${GOODS[P.in].e}`); }
   let m = 0;
   if (k === 'mill' && sugarOn() && (only === 'beet' || (!only && !st.s.off))) {   // и свёклу — на сахар
@@ -3145,42 +3150,34 @@ const fmtMs = s => { if (s > 0 && s < 10 && Math.abs(s - Math.round(s)) > .05) r
 let prodOpen = null;
 function openProd(k) {
   if (PROD[k].multi) { openDairy(); return; }
-  const P = PROD[k], st = S.prod[k], inE = GOODS[P.in].e, outE = GOODS[P.out].e;
+  const P = PROD[k], st = S.prod[k];
   prodOpen = k;
-  const loadN = Math.min(prodCap(k) - st.q, Math.floor((S.inv[P.in] || 0) / P.n));
   const helper = S.helpers.map((c, i) => c.stations.includes(k) ? hName(i) : '').filter(Boolean);
-  const sw = k === 'mill' && sugarOn(), ss = st.s || { q: 0, t: 0, out: 0 }, sgE = GOODS.sugar.e, btE = GOODS.beet.e;
-  const ldN = S.night ? Math.max(0, loadN) : 0, ldS = S.night && sw ? Math.max(0, Math.min(prodCap(k) - ss.q, sugarHave())) : 0;
-  const ow = k === 'mill' && oilOn(), so = st.o || { q: 0, t: 0, out: 0 }, olE = GOODS.oil.e, sfE = GOODS.sunflower.e;
-  const ldO = S.night && ow ? Math.max(0, Math.min(prodCap(k) - so.q, oilHave())) : 0;
-  let h = `<h2>${P.ico} ${P.name}</h2><div class="fpinfo">${P.n} ${inE} со склада превращаются в 1 ${outE}. Засыпай сырьё ночью — днём цех работает, пока не кончится очередь. Готовое лежит в цеху, пока его не заберут (ты или помощник).</div>${prodTabs(k)}
-    <div class="chain">
-      <div class="ch"><span class="ce">${inE}</span><b>${S.inv[P.in] || 0}</b><small>на складе</small></div><i class="arr">›</i>
-      <div class="ch work${ldN ? ' go' : ''}" onclick="prodLoadTap('${k}', 'in')">${ldN ? `<i class="ld">+${ldN * P.n} ${inE}</i>` : ''}<span class="ce">${P.ico}</span><b id="pdQ">${st.q}</b><small>в очереди из ${prodCap(k)}</small><div class="pbar"><i id="pdBar" style="width:${st.q ? Math.min(100, st.t / P.time * 100) : 0}%"></i></div></div><i class="arr">›</i>
-      <div class="ch done${st.out ? ' has' : ''}"><span class="ce">${outE}</span><b id="pdOut">${st.out}</b><small>готово</small></div>
-    </div>
-    <div class="pfacts"><span>${P.n} ${inE} → 1 ${outE}${k === 'mill' && S.up.stones ? ` · жернова +${S.up.stones * 25}%` : ''}</span>${k === 'mill' && S.up.stones && st.q ? `<span>засыпано ${st.q * P.n} ${inE} → выйдет ~${Math.floor(st.q * stonesMul())} ${outE}</span>` : ''}${k === 'mill' && weather() === 'wind' ? '<span>💨 сегодня ветер — мелет в 1,5 раза быстрее</span>' : ''}<span>1 ${outE} за ${fmtMs(P.time / S.up[k])}</span><span>~${prodPerDay(k)} ${outE} в день</span><span id="pdEta">${st.q ? `очередь — ещё ${fmtMs(((st.q - 1) * P.time + P.time - st.t) / S.up[k])}` : 'очередь пуста'}</span></div>`;
-  if (sw) h += `<div class="chain" style="margin-top:8px">   <!-- вторая линия: свёкла → сахар -->
-      <div class="ch"><span class="ce">${btE}</span><b>${S.inv.beet || 0}</b><small>на складе</small></div><i class="arr">›</i>
-      <div class="ch work${ldS ? ' go' : ''}" onclick="prodLoadTap('${k}', 'beet')">${ldS ? `<i class="ld">+${ldS * SUGAR.n} ${btE}</i>` : ''}<span class="ce">${P.ico}</span><b id="pdQ2">${ss.q}</b><small>в очереди из ${prodCap(k)}</small><div class="pbar"><i id="pdBar2" style="width:${ss.q ? Math.min(100, ss.t / SUGAR.time * 100) : 0}%"></i></div></div><i class="arr">›</i>
-      <div class="ch done${ss.out ? ' has' : ''}"><span class="ce">${sgE}</span><b id="pdOut2">${ss.out}</b><small>готово</small></div>
-    </div>
-    <div class="pfacts"><span>${SUGAR.n} ${btE} → 1 ${sgE}</span><span>1 ${sgE} за ${fmtMs(SUGAR.time / S.up[k])}</span><span>сахар мелется рядом с мукой — одно другому не мешает</span></div>${millLineRow('s')}`;
-  else if (k === 'mill' && S.up.bakery) h += `<div class="phelp">${sgE} Сахар для тортов делается здесь из свёклы ${btE} — открой её в лавке семян</div>`;
-  if (ow) h += `<div class="chain" style="margin-top:8px">   <!-- третья линия: подсолнухи → масло (пресс) -->
-      <div class="ch"><span class="ce">${sfE}</span><b>${S.inv.sunflower || 0}</b><small>на складе</small></div><i class="arr">›</i>
-      <div class="ch work${ldO ? ' go' : ''}" onclick="prodLoadTap('${k}', 'oil')">${ldO ? `<i class="ld">+${ldO * OIL.n} ${sfE}</i>` : ''}<span class="ce">${GOODS.oil.e}</span><b id="pdQ3">${so.q}</b><small>в очереди из ${prodCap(k)}</small><div class="pbar"><i id="pdBar3" style="width:${so.q ? Math.min(100, so.t / OIL.time * 100) : 0}%"></i></div></div><i class="arr">›</i>
-      <div class="ch done${so.out ? ' has' : ''}"><span class="ce">${olE}</span><b id="pdOut3">${so.out}</b><small>готово</small></div>
-    </div>
-    <div class="pfacts"><span>${OIL.n} ${sfE} → 1 ${olE}</span><span>1 ${olE} за ${fmtMs(OIL.time / S.up[k])}</span><span>${S.up.feedmill && S.up.barn ? `жмых: каждые ${OIL_CAKE} ${olE} → мешок корма 👝 коровам` : 'жмых пойдёт коровам, когда будут коровник и кормоцех'}</span></div>${millLineRow('o')}`;
-  for (const g of [P.out, ...(sw ? ['sugar'] : [])]) if (bakeUses(g).length && S.up.bakery) {
-    const kp = S.keep?.[g] || 0, gE = GOODS[g].e;
-    h += `<div class="pkeep"><div><b>Оставлять для пекарни ${gE}</b><small>покупатели не возьмут последние ${kp} ${gE}</small></div><div class="stp"><button onclick="setKeep('${g}', -5)">−</button><b>${kp}</b><button onclick="setKeep('${g}', 5)">+</button></div></div>`;
+  // линии мельницы: мука, сахар (свёкла), масло (пресс) — у каждой свой блок: заголовок с движком, рецепт, три плитки
+  const lines = [{ ln: '', L: st, inG: P.in, outG: P.out, n: P.n, T: P.time, mul: stonesMul(), only: 'in', id: '', have: Math.floor((S.inv[P.in] || 0) / P.n),
+    note: S.up.stones ? `жернова +${S.up.stones * 25}%` : '' }];
+  if (k === 'mill' && sugarOn()) lines.push({ ln: 's', L: st.s, inG: 'beet', outG: 'sugar', n: SUGAR.n, T: SUGAR.time, mul: 1, only: 'beet', id: '2', have: sugarHave() });
+  if (k === 'mill' && oilOn()) lines.push({ ln: 'o', L: st.o, inG: 'sunflower', outG: 'oil', n: OIL.n, T: OIL.time, mul: 1, only: 'oil', id: '3', have: oilHave(),
+    note: S.up.feedmill && S.up.barn ? `жмых → ${FM.cow.bag} коровам` : '' });
+  let h = `<h2>${P.ico} ${P.name}</h2><div class="fpinfo">Ночью засыпай сырьё со склада — днём мельница работает, пока не кончится очередь. Мука, сахар и масло делаются одновременно. Выключенную линию не засыпают ни тап по мельнице, ни помощник — только тап по её средней плитке.</div>${prodTabs(k)}`;
+  for (const x of lines) {
+    const L = x.L, off = !!L.off, inE = GOODS[x.inG].e, oE = GOODS[x.outG].e, ld = S.night ? Math.max(0, Math.min(prodCap(k) - L.q, x.have)) : 0;
+    h += `<div class="mline${off ? ' off' : ''}"><div class="ml-h"><span class="ml-e">${oE}</span><b>${GOODS[x.outG].name}</b><button class="ltog${off ? ' off' : ''}" aria-label="${off ? 'Включить' : 'Выключить'}" onclick="millLineToggle('${x.ln}', this)"></button></div>
+      <div class="ml-r">${x.n} ${inE} → 1 ${oE} · ${fmtMs(x.T / S.up[k])}${x.note ? ' · ' + x.note : ''}</div>
+      <div class="chain">
+        <div class="ch"><span class="ce">${inE}</span><b>${S.inv[x.inG] || 0}</b><small>на складе</small></div><i class="arr">›</i>
+        <div class="ch work${ld ? ' go' : ''}" onclick="prodLoadTap('${k}', '${x.only}')">${ld ? `<i class="ld">+${ld * x.n} ${inE}</i>` : ''}<span class="ce">${P.ico}</span><b id="pdQ${x.id}">${L.q}/${prodCap(k)}</b><small>очередь</small><div class="pbar"><i id="pdBar${x.id}" style="width:${L.q ? Math.min(100, L.t / x.T * 100) : 0}%"></i></div></div><i class="arr">›</i>
+        <div class="ch done${L.out ? ' has' : ''}"><span class="ce">${oE}</span><b id="pdOut${x.id}">${L.out}</b><small>готово</small></div>
+      </div>`;
+    if (bakeUses(x.outG).length && S.up.bakery) { const kp = S.keep?.[x.outG] || 0;
+      h += `<div class="ml-k"><span>🏤 Оставлять для пекарни</span><div class="stp"><button onclick="setKeep('${x.outG}', -5)">−</button><b>${kp}</b><button onclick="setKeep('${x.outG}', 5)">+</button></div></div>`; }
+    h += `</div>`;
   }
+  if (k === 'mill' && !sugarOn() && S.up.bakery) h += `<div class="phelp">${GOODS.sugar.e} Сахар для тортов делается здесь из свёклы ${GOODS.beet.e} — открой её в лавке семян</div>`;
   h += `<div class="phelp">${helper.length ? `👷 Загружает и забирает: ${helper.join(', ')}` : '👷 Помощник не назначен — <a href="#" onclick="event.preventDefault();openHelpers()">назначить в «Команде»</a>'}</div>`;
-  const og = [st.out ? `${st.out} ${outE}` : '', sw && ss.out ? `${ss.out} ${sgE}` : '', so.out ? `${so.out} ${olE}` : ''].filter(Boolean).join(' + ');
-  h += `<div class="phelp" style="margin-top:8px">${S.night ? (ldN || ldS || ldO ? `👆 Тапни на ${P.ico} в середине — засыплю сырьё со склада` : st.q >= prodCap(k) && (!sw || ss.q >= prodCap(k)) && (!ow || so.q >= prodCap(k)) ? '✔ Очередь полная' : `Нужно хотя бы ${P.n} ${inE}${sw ? ` или ${SUGAR.n} ${btE}` : ''}${ow ? ` или ${OIL.n} ${sfE}` : ''}`) : `🌙 Засыпать ${[inE, sw ? btE : '', ow ? sfE : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' и $1')} можно ночью — тапни на ${P.ico}`}</div>`;
+  const og = lines.filter(x => x.L.out).map(x => `${x.L.out} ${GOODS[x.outG].e}`).join(' + ');
   if (og) h += `<button class="wide" style="width:100%;margin-top:8px" onclick="${S.night ? `collectProd('${k}'); save(); renderUI(); refreshSheet()` : `closeNight(); setTasks([{ ...PROD['${k}'].spot, fn: () => prodAct('${k}') }])`}">Забрать ${og}</button>`;
+  const outE = GOODS[P.out].e;
   // улучшения цеха: «сейчас → будет»
   const ups = [k, PROD_BIN[k], ...(k === 'mill' ? ['stones', 'oilpress'] : [])].filter(u => UPGRADES[u]);
   let ur = '';
@@ -3199,11 +3196,9 @@ function setKeep(g, d) { S.keep ??= {}; S.keep[g] = Math.max(0, Math.min(200, (S
 setInterval(() => {
   const v = $('sheet').dataset.view || ''; if (!v.startsWith('prod:') || !$('overlay').classList.contains('show')) return;
   const k = v.slice(5), P = PROD[k], st = S.prod[k]; if (!P || !$('pdBar')) return;
-  $('pdBar').style.width = (st.q ? Math.min(100, st.t / P.time * 100) : 0) + '%';
-  if ($('pdQ').textContent !== String(st.q) || $('pdOut').textContent !== String(st.out) || ($('pdQ2') && ($('pdQ2').textContent !== String(st.s.q) || $('pdOut2').textContent !== String(st.s.out))) || ($('pdQ3') && ($('pdQ3').textContent !== String(st.o.q) || $('pdOut3').textContent !== String(st.o.out)))) { if (!sheetBusy()) refreshSheet(); return; }
-  if ($('pdBar2')) $('pdBar2').style.width = (st.s.q ? Math.min(100, st.s.t / SUGAR.time * 100) : 0) + '%';
-  if ($('pdBar3')) $('pdBar3').style.width = (st.o.q ? Math.min(100, st.o.t / OIL.time * 100) : 0) + '%';
-  $('pdEta').textContent = st.q ? `очередь — ещё ${fmtMs(((st.q - 1) * P.time + P.time - st.t) / S.up[k])}` : 'очередь пуста';
+  for (const [id, L, T] of [['', st, P.time], ['2', st.s, SUGAR.time], ['3', st.o, OIL.time]]) { const q = $('pdQ' + id); if (!q || !L) continue;
+    if (q.textContent !== L.q + '/' + prodCap(k) || $('pdOut' + id).textContent !== String(L.out)) { if (!sheetBusy()) refreshSheet(); return; }
+    $('pdBar' + id).style.width = (L.q ? Math.min(100, L.t / T * 100) : 0) + '%'; }
 }, 500);
 
 // ---------- 🏭 Кормоцех: две линии — корм для кур и для коров. Мешки лежат в цеху, животные едят их ночью ----------
@@ -5199,7 +5194,7 @@ function helperJobs(cfg) {
   });
   for (const k in PROD) if (has(k) && S.up[k]) {
     const st = S.prod[k];
-    if ((prodOut(k) > 0 && prodFits(k)) || (PROD[k].multi ? dairyLoadable() : S.night && ((S.prod[k].q < prodCap(k) && prodHave(k, true) >= prodNeed(k)) || (k === 'mill' && millSideLoadable(true))))) jobs.push({ ...PROD[k].spot, k, act: () => prodAct(k, true) });
+    if ((prodOut(k) > 0 && prodFits(k)) || (PROD[k].multi ? dairyLoadable() : S.night && ((S.prod[k].q < prodCap(k) && !S.prod[k].off && prodHave(k, true) >= prodNeed(k)) || (k === 'mill' && millSideLoadable(true))))) jobs.push({ ...PROD[k].spot, k, act: () => prodAct(k, true) });
   }
   if (has('bakery') && S.up.bakery && ((bakeOut() > 0 && bakeFits()) || bakeWant())) jobs.push({ ...BAKE_SPOT, k: 'bakery', act: () => bakeAct(true) });
   if (has('hive') && S.up.hive && hiveOut() > 0 && hiveFits()) jobs.push({ ...HIVE_SPOT, k: 'hive', act: collectHive });
@@ -5438,6 +5433,8 @@ function tick(now) {
 }
 let lastDraw = -1e9, drawSig = NaN;
 let FPS30 = false; try { FPS30 = localStorage.getItem('farm-fps30') === '1'; } catch {}
+function swFlip(el, fn) {   // движок: сначала плавно переехать, потом применить настройку (окно перерисуется)
+  const s = el.querySelector('.sw'); if (!s || el.dataset.busy) return; el.dataset.busy = 1; s.classList.toggle('on'); setTimeout(fn, 260); }
 function toggleFps() { FPS30 = !FPS30; try { localStorage.setItem('farm-fps30', FPS30 ? '1' : '0'); } catch {} openMenu(); toast(FPS30 ? '🎞 30 кадров в секунду — телефон греется меньше' : '🎞 60 кадров в секунду — плавнее'); }
 // замер скорости на телефоне: среднее время кадра и кадры в секунду за последнюю секунду (включается в меню отладки)
 let PERF = null;
@@ -9843,7 +9840,7 @@ function openMenu() {   // меню: карточка фермы, плитки �
     ...(fairUnlocked() || S.trophies.length ? [['🏆', 'Трофеи', S.trophies.length ? `кубков: ${S.trophies.length}` : 'и конкурс', 'openTrophies()', 0]] : []),
     ...(S.up.helper ? [['👥', 'Помощники', `${S.helpers.length} в команде`, 'openHelpers()', 0]] : []),
   ];
-  const sw = (on, fn, ico, t, d) => `<button class="ms-row" onclick="${fn}"><span class="ms-e">${ico}</span><span class="ms-t">${t}${sub(d)}</span><span class="sw${on ? ' on' : ''}"><i></i></span></button>`;
+  const sw = (on, fn, ico, t, d) => `<button class="ms-row" onclick="swFlip(this, () => ${fn})"><span class="ms-e">${ico}</span><span class="ms-t">${t}${sub(d)}</span><span class="sw${on ? ' on' : ''}"><i></i></span></button>`;
   const row = (ico, t, d, fn, cls = '') => `<button class="ms-row ${cls}" onclick="${fn}"><span class="ms-e">${ico}</span><span class="ms-t">${t}${d ? sub(d) : ''}</span><span class="ms-go">›</span></button>`;
   $('sheet').dataset.view = ''; $('sheet').innerHTML = `<h2>☰ Меню</h2>
     <button class="m-card" onclick="openProfile()"><span class="mc-ava"><img src="${lookImg(PLAYER_LOOK, 'head')}" alt=""></span><span class="mc-t"><b>${esc(farmerName())}</b><small>${L} уровень · ${fmtCoins(S.coins)} монет</small><span class="mc-bar"><i style="width:${pct}%"></i></span></span><span class="ms-go">›</span></button>
@@ -10089,7 +10086,7 @@ function feedTiles(only) {
   if (!only && S.up.feedmill && (hens() || cows() || pigN())) { const q = S.fm.hen.q + S.fm.cow.q + S.fm.pig.q, can = (hens() && S.fm.hen.q < FM_CAP && fmHave('hen')) || (cows() && S.fm.cow.q < FM_CAP && fmHave('cow')) || (pigN() && S.fm.pig.q < FM_CAP && fmHave('pig'));
     T.push(`<button class="feedt ${q && !can ? 'ok' : can ? 'go' : 'no'}" onclick="fmLoadAll() ? toast('🏭 Кормоцех засыпан — днём будут мешки корма') : toast('🏭 Не хватает 🌾/🌻 или очередь полная'); refreshSheet()"><span class="fe">🏭</span><b>${can ? 'Засыпать' : q ? 'Засыпано' : 'Нет 🌾/🌻'}</b><small>мешков ${hens() ? '🐔' + S.fm.hen.out : ''} ${cows() ? '🐄' + S.fm.cow.out : ''}</small></button>`); }
   if (!only) for (const k in PROD) if (S.up[k] && !PROD[k].multi) {   // цеха: засыпать на завтра (котлы Молочного дома ночью не заряжают)
-    const P = PROD[k], st = S.prod[k], full = !P.multi && prodFull(k), can = P.multi || (!full && prodHave(k) >= prodNeed(k)) || (k === 'mill' && millSideLoadable()), helped = S.helpers.some(c => c.stations.includes(k));
+    const P = PROD[k], st = S.prod[k], full = !P.multi && prodFull(k), can = P.multi || (!full && !st.off && prodHave(k) >= prodNeed(k)) || (k === 'mill' && millSideLoadable()), helped = S.helpers.some(c => c.stations.includes(k));
     T.push(`<button class="feedt ${full ? 'ok' : can ? 'go' : 'no'}" onclick="${P.multi ? 'openDairy()' : `prodAct('${k}'); refreshSheet()`}"><span class="fe">${P.ico}</span><b>${P.multi ? 'Котлы' : full ? 'Засыпано' : can ? 'Засыпать' : `Нет ${GOODS[P.in].e}`}</b><small>${full ? '✔ ' : ''}${P.multi ? `в очереди ${prodQ(k)}` : `${prodQ(k)}/${prodCap(k)} ${GOODS[P.out].e}`}</small>${helped ? '<i class="fa">👷</i>' : ''}</button>`);
   }
   if (!T.length) return '';
@@ -10841,6 +10838,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-03.228', t: 'Новая мельница', items: [
+    ['🌬️', 'Мельница стала понятнее', 'Мука, сахар и масло — каждый в своей карточке: что засыпано, сколько в очереди и что готово. Лишние подписи убрали'],
+    ['🍚', 'Муку тоже можно выключить', 'Движок теперь есть у всех трёх линий мельницы — выключенную линию не засыпают ни фермер, ни помощник. Если очень нужно — тапни на её середину'],
+    ['✨', 'Красивые движки', 'Переключатели на мельнице и в настройках теперь в цветах фермы и плавно переезжают'],
+  ] },
   { v: '2026-12-03.227', t: 'Маслопресс', items: [
     ['🫗🌻', 'Подсолнечное масло', 'У мельницы можно поставить маслопресс — откроется на ⭐ 10 уровне. Ночью засыпай 5 🌻 подсолнухов — утром будет бутылка душистого масла. Его покупают в лавке и просят в заказах'],
     ['👝', 'Жмых — коровам', 'После отжима остаётся жмых: с каждых трёх бутылок масла коровам достаётся мешок корма в кормоцехе'],
