@@ -959,7 +959,7 @@ const RECIPE_LV = {
   dhouse: { sour: 1, butter: 1, icecream: 2, shake: 2, cherryyog: 2, caramelapple: 3, peachmousse: 3 },
   press:  { juiceApple: 1, jamApple: 1, juiceCherry: 2, juicePear: 2, juiceStraw: 2, jamCherry: 2, jamPear: 2, juicePeach: 3, jamPeach: 3, jamStraw: 3 },
   weave: { yarn: 1, socks: 1, scarf: 2, sweater: 2, plaid: 3 },
-  kitchen: { omelet: 1, pickles: 1, salad: 2, ketchup: 2, soup: 2, stew: 3, borsch: 3, sandwich: 4, burger: 2, cheeseburger: 3, baconburger: 4, steak: 3, breakfast: 4 },
+  kitchen: { omelet: 1, pickles: 1, soup: 2, salad: 2, stew: 2, steak: 2, ketchup: 3, borsch: 3, burger: 3, cheeseburger: 3, sandwich: 4, baconburger: 4, breakfast: 4 },   // уровни — когда есть все продукты: ⭐10 масло и мясо, ⭐11 сахар и свёкла, ⭐28 бекон
   floral: { bqTulip: 1, bqGlad: 1, bqDahlia: 1, bqRose: 2, bqMix: 2, bqBasket: 3, gfTulip: 1, gfGlad: 1, gfDahlia: 1, gfRose: 2, gfMix: 2, gfBasket: 3 },
 };
 const recipeBld = r => Object.keys(RECIPE_LV).find(k => RECIPE_LV[k][r] != null);
@@ -1078,7 +1078,7 @@ const UPGRADES = {
   far: { name: 'Дальнее поле', ico: '🌾', desc: l => l === 0 ? 'Поле за складом: участок из 6 грядок, как на основном поле. Сей через «Засеять», а участок можно отдать помощнику' : `Ещё участок из 6 грядок (сейчас ${6 * l})`, cost: l => [3000, 5000, 8000, 12000][l], max: 4, need: () => S.up.store >= 1 && S.up.land >= 4, needText: 'Откроется, когда построишь склад 📦 и расширишь основное поле до конца' },
   east: { name: 'За рекой', ico: '🚜', desc: l => ['Новая зона за мостом: большое поле на 2 полосы, гараж и трактор с трактористом дядей Мишей. Он сам сеет 🌾 пшеницу и 🌻 подсолнухи, убирает урожай и везёт на склад — помощник не нужен', 'Третья полоса большого поля', 'Четвёртая полоса большого поля'][l], cost: l => [60000, 80000, 110000][l], max: 3 },
   weave: { name: 'Ткацкая мастерская', ico: '🧶', desc: l => l === 0 ? 'Мастерская в Цеховом дворе за мельницей: из шерсти 🐑 прядут пряжу 🧶 и вяжут носки 🧦. Шарфы, свитера и пледы — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('weave', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5, 2][l + 1]} раза быстрее`, cost: l => [80000, 100000, 140000][l], max: 3, need: () => S.up.fold >= 1, needText: 'Откроется, когда построишь овчарню 🐑' },
-  kitchen: { name: 'Кухня', ico: '🍲', desc: l => l === 0 ? 'Домик в Цеховом дворе: на плите — омлет 🍳, на столе — солёные огурцы 🥒🫙 из теплицы. Свежий салат, супы, рагу и бутерброды — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('kitchen', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Плита и стол работают в ${KITCHEN_RATE[l + 1]} раза быстрее`, cost: l => [3500, 9000, 20000, 40000][l], max: 4 },
+  kitchen: { name: 'Кухня', ico: '🍲', desc: l => l === 0 ? 'Домик в Цеховом дворе: на плите — омлет 🍳, на столе — солёные огурцы 🥒🫙 из теплицы. Супы, салаты, стейки и бургеры — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('kitchen', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Плита и стол работают в ${KITCHEN_RATE[l + 1]} раза быстрее`, cost: l => [3500, 6000, 9000, 30000][l], max: 4 },
   sty: { name: 'Свинарник', ico: '🐖', desc: l => l === 0 ? 'Сарайчик с загоном и лужей справа от склада и 2 свиньи. Ночью корми их кормом из кормоцеха (из 🥕 и 🫜) или овощами — днём каждая сытая свинья даёт 2 🥓 бекона' : `+1 свинья и +1 место в загоне (свиней ${pigN()}, мест ${styCap()}). Сытые свиньи приносят поросят 🐷 — они подрастают в свиней`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.store >= 1, needText: 'Откроется, когда построишь склад 📦' },
   truffle: { name: 'Трюфели', ico: '🍄', desc: () => `Свиньи учатся искать трюфели: каждая сытая свинья иногда находит в загоне 🍄 — несколько штук в неделю. Трюфель дорогой — ${GOODS.truffle.price}💰. С маслопрессом из трюфеля и масла делается трюфельное масло`, cost: () => 40000, max: 1, need: () => S.up.sty >= 1, needText: 'Откроется, когда построишь свинарник 🐖' },
   fold: { name: 'Овчарня', ico: '🐑', desc: l => l === 0 ? 'Овчарня с загоном за рекой и 2 овцы. Шерсть 🐑 отрастает за полдня — стриги у калитки загона или назначь помощнику роль «Овцы»' : `+2 овцы (сейчас ${sheepN()})`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.east >= 1, needText: 'Откроется, когда откроешь зону «За рекой» 🚜' },
@@ -1101,7 +1101,9 @@ const UPGRADES = {
 // с какого уровня фермы ⭐ открывается улучшение (уже купленное не закрывается никогда)
 const UP_LVL = { kitchen: 8, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 28, truffle: 30 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
 // уровень фермы для следующего уровня здания: [для 1-го, 2-го, …] (у остальных улучшений — только для первой покупки)
-const UP_LVLS = { kitchen: [12, 16, 21], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 33], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [28, 29, 31] };
+const UP_LVLS = { kitchen: [8, 10, 11, 28], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 33], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [28, 29, 31] };
+// в строке улучшения — уровень, который покупаешь (на максимуме — «макс.»); у разовых улучшений уровня нет
+const upTag = (l, max) => max <= 1 ? '' : ` <small>ур. ${Math.min(l + 1, max)}${l >= max ? ' · макс.' : ''}</small>`;
 const upLvl = key => UP_LVLS[key] ? (UP_LVLS[key][S.up[key]] ?? 0) : S.up[key] ? 0 : UP_LVL[key] || 1;
 const lvlLocked = key => farmLevel() < upLvl(key);
 const upLocked = key => lvlLocked(key) || !!(UPGRADES[key].need && !UPGRADES[key].need());   // ещё не открыто
@@ -1675,7 +1677,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-05.233';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-05.234';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3148,7 +3150,7 @@ function upList(keys, rows) {
 }
 function upRow(u, title, now, next, ico) {   // строка улучшения в окне здания: «сейчас → будет»
   const U = UPGRADES[u], l = S.up[u], maxed = l >= U.max, cost = U.cost(l), lock = upLocked(u);
-  return `<div class="up" data-why="${maxed ? 'Улучшено до максимума' : lock ? '🔒 ' + needTxt(u) : S.night ? 'Недостаточно средств' : '🌙 Улучшения покупаются ночью'}"><div class="ico">${ico || U.ico}</div><div class="txt"><b>${title} <small>ур. ${l}/${U.max}</small></b><small>${maxed ? now + ' · максимум' : lock ? (lvlLocked(u) && S.up[u] ? `${needTxt(u)}<br>дальше: ${next}` : needTxt(u)) : `${now} → <b>${next}</b>`}</small></div>
+  return `<div class="up" data-why="${maxed ? 'Улучшено до максимума' : lock ? '🔒 ' + needTxt(u) : S.night ? 'Недостаточно средств' : '🌙 Улучшения покупаются ночью'}"><div class="ico">${ico || U.ico}</div><div class="txt"><b>${title} ${upTag(l, U.max)}</b><small>${maxed ? now + ' · максимум' : lock ? (lvlLocked(u) && S.up[u] ? `${needTxt(u)}<br>дальше: ${next}` : needTxt(u)) : `${now} → <b>${next}</b>`}</small></div>
     <button ${maxed || lock || !S.night || S.coins < cost ? 'disabled' : ''} onclick="buyUpgrade('${u}')">${maxed ? '✔' : lock ? (lvlLocked(u) ? '⭐' + upLvl(u) : '🔒') : cost + '💰'}</button></div>`;
 }
 const kLeft = o => o.cur ? Math.max(0, DAIRY[o.cur.r].time - o.cur.t) / dairyRate(o.cur.r) : 0;
@@ -3294,7 +3296,7 @@ function openProd(k) {
     const U = UPGRADES[u], l = S.up[u], maxed = l >= U.max, cost = U.cost(l), lock = upLocked(u);
     const now = u === 'oilpress' ? (l ? `${OIL.n} 🌻 → 1 ${GOODS.oil.e}` : 'нет пресса') : u === 'stones' ? `+${l * 25}% ${outE}` : u === k ? `${prodPerDay(k)} ${outE} в день` : `очередь ${prodCap(k)}`;
     const next = maxed ? 'максимум' : u === 'oilpress' ? `масло: ${OIL.n} 🌻 → 1 ${GOODS.oil.e}` : u === 'stones' ? `+${(l + 1) * 25}% ${outE} · ~${Math.floor(DAY_LEN / P.time * S.up[k] * stonesMul(l + 1))} в день` : u === k ? `${prodPerDay(k, l + 1)} ${outE} в день` : `очередь ${PROD[k].cap * (2 + l)}`;
-    ur += `<div class="up" data-why="${maxed ? 'Улучшено до максимума' : lock ? '🔒 ' + needTxt(u) : S.night ? 'Недостаточно средств' : '🌙 Улучшения покупаются ночью'}"><div class="ico">${U.ico}</div><div class="txt"><b>${u === k ? 'Привод' : U.name} <small>ур. ${l}/${U.max}</small></b><small>${maxed ? now + ' · максимум' : lock ? (lvlLocked(u) && S.up[u] ? `${needTxt(u)}<br>дальше: ${next}` : needTxt(u)) : `${now} → <b>${next}</b>`}</small></div>
+    ur += `<div class="up" data-why="${maxed ? 'Улучшено до максимума' : lock ? '🔒 ' + needTxt(u) : S.night ? 'Недостаточно средств' : '🌙 Улучшения покупаются ночью'}"><div class="ico">${U.ico}</div><div class="txt"><b>${u === k ? 'Привод' : U.name} ${upTag(l, U.max)}</b><small>${maxed ? now + ' · максимум' : lock ? (lvlLocked(u) && S.up[u] ? `${needTxt(u)}<br>дальше: ${next}` : needTxt(u)) : `${now} → <b>${next}</b>`}</small></div>
       <button ${maxed || lock || !S.night || S.coins < cost ? 'disabled' : ''} onclick="buyUpgrade('${u}')">${maxed ? '✔' : lock ? (lvlLocked(u) ? '⭐' + upLvl(u) : '🔒') : cost + '💰'}</button></div>`;
   }
   h += upList(ups, ur);
@@ -3676,7 +3678,7 @@ function openBakery() {
   // улучшения пекарни: «сейчас → будет»
   const row = (u, title, now, next, ico) => {
     const U = UPGRADES[u], l = S.up[u], maxed = l >= U.max, cost = U.cost(l), lock = upLocked(u);
-    return `<div class="up" data-why="${maxed ? 'Улучшено до максимума' : lock ? '🔒 ' + needTxt(u) : S.night ? 'Недостаточно средств' : '🌙 Улучшения покупаются ночью'}"><div class="ico">${ico || U.ico}</div><div class="txt"><b>${title} <small>ур. ${l}/${U.max}</small></b><small>${maxed ? now + ' · максимум' : lock ? (lvlLocked(u) && S.up[u] ? `${needTxt(u)}<br>дальше: ${next}` : needTxt(u)) : `${now} → <b>${next}</b>`}</small></div>
+    return `<div class="up" data-why="${maxed ? 'Улучшено до максимума' : lock ? '🔒 ' + needTxt(u) : S.night ? 'Недостаточно средств' : '🌙 Улучшения покупаются ночью'}"><div class="ico">${ico || U.ico}</div><div class="txt"><b>${title} ${upTag(l, U.max)}</b><small>${maxed ? now + ' · максимум' : lock ? (lvlLocked(u) && S.up[u] ? `${needTxt(u)}<br>дальше: ${next}` : needTxt(u)) : `${now} → <b>${next}</b>`}</small></div>
       <button ${maxed || lock || !S.night || S.coins < cost ? 'disabled' : ''} onclick="buyUpgrade('${u}')">${maxed ? '✔' : lock ? (lvlLocked(u) ? '⭐' + upLvl(u) : '🔒') : cost + '💰'}</button></div>`;
   };
   const pd = (lv, tr) => Math.floor(OVENS * DAY_LEN / (BAKE[sel].time / lv) * tr);
@@ -5208,7 +5210,7 @@ function openUpGroup(g) {
     const known = r !== 1 || upKnown(k);
     const btn = r === 0 ? `<button ${S.coins < cost ? 'disabled' : ''} onclick="event.stopPropagation(); buyUpgrade('${k}')">${cost}💰</button>`
       : r === 1 ? `<button disabled>${lvlLocked(k) ? '⭐' + upLvl(k) : '🔒'}</button>` : `<button disabled>✔</button>`;
-    h += `<div class="up" onclick="openUpgrade('${k}')"><div class="ico"${r === 1 ? ' style="opacity:.55"' : ''}>${known ? u.ico : '❓'}</div><div class="txt"><b>${known ? u.name : '???'} <small>ур. ${l}/${u.max}</small></b><small>${r === 0 ? u.desc(l) : r === 1 ? needTxt(k) : 'Улучшено до максимума'}</small></div>${btn}</div>`;
+    h += `<div class="up" onclick="openUpgrade('${k}')"><div class="ico"${r === 1 ? ' style="opacity:.55"' : ''}>${known ? u.ico : '❓'}</div><div class="txt"><b>${known ? u.name : '???'} ${upTag(l, u.max)}</b><small>${r === 0 ? u.desc(l) : r === 1 ? needTxt(k) : 'Улучшено до максимума'}</small></div>${btn}</div>`;
   }
   h += `<div class="row" style="margin-top:12px"><button class="wide alt" onclick="openNight(false)">⬆️ Все улучшения</button><button class="wide alt" onclick="closeNight()">Закрыть</button></div>`;
   $('sheet').dataset.view = 'upgroup'; $('sheet').innerHTML = h;
@@ -10805,8 +10807,8 @@ function shopRows() {
     const tab = FARM_UPS.includes(key) ? 'farm' : 'build';
     const l = S.up[key], maxed = l >= u.max, cost = u.cost(l), lock = upLocked(key);
     if (lock) { const known = upKnown(key);
-      rows[tab].push({ rank: 2, i, lv: UP_LVL[key] || 1, cost, h: `<div class="up" data-why="🔒 ${needTxt(key)}"><div class="ico"${known ? ' style="opacity:.55"' : ''}>${known ? u.ico : '❓'}</div><div class="txt"><b>${known ? u.name : '???'}${known && l ? ` <small>ур. ${l}/${u.max}</small>` : ''}</b><small>${known && l ? `${u.desc(l)}<br>🔒 ${needTxt(key)}` : needTxt(key)}</small></div><button disabled>${!known ? '???' : lvlLocked(key) ? '⭐' + upLvl(key) : key === 'greenhouse' ? '⭐' + GH2_LVL : '🔒'}</button></div>` }); return; }   // уже построено — уровень и что даст следующий
-    rows[tab].push({ rank: maxed ? 3 : S.coins >= cost ? 0 : 1, cost, i, h: `<div class="up" data-why="${maxed ? (key === 'cozy' && l < 5 ? 'Фонарики вешать некуда — сначала построй веранду: «Дом фермера»' : key === 'coop' && l < 8 ? 'Вольер полон — расширь его' : key === 'barn' && l < 7 ? 'Пастбище полное — расширь его' : u.max === 1 ? 'Это у вас уже есть' : 'Улучшено на максимум') : 'Недостаточно средств'}"><div class="ico">${u.ico}</div><div class="txt"><b>${u.name} <small>ур. ${l}/${u.max}</small></b><small>${maxed ? 'Максимум' : u.desc(l)}</small></div>
+      rows[tab].push({ rank: 2, i, lv: UP_LVL[key] || 1, cost, h: `<div class="up" data-why="🔒 ${needTxt(key)}"><div class="ico"${known ? ' style="opacity:.55"' : ''}>${known ? u.ico : '❓'}</div><div class="txt"><b>${known ? u.name : '???'}${known && l ? upTag(l, u.max) : ''}</b><small>${known && l ? `${u.desc(l)}<br>🔒 ${needTxt(key)}` : needTxt(key)}</small></div><button disabled>${!known ? '???' : lvlLocked(key) ? '⭐' + upLvl(key) : key === 'greenhouse' ? '⭐' + GH2_LVL : '🔒'}</button></div>` }); return; }   // уже построено — уровень и что даст следующий
+    rows[tab].push({ rank: maxed ? 3 : S.coins >= cost ? 0 : 1, cost, i, h: `<div class="up" data-why="${maxed ? (key === 'cozy' && l < 5 ? 'Фонарики вешать некуда — сначала построй веранду: «Дом фермера»' : key === 'coop' && l < 8 ? 'Вольер полон — расширь его' : key === 'barn' && l < 7 ? 'Пастбище полное — расширь его' : u.max === 1 ? 'Это у вас уже есть' : 'Улучшено на максимум') : 'Недостаточно средств'}"><div class="ico">${u.ico}</div><div class="txt"><b>${u.name} ${upTag(l, u.max)}</b><small>${maxed ? 'Максимум' : u.desc(l)}</small></div>
       <button ${maxed || S.coins < cost ? 'disabled' : ''} onclick="buyUpgrade('${key}')">${maxed ? '✔' : cost + '💰'}</button></div>` });
   });
   CROPS.forEach((c, i) => {
@@ -11560,6 +11562,13 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-05.234', t: 'Кухня по порядку', items: [
+    ['🍲', 'Рецепты кухни — вовремя', 'Новые уровни кухни открываются тогда, когда на ферме уже есть всё нужное для их блюд: супы, салаты, рагу и стейки — с ⭐10, кетчуп, борщ и бургеры — с ⭐11'],
+    ['🔧', 'Кухню можно купить на ⭐8', 'Раньше кухня по ошибке открывалась только с ⭐12 — теперь, как и задумано, с ⭐8'],
+    ['⬆️', 'Понятнее в улучшениях', 'Рядом с названием теперь виден уровень, который ты покупаешь: «Пасека ур. 4». А если улучшать больше некуда — «макс.»'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🍲', 'Кухня дешевле', 'Уровни кухни стоят 6000💰, 9000💰 и 30000💰 вместо 9000💰, 20000💰 и 40000💰'],
+  ] },
   { v: '2026-12-05.233', t: 'Теплица круглый год', items: [
     ['🥒', 'Огурцы и салат — круглый год', 'Теплица греет в любую погоду: огурцы и салат теперь можно сажать в любое время года'],
     ['🥗', 'Свежий салат', 'Зимний салат стал свежим: в него теперь кладут ещё помидор и подсолнечное масло'],
