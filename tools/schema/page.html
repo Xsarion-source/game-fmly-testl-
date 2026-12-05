@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Схема открытий фермы</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: дружелюбный план хозяйства для автора игры — точные числа без шума
+   IDEA: межевой план фермы — участки на карте, к каждому зданию лестница улучшений
+   PICTURE: изометрическая карта зон игры с метками зданий; ползунок уровня фермы закрашивает открытое
+   COLOUR and TYPE: луговая зелень, пшеничный жёлтый кнопок игры, тёплое дерево; Rubik + Inter
+   LAYOUT: ползунок и итоги сверху, карта + карточка объекта, лента уровней, таблица, планы */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1e6,#17190f);--card:light-dark(#fffdf6,#22251a);--ink:light-dark(#29261c,#efeadb);--mute:light-dark(#6e6753,#aaa48f);--line:light-dark(#e1d9c4,#3a3c2c);
+--meadow:light-dark(#2f5d34,#1f3a22);--grass:light-dark(#a6cf78,#5d8a3e);--grass2:light-dark(#8dbb5f,#4c7633);--lock:light-dark(#ddd3bb,#3a382b);--lock2:light-dark(#c9bd9f,#4a4736);
+--wheat:#f4a92b;--wheat1:#ffe27a;--wheatL:#c98f1c;--river:light-dark(#8cc3e0,#2c5d78);--road:light-dark(#d9c49a,#5b5038);--plan:light-dark(#b0569a,#d68ac2);
+--ok:light-dark(#3f7d2f,#8fd06e);--no:light-dark(#9a8f75,#7e785f);
+--fd:'Rubik',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip}
+h1,h2,h3{font-family:var(--fd);margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(30px,5vw,44px);font-weight:800}h2{font-size:26px;font-weight:700}h3{font-size:20px;font-weight:700}
+.band{padding:clamp(22px,3.5vw,44px) max(4vw,16px);padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+.in{max-width:1240px;margin:0 auto}
+.top{background:var(--meadow);color:#f6f2e2}
+.top .lead{color:#d6e2c8;max-width:68ch;margin:8px 0 0}
+.lvbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 22px;align-items:center;margin-top:22px}
+.star{font:800 clamp(44px,7vw,64px)/1 var(--fd);color:var(--wheat1);font-variant-numeric:tabular-nums;min-width:2.6ch}
+.star small{display:block;font:600 13px var(--fb);color:#cfe0bf;margin-top:4px}
+input[type=range]{width:100%;height:44px;accent-color:var(--wheat);cursor:pointer}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:700 15px var(--fb);min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--wheatL);background:linear-gradient(#ffe27a,#f4a92b);color:#4a3205;cursor:pointer}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor;opacity:.85}
+.btn:focus-visible,button:focus-visible,input:focus-visible,.pin:focus-visible{outline:3px solid var(--wheat1);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:20px}
+.stats div{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px}
+.stats b{font:700 22px var(--fd);display:block;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats span{font-size:13px;color:#d6e2c8}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+.mapc{position:sticky;top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mapscroll{overflow-x:auto}
+.fig{position:relative;height:420px;min-width:760px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pin{cursor:pointer}
+.pin text{pointer-events:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.ph{display:flex;gap:12px;align-items:center}
+.ph .ic{font-size:34px;line-height:1}
+.zone{font-size:13px;color:var(--mute)}
+.need{font-size:13.5px;background:var(--bg);border-radius:10px;padding:8px 10px;margin:10px 0 0}
+.need a,.lnk{color:inherit;text-decoration:underline;text-decoration-color:var(--wheat);text-underline-offset:3px;cursor:pointer;background:none;border:0;padding:0;font:inherit}
+.up{margin-top:16px}
+.up h4{font:700 16px var(--fd);margin:0 0 6px;display:flex;gap:6px;align-items:baseline}
+.up h4 small{font:500 13px var(--fb);color:var(--mute);margin-left:auto;white-space:nowrap}
+.tier{display:grid;grid-template-columns:40px 44px minmax(0,1fr) auto;gap:4px 8px;padding:7px 0;border-top:1px dashed var(--line);font-size:14px;align-items:baseline}
+.tier .n{font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.tier .lv{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tier .c{font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tier .d{grid-column:3/5;color:var(--mute);font-size:13px}
+.tier.off{opacity:.5}
+.tier.on .n::before{content:'✓ ';color:var(--ok)}
+.rec{font-size:13px;margin-top:4px;color:var(--ink)}
+.crops{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;background:var(--bg);white-space:nowrap}
+.chip.off{opacity:.45}
+button.chip{cursor:pointer;color:inherit;font-family:inherit;min-height:32px}
+.empty{color:var(--mute);font-size:14px}
+.tl{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr) 120px;gap:12px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
+.row:first-child{border-top:0}
+.row.cur{background:color-mix(in srgb,var(--wheat) 18%,transparent);box-shadow:inset 4px 0 0 var(--wheat)}
+.row.gap .chips::after{content:'пусто — место под новое';color:var(--plan);font-size:13px;font-weight:600}
+.row .L{font:800 20px var(--fd);font-variant-numeric:tabular-nums}
+.row .L small{display:block;font:500 12px var(--fb);color:var(--mute)}
+.row .sum{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.row .sum small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.k-build{border-color:var(--ok);font-weight:700}.k-feat{border-color:var(--plan)}.k-rec{border-radius:10px;white-space:normal}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.tools input[type=search]{font:16px var(--fb);min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 220px}
+.tools label{display:flex;gap:8px;align-items:center;font-size:14px;min-height:44px}
+.tools input[type=checkbox]{width:20px;height:20px;accent-color:var(--wheat)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+th{font:700 13px var(--fd);color:var(--mute);border-top:0;cursor:pointer;white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.off td{opacity:.5}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:14px}
+.plans div{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--plan);border-radius:12px;padding:12px 14px}
+.plans b{font-family:var(--fd);font-size:17px;display:block;margin-bottom:4px}
+.plans p{margin:0;font-size:14px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+section+section{border-top:1px solid var(--line)}
+@media(max-width:980px){.split{grid-template-columns:minmax(0,1fr)}.panel,.mapc{position:static;max-height:none}}
+@media(max-width:600px){.row{grid-template-columns:62px minmax(0,1fr)}.row .sum{grid-column:2;text-align:left}.row .sum small{display:inline;margin-left:6px}.lvbox{grid-template-columns:minmax(0,1fr)}.stats b{font-size:19px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.zp{transition:fill .35s}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band top"><div class="in">
+<h1>Схема открытий фермы</h1>
+<p class="lead">Какие участки, здания и улучшения открываются на каждом уровне фермы ⭐ и сколько стоят. Двигай уровень — карта и списки покажут, что уже доступно. Нажми на здание на карте, чтобы увидеть все его ступени.</p>
+<div class="lvbox">
+<div class="star" id="star">⭐1<small id="starday"></small></div>
+<div><input type="range" id="lv" min="1" max="34" value="12" aria-label="Уровень фермы">
+<div class="steps"><button class="btn ghost" id="minus" aria-label="Уровень меньше">− уровень</button><button class="btn" id="plus" aria-label="Уровень больше">+ уровень</button></div></div>
+</div>
+<div class="stats" id="stats"></div>
+</div></header>
+
+<section class="band"><div class="in split">
+<div class="mapc"><div class="mapscroll"><div class="fig" id="fig"><svg id="map" role="img" aria-label="Карта участков фермы с метками зданий"></svg></div></div>
+<div class="legend"><span><i style="background:var(--grass)"></i>открыто на этом уровне</span><span><i style="background:var(--lock)"></i>ещё закрыто</span><span><i style="border:2px dashed var(--plan)"></i>задумано</span><span>● число в метке — уровень ⭐ открытия</span></div></div>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Лента уровней</h2>
+<p class="note">Что открывается на каждом уровне ⭐, день, когда его взял бот баланса (он играет быстрее живого игрока), и сколько стоят первые ступени всего нового. Нажми на здание — откроется его карточка.</p>
+<div class="tl" id="tl" style="margin-top:12px"></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Все улучшения и цены</h2>
+<div class="tools"><input type="search" id="q" placeholder="Поиск: курятник, мельница, 5000…" aria-label="Поиск по улучшениям"><label><input type="checkbox" id="onlyOpen">только открытые на выбранном уровне</label></div>
+<div class="scroll"><table class="stack" id="tbl"><thead><tr><th data-s="o">Здание</th><th data-s="u">Улучшение</th><th class="r" data-s="i">Ступень</th><th class="r" data-s="L">⭐</th><th class="r" data-s="c">Цена 💰</th><th class="r" data-s="sim">День бота</th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="tnote"></p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Что задумано</h2>
+<div class="plans">
+<div><b>🚂 Ж/Д станция — ⭐32</b><p>Зона над «За рекой» уже размечена на карте. ⭐32 сейчас пустой: бот копит деньги — сюда и встанет станция.</p></div>
+<div><b>🏖️ Берег озера — ⭐33</b><p>Зона у ярмарки, тоже размечена. На ⭐33 пока только 10-й помощник.</p></div>
+<div><b>✨ Новое на ⭐28+</b><p>Чтобы поздняя игра не пустела: добавлять поверх, не сдвигая баланс ранних уровней.</p></div>
+<div><b>🛻 Пикап вместо грузовика</b><p>Два эскиза ждут решения: вид «передом к нам» и объёмный вариант.</p></div>
+<div><b>🐣 Цыплята сверх лимита кур</b><p>Идея ребёнка: придумать, куда их девать, когда вольер полон.</p></div>
+</div>
+<p class="note" id="foot"></p>
+</div></section>
+
+<script>
+{
+const DATA = __DATA__;
+const BUILD = '__BUILD__';
+const U = DATA.ups, XP = DATA.xp;
+// участки на карте (клетки игры), L — уровень открытия
+const ZONES = [
+ {id:'farm',name:'Ферма',x0:0,y0:0,x1:34,y1:16,L:1,lab:[24,17],a:'middle',dy:-6},
+ {id:'fair',name:'Ярмарка',x0:1,y0:20,x1:12,y1:28,L:6,lab:[13,29],a:'middle',dy:16},
+ {id:'store',name:'Склад',x0:8,y0:-13,x1:21,y1:-1,L:8,lab:[8,-13],a:'middle',dy:-8},
+ {id:'grove',name:'Сад и цветы',x0:-14,y0:2,x1:-2,y1:14,L:17,lab:[-14,2],a:'middle',dy:-8},
+ {id:'east',name:'За рекой',x0:40,y0:-2,x1:51,y1:14,L:21,lab:[52,15],a:'middle',dy:16},
+ {id:'craft',name:'Цеховой двор',x0:23,y0:-13,x1:34,y1:-1,L:23,lab:[23,-13],a:'middle',dy:-8},
+ {id:'rail',name:'Ж/Д станция',x0:40,y0:-13,x1:51,y1:-4,L:32,plan:1,lab:[40,-13],a:'middle',dy:-8},
+ {id:'lake',name:'Берег озера',x0:26,y0:21,x1:33,y1:33,L:33,plan:1,lab:[34,34],a:'middle',dy:18},
+];
+// объекты: здание на карте и его улучшения (первое — главное)
+const OBJ = [
+ {id:'field',name:'Поле',ico:'🌱',z:'farm',x:11,y:3,ups:['land','fert'],crops:1},
+ {id:'house',name:'Дом и помощники',ico:'🏠',z:'farm',x:2,y:1,ups:['helper','house','cozy']},
+ {id:'orchard',name:'Фруктовый сад',ico:'🌳',z:'farm',x:2,y:9,ups:['orchard']},
+ {id:'feedmill',name:'Кормоцех',ico:'🏭',z:'farm',x:16,y:2,ups:['feedmill']},
+ {id:'gh',name:'Теплица',ico:'🏡',z:'farm',x:13,y:7,ups:['greenhouse']},
+ {id:'coop',name:'Курятник',ico:'🐔',z:'farm',x:10,y:11,ups:['coop','nests','rooster','yard']},
+ {id:'barn',name:'Коровник',ico:'🐄',z:'farm',x:20,y:6,ups:['barn','milker','clover','pasture','tank']},
+ {id:'stall',name:'Лавка',ico:'🧺',z:'farm',x:5,y:15,ups:['slots','sign','ads','bench','stall2','seasonstand']},
+ {id:'bakery',name:'Пекарня',ico:'🏤',z:'farm',x:5,y:4,ups:['bakery','trays'],rec:'bakery'},
+ {id:'clear',name:'Расчистка леса',ico:'🪓',z:'farm',x:26,y:8,ups:['clear']},
+ {id:'mill',name:'Мельница',ico:'🌬️',z:'farm',x:31,y:5,ups:['mill','millBin','stones','oilpress','truffle'],extra:'Линии: 🍚 мука, 🧂 сахар (свёкла), 🫗🌻 масло (маслопресс), 🫗🍄 трюфельное масло (маслопресс + трюфели, ⭐30).'},
+ {id:'dairy',name:'Сыроварня → Молочный дом',ico:'🧀',z:'farm',x:31,y:12,ups:['dairy','dairyBin','dhouse','churn'],rec:'dhouse'},
+ {id:'fair',name:'Ярмарка',ico:'🎪',z:'fair',x:6,y:24,ups:['fairstall','fairbake'],extra:'Ярмарка открывается на ⭐6 — две субботы в месяц.'},
+ {id:'store',name:'Склад',ico:'📦',z:'store',x:11,y:-4,ups:['store'],extra:'Вместе со складом — заказы грузовика 🚚 раз в месяц.'},
+ {id:'far',name:'Дальнее поле',ico:'🌾',z:'store',x:12,y:-11,ups:['far']},
+ {id:'sty',name:'Свинарник',ico:'🐖',z:'store',x:18,y:-5,ups:['sty','truffle'],extra:'Поросята 🐷 рождаются у сытых свиней, через 3 дня растут в свиней (мест = свиньи + 2).'},
+ {id:'grove',name:'Сад и цветы',ico:'🌸',z:'grove',x:-7,y:6,ups:['grove']},
+ {id:'hive',name:'Пасека',ico:'🐝',z:'grove',x:-12,y:4,ups:['hive']},
+ {id:'press',name:'Соки и варенье',ico:'🧃',z:'grove',x:-5,y:11,ups:['press'],rec:'press'},
+ {id:'floral',name:'Букетная мастерская',ico:'💐',z:'grove',x:-11,y:11,ups:['floral','giftwrap'],rec:'floral'},
+ {id:'east',name:'За рекой',ico:'🚜',z:'east',x:44,y:2,ups:['east']},
+ {id:'fold',name:'Овчарня',ico:'🐑',z:'east',x:47,y:10,ups:['fold']},
+ {id:'weave',name:'Ткацкая мастерская',ico:'🧶',z:'craft',x:29,y:-7,ups:['weave'],rec:'weave'},
+ {id:'rail',name:'Ж/Д станция',ico:'🚂',z:'rail',x:45,y:-9,ups:[],plan:'Задумано на ⭐32: зона уже размечена на карте, ключа улучшения пока нет.'},
+ {id:'lake',name:'Берег озера',ico:'🏖️',z:'lake',x:29,y:27,ups:[],plan:'Кандидат на ⭐33: зона у ярмарки уже размечена.'},
+];
+const OBJ_BY = Object.fromEntries(OBJ.map(o => [o.id, o]));
+const UP_OBJ = {}; for (const o of OBJ) for (const k of o.ups) UP_OBJ[k] ??= o.id;
+UP_OBJ.truffle = 'sty';
+// зависимости: улучшение → что нужно (ключи)
+const DEP = {nests:['coop'],rooster:['nests'],yard:['coop'],milker:['barn'],clover:['barn'],tank:['milker'],pasture:['barn'],mill:['clear'],dairy:['clear'],millBin:['mill'],dairyBin:['dairy'],dhouse:['dairy'],churn:['dhouse'],stones:['mill'],oilpress:['mill'],trays:['bakery'],bakery:['mill'],floral:['grove'],giftwrap:['floral'],hive:['grove'],press:['grove'],far:['store','land'],fold:['east'],weave:['fold'],stall2:['slots'],seasonstand:['bakery','dhouse'],fairbake:['bakery'],sty:['store'],truffle:['sty']};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => n == null ? '—' : n.toLocaleString('ru-RU').replace(/ /g, ' ');
+const clean = d => String(d || '').replace(/\s*\((сейчас|помощников)[^)]*\)/g, '').replace(/\s+—\s*$/, '');
+// уровень ⭐ каждой ступени: если не задан — как у предыдущей
+const tiers = k => { let last = 1; return U[k].t.map((t, i) => { const L = t.L ?? last; last = L; return { ...t, i, L, own: t.L != null }; }); };
+const firstL = k => U[k].t[0].L ?? 1;
+const zoneL = id => ZONES.find(z => z.id === id).L;
+const objL = o => o.ups.length ? Math.min(...o.ups.map(firstL)) : zoneL(o.z);
+const days = DATA.levels.map(l => l.day);
+
+const $ = id => document.getElementById(id);
+let LV = 12, SEL = 'field';
+try { LV = +localStorage.getItem('schema-lv') || 12; SEL = localStorage.getItem('schema-sel') || 'field'; } catch (e) {}
+if (!OBJ_BY[SEL]) SEL = 'field';
+if (location.hash && OBJ_BY[location.hash.slice(1)]) SEL = location.hash.slice(1);
+
+// ---- итоги наверху
+function drawStats() {
+  $('lv').value = LV; $('star').firstChild.textContent = '⭐' + LV;
+  const d = days[LV - 1]; $('starday').textContent = d ? `бот — на ${d}-й день` : 'бот сюда ещё не доходил';
+  let spent = 0, steps = 0, all = 0, nObj = 0;
+  for (const k in U) for (const t of tiers(k)) { all++; if (t.L <= LV) { steps++; spent += t.c; } }
+  for (const o of OBJ) if (!o.plan && objL(o) <= LV) nObj++;
+  const zn = ZONES.filter(z => !z.plan && z.L <= LV).length, zAll = ZONES.filter(z => !z.plan).length;
+  const nx = LV < 34 ? XP[LV] - XP[LV - 1] : null;
+  $('stats').innerHTML = [
+    [`${zn} из ${zAll}`, 'участков открыто'],
+    [`${nObj} из ${OBJ.filter(o => !o.plan).length}`, 'зданий можно построить'],
+    [`${steps} из ${all}`, 'ступеней улучшений доступно'],
+    [money(spent) + ' 💰', 'стоят все доступные ступени'],
+    [nx ? money(nx) : '—', `опыта до ⭐${LV + 1}`],
+  ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+// ---- карта
+const svg = $('map'), fig = $('fig');
+const NS = 'http://www.w3.org/2000/svg';
+function drawMap() {
+  const W = fig.clientWidth; if (!W) return;
+  const pts = ZONES.flatMap(z => [[z.x0, z.y0], [z.x1 + 1, z.y0], [z.x1 + 1, z.y1 + 1], [z.x0, z.y1 + 1]]);
+  const iso = ([x, y]) => [x - y, (x + y) / 2];
+  const P = pts.map(iso), mnx = Math.min(...P.map(p => p[0])), mxx = Math.max(...P.map(p => p[0])), mny = Math.min(...P.map(p => p[1])), mxy = Math.max(...P.map(p => p[1]));
+  const px = 30, py = 40, s = (W - px * 2) / (mxx - mnx), H = Math.round((mxy - mny) * s + py * 2);
+  if (Math.abs(fig.clientHeight - H) > 1) fig.style.height = H + 'px';
+  const ox = (W - (mxx - mnx) * s) / 2 - mnx * s, oy = (H - (mxy - mny) * s) / 2 - mny * s;
+  const T = (x, y) => { const [a, b] = iso([x, y]); return [ox + a * s, oy + b * s]; };
+  const poly = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(p => T(...p).map(v => v.toFixed(1)).join(',')).join(' ');
+  let h = `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="8" height="8" fill="var(--lock)"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--lock2)" stroke-width="3"/></pattern></defs>`;
+  // река и дорога
+  h += `<polygon points="${poly(36, -14, 39, 34)}" fill="var(--river)" opacity=".75"/>`;
+  h += `<polygon points="${poly(0, 17, 35, 19)}" fill="var(--road)"/><polygon points="${poly(39, 17, 52, 19)}" fill="var(--road)" opacity=".6"/>`;
+  for (const z of ZONES) {
+    const open = !z.plan && z.L <= LV;
+    const fill = z.plan ? 'none' : open ? 'var(--grass)' : 'url(#hatch)';
+    h += `<polygon class="zp" points="${poly(z.x0, z.y0, z.x1 + 1, z.y1 + 1)}" fill="${fill}" stroke="${z.plan ? 'var(--plan)' : open ? 'var(--grass2)' : 'var(--lock2)'}" stroke-width="${z.plan ? 2 : 1.5}" ${z.plan ? 'stroke-dasharray="6 5"' : ''}/>`;
+    const [lx, ly] = T(...z.lab);
+    const lab = `${z.name} · ⭐${z.L}`;
+    h += `<text x="${(lx + (z.a === 'end' ? -6 : z.a === 'start' ? 6 : 0)).toFixed(1)}" y="${(ly + 5 + (z.dy || 0)).toFixed(1)}" text-anchor="${z.a}" font-family="Rubik,system-ui" font-weight="700" font-size="${W < 900 ? 12 : 14}" fill="${z.plan ? 'var(--plan)' : 'var(--ink)'}" paint-order="stroke" stroke="var(--card)" stroke-width="4">${esc(lab)}</text>`;
+  }
+  // метки зданий
+  const r = Math.max(13, Math.min(20, s * 1.3));
+  for (const o of OBJ) {
+    const [x, y] = T(o.x + .5, o.y + .5), L = objL(o), open = !o.plan && L <= LV, sel = o.id === SEL;
+    h += `<g class="pin" tabindex="0" role="button" data-o="${o.id}" aria-label="${esc(o.name)}, уровень ${L}"><title>${esc(o.name)} · ⭐${L}</title>
+      <ellipse cx="${x}" cy="${y + r * .85}" rx="${r * .9}" ry="${r * .3}" fill="#000" opacity=".15"/>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${o.plan ? 'var(--card)' : open ? '#fffdf6' : 'var(--lock)'}" stroke="${sel ? 'var(--wheat)' : o.plan ? 'var(--plan)' : open ? 'var(--grass2)' : 'var(--lock2)'}" stroke-width="${sel ? 4 : 2}"/>
+      <text x="${x}" y="${y + r * .36}" text-anchor="middle" font-size="${r * 1.05}" opacity="${open || o.plan ? 1 : .55}">${o.ico}</text>
+      <circle cx="${x + r * .82}" cy="${y - r * .72}" r="${r * .52}" fill="${open ? 'var(--wheat)' : o.plan ? 'var(--plan)' : 'var(--no)'}"/>
+      <text x="${x + r * .82}" y="${y - r * .72 + r * .19}" text-anchor="middle" font-family="Rubik,system-ui" font-weight="800" font-size="${r * .55}" fill="#fff">${L}</text></g>`;
+  }
+  svg.innerHTML = h;
+}
+svg.addEventListener('click', e => { const g = e.target.closest('.pin'); if (g) select(g.dataset.o); });
+svg.addEventListener('keydown', e => { const g = e.target.closest('.pin'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(g.dataset.o); } });
+let centered = false;
+const mapRO = new ResizeObserver(() => { drawMap(); const sc = fig.parentElement; if (!centered && sc.scrollWidth > sc.clientWidth) { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * .35; centered = true; } }); mapRO.observe(fig);
+
+// ---- карточка объекта
+function upBlock(k) {
+  const u = U[k], ts = tiers(k), dep = (DEP[k] || []).map(d => `<button class="lnk" data-o="${UP_OBJ[d]}">${esc(U[d].ico)} ${esc(U[d].name)}</button>`).join(', ');
+  const tot = ts.reduce((a, t) => a + t.c, 0);
+  const rec = OBJ_BY[UP_OBJ[k]]?.rec && OBJ_BY[UP_OBJ[k]].ups[0] === k ? OBJ_BY[UP_OBJ[k]].rec : null;
+  let h = `<div class="up"><h4>${esc(u.ico)} ${esc(u.name)}<small>${ts.length > 1 ? `${ts.length} ступ. · ${money(tot)} 💰` : ''}</small></h4>`;
+  if (dep || (u.need && !DEP[k])) h += `<div class="need">🔒 ${dep ? 'Нужно: ' + dep : ''}${u.need ? `${dep ? '<br>' : ''}${esc(u.need)}` : ''}</div>`;
+  for (const t of ts) {
+    const recs = rec ? DATA.rec[rec].filter(r => r.l === t.i + 1) : [];
+    h += `<div class="tier ${t.L <= LV ? 'on' : 'off'}"><span class="n">${t.i + 1}</span><span class="lv">⭐${t.L}${t.own || t.i === 0 ? '' : '+'}</span><span>${t.sim ? `<span class="zone">бот: ${t.sim} дн.</span>` : ''}</span><span class="c">${money(t.c)} 💰</span>
+      <span class="d">${esc(clean(t.d))}${recs.length ? `<div class="rec">Рецепты: ${recs.map(r => `${r.e} ${esc(r.name)} <span class="zone">${r.price}💰</span>`).join(', ')}</div>` : ''}</span></div>`;
+  }
+  return h + '</div>';
+}
+function drawPanel() {
+  const o = OBJ_BY[SEL], z = ZONES.find(z => z.id === o.z), L = objL(o);
+  let h = `<div class="ph"><span class="ic">${o.ico}</span><div><h3>${esc(o.name)}</h3><div class="zone">Участок «${esc(z.name)}» · открывается на ⭐${L}${L <= LV ? ' · уже доступно' : ` · через ${L - LV} ур.`}</div></div></div>`;
+  if (o.plan) h += `<p class="need">${esc(o.plan)}</p>`;
+  if (o.extra) h += `<p class="need">${esc(o.extra)}</p>`;
+  if (o.crops) h += `<div class="up"><h4>🌱 Культуры</h4><div class="crops">${DATA.crops.map(c => `<span class="chip ${c.lvl <= LV ? '' : 'off'}">${c.e} ${esc(c.name)} · ⭐${c.lvl}${c.unlock ? ` · ${money(c.unlock)}💰` : ''}</span>`).join('')}</div><p class="note">Цена — за открытие семян. Ещё 🍅 и 🍓 растут только в теплице, цветы — в «Саду и цветах».</p></div>`;
+  for (const k of o.ups) if (!(k === 'truffle' && o.id === 'mill')) h += upBlock(k);
+  if (o.id === 'mill') h += `<p class="note">Трюфели 🍄 покупаются в <button class="lnk" data-o="sty">Свинарнике</button>.</p>`;
+  $('panel').innerHTML = h;
+}
+$('panel').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) select(b.dataset.o, true); });
+function select(id, scroll) {
+  SEL = id; try { localStorage.setItem('schema-sel', id); } catch (e) {}
+  history.replaceState(null, '', '#' + id);
+  drawMap(); drawPanel();
+  if (scroll && innerWidth <= 980) $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---- лента уровней
+const nameToObj = t => { const n = t.replace(/\s+\d+\s*ур\.$/, '').trim(); const k = Object.keys(U).find(k => U[k].name === n); return k ? UP_OBJ[k] : DATA.crops.some(c => c.name === n) ? 'field' : null; };
+function drawTL() {
+  const firstCost = L => { let s = 0; for (const k in U) for (const t of tiers(k)) if (t.own && t.L === L) s += t.c; return s; };
+  $('tl').innerHTML = DATA.levels.map(l => {
+    const ev = l.ev.length ? l.ev.map(e => { const o = nameToObj(e.t); const lab = `${e.s ? e.s + ' ' : ''}${esc(e.t)}`;
+      return o ? `<button class="chip k-${e.k}" data-o="${o}">${lab}</button>` : `<span class="chip k-${e.k}">${lab}</span>`; }).join('') : '';
+    const c = firstCost(l.L);
+    return `<div class="row ${l.L === LV ? 'cur' : ''} ${l.ev.length ? '' : 'gap'}" id="lv${l.L}"><div class="L">⭐${l.L}<small>${l.day ? `${l.day}-й день` : '—'}</small></div><div class="chips">${ev}</div><div class="sum">${c ? money(c) + ' 💰' : ''}<small>${c ? 'новые ступени' : ''}</small></div></div>`;
+  }).join('');
+}
+$('tl').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) { select(b.dataset.o); document.querySelector('.split').scrollIntoView({ behavior: 'smooth' }); } });
+
+// ---- таблица
+const ROWS = []; for (const k in U) for (const t of tiers(k)) ROWS.push({ k, o: OBJ_BY[UP_OBJ[k]]?.name || '', u: U[k].name, ico: U[k].ico, i: t.i + 1, L: t.L, c: t.c, sim: t.sim, own: t.own || t.i === 0 });
+let SORT = 'L', DIR = 1;
+function drawTbl() {
+  const q = $('q').value.trim().toLowerCase(), only = $('onlyOpen').checked;
+  const rs = ROWS.filter(r => (!only || r.L <= LV) && (!q || `${r.o} ${r.u} ${r.c} ⭐${r.L}`.toLowerCase().includes(q)))
+    .sort((a, b) => ((a[SORT] ?? 1e9) > (b[SORT] ?? 1e9) ? 1 : (a[SORT] ?? 1e9) < (b[SORT] ?? 1e9) ? -1 : a.c - b.c) * DIR);
+  $('tbl').tBodies[0].innerHTML = rs.length ? rs.map(r => `<tr class="${r.L <= LV ? '' : 'off'}"><td><button class="lnk" data-o="${UP_OBJ[r.k]}">${esc(r.o)}</button></td><td>${esc(r.ico)} ${esc(r.u)}</td><td class="r">${r.i}</td><td class="r">⭐${r.L}${r.own ? '' : '+'}</td><td class="r">${money(r.c)}</td><td class="r">${r.sim ?? '—'}</td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty">Ничего не нашлось — попробуй другое слово.</td></tr>`;
+  const sum = rs.reduce((a, r) => a + r.c, 0);
+  $('tnote').textContent = `Строк: ${rs.length}, всего ${money(sum)} 💰. «⭐N+» — ступень без своего порога: доступна с того же уровня, что и предыдущая, дальше держат только деньги и условия (например, места в вольере).`;
+}
+$('q').addEventListener('input', drawTbl); $('onlyOpen').addEventListener('change', drawTbl);
+$('tbl').tHead.addEventListener('click', e => { const th = e.target.closest('th'); if (!th) return; const s = th.dataset.s; DIR = SORT === s ? -DIR : 1; SORT = s; drawTbl(); });
+$('tbl').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) { select(b.dataset.o); document.querySelector('.split').scrollIntoView({ behavior: 'smooth' }); } });
+
+// ---- уровень
+function setLv(v) { LV = Math.max(1, Math.min(34, v)); try { localStorage.setItem('schema-lv', LV); } catch (e) {} drawStats(); drawMap(); drawPanel(); drawTL(); drawTbl(); }
+$('lv').addEventListener('input', e => setLv(+e.target.value));
+$('minus').addEventListener('click', () => setLv(LV - 1)); $('plus').addEventListener('click', () => setLv(LV + 1));
+addEventListener('hashchange', () => { const id = location.hash.slice(1); if (OBJ_BY[id] && id !== SEL) select(id); });
+$('foot').textContent = `Данные — из игры версии ${BUILD.split('.').pop()} (${BUILD.slice(0, 10).split('-').reverse().join('.')}) и последнего прогона бота баланса.`;
+setLv(LV);
+}
+</script>
+</body></html>
