@@ -42,6 +42,20 @@
              background: radial-gradient(circle at 50% 40%, #fffbe8, #f6e2b0); border: 2px solid #c99a62; box-shadow: 0 3px 0 rgba(0,0,0,.2); display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1; }
   #truckBtn { position: absolute; right: 6px; width: 52px; height: 52px; padding: 0; border-radius: 50%; pointer-events: auto; display: none;
              background: radial-gradient(circle at 50% 40%, #fffbe8, #f6e2b0); border: 2px solid #c99a62; box-shadow: 0 3px 0 rgba(0,0,0,.2); align-items: center; justify-content: center; }
+  .stw-h.fh { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; padding: 4px 0; }
+  .fh-n { margin-left: auto; font-size: 13px; font-weight: 700; color: #9a7a55; }
+  .fh-c { font-style: normal; font-size: 14px; color: #9a7a55; transition: transform .25s; }
+  .stw-sec.fold .fh-c { transform: rotate(-90deg); }
+  .stw-sec.fold > :not(.stw-h) { display: none; }
+  .trs { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 10px; border-radius: 16px; background: #fff8e6; border: 2px solid #e6cf9c; cursor: pointer; }
+  .trs.hot { border-color: #f4a92b; box-shadow: 0 0 8px rgba(244,169,43,.55); }
+  .trs-l { display: flex; flex-direction: column; align-items: center; flex: none; width: 58px; }
+  .trs-l img { width: 52px; } .trs-l small { font-size: 11px; font-weight: 800; color: #7a5a35; white-space: nowrap; }
+  .trs-r { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+  .trs-i { display: flex; flex-direction: column; align-items: center; width: 44px; padding: 3px 0 2px; border-radius: 10px; background: #fff; border: 1.5px solid #ead7ad; }
+  .trs-i .rc-e { font-size: 22px; line-height: 1.1; } .trs-i small { font-size: 10px; font-weight: 800; color: #7a5a35; }
+  .trs-i.ok { background: #eaf7df; border-color: #9fcf7c; } .trs-i.ok small { color: #3f8a2a; }
+  .trs-go { font-size: 22px; color: #b88a4a; flex: none; }
   #truckBtn img { width: 42px; margin-top: -4px; } #truckBtn.hot { box-shadow: 0 0 10px 5px rgba(255,200,40,.85); }
   #truckBtn small { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 800; color: var(--ink); background: rgba(255,248,231,.95); border-radius: 8px; padding: 0 5px; }
   #goalBtn.low { top: calc(128px + env(safe-area-inset-top)); }
@@ -1677,7 +1691,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-05.234';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-05.235';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -5983,7 +5997,7 @@ function onTap(sx, sy) {
     let onBarn = storeBarnCell(tx, ty);
     for (let z = 0; z <= 70 && !onBarn; z += 4) { const gx = (wx / (TW / 2) + (wy + z) / (TH / 2)) / 2, gy = ((wy + z) / (TH / 2) - wx / (TW / 2)) / 2;   // точка на стене/крыше: поднимаем луч на высоту z
       onBarn = gx >= 9 && gx <= 13 && gy >= -5 && gy <= -2.4 && (z <= 46 || Math.abs(gy + 3.7) * 30 < 78 - z); }
-    if (onBarn) { openTruck(); return; } }
+    if (onBarn) { openStore(); return; } }   // амбар — это склад; заказ грузовика — кнопкой в окне склада и справа на экране
   { const Z = FUTURE.find(Z => !zoneOpen(Z) && Math.abs(tx - Z.sign[0]) <= 1 && Math.abs(ty - Z.sign[1]) <= 1);
     if (Z) { if (Z.key && S.night && !upLocked(Z.key)) openUpgrade(Z.key); else toast(Z.key && upLocked(Z.key) ? `🔒 ${needTxt(Z.key)}` : Z.key ? '🔒 Новая зона — строится ночью' : '🔒 Новая зона — откроется позже'); return; } }
   if (S.up.grove && tx >= -13 && tx <= -12 && ty >= 9 && ty <= 13) {   // пасека
@@ -10198,11 +10212,22 @@ function stwSell(g, k) {
   if (!S.inv[g]) stwPick = null;
   shelfSig = ''; save(); renderUI(); openStore();
 }
+// 🚚 заказ грузовика в окне склада: иконка, когда приедет, и миниатюры заказа (сколько погружено)
+function truckStrip() {
+  const c = S.truck.c, d = c.due - S.day, done = truckDone();
+  const when = done ? 'погружен ✓' : d <= 0 ? 'сегодня!' : d === 1 ? 'завтра' : `через ${d} дн.`;
+  const items = Object.keys(c.items).map(id => { const need = c.items[id], got = Math.min(c.got[id] || 0, need), ok = got >= need;
+    return `<span class="trs-i${ok ? ' ok' : ''}"><span class="rc-e">${GOODS[id].e}</span><small>${ok ? '✓' : got + '/' + need}</small></span>`; }).join('');
+  return `<div class="trs${!done && d <= 1 ? ' hot' : ''}" onclick="openTruck()"><div class="trs-l"><img src="${TRUCK_SRC[truckFrac() > 0 ? 'front_loaded' : 'front_empty']}" alt=""><small>${when}</small></div><div class="trs-r">${items}</div><b class="trs-go">›</b></div>`;
+}
+// категории склада сворачиваются по тапу на название — на месте, без перерисовки окна
+function stwFold(el, k) { const F = (S.stwFold ??= {}); F[k] = !F[k]; if (!F[k]) delete F[k]; el.parentNode.classList.toggle('fold', !!F[k]); save(); }
 function openStore() {
   const F = (S.shelfFav ??= []);
   let h = `<h2>🏬 Склад</h2><div class="fpinfo">Всё, что есть на ферме. Серым — закончилось, под замком — ещё не открыто.<br><br>Нажми на товар — он встанет на полку первым и будет выделен. Так можно закрепить до ${SHELF_FAV} товаров. Нажми ещё раз — снимется.</div>`;
   h += winterStockBlock();
   if (storeOn()) h += storeCapBlock();
+  if (truckOn() && S.truck.c) h += truckStrip();
   const buyer = storeOn() && stwMode === 'buy';
   if (buyer) h += buyerPanel();
   else h += `<div class="stw-favbar">⭐ Мои на полке: ${F.length ? F.filter(g => GOODS[g]).map(g => GOODS[g].e).join(' ') : 'нажми на товар'}<b>${F.length}/${SHELF_FAV}</b></div>`;
@@ -10210,13 +10235,15 @@ function openStore() {
   for (const [title, ids] of STORE_GROUPS) {
     const list = ids().filter(g => GOODS[g]); if (!list.length) continue;
     if (title.includes('Находки') && !list.some(g => S.inv[g] > 0)) continue;
-    h += `<h3 class="stw-h">${title}</h3><div class="stw-g">`;
+    const fk = title.replace(/^\S+\s/, ''), fold = !!S.stwFold?.[fk], tot = list.reduce((t, g) => t + (S.inv[g] > 0 ? S.inv[g] : 0), 0);
+    h += `<div class="stw-sec${fold ? ' fold' : ''}"><h3 class="stw-h fh" onclick="stwFold(this, '${fk}')">${title}<span class="fh-n">${fmtN(tot)} шт.</span><i class="fh-c">▾</i></h3><div class="stw-g">`;
     for (const g of list) { const n = S.inv[g] || 0, lk = goodLock(g);
       h += lk ? `<div class="stw-t lock"><span class="rc-e">${GOODS[g].e}</span><b>🔒</b><small>${lk === '🍦' ? 'сезонная пристройка' : 'с ' + lk}</small></div>`
         : buyer ? `<div class="stw-t${n ? '' : ' zero'}${stwPick === g ? ' pick' : ''}${storeVol(g) ? '' : ' nosell'}"${n && storeVol(g) ? ` onclick="stwPickGood('${g}')"` : ''}>${storeVol(g) > 1 ? `<i class="fv vol">×${storeVol(g)}</i>` : ''}<span class="rc-e">${GOODS[g].e}</span><b>${fmtN(n)}</b><small>${GOODS[g].name}</small></div>`
         : `<div class="stw-t${n ? '' : ' zero'}${F.includes(g) ? ' fav' : ''}"${GOODS[g].sp ? '' : ` onclick="toggleFav('${g}')"`}>${F.includes(g) ? '<i class="fv">⭐</i>' : ''}<span class="rc-e">${GOODS[g].e}</span><b>${fmtN(n)}</b><small>${GOODS[g].name}</small></div>`; }
     h += `</div>`;
     if (title.includes('Животные')) h += storeBagsBlock();
+    h += `</div>`;
   }
   $('sheet').dataset.view = 'store'; const top = $('sheet').scrollTop; $('sheet').innerHTML = h; $('overlay').classList.add('show'); decorateSheet(); $('sheet').scrollTop = top;
 }
@@ -11562,6 +11589,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-05.235', t: 'Удобный склад', items: [
+    ['🏬', 'Амбар — это склад', 'Нажми на красный амбар — откроется склад: места, полка и скупщик'],
+    ['🚚', 'Заказ грузовика на складе', 'Вверху склада — грузовик и маленькие карточки заказа: видно, что уже погружено и когда он приедет. Нажми — откроется заказ'],
+    ['📂', 'Разделы сворачиваются', 'Нажми на название раздела — «Урожай», «Животные» и другие — и он свернётся. Склад запомнит, что ты свернул'],
+  ] },
   { v: '2026-12-05.234', t: 'Кухня по порядку', items: [
     ['🍲', 'Рецепты кухни — вовремя', 'Новые уровни кухни открываются тогда, когда на ферме уже есть всё нужное для их блюд: супы, салаты, рагу и стейки — с ⭐10, кетчуп, борщ и бургеры — с ⭐11'],
     ['🔧', 'Кухню можно купить на ⭐8', 'Раньше кухня по ошибке открывалась только с ⭐12 — теперь, как и задумано, с ⭐8'],
