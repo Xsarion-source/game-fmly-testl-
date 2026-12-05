@@ -1,5 +1,6 @@
 // Симулятор экономики: бот играет на настоящем движке игры (без отрисовки).
 // node sim.js [index.html] [дней] [out.json]
+// SNAP=папка — сохранять ферму ночью, когда бот впервые доходит до каждого уровня (lvN.json, до ночных покупок)
 const { chromium } = require('playwright');
 const file = process.argv[2] || require('path').resolve(__dirname, '../../index.html'), DAYS = +(process.argv[3] || 112), OUT = process.argv[4] || 'sim_out.json';
 (async () => {
@@ -15,8 +16,11 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../index.
     window.setTimeout = (fn) => 0;   // отложенные тосты/окна не нужны
     S.coins = S.coins; S.seenBuild = BUILD;
   });
-  const log = [];
+  const log = [], SNAP = process.env.SNAP, snapped = {};
+  if (SNAP) require('fs').mkdirSync(SNAP, { recursive: true });
   for (let d = 0; d < DAYS; d++) {
+    if (SNAP) { const sn = await p.evaluate(() => S.night ? { L: farmLevel(), json: JSON.stringify({ ...S, savedAt: Date.now(), tut: { done: 1 }, started: true }) } : null);
+      if (sn && !snapped[sn.L]) { snapped[sn.L] = 1; require('fs').writeFileSync(`${SNAP}/lv${sn.L}.json`, sn.json); } }
     const r = await p.evaluate(() => {
       const bot = window.__bot ??= { firstUp: {}, lastLvl: 0, lvlDay: {} };
       const nightBuy = () => {

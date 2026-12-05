@@ -31,3 +31,4 @@
 - Сим-бот баланса: `node tools/sim/sim.js $PWD/index.html 336 tests/out/sim.json > tests/out/sim.log` (~4 мин; путь к игре — абсолютный), по уровням: `node tools/sim/lv.js ../../tests/out/sim.json` (путь — от папки `tools/sim`). Запускать только когда просят про баланс.
 - Регрессии: `bash tests/run.sh`.
 - Схема открытий (сайт: карта участков, здания, ступени улучшений с ⭐ и ценами, лента уровней, таблица): https://claude.ai/artifact/HHe9XwjfCBe7dGgKFMxjXZ. Сборка: `bash tools/schema/build.sh` → `tests/out/schema.html` (данные берёт из игры и из `tools/upmap`, дни бота — оттуда же); вид — `tools/schema/page.html`, здания и участки — `OBJ`/`ZONES` в нём.
+- Этапы игры для тестов (⭐3/7/12/18/24/31) — чит-меню «🧪 Этапы игры» и `tests/fixtures/stages/`; как пересобрать — в `CLAUDE.md`.

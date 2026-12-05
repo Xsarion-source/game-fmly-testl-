@@ -38,8 +38,9 @@
 
 ## Тесты
 - `tests/*.js` — Playwright (Chromium уже установлен, `require('playwright')`). Скриншоты — в `tests/out/` (в git не идёт).
-- `tests/run.sh` гоняет регрессии: tday, t4bugs, tfair2, tprod, mig (старое сохранение из `tests/fixtures/save.json`), wn2, tut2, teast, toil (пресс на мельнице).
+- `tests/run.sh` гоняет регрессии: tday, t4bugs, tfair2, tprod, mig (старое сохранение из `tests/fixtures/save.json`), wn2, tut2, teast, toil (пресс на мельнице), tstage (этапы из чит-меню).
 - `tests/tmilltap.js`, `tests/tstore4.js` — примеры проверки окна цеха и настоящих нажатий по карте.
+- **Этапы игры** — `tests/fixtures/stages/lvN.json` (⭐3, 7, 12, 18, 24, 31): фермы сим-бота с реалистичными деньгами и улучшениями (сняты ночью, до покупок). В тесте — класть в `localStorage['farm-save-v1']` как обычный сейв; в игре — чит-меню → «🧪 Этапы игры» (только в память, своя ферма не трогается, перезапуск её возвращает). Пересобрать: `SNAP=папка node tools/sim/sim.js $PWD/index.html 336 tests/out/sim.json`, нужные `lvN.json` → `tests/fixtures/stages/`, потом `node tools/sim/stages.js` (пишет коды в `const STAGES`). `tests/tstage.js` проверяет загрузку.
 - Шаблон теста: сохранение кладётся в `localStorage['farm-save-v1']` с `o.tut = { done: 1 }`, `o.started = true`, потом `reload`.
 
 ## Карта улучшений
