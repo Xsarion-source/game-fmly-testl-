@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright');
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(process.argv[2] ? 'file://' + process.argv[2] : GAME); await p.waitForTimeout(300);
-  await p.evaluate(() => { const o = JSON.parse(JSON.stringify(S)); o.coins = 1e6; o.day = 25; o.xp = 1e6; o.unlocked = CROPS.map(c => c.id);
+  await p.evaluate(() => { const o = JSON.parse(JSON.stringify(S)); o.coins = 1e7; o.day = 25; o.xp = 1e6; o.unlocked = CROPS.map(c => c.id);
     o.night = true; o.started = false; localStorage.setItem('farm-save-v1', JSON.stringify(o)); localStorage.setItem = () => {}; });
   await p.reload(); await p.waitForTimeout(400);
   const r = await p.evaluate(() => {
