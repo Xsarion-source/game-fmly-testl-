@@ -804,8 +804,8 @@ const CROPS = [
   { id: 'tomato',     name: 'Помидор',  e: '🍅', seed: 6,  grow: 24, price: 16, unlockCost: 160, lvl: 5 },
   { id: 'strawberry', name: 'Клубника', e: '🍓', seed: 15, grow: 42, price: 40, unlockCost: 300, lvl: 7 },
   { id: 'beet',       name: 'Свёкла',   e: '🫜', seed: 5,  grow: 30, price: 14, unlockCost: 800, lvl: 11, seasons: ['autumn'] },   // из неё на мельнице делают сахар (мельница — 12, пекарня — 15: свёкла успевает раньше)
-  { id: 'lettuce',    name: 'Салат',    e: '🥬', seed: 5,  grow: 20, price: 14, unlockCost: 200, lvl: 6, seasons: ['winter'] },   // зимние — только в теплице
-  { id: 'cucumber',   name: 'Огурец',   e: '🥒', seed: 8,  grow: 30, price: 22, unlockCost: 400, lvl: 8, seasons: ['winter'] },
+  { id: 'lettuce',    name: 'Салат',    e: '🥬', seed: 5,  grow: 20, price: 14, unlockCost: 200, lvl: 6 },   // тепличные — круглый год
+  { id: 'cucumber',   name: 'Огурец',   e: '🥒', seed: 8,  grow: 30, price: 22, unlockCost: 400, lvl: 8 },
   { id: 'pumpkin',    name: 'Тыква',    e: '🎃', seed: 25, grow: 60, price: 55, unlockCost: 600, lvl: 9, seasons: ['autumn'] },
 ];
 // 🌷 цветы — только на цветочных грядках зоны «Сад и цветы», каждый в свой сезон
@@ -855,7 +855,7 @@ const GOODS = {
   medovik: { e: '🍰🍯', name: 'Медовик', price: 320 },
   juiceApple: { e: '🧃🍎', name: 'Яблочный сок', price: 80 }, juiceCherry: { e: '🧃🍒', name: 'Вишнёвый сок', price: 110 }, juiceStraw: { e: '🧃🍓', name: 'Клубничный сок', price: 175 },
   juicePear: { e: '🧃🍐', name: 'Грушевый сок', price: 105 }, juicePeach: { e: '🧃🍑', name: 'Персиковый сок', price: 170 },
-  pickles: { e: '🥒🫙', name: 'Солёные огурцы', price: 95 }, salad: { e: '🥗', name: 'Зимний салат', price: 125 },   // кухня: зимние — из огурцов и салата теплицы
+  pickles: { e: '🥒🫙', name: 'Солёные огурцы', price: 95 }, salad: { e: '🥗', name: 'Свежий салат', price: 190 },   // кухня: из огурцов, салата и помидоров теплицы
   omelet: { e: '🍳', name: 'Омлет', price: 95 }, ketchup: { e: '🥫', name: 'Кетчуп', price: 100 }, soup: { e: '🍲', name: 'Томатный суп', price: 170 },
   stew: { e: '🍛', name: 'Овощное рагу', price: 225 }, borsch: { e: '🥣', name: 'Борщ', price: 185 }, sandwich: { e: '🥪', name: 'Бутерброд с беконом', price: 400 },
   burger: { e: '🍔', name: 'Бургер', price: 380 }, cheeseburger: { e: '🍔🧀', name: 'Чизбургер', price: 500 }, baconburger: { e: '🍔🥓', name: 'Бургер с беконом', price: 720 },
@@ -939,7 +939,7 @@ const WEAVE_CAP = 6;
 const KITCHEN = {   // кухня в Цеховом дворе: плита варит горячее, на столе режут и закатывают банки
   omelet: { in: { egg: 3, milk: 1, tomato: 1 }, time: 15, n: 1, kind: 'hot' },
   pickles: { in: { cucumber: 6 }, time: 50, n: 2, kind: 'cold' },   // солёные огурцы — 2 банки
-  salad: { in: { lettuce: 3, cucumber: 2 }, time: 25, n: 1, kind: 'cold' },
+  salad: { in: { lettuce: 3, cucumber: 2, tomato: 1, oil: 1 }, time: 25, n: 1, kind: 'cold' },
   ketchup: { in: { tomato: 5, sugar: 1 }, time: 45, n: 2, kind: 'hot' },
   soup: { in: { tomato: 3, carrot: 1, sour: 1 }, time: 35, n: 1, kind: 'hot' },
   stew: { in: { pumpkin: 1, carrot: 2, corn: 2, oil: 1 }, time: 40, n: 1, kind: 'hot' },
@@ -959,7 +959,7 @@ const RECIPE_LV = {
   dhouse: { sour: 1, butter: 1, icecream: 2, shake: 2, cherryyog: 2, caramelapple: 3, peachmousse: 3 },
   press:  { juiceApple: 1, jamApple: 1, juiceCherry: 2, juicePear: 2, juiceStraw: 2, jamCherry: 2, jamPear: 2, juicePeach: 3, jamPeach: 3, jamStraw: 3 },
   weave: { yarn: 1, socks: 1, scarf: 2, sweater: 2, plaid: 3 },
-  kitchen: { omelet: 1, pickles: 1, salad: 1, ketchup: 2, soup: 2, stew: 3, borsch: 3, sandwich: 4, burger: 2, cheeseburger: 3, baconburger: 4, steak: 3, breakfast: 4 },
+  kitchen: { omelet: 1, pickles: 1, salad: 2, ketchup: 2, soup: 2, stew: 3, borsch: 3, sandwich: 4, burger: 2, cheeseburger: 3, baconburger: 4, steak: 3, breakfast: 4 },
   floral: { bqTulip: 1, bqGlad: 1, bqDahlia: 1, bqRose: 2, bqMix: 2, bqBasket: 3, gfTulip: 1, gfGlad: 1, gfDahlia: 1, gfRose: 2, gfMix: 2, gfBasket: 3 },
 };
 const recipeBld = r => Object.keys(RECIPE_LV).find(k => RECIPE_LV[k][r] != null);
@@ -1015,7 +1015,7 @@ const MAIL = at('mail', 4, 5), MAIL_SPOT = at('mail', 3, 5);   // почтовы
 const COZY = ['🌷 Клумбы у сада', '🐕 Собака и будка', '🪣 Колодец', '🌳 Качели у лавки', '🐓 Флюгер и фонарики на доме'];
 const COZY_SPOTS = [at('flowers', 4, 6), at('dog', 1, 4), at('well', 4, 8), at('swing', 1, 9), at('home', 3, 4)];
 const COZY_CELLS = [[2, ...Object.values(at('dog', 1, 4))], [3, ...Object.values(at('well', 4, 8))], [4, ...Object.values(at('swing', 1, 9))], [4, ...Object.values(at('swing', 2, 9))]];   // [уровень, x, y] — занятые клетки   // [уровень, x, y] — занятые клетки
-const GH_CROPS = ['tomato', 'strawberry', 'lettuce', 'cucumber'];   // растут только в теплице (🥬 и 🥒 — только зимой)
+const GH_CROPS = ['tomato', 'strawberry', 'lettuce', 'cucumber'];   // растут только в теплице, круглый год
 const GH_YIELD = 6, GH_SLOW = 3;             // в теплице зреют гроздью по 6, но в 3 раза дольше
 const FEED_PER_HEN = 3;            // растений на курицу на день
 const EGG_EVERY = DAY_LEN / 3.4;   // сытая курица несёт ~3–4 яйца за день
@@ -1078,7 +1078,7 @@ const UPGRADES = {
   far: { name: 'Дальнее поле', ico: '🌾', desc: l => l === 0 ? 'Поле за складом: участок из 6 грядок, как на основном поле. Сей через «Засеять», а участок можно отдать помощнику' : `Ещё участок из 6 грядок (сейчас ${6 * l})`, cost: l => [3000, 5000, 8000, 12000][l], max: 4, need: () => S.up.store >= 1 && S.up.land >= 4, needText: 'Откроется, когда построишь склад 📦 и расширишь основное поле до конца' },
   east: { name: 'За рекой', ico: '🚜', desc: l => ['Новая зона за мостом: большое поле на 2 полосы, гараж и трактор с трактористом дядей Мишей. Он сам сеет 🌾 пшеницу и 🌻 подсолнухи, убирает урожай и везёт на склад — помощник не нужен', 'Третья полоса большого поля', 'Четвёртая полоса большого поля'][l], cost: l => [60000, 80000, 110000][l], max: 3 },
   weave: { name: 'Ткацкая мастерская', ico: '🧶', desc: l => l === 0 ? 'Мастерская в Цеховом дворе за мельницей: из шерсти 🐑 прядут пряжу 🧶 и вяжут носки 🧦. Шарфы, свитера и пледы — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('weave', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5, 2][l + 1]} раза быстрее`, cost: l => [80000, 100000, 140000][l], max: 3, need: () => S.up.fold >= 1, needText: 'Откроется, когда построишь овчарню 🐑' },
-  kitchen: { name: 'Кухня', ico: '🍲', desc: l => l === 0 ? 'Домик в Цеховом дворе: на плите — омлет 🍳, на столе — зимний салат 🥗 и солёные огурцы 🥒🫙 из теплицы. Супы, рагу и бутерброды — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('kitchen', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Плита и стол работают в ${KITCHEN_RATE[l + 1]} раза быстрее`, cost: l => [3500, 9000, 20000, 40000][l], max: 4 },
+  kitchen: { name: 'Кухня', ico: '🍲', desc: l => l === 0 ? 'Домик в Цеховом дворе: на плите — омлет 🍳, на столе — солёные огурцы 🥒🫙 из теплицы. Свежий салат, супы, рагу и бутерброды — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('kitchen', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Плита и стол работают в ${KITCHEN_RATE[l + 1]} раза быстрее`, cost: l => [3500, 9000, 20000, 40000][l], max: 4 },
   sty: { name: 'Свинарник', ico: '🐖', desc: l => l === 0 ? 'Сарайчик с загоном и лужей справа от склада и 2 свиньи. Ночью корми их кормом из кормоцеха (из 🥕 и 🫜) или овощами — днём каждая сытая свинья даёт 2 🥓 бекона' : `+1 свинья и +1 место в загоне (свиней ${pigN()}, мест ${styCap()}). Сытые свиньи приносят поросят 🐷 — они подрастают в свиней`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.store >= 1, needText: 'Откроется, когда построишь склад 📦' },
   truffle: { name: 'Трюфели', ico: '🍄', desc: () => `Свиньи учатся искать трюфели: каждая сытая свинья иногда находит в загоне 🍄 — несколько штук в неделю. Трюфель дорогой — ${GOODS.truffle.price}💰. С маслопрессом из трюфеля и масла делается трюфельное масло`, cost: () => 40000, max: 1, need: () => S.up.sty >= 1, needText: 'Откроется, когда построишь свинарник 🐖' },
   fold: { name: 'Овчарня', ico: '🐑', desc: l => l === 0 ? 'Овчарня с загоном за рекой и 2 овцы. Шерсть 🐑 отрастает за полдня — стриги у калитки загона или назначь помощнику роль «Овцы»' : `+2 овцы (сейчас ${sheepN()})`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.east >= 1, needText: 'Откроется, когда откроешь зону «За рекой» 🚜' },
@@ -1675,7 +1675,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-05.232';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-05.233';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -5501,7 +5501,7 @@ function helperPlot(i, cfg) {
 // теплица: что посадит помощник
 function ghHelperSeed(cfg, p) {
   let id = cfg.ghSeed === 'same' ? (p.last && S.unlocked.includes(p.last) ? p.last : GH_CROPS.find(k => S.unlocked.includes(k))) : cfg.ghSeed;
-  if (id && noSow(id) && cfg.ghSeed === 'same') id = GH_CROPS.find(k => S.unlocked.includes(k) && !noSow(k));   // 🥒 и 🥬 — только зимой
+  if (id && noSow(id) && cfg.ghSeed === 'same') id = GH_CROPS.find(k => S.unlocked.includes(k) && !noSow(k));   // если выбранное не сезон
   return id && S.unlocked.includes(id) && !noSow(id) && S.coins >= CROP[id].seed ? id : null;
 }
 function helperGh(i, cfg) {
@@ -6742,7 +6742,7 @@ const ICON_DRAW = {
     c.restore(); K.D(jar, null, 3);
     K.R(10, 9, 44, 11, 4, K.G(0, 9, 0, 20, '#f0c040', '#c98f1c'), 3);   // крышка
     K.L(14, 14.5, 50, 14.5, 'rgba(120,80,20,.45)', 1.4); },
-  '🥗': K => { const c = K.c;   // зимний салат: миска, в ней листья салата, кружки огурца и половинки помидора; всё в миске — внутри её контура сверху
+  '🥗': K => { const c = K.c;   // свежий салат: миска, в ней листья салата, кружки огурца и половинки помидора; всё в миске — внутри её контура сверху
     K.E(32, 58, 26, 4, 'rgba(90,58,36,.16)', 0, 0);
     const top = cc => { cc.moveTo(5, 34); cc.bezierCurveTo(6, 14, 20, 12, 26, 18); cc.bezierCurveTo(30, 8, 42, 9, 44, 17); cc.bezierCurveTo(52, 12, 60, 22, 59, 34); cc.closePath(); };   // горка салата над миской
     K.D(top, '#a6dc50', 0);
@@ -11560,6 +11560,12 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-05.233', t: 'Теплица круглый год', items: [
+    ['🥒', 'Огурцы и салат — круглый год', 'Теплица греет в любую погоду: огурцы и салат теперь можно сажать в любое время года'],
+    ['🥗', 'Свежий салат', 'Зимний салат стал свежим: в него теперь кладут ещё помидор и подсолнечное масло'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🥗', 'Свежий салат дороже', 'Свежий салат продаётся за 190💰 вместо 125💰 и открывается на 2 уровне кухни, когда уже есть масло'],
+  ] },
   { v: '2026-12-05.232', t: 'Склад, сезоны и кухня', items: [
     ['🏬', 'Склад с пределом', 'У склада теперь есть вместимость — полоска под кнопкой склада показывает, насколько он полон. Расширяй склад в его окне: с каждым уровнем места больше. Мешки корма тоже лежат на складе'],
     ['🧺', 'Скупщик', 'Если склад забит — в окне склада есть скупщик: он заберёт лишнее сразу, но дёшево'],
