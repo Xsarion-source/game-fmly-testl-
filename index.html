@@ -1622,7 +1622,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-04.229';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-05.230';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -5280,7 +5280,7 @@ function helperJobs(cfg) {
   if (has('orchard')) S.trees.forEach((t, i) => { if (treeReady(t) && fits(TREES[t.kind].fruit, TREES[t.kind].yield)) jobs.push({ x: ORCHARD_SLOTS[i].x, y: ORCHARD_SLOTS[i].y, k: 'orchard', act: () => treeAct(i, 'harvest') }); });
   if (has('flowers')) S.fl.forEach((p, i) => {
     const ready = p.crop && p.prog >= 1 && fits(p.crop), empty = !p.crop && flHelperSeed(cfg, p);
-    if (ready || empty) jobs.push({ x: FL_SLOTS[i].x, y: FL_SLOTS[i].y, k: 'flowers', act: () => { if (p.crop) plotAct(i, 'harvest', 'fl'); const id = !p.crop && flHelperSeed(cfg, p); if (id) plotAct(i, 'plant', 'fl', id); return true; } });
+    if (ready || empty) jobs.push({ x: FL_SLOTS[i].x, y: FL_SLOTS[i].y, k: 'flowers', fi: i, act: () => { if (p.crop) plotAct(i, 'harvest', 'fl'); const id = !p.crop && flHelperSeed(cfg, p); if (id) plotAct(i, 'plant', 'fl', id); return true; } });
   });
   if (cfg.feed && S.night && S.up.feedmill && ((has('coop') && fmWant('hen')) || (has('barn') && fmWant('cow')))) jobs.push({ ...FM_SPOT, k: has('coop') ? 'coop' : 'barn', act: () => { fmLoadAll(true, has('coop'), has('barn'), has('pigs')); refreshSheet(); } });   // кто кормит — тот и засыпает кормоцех (только для своих животных)
   if (has('coop')) {
@@ -5321,6 +5321,7 @@ function updateHelper(h, dt) {
   if (h.target) {                          // дошёл до места работы
     const job = h.target; h.target = null;
     if (job.act()) h.work = 0.45 / PEOPLE_SLOW / homeMult() / (unpaid(h.id) ? WAGE.slow : 1);
+    if (job.fi != null) h.flCur = job.fi + 1;
     if (job.ord != null) { h.cur = job.ord + 1; h.lastPlot = true; h.bedRun = (h.bedRun || 0) + 1; } else { h.lastPlot = false; h.bedRun = 0; (h.seen ||= {})[job.k] = (h.tick = (h.tick || 0) + 1); } h.lastK = job.k;
     h.think = 0.5;   // пауза полсекунды перед следующим делом
     return;
@@ -5362,8 +5363,9 @@ function updateHelper(h, dt) {
   const beds = free.filter(j => j.ord != null).sort((a, b) => (a.ord - cur + 4000) % 4000 - (b.ord - cur + 4000) % 4000);
   // остальные станции — по очереди: сначала та, где помощник давно не был (иначе часто несущиеся куры не отпускают его к саду и мастерским); дальше — ближайшая
   const seen = h.seen ||= {}, dist = j => Math.abs(j.x - hx) + Math.abs(j.y - hy);
-  const batch = j => j.k === 'orchard' && h.lastK === 'orchard' ? 0 : 1;   // начал собирать сад — собирает все готовые яблони подряд
-  const other = free.filter(j => j.ord == null).sort((a, b) => batch(a) - batch(b) || (seen[a.k] || 0) - (seen[b.k] || 0) || dist(a) - dist(b));
+  const batch = j => (j.k === 'orchard' || j.k === 'flowers') && h.lastK === j.k ? 0 : 1;   // начал собирать сад или цветы — собирает всё готовое подряд
+  const flN = S.fl.length || 1, flRot = j => j.fi != null ? (j.fi - (h.flCur || 0) + flN) % flN : 0;   // цветы — по кругу от грядки, где остановился (иначе ближайшая к входу отрастает и забирает всё время)
+  const other = free.filter(j => j.ord == null).sort((a, b) => batch(a) - batch(b) || (seen[a.k] || 0) - (seen[b.k] || 0) || flRot(a) - flRot(b) || dist(a) - dist(b));
   // урожай на грядках — по порядку до конца; яйца, молоко и мастерские — когда грядок нет (или после 12 грядок подряд, чтобы не копилось вечно)
   const cand = beds.length && (h.bedRun || 0) < 12 ? [...beds, ...other] : [...other, ...beds];
   let found = false;
@@ -6250,21 +6252,33 @@ const jamIcon = (K, col, cloth, fe) => { const c = K.c;
       else { c.globalAlpha = .85; for (let x = 13; x < 52; x += 5) c.fillRect(x, 7, 2.5, 12); c.globalAlpha = .5; for (let y = 9; y < 18; y += 3) c.fillRect(12, y, 42, 1.4); c.globalAlpha = 1; }
       c.restore(); K.D(p, null, 2.2); }
     K.R(15.5, 34, 33, 17, 2.5, '#fffaf0', 2); c.drawImage(iconCanvas(fe), 24.5, 34.5, 15, 15); };
-const oilIcon = K => { const c = K.c;   // 🫗🌻 подсолнечное масло: высокая бутылка, золотое масло, этикетка с подсолнухом, красная крышка
-    K.E(32, 60.5, 14, 2.8, 'rgba(90,58,36,.15)', 0, 0);
-    const b = cc => { cc.moveTo(27, 9); cc.lineTo(37, 9); cc.lineTo(37, 15); cc.bezierCurveTo(37, 20, 45, 21, 45, 28); cc.lineTo(45, 37); cc.quadraticCurveTo(42.5, 40, 45, 43); cc.lineTo(45, 56); cc.quadraticCurveTo(45, 60, 41, 60); cc.lineTo(23, 60); cc.quadraticCurveTo(19, 60, 19, 56); cc.lineTo(19, 43); cc.quadraticCurveTo(21.5, 40, 19, 37); cc.lineTo(19, 28); cc.bezierCurveTo(19, 21, 27, 20, 27, 15); cc.closePath(); };
-    K.D(b, K.G(19, 0, 45, 0, '#f6fbf4', '#d6e4d8'), 0);
+const oilIcon = K => { const c = K.c;   // 🫗🌻 подсолнечное масло: пластиковая бутылка с рёбрами, светлое прозрачное масло, жёлтая крышка, оранжевая этикетка с подсолнухом
+    K.E(32, 60.5, 15, 2.8, 'rgba(90,58,36,.15)', 0, 0);
+    const b = cc => { cc.moveTo(28, 10); cc.lineTo(36, 10); cc.lineTo(36, 13); cc.bezierCurveTo(36, 17, 46, 18, 46, 26);
+      for (const y of [28, 31.5]) { cc.lineTo(46, y - 1.2); cc.quadraticCurveTo(44.6, y, 46, y + 1.2); }   // кольца-рёбра сверху
+      cc.lineTo(46, 50); for (const y of [53, 56]) { cc.lineTo(46, y - 1.2); cc.quadraticCurveTo(44.6, y, 46, y + 1.2); }   // и снизу
+      cc.lineTo(46, 58); cc.quadraticCurveTo(46, 60.5, 42, 60.5); cc.lineTo(22, 60.5); cc.quadraticCurveTo(18, 60.5, 18, 58);
+      for (const y of [56, 53]) { cc.lineTo(18, y + 1.2); cc.quadraticCurveTo(19.4, y, 18, y - 1.2); }
+      cc.lineTo(18, 34); for (const y of [31.5, 28]) { cc.lineTo(18, y + 1.2); cc.quadraticCurveTo(19.4, y, 18, y - 1.2); }
+      cc.lineTo(18, 26); cc.bezierCurveTo(18, 18, 28, 17, 28, 13); cc.closePath(); };
+    K.D(b, 'rgba(240,248,230,.95)', 0);   // прозрачный пластик
     c.save(); K.D(b, null, 0); c.clip();
-    c.fillStyle = K.G(19, 0, 45, 0, '#ffe680', '#e8a818'); c.fillRect(10, 19, 50, 45);   // масло — почти до плечиков
-    c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(10, 19, 50, 1.5);
-    c.fillStyle = 'rgba(160,90,0,.18)'; c.fillRect(39, 19, 8, 45);   // тень справа
-    K.H(23, 30, 1.6, 5.5, .6); K.H(23, 49, 1.4, 3.5, .5); c.restore();
+    c.fillStyle = K.G(18, 0, 46, 0, '#fff4a8', '#f0d040'); c.fillRect(10, 17, 50, 47);   // светлое масло — до плечиков
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(10, 17, 50, 1.4);
+    c.fillStyle = 'rgba(190,140,0,.16)'; c.fillRect(39, 17, 8, 47);   // тень справа
+    c.strokeStyle = 'rgba(170,130,20,.35)'; c.lineWidth = 1;   // рёбра бутылки — тонкими дужками
+    for (const y of [28, 31.5, 53, 56]) { c.beginPath(); c.moveTo(18, y); c.quadraticCurveTo(32, y + 1.6, 46, y); c.stroke(); }
+    K.H(22, 22, 1.4, 3, .7); K.H(22, 55, 1.1, 2, .55); c.restore();
     K.D(b, null, 2.6);
-    const lb = cc => { cc.moveTo(19, 42); cc.quadraticCurveTo(32, 44, 45, 42); cc.lineTo(45, 57); cc.quadraticCurveTo(32, 59, 19, 57); cc.closePath(); };   // этикетка
-    K.D(lb, '#fffaf0', 0); c.save(); K.D(lb, null, 0); c.clip(); c.fillStyle = '#4f9a3c'; c.fillRect(15, 55, 34, 6); c.fillStyle = 'rgba(0,0,0,.07)'; c.fillRect(39, 40, 8, 20); c.restore(); K.D(lb, null, 2);
-    c.drawImage(iconCanvas('🌻'), 24, 40.5, 16, 16);
-    K.R(25.5, 3, 13, 7.5, 2, K.G(0, 3, 0, 10.5, '#ff7a5a', '#c8321e'), 2.2);   // крышка с рубчиками
-    for (const x of [28, 31, 34]) K.L(x + .5, 5, x + .5, 9, 'rgba(90,10,0,.35)', 1); };
+    const lb = cc => { cc.moveTo(18, 34); cc.quadraticCurveTo(32, 36, 46, 34); cc.lineTo(46, 50); cc.quadraticCurveTo(32, 52, 18, 50); cc.closePath(); };   // оранжевая этикетка по кругу
+    K.D(lb, K.G(18, 0, 46, 0, '#ffb43c', '#f08a1c'), 0); c.save(); K.D(lb, null, 0); c.clip();
+    { const fx = 32, fy = 42.5;   // цветок подсолнуха без стебля — целиком на этикетке
+      for (let k = 0; k < 12; k++) { const an = k / 12 * 6.2832; K.E(fx + Math.cos(an) * 4.6, fy + Math.sin(an) * 4.1, 2.6, 1.2, k % 2 ? '#ffd23a' : '#ffe066', an, .9); }
+      K.C(fx, fy, 3.4, '#7a4a22', 1.1); for (const [dx, dy] of [[-1.2, -.8], [1, -1], [0, .4], [-1, 1.3], [1.3, 1]]) K.C(fx + dx, fy + dy, .45, '#4a2a12', 0);
+      K.H(fx - 1.2, fy - 1.4, 1, .6, .35); }
+    c.fillStyle = 'rgba(120,50,0,.12)'; c.fillRect(40, 30, 8, 24); c.restore(); K.D(lb, null, 2);
+    K.R(27, 3, 10, 7.5, 2, K.G(0, 3, 0, 10.5, '#ffe45a', '#e8b414'), 2.2);   // жёлтая крышка с рубчиками
+    for (const x of [29.5, 32, 34.5]) K.L(x, 5, x, 9, 'rgba(140,90,0,.35)', 1); };
 const JJ_PAL = { '🍎': [['#ffe07a', '#f0a830'], ['#e8a040', '#a85a18'], ['#ffffff', '#e0393e']], '🍒': [['#d8344a', '#7e0a22'], ['#a01830', '#5a0414'], ['#ffffff', '#e0393e']],
   '🍓': [['#ff7088', '#d8203e'], ['#e8304a', '#9a0e26'], ['#ffffff', '#e0393e']], '🍐': [['#eef3a0', '#c8d64a'], ['#e8d060', '#b89428'], ['#ffffff', '#4a9a3e']], '🍑': [['#ffc488', '#f07a3a'], ['#f8a050', '#c8541a'], ['#ffffff', '#f08a2a']] };
 const HEX = (K, cx, cy, r, f, lw = 1.2) => K.D(cc => { for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + Math.PI / 6; k ? cc.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : cc.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } cc.closePath(); }, f, lw);   // шестиугольник сот
@@ -10960,6 +10974,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-05.230', t: 'Цветы и масло', items: [
+    ['🌷', 'Помощник собирает все цветы', 'Если у помощника кроме цветов есть другие дела, он больше не бегает к одной и той же грядке — собирает все готовые цветы подряд'],
+    ['🫗🌻', 'Новая бутылка масла', 'Подсолнечное масло теперь в пластиковой бутылке с оранжевой этикеткой и подсолнухом'],
+  ] },
   { v: '2026-12-04.229', t: 'Поросята и трюфели', items: [
     ['🐷', 'Поросята', 'Если ночью накормить всех свиней, утром в свинарнике может родиться поросёнок. Через 3 дня он подрастёт и станет свиньёй — бекона больше! В загоне на 2 места больше, чем купленных свиней'],
     ['🍄', 'Трюфели', 'Новое улучшение свинарника на ⭐30: сытые свиньи нарывают в загоне трюфели — несколько штук в неделю. Это дорогой гриб, забирай его вместе с беконом'],
