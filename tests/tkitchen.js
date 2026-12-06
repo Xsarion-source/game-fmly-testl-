@@ -32,6 +32,9 @@ const { chromium, devices } = require('playwright');
   const bad = [];
   if (!(res.beef[1] === res.beef[0] && res.beef[2] === res.beef[0] && res.beef[3] === 0 && res.beef[0] > 0)) bad.push('говядина: ' + res.beef);
   if (res.burger[0] !== 1) bad.push('бургер: ' + res.burger);
+  // 🧊 холодильник: молочное и мясо не занимают склад, пока помещаются
+  res.fridge = await p.evaluate(() => { S.up.fridge = 0; S.inv = { milk: 100, beef: 60, wheat: 10 }; const a = storeUsed(); S.up.fridge = 1; const b = storeUsed(); S.inv.milk = 300; const c = storeUsed(); return [a, b, c, fridgeCap()]; });
+  if (res.fridge[0] - res.fridge[1] !== 150 || res.fridge[2] - res.fridge[1] !== 200) bad.push('холодильник: ' + res.fridge);
   if (JSON.stringify(res.yard) !== '[true,true,false,true,0]') bad.push('двор: ' + res.yard);
   if (res.view !== 'kitchen') bad.push('тап по кухне открыл ' + res.view);
   if (res.out.omelet !== 2 || res.out.salad !== 1) bad.push('готовка: ' + JSON.stringify(res.out));
