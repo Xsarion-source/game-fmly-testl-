@@ -816,6 +816,7 @@ const CROPS = [
   { id: 'wheat',      name: 'Пшеница',  e: '🌾', seed: 2,  grow: 12, price: 5,  unlockCost: 0,   lvl: 1, seasons: ['spring', 'summer', 'autumn'] },
   { id: 'carrot',     name: 'Морковь',  e: '🥕', seed: 4,  grow: 18, price: 10, unlockCost: 30,  lvl: 2, seasons: ['spring', 'autumn'] },
   { id: 'corn',       name: 'Кукуруза', e: '🌽', seed: 10, grow: 33, price: 26, unlockCost: 80,  lvl: 3, seasons: ['summer'] },
+  { id: 'potato',     name: 'Картофель', e: '🥔', seed: 5, grow: 27, price: 15, unlockCost: 120, lvl: 4, seasons: ['summer', 'autumn'] },   // зимой дороже — лежит в погребе; на кухне пюре, фри, драники
   { id: 'tomato',     name: 'Помидор',  e: '🍅', seed: 6,  grow: 24, price: 16, unlockCost: 160, lvl: 5 },
   { id: 'strawberry', name: 'Клубника', e: '🍓', seed: 15, grow: 42, price: 40, unlockCost: 300, lvl: 7 },
   { id: 'beet',       name: 'Свёкла',   e: '🫜', seed: 5,  grow: 30, price: 14, unlockCost: 800, lvl: 11, seasons: ['autumn'] },   // из неё на мельнице делают сахар (мельница — 12, пекарня — 15: свёкла успевает раньше)
@@ -875,6 +876,7 @@ const GOODS = {
   stew: { e: '🍛', name: 'Овощное рагу', price: 225 }, borsch: { e: '🥣', name: 'Борщ', price: 185 }, sandwich: { e: '🥪', name: 'Бутерброд с беконом', price: 400 },
   burger: { e: '🍔', name: 'Бургер', price: 380 }, cheeseburger: { e: '🍔🧀', name: 'Чизбургер', price: 500 }, baconburger: { e: '🍔🥓', name: 'Бургер с беконом', price: 720 },
   steak: { e: '🥩🔥', name: 'Стейк', price: 350 }, breakfast: { e: '🍳🥓', name: 'Завтрак', price: 300 },
+  puree: { e: '🥔🧈', name: 'Картофельное пюре', price: 155 }, fries: { e: '🍟', name: 'Картофель фри', price: 130 }, draniki: { e: '🥞🥔', name: 'Драники', price: 230 }, combo: { e: '🍔🍟', name: 'Бургер с картошкой фри', price: 600 },
   jamApple: { e: '🍯🍎', name: 'Яблочное варенье', price: 95 }, jamCherry: { e: '🍯🍒', name: 'Вишнёвое варенье', price: 120 }, jamStraw: { e: '🍯🍓', name: 'Клубничное варенье', price: 170 },
   bqTulip: { e: '💐💮', name: 'Букет тюльпанов', price: 250 }, bqGlad: { e: '💐🌺', name: 'Букет гладиолусов', price: 190 }, bqDahlia: { e: '💐🪻', name: 'Букет георгинов', price: 240 },
   bqRose: { e: '💐🌹', name: 'Букет роз', price: 540 }, bqMix: { e: '💐✨', name: 'Сборный букет', price: 410 }, bqBasket: { e: '🧺💐', name: 'Корзинка цветов', price: 620 },
@@ -965,6 +967,10 @@ const KITCHEN = {   // кухня в Цеховом дворе: плита ва�
   baconburger: { in: { flour: 1, beef: 1, cheese: 1, bacon: 1, lettuce: 1, tomato: 1, ketchup: 1 }, time: 35, n: 1, kind: 'cold' },   // с беконом — и с сыром
   steak: { in: { beef: 2, oil: 1 }, time: 30, n: 1, kind: 'hot' },   // жарится на подсолнечном масле
   breakfast: { in: { egg: 2, bacon: 1, tomato: 2 }, time: 20, n: 1, kind: 'hot' },   // яичница с беконом и свежими помидорами
+  puree: { in: { potato: 6, milk: 1, butter: 1 }, time: 25, n: 2, kind: 'hot' },   // пюре на молоке со сливочным маслом — 2 порции
+  fries: { in: { potato: 4, oil: 1 }, time: 20, n: 1, kind: 'hot' },   // жарится на подсолнечном масле
+  draniki: { in: { potato: 4, egg: 1, flour: 1, sour: 1 }, time: 35, n: 1, kind: 'hot' },   // со сметаной
+  combo: { in: { burger: 1, fries: 1 }, time: 10, n: 1, kind: 'cold' },   // собирают на столе
 };
 const KITCHEN_CAP = 8;
 // Рецепты открываются уровнем своего здания (а улучшение здания — уровнем фермы, см. UP_LVLS).
@@ -974,7 +980,7 @@ const RECIPE_LV = {
   dhouse: { sour: 1, butter: 1, icecream: 2, shake: 2, cherryyog: 2, caramelapple: 3, peachmousse: 3 },
   press:  { juiceApple: 1, jamApple: 1, juiceCherry: 2, juicePear: 2, juiceStraw: 2, jamCherry: 2, jamPear: 2, juicePeach: 3, jamPeach: 3, jamStraw: 3 },
   weave: { yarn: 1, socks: 1, scarf: 2, sweater: 2, plaid: 3 },
-  kitchen: { omelet: 1, pickles: 1, soup: 2, salad: 2, stew: 2, steak: 2, ketchup: 3, borsch: 3, burger: 3, cheeseburger: 3, sandwich: 4, baconburger: 4, breakfast: 4 },   // уровни — когда есть все продукты: ⭐10 масло и мясо, ⭐11 сахар и свёкла, ⭐28 бекон
+  kitchen: { omelet: 1, pickles: 1, soup: 2, salad: 2, stew: 2, steak: 2, ketchup: 3, borsch: 3, burger: 3, cheeseburger: 3, sandwich: 4, baconburger: 4, breakfast: 4, puree: 2, fries: 2, draniki: 3, combo: 4 },   // уровни — когда есть все продукты: ⭐10 масло и мясо, ⭐11 сахар и свёкла, ⭐28 бекон
   floral: { bqTulip: 1, bqGlad: 1, bqDahlia: 1, bqRose: 2, bqMix: 2, bqBasket: 3, gfTulip: 1, gfGlad: 1, gfDahlia: 1, gfRose: 2, gfMix: 2, gfBasket: 3 },
 };
 const recipeBld = r => Object.keys(RECIPE_LV).find(k => RECIPE_LV[k][r] != null);
@@ -1693,7 +1699,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-06.236';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-06.237';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2092,9 +2098,9 @@ const WEEKDAYS = ['Понедельник', 'Вторник', 'Среда', 'Ч�
 const SEASON_LEN = 21;
 const SEASONS = [
   { id: 'spring', name: 'Весна', e: '🌸', grow: { wheat: 1.25, carrot: 1.25, sunflower: 1.25 }, price: {}, text: '🌾 пшеница, 🥕 морковь и 🌻 подсолнухи растут на 25% быстрее' },
-  { id: 'summer', name: 'Лето',  e: '☀️', grow: { tomato: 1.25, strawberry: 1.25 }, price: { strawberry: 1.2, milk: 1.15 }, text: '🍅 помидоры и 🍓 клубника растут на 25% быстрее, 🍓 и 🥛 в цене' },
+  { id: 'summer', name: 'Лето',  e: '☀️', grow: { tomato: 1.25, strawberry: 1.25, potato: 1.25 }, price: { strawberry: 1.2, milk: 1.15 }, text: '🍅 помидоры, 🍓 клубника и 🥔 картофель растут на 25% быстрее, 🍓 и 🥛 в цене' },
   { id: 'autumn', name: 'Осень', e: '🍂', grow: {}, price: { pumpkin: 1.3, corn: 1.25, apple: 1.25, pie: 1.15 }, text: '🎃 тыквы, 🌽 кукуруза, 🍎 яблоки и 🥧 пироги дороже' },
-  { id: 'winter', name: 'Зима',  e: '❄️', grow: {}, price: { milk: 1.2, cheese: 1.2, sour: 1.2, butter: 1.2, bread: 1.2, pie: 1.2, pizza: 1.2, cake: 1.2, croissant: 1.2 }, text: 'Зимой поля под снегом. Семена растут только в теплице. Урожай из запасов продается на 40% дороже. Изделия из молока и выпечка продаются на 20% дороже.' },
+  { id: 'winter', name: 'Зима',  e: '❄️', grow: {}, price: { puree: 1.2, draniki: 1.2, milk: 1.2, cheese: 1.2, sour: 1.2, butter: 1.2, bread: 1.2, pie: 1.2, pizza: 1.2, cake: 1.2, croissant: 1.2 }, text: 'Зимой поля под снегом. Семена растут только в теплице. Урожай из запасов продается на 40% дороже. Изделия из молока, выпечка, пюре и драники продаются на 20% дороже.' },
 ];
 const cal = (d = S.day) => { const i = d - 1; return { dow: i % 7, week: Math.floor(i / 7) % 3 + 1, sday: i % SEASON_LEN + 1, si: Math.floor(i / SEASON_LEN) % 4, year: Math.floor(i / (SEASON_LEN * 4)) + 1 }; };
 const season = (d = S.day) => SEASONS[cal(d).si];
@@ -2303,7 +2309,7 @@ const storeCapAt = l => STORE.cap[Math.min(l, STORE.cap.length - 1)];
 const storeCap = () => storeOn() ? storeCapAt(S.store.lvl) : Infinity;
 // 🧊 холодильник у кухни: молочное, мясо и готовые блюда кладутся в него и не занимают мест склада (лишнее сверх холодильника — на склад)
 const FRIDGE = { cap: [0, 150, 300, 500] };
-const COLD = new Set(['milk', 'cheese', 'sour', 'butter', 'icecream', 'shake', 'cherryyog', 'peachmousse', 'beef', 'bacon', 'omelet', 'salad', 'soup', 'stew', 'borsch', 'sandwich', 'burger', 'cheeseburger', 'baconburger', 'steak', 'breakfast']);
+const COLD = new Set(['milk', 'cheese', 'sour', 'butter', 'icecream', 'shake', 'cherryyog', 'peachmousse', 'beef', 'bacon', 'omelet', 'salad', 'soup', 'stew', 'borsch', 'sandwich', 'burger', 'cheeseburger', 'baconburger', 'steak', 'breakfast', 'puree', 'fries', 'draniki', 'combo']);
 const fridgeCap = () => FRIDGE.cap[S.up.fridge || 0] || 0;
 const coldUsed = () => Object.entries(S.inv).reduce((a, [id, n]) => a + (COLD.has(id) ? Math.max(0, n || 0) * storeVol(id) : 0), 0);
 const storeBags = () => Object.keys(FM).reduce((a, k) => a + Math.max(0, Math.floor(fmBags(k))), 0);   // мешки корма тоже лежат на складе, по месту на мешок
@@ -6142,6 +6148,35 @@ function burgerIcon(K, extra) {   // как эмодзи: высокая бул�
   K.H(18, bt + h * .3, 5, 2.4, .35); c.restore();
   K.D(tp, null, 3);
 }
+function potatoIcon(K) {   // две картофелины: бугристые, золотисто-коричневые, с глазками и пятнышками земли
+  const c = K.c;
+  const tuber = (x, y, rx, ry, rot, m) => {   // картофелина: вытянутая, с тупыми концами и лёгкой вмятинкой; контур — плавная кривая через 8 точек
+    const P = m.map((r, k) => { const a = k * Math.PI / 4, ex = Math.cos(a) * rx * r, ey = Math.sin(a) * ry * r; return [x + ex * Math.cos(rot) - ey * Math.sin(rot), y + ex * Math.sin(rot) + ey * Math.cos(rot)]; });
+    const pth = cc => { cc.moveTo(...P[0]); for (let k = 0; k < 8; k++) { const p0 = P[(k + 7) % 8], p1 = P[k], p2 = P[(k + 1) % 8], p3 = P[(k + 2) % 8];
+      cc.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]); } cc.closePath(); };
+    K.D(pth, K.G(x - rx, y - ry, x + rx, y + ry, '#e8bd78', '#a86f34'), 0);
+    c.save(); K.D(pth, null, 0); c.clip();
+    for (const [dx, dy] of [[-.45, -.1], [.2, .35], [.5, -.3], [-.1, .5]]) { const ex = dx * rx, ey = dy * ry, px = x + ex * Math.cos(rot) - ey * Math.sin(rot), py = y + ex * Math.sin(rot) + ey * Math.cos(rot);
+      K.E(px, py, 1.9, 1.1, 'rgba(110,65,25,.75)', rot, 0); K.E(px - .5, py - .9, 1.4, .5, 'rgba(255,230,180,.5)', rot, 0); }   // глазки — ямки
+    for (const [dx, dy] of [[-.2, -.45], [.35, .05], [-.6, .3], [.1, -.05]]) { const ex = dx * rx, ey = dy * ry; K.C(x + ex * Math.cos(rot) - ey * Math.sin(rot), y + ex * Math.sin(rot) + ey * Math.cos(rot), .9, 'rgba(120,75,30,.5)', 0); }   // крапинки
+    K.H(x - rx * .4, y - ry * .45, rx * .28, ry * .2, .45); c.restore();
+    K.D(pth, null, 3); };
+  K.E(32, 59, 25, 3.5, 'rgba(90,58,36,.16)', 0, 0);
+  tuber(43, 27, 15, 10.5, .45, [.97, 1.02, .9, 1.01, .95, 1.03, 1.04, 1.0]);
+  tuber(26, 42, 22, 14, -.2, [.96, 1.03, .88, 1.02, .97, 1.02, 1.06, 1.01]);
+}
+function friesIcon(K) {   // картофель фри: золотые брусочки торчат из красной коробочки
+  const c = K.c;
+  K.E(32, 60, 20, 3.2, 'rgba(90,58,36,.16)', 0, 0);
+  for (const [x, a, h] of [[20, -.22, 34], [27, -.08, 40], [34, .05, 42], [41, .18, 37], [24, -.15, 30], [31, 0, 33], [38, .12, 31], [45, .26, 28]]) {
+    c.save(); c.translate(x, 40); c.rotate(a); K.R(-3, -h + 10, 6, h, 1.5, K.G(-3, 0, 3, 0, '#ffe07a', '#e8a826'), 2.2); K.L(-1, -h + 13, -1, -h + 22, 'rgba(255,255,255,.6)', 1.2); c.restore(); }
+  const box = cc => { cc.moveTo(12, 30); cc.quadraticCurveTo(32, 40, 52, 30); cc.lineTo(46, 60); cc.lineTo(18, 60); cc.closePath(); };
+  K.D(box, K.G(12, 0, 52, 0, '#f6e2b8', '#dcb880'), 0);   // крафтовый пакетик, как мешки на ферме
+  c.save(); K.D(box, null, 0); c.clip();
+  c.beginPath(); c.moveTo(10, 44); c.quadraticCurveTo(32, 52, 54, 44); c.lineTo(54, 49); c.quadraticCurveTo(32, 57, 10, 49); c.closePath(); c.fillStyle = '#6cbf4a'; c.fill();   // зелёная полоска
+  K.H(19, 38, 2.4, 6, .35); c.restore();
+  K.D(box, null, 3);
+}
 function icKit(c) {
   const st = w => { if (w) { c.strokeStyle = IK; c.lineWidth = w; c.stroke(); } };
   const fl = f => { if (f) { c.fillStyle = f; c.fill(); } };
@@ -6934,6 +6969,40 @@ const ICON_DRAW = {
   '🍔': K => burgerIcon(K),
   '🍔🧀': K => burgerIcon(K, 'cheese'),
   '🍔🥓': K => burgerIcon(K, 'bacon'),
+  '🥔': K => potatoIcon(K),
+  '🍟': K => friesIcon(K),
+  '🥔🧈': K => { const c = K.c;   // картофельное пюре: глубокая тарелка, пышная горка с завитком, тающий кусочек сливочного масла и укроп
+    K.E(32, 58, 27, 3.5, 'rgba(90,58,36,.16)', 0, 0);
+    const bowl = cc => { cc.moveTo(4, 36); cc.bezierCurveTo(6, 52, 18, 57, 32, 57); cc.bezierCurveTo(46, 57, 58, 52, 60, 36); cc.closePath(); };
+    K.E(32, 36, 28, 9, K.G(0, 27, 0, 45, '#ffffff', '#d8dce4'), 0, 3);   // край тарелки
+    const mash = cc => { cc.moveTo(9, 37); cc.bezierCurveTo(8, 26, 16, 19, 24, 19); cc.bezierCurveTo(27, 12, 38, 11, 42, 18); cc.bezierCurveTo(51, 18, 57, 27, 55, 37); cc.bezierCurveTo(44, 42, 20, 42, 9, 37); cc.closePath(); };
+    K.D(mash, K.G(0, 12, 0, 42, '#fff3c4', '#ecc96a'), 0);
+    c.save(); K.D(mash, null, 0); c.clip(); c.lineCap = 'round';
+    for (const [x0, y0, x1, y1, x2, y2] of [[14, 31, 24, 24, 34, 30], [30, 25, 40, 19, 50, 27], [16, 37, 30, 33, 46, 36]]) { c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x1, y1, x2, y2); c.strokeStyle = 'rgba(190,140,50,.55)'; c.lineWidth = 2; c.stroke(); }   // бороздки от ложки
+    K.H(20, 25, 4, 2.2, .55); c.restore();
+    K.D(mash, null, 3);
+    K.D(bowl, K.G(0, 36, 0, 57, '#ffffff', '#c9cfd9'), 3);   // тарелка спереди закрывает низ горки
+    c.save(); K.D(bowl, null, 0); c.clip(); K.E(18, 43, 6, 2.4, 'rgba(255,255,255,.8)', -.2, 0); c.restore(); K.D(bowl, null, 3);
+    const but = cc => { cc.moveTo(27, 16); cc.lineTo(40, 14); cc.lineTo(42, 21); cc.quadraticCurveTo(36, 25, 29, 23); cc.closePath(); };   // масло подтаяло — низ оплыл
+    K.D(but, K.G(0, 13, 0, 24, '#fff6a8', '#f2cd48'), 0); c.save(); K.D(but, null, 0); c.clip(); K.H(31, 17, 3, 1.4, .8); c.restore(); K.D(but, null, 2.4);
+    for (const [x, y, a] of [[15, 29, -.6], [47, 30, .5], [50, 25, -.2]]) K.E(x, y, 2.6, 1.1, '#4f9a32', a, 0);   // укроп
+  },
+  '🥞🥔': K => { const c = K.c;   // драники: на тарелке три румяных хрустящих оладушка внахлёст, сверху сметана и укроп
+    K.E(32, 58, 27, 3.5, 'rgba(90,58,36,.16)', 0, 0);
+    K.E(32, 40, 29, 17, K.G(0, 23, 0, 57, '#ffffff', '#d8dce4'), 0, 3); K.E(32, 39, 22, 12, 'rgba(160,170,185,.25)', 0, 0);   // тарелка
+    const cake = (x, y, rx, ry, seed) => { const pth = cc => { for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, q = 1 + .07 * Math.sin(a * 7 + seed) + .04 * Math.sin(a * 11 + seed * 2); const px = x + Math.cos(a) * rx * q, py = y + Math.sin(a) * ry * q; k ? cc.lineTo(px, py) : cc.moveTo(px, py); } cc.closePath(); };
+      K.D(pth, K.G(0, y - ry, 0, y + ry, '#f3b24c', '#b8641e'), 0);
+      c.save(); K.D(pth, null, 0); c.clip(); c.lineCap = 'round';
+      for (let k = 0; k < 7; k++) { const a = seed + k * 1.9, r = (k % 3) * .25 + .2, sx = x + Math.cos(a) * rx * r, sy = y + Math.sin(a) * ry * r; c.beginPath(); c.moveTo(sx - 3, sy); c.lineTo(sx + 3, sy + .8); c.strokeStyle = k % 2 ? 'rgba(255,220,140,.8)' : 'rgba(120,55,10,.5)'; c.lineWidth = 1.6; c.stroke(); }   // тёртая картошка
+      K.H(x - rx * .45, y - ry * .4, 3.5, 1.6, .45); c.restore(); K.D(pth, null, 2.6); };
+    cake(21, 35, 14, 9, 1); cake(43, 34, 14, 9, 3); cake(32, 44, 15, 9.5, 5);
+    const sour = cc => { cc.moveTo(25, 41); cc.bezierCurveTo(24, 35, 28, 32, 32, 32); cc.bezierCurveTo(36, 32, 40, 35, 39, 41); cc.quadraticCurveTo(32, 44, 25, 41); cc.closePath(); };
+    K.D(sour, K.G(0, 32, 0, 44, '#ffffff', '#e6e9f0'), 0); c.save(); K.D(sour, null, 0); c.clip(); K.H(29, 35, 2.4, 1.3, .9); c.restore(); K.D(sour, null, 2.4);
+    for (const [x, y, a] of [[33, 31, -.5], [36, 34, .4], [17, 33, .3]]) K.E(x, y, 2.4, 1, '#4f9a32', a, 0);
+  },
+  '🍔🍟': K => { const c = K.c;   // бургер с картошкой фри: коробочка фри сзади справа, бургер спереди слева
+    c.save(); c.translate(26, 6); c.scale(.62, .62); friesIcon(K); c.restore();
+    c.save(); c.translate(-2, 14); c.scale(.8, .8); burgerIcon(K); c.restore(); },
   '🌽': K => { K.D(c => { c.moveTo(32, 62); c.quadraticCurveTo(4, 50, 12, 24); c.quadraticCurveTo(22, 44, 32, 62); }, '#6cc04a'); K.D(c => { c.moveTo(32, 62); c.quadraticCurveTo(60, 50, 52, 24); c.quadraticCurveTo(42, 44, 32, 62); }, '#5fae4e');
     K.E(32, 30, 12, 26, K.G(20, 0, 44, 0, '#ffe070', '#e8a820'));
     for (let r = 0; r < 7; r++) for (let q = -1; q <= 1; q++) K.C(32 + q * 6, 12 + r * 6.5, 2.3, 'rgba(200,130,20,.5)', 0); K.H(27, 20, 2.5, 8, .5); },
@@ -9969,6 +10038,11 @@ function drawCropAt(p, gh, c) {
       const by = top ? y - 4.5 : y - 2;
       for (const a of [-0.65, -0.22, 0.22, 0.65]) { const lx = x + Math.sin(a) * h * .5, ly = by - h * .45;
         seg({ x: x + Math.sin(a) * 1.2, y: by }, { x: lx, y: ly + h * .2 }, '#c42a55', 1.1); leaf(lx, ly, 2.2, h * .48, a, a < 0 ? '#5aa83f' : '#6cbf4a'); }
+    } else if (p.crop === 'potato') {   // картофель: невысокий густой куст из округлых листочков, к концу — белые цветочки с жёлтой серединкой
+      const h = 3 + p.prog * 6;
+      for (const [dx, dy, r, col] of [[-4, -h * .45, .25, '#4f9a3c'], [4, -h * .5, -.25, '#4f9a3c'], [0, -h * .8, 0, '#5aa83f'], [-5, -1.5, .5, '#6cbf4a'], [5, -1.5, -.5, '#6cbf4a'], [0, -h * .35, 0, '#7ccf4f']])
+        leaf(x + dx, y + dy, 3.4, 2.4, r, col);
+      if (p.prog > 0.75) for (const [dx, dy] of [[-3, -h * .85], [3.5, -h * .7], [0, -h - 1]]) { ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(x + dx, y + dy, 1.7, 0, 7); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .6; ctx.stroke(); ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(x + dx, y + dy, .7, 0, 7); ctx.fill(); }
     } else if (p.crop === 'pumpkin') {   // тыква лежит на земле, вокруг — плети с широкими листьями
       leaf(x - 5, y - 1, 5, 2.4, -0.2, '#5aa83f'); leaf(x + 5, y - 2, 5, 2.4, 0.3, '#6cbf4a');
       if (p.prog > 0.6) { const r = p.prog > 0.75 ? 1 : 0.6; ctx.globalAlpha = .95; emoji(CROP.pumpkin.e, x + 1, y - 4 * r, 7 + 4 * r); ctx.globalAlpha = 1; }
@@ -11636,6 +11710,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-06.237', t: 'Картошка', items: [
+    ['🥔', 'Картофель', 'С ⭐4 в лавке семян появляется картофель. Сажают летом и осенью, летом он растёт быстрее. Зимой картошка из запасов продаётся дороже — как и весь урожай с поля'],
+    ['🍟', 'Картошка на кухне', 'Картофель фри на подсолнечном масле и пюре на молоке со сливочным маслом — со 2-го уровня кухни, драники со сметаной — с 3-го. Зимой пюре и драники дороже'],
+    ['🍔', 'Бургер с картошкой фри', 'На 4-м уровне кухни бургер и порцию фри можно собрать в обед — он стоит дороже, чем по отдельности'],
+  ] },
   { v: '2026-12-06.236', t: 'Холодильник и аккуратные домики', items: [
     ['🧊', 'Холодильник у кухни', 'С ⭐9 к кухне можно пристроить холодильник: молоко, сыр, масло, мясо и готовые блюда лежат в нём и не занимают места на складе. Три уровня — 150, 300 и 500 мест'],
     ['🏠', 'Домики в одном масштабе', 'Цеха, хлева и пристройки теперь одной высоты, а двери у всех — в рост человека. Сыроварня подросла до полного размера'],
