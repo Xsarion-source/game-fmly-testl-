@@ -46,7 +46,7 @@ window.drawPickup3 = function (c, s = 1, loaded = false) {
   const clipDo = (P, fn) => { c.save(); c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip(); fn(); c.restore(); };
   const RED = { L: '#e8453c', R: '#c0322b', T: '#f4675c' }, CHR = { L: '#dfe2e6', R: '#b9bdc4', T: '#f2f3f5' }, DARK = { L: '#4a4642', R: '#3a3632', T: '#5a5652' };
   const WOOD = { L: '#efc16e', R: '#cf9846', T: '#f6d38c' }, TIRE = { L: '#3a3530', R: '#2a2622', T: '#4a443e' };
-  const WR = 17, WA = 48, WB0 = 23, WB1 = 35;   // колёса: радиус, ось по a, ширина шины по b
+  const WR = 19, WA = 48, WB0 = 23, WB1 = 35;   // колёса: радиус, ось по a, ширина шины по b
 
   const wheel = (a, near) => { const [b0, b1] = near ? [WB0, WB1] : [-WB1, -WB0];
     const r = ext(arc(a, WR, WR, 0, Math.PI * 2, 24).slice(0, -1), 'b', b0, b1, TIRE, { lw: 2.4 });
@@ -150,7 +150,7 @@ window.drawPickup3 = function (c, s = 1, loaded = false) {
     clipDo(hp.map(([a, z]) => pt(a, 24, z)), () => line([pt(34, 24, 55), pt(62, 24, 55)], 'rgba(255,255,255,.3)', 3));   // блик
   });
   // фары на крыльях, бампер
-  const lamp = near => { const b = near ? 33 : -33, a = 62, Z = 45.5;   // фары сидят на крыльях, снаружи от капота — дальняя выглядывает из-за него
+  const lamp = near => { const b = near ? 33 : -33, a = 62, Z = 49;   // фары сидят на крыльях, снаружи от капота — дальняя выглядывает из-за него
     ext(arc(b, Z, 6.5, 0, Math.PI * 2, 16).slice(0, -1), 'a', a - 8, a, RED, { lw: 2 });   // корпус фары — цвета кузова, сзади не блестит
     if (s > 0) poly(arc(b, Z, 5.8, 0, Math.PI * 2, 16).map(([bb, z]) => pt(a + .2, bb, z)), CHR.L, INK, 1.4);
     if (s > 0) { poly(arc(b, Z, 4.8, 0, Math.PI * 2, 16).map(([bb, z]) => pt(a + .3, bb, z)), '#fff0a8', INK, 1.4); poly(arc(b - 1.3, Z + 1.6, 1.5, 0, 7, 8).map(([bb, z]) => pt(a + .4, bb, z)), '#fff', null); } };

@@ -1725,7 +1725,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-06.239';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-06.240';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2559,7 +2559,7 @@ function pickupDraw(c, s = 1, loaded = false) {
   const clipDo = (P, fn) => { c.save(); c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip(); fn(); c.restore(); };
   const RED = { L: '#e8453c', R: '#c0322b', T: '#f4675c' }, CHR = { L: '#dfe2e6', R: '#b9bdc4', T: '#f2f3f5' }, DARK = { L: '#4a4642', R: '#3a3632', T: '#5a5652' };
   const WOOD = { L: '#efc16e', R: '#cf9846', T: '#f6d38c' }, TIRE = { L: '#3a3530', R: '#2a2622', T: '#4a443e' };
-  const WR = 17, WA = 48, WB0 = 23, WB1 = 35;   // колёса: радиус, ось по a, ширина шины по b
+  const WR = 19, WA = 48, WB0 = 23, WB1 = 35;   // колёса: радиус, ось по a, ширина шины по b
 
   const wheel = (a, near) => { const [b0, b1] = near ? [WB0, WB1] : [-WB1, -WB0];
     const r = ext(arc(a, WR, WR, 0, Math.PI * 2, 24).slice(0, -1), 'b', b0, b1, TIRE, { lw: 2.4 });
@@ -2663,7 +2663,7 @@ function pickupDraw(c, s = 1, loaded = false) {
     clipDo(hp.map(([a, z]) => pt(a, 24, z)), () => line([pt(34, 24, 55), pt(62, 24, 55)], 'rgba(255,255,255,.3)', 3));   // блик
   });
   // фары на крыльях, бампер
-  const lamp = near => { const b = near ? 33 : -33, a = 62, Z = 45.5;   // фары сидят на крыльях, снаружи от капота — дальняя выглядывает из-за него
+  const lamp = near => { const b = near ? 33 : -33, a = 62, Z = 49;   // фары сидят на крыльях, снаружи от капота — дальняя выглядывает из-за него
     ext(arc(b, Z, 6.5, 0, Math.PI * 2, 16).slice(0, -1), 'a', a - 8, a, RED, { lw: 2 });   // корпус фары — цвета кузова, сзади не блестит
     if (s > 0) poly(arc(b, Z, 5.8, 0, Math.PI * 2, 16).map(([bb, z]) => pt(a + .2, bb, z)), CHR.L, INK, 1.4);
     if (s > 0) { poly(arc(b, Z, 4.8, 0, Math.PI * 2, 16).map(([bb, z]) => pt(a + .3, bb, z)), '#fff0a8', INK, 1.4); poly(arc(b - 1.3, Z + 1.6, 1.5, 0, 7, 8).map(([bb, z]) => pt(a + .4, bb, z)), '#fff', null); } };
@@ -12191,6 +12191,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-06.240', t: 'Пикап', items: [
+    ['🛞', 'Колёса покрупнее', 'У пикапа колёса стали чуть больше, крылья и фары подросли вместе с ними'],
+  ] },
   { v: '2026-12-06.239', t: 'Новый пикап', items: [
     ['🛻', 'Пикап вместо грузовика', 'За заказами теперь приезжает красный пикап с деревянными бортами. Его видно и спереди, и сзади, а когда заказ погружен — в кузове ящики'],
   ] },
