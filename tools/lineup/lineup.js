@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const o = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../tests/fixtures/save.json'), 'utf8')); o.tut = { done: 1 }; o.started = true;
   Object.assign(o.up, { kitchen: 1, weave: 1, fold: 1, sty: 1, feedmill: 1, dairy: 1, dhouse: 0, coop: 1, barn: 1, butcher: 0, bakery: 1, press: 1, floral: 1, mill: 1, store: 1, house: 0, fridge: 0, east: 1 });
   await p.evaluate(s => { noSave = true; localStorage.setItem('farm-save-v1', s); }, JSON.stringify(o)); await p.reload(); await p.waitForTimeout(1500);
-  const data = await p.evaluate(ONLY => {
+  const data = await p.evaluate(([ONLY, PERSON]) => {
     noSave = true; tick = () => {}; S.night = false;
     const K = 1.6, list = [];
     const D = k => decor.find(d => d.kind === k);
@@ -43,17 +43,19 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     one('Пекарня', () => drawBakery(D('bakery'), t), { x: 5, y: 3, g: D('bakery').g });
     one('Мельница', () => drawMill(D('mill'), t), D('mill'));
     one('Дом фермера', () => drawHouse(D('house'), t), D('house'));
+    set({ resto: 1 }); one('Ресторан', () => drawResto(), { x: RHALL.x0, y: RHALL.y0 }); set({ resto: 0 });
     one('Амбар-склад', () => drawStoreBarn(D('storeBarn')), D('storeBarn'));
     // ряды по ширине до 1900 px, в каждом ряду — по нижнему краю (земле)
     const ok = list.filter(x => x.c), pad = 18, MAXW = 1900, rowH = Math.max(...ok.map(x => x.y1 - x.y0)) + 44, rows = [[]]; let w0 = pad;
-    for (const it of ok) { const w = it.x1 - it.x0 + pad; if (w0 + w > MAXW && rows.at(-1).length) { rows.push([]); w0 = pad; } rows.at(-1).push(it); w0 += w; }
-    const W = Math.max(...rows.map(rw => rw.reduce((a, x) => a + x.x1 - x.x0 + pad, pad))), H = rowH * rows.length;
+    for (const it of ok) { const w = it.x1 - it.x0 + pad; if (w0 + w + (PERSON ? 40 : 0) > MAXW && rows.at(-1).length) { rows.push([]); w0 = pad; } rows.at(-1).push(it); w0 += w + (PERSON ? 40 : 0); }
+    const W = Math.max(...rows.map(rw => rw.reduce((a, x) => a + x.x1 - x.x0 + pad + (PERSON ? 40 : 0), pad))), H = rowH * rows.length;
     const R = document.createElement('canvas'); R.width = W; R.height = H; const r = R.getContext('2d'); r.fillStyle = '#cfe8b4'; r.fillRect(0, 0, W, H);
     r.font = 'bold 15px sans-serif'; r.textAlign = 'center'; r.fillStyle = '#3b2416';
     rows.forEach((rw, i) => { let x = pad; const base = rowH * (i + 1) - 30; r.fillStyle = 'rgba(60,40,20,.25)'; r.fillRect(0, base, W, 1); r.fillStyle = '#3b2416';
-      for (const it of rw) { const w = it.x1 - it.x0, h = it.y1 - it.y0; r.drawImage(it.c, it.x0, it.y0, w + 1, h + 1, x, base - h, w + 1, h + 1); r.fillText(it.name, x + w / 2, base + 20); x += w + pad; } });
+      for (const it of rw) { const w = it.x1 - it.x0, h = it.y1 - it.y0; r.drawImage(it.c, it.x0, it.y0, w + 1, h + 1, x, base - h, w + 1, h + 1); r.fillText(it.name, x + w / 2, base + 20); x += w + pad;
+        if (PERSON) { const sv = ctx; ctx = r; r.save(); r.setTransform(K, 0, 0, K, x + 6, base - 6); drawPerson({ x: 0, y: 0, moving: false, phase: 0 }, { shirt: '#5b8def', shirtDark: '#4a70c0', pants: '#3b4a6b', skin: '#f2c49b', hair: '#6b3e1f' }, true); r.restore(); ctx = sv; r.font = 'bold 15px sans-serif'; r.textAlign = 'center'; r.fillStyle = '#3b2416'; x += 40; } } });
     return { url: R.toDataURL('image/png'), errs: list.filter(x => x.err).map(x => x.name + ': ' + x.err), sz: ok.map(x => x.name + ' ' + (x.x1 - x.x0) + 'x' + (x.y1 - x.y0)) };
-  }, process.env.ONLY || '');
+  }, [process.env.ONLY || '', !!process.env.PERSON]);
   fs.writeFileSync(out, Buffer.from(data.url.split(',')[1], 'base64'));
   console.log(out, data.errs, errs, process.env.SZ ? data.sz : ''); await b.close();
 })();
