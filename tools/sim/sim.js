@@ -26,14 +26,17 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../index.
       const nightBuy = () => {
         // новые культуры
         for (const c of CROPS) if (!S.unlocked.includes(c.id) && S.coins >= (c.unlockCost || 0) * 1.5) unlockCrop(c.id);
+        if (typeof restoOn === 'function' && restoOn() && S.resto.off && S.coins > RESTO.wage[S.up.resto] * 4) S.resto.off = 0;   // ресторан закрылся без денег — открываем снова
         // улучшения: самые дешёвые из доступных, пока хватает (оставляем запас на семена)
         for (let k = 0; k < 40; k++) {
-          const c = Object.keys(UPGRADES).filter(key => !upLocked(key) && S.up[key] < UPGRADES[key].max).map(key => [key, UPGRADES[key].cost(S.up[key])]).filter(([, c]) => S.coins - c >= 50).sort((a, b) => a[1] - b[1])[0];
+          const c = Object.keys(UPGRADES).filter(key => !upLocked(key) && S.up[key] < UPGRADES[key].max).map(key => [key, UPGRADES[key].cost(S.up[key])]).filter(([, c]) => S.coins - c >= 50 + (typeof restoOn === 'function' && restoOn() ? RESTO.wage[S.up.resto] * RESTO.starW[S.resto.st || 0] * 2 : 0)).sort((a, b) => a[1] - b[1])[0];
           if (!c) break;
           buyUpgrade(c[0]); const key = c[0] + ':' + S.up[c[0]]; bot.firstUp[key] ??= S.day;
         }
         // 📦 склад: расширяем, когда заполнен больше чем на 60 %
         if (typeof storeOn === 'function') { storeOpen(); for (let k = 0; k < 3 && storeOn() && !storeMaxed() && farmLevel() >= storeNextLvl() && storeFill() > .6 && S.coins - STORE.cost(S.store.lvl + 1) >= 50; k++) { buyStore(); bot.storeLvl = S.store.lvl; } }
+        // 🍽️ ресторан: звёзды — когда условия выполнены и есть запас; банкет — как только заказ собран (меню грузит помощник «Ресторан»)
+        if (typeof restoStarBuy === 'function' && restoOn()) { const z = restoStarNext(); if (z && restoStarOk() && S.coins - z.cost >= 20000 && restoStarBuy(true)) bot.firstUp['star:' + S.resto.st] ??= S.day; }
         if (typeof syncHelpers === 'function') syncHelpers();
         // саженцы
         S.trees.forEach((t, i) => { if (!t.kind) treeAct(i, 'plant'); });
@@ -73,6 +76,7 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../index.
         const n = shopN(); S.shop.a = sale.slice(0, n); if (S.up.stall2) S.shop.b = sale.slice(n, n + 6);
         visitors.filter(v => v.state === 'waiting').forEach(v => { try { sell(v); } catch {} });
         if (S.order && orderReady()) deliverOrder();
+        if (typeof restoBqGive === 'function') try { restoBqGive(true); } catch {}
         // 🧺 склад почти полон — сдаём скупщику верхушки самых больших куч, рабочий запас (сырьё цехам, корм на зиму) держим
         if (typeof storeOn === 'function' && storeOn() && storeFill() > .9) {
           const cold = ['autumn', 'winter'].includes(season().id);
@@ -108,7 +112,7 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../index.
       const spent = {}; for (const k in S.life.spent || {}) { const v = (S.life.spent[k] || 0) - (sp0[k] || 0); if (v) spent[k] = v; }
       const L = farmLevel(); if (L > bot.lastLvl) { bot.lvlDay[L] = S.day; bot.lastLvl = L; }
       const ups = Object.keys(UPGRADES).filter(k => S.up[k] >= UPGRADES[k].max).length;
-      const res = { inv: Object.entries(S.inv).filter(([k, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => k + ":" + v).join(" ") + " | bags " + (typeof storeBags === "function" ? storeBags() : 0) + " | truck " + JSON.stringify(S.truck.c?.items || null) + " got " + JSON.stringify(S.truck.c?.got || null), store: typeof storeOn === "function" && storeOn() ? [S.store.lvl, storeUsed(), storeCap()] : null, buyer: bot.buyer || 0, day: S.day, lvl: L, coins: Math.round(S.coins), earned: Object.values(sold).reduce((a, b) => a + b, 0), sold, spent, upsMax: ups, upsAll: Object.keys(UPGRADES).length, helpers: S.helpers.length, served: S.stats.served, missed: S.stats.missed, goals: (S.goals?.list || []).filter(g => g.done).length };
+      const res = { inv: Object.entries(S.inv).filter(([k, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => k + ":" + v).join(" ") + " | bags " + (typeof storeBags === "function" ? storeBags() : 0) + " | truck " + JSON.stringify(S.truck.c?.items || null) + " got " + JSON.stringify(S.truck.c?.got || null), store: typeof storeOn === "function" && storeOn() ? [S.store.lvl, storeUsed(), storeCap()] : null, buyer: bot.buyer || 0, day: S.day, lvl: L, coins: Math.round(S.coins), earned: Object.values(sold).reduce((a, b) => a + b, 0), sold, spent, upsMax: ups, upsAll: Object.keys(UPGRADES).length, helpers: S.helpers.length, served: S.stats.served, missed: S.stats.missed, goals: (S.goals?.list || []).filter(g => g.done).length, resto: typeof restoOn === "function" && restoOn() ? { L: S.up.resto, st: S.resto.st, fd: S.resto.fd, bqN: S.resto.bqN, fill: restoFilled(), off: S.resto.off } : null };
       return res;
     });
     log.push(r);

@@ -537,6 +537,18 @@
   .rs-top div { flex: 1; display: flex; flex-direction: column; } .rs-top b { font-size: 22px; color: #2f6b2a; } .rs-top.night b { font-size: 17px; color: #4a3a6b; } .rs-top small { font-size: 13px; color: #6a5440; font-weight: 700; }
   .rs-top button { background: #6cbf4f; color: #fff; border: none; border-radius: 12px; padding: 10px 16px; font: 900 16px system-ui, sans-serif; box-shadow: 0 3px 0 #4a8f35; } .rs-top button:disabled { background: #c9bfae; box-shadow: 0 3px 0 #a89c86; }
   .rs-chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; } .rs-chips span { flex: 1; min-width: 140px; display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: #fffaf0; border: 2px solid #ead9b5; border-radius: 12px; font-size: 13px; font-weight: 700; color: #5a4632; } .rs-chips i { font-style: normal; font-size: 22px; }
+  .rs-bq, .rs-star { margin-top: 10px; padding: 10px; border-radius: 16px; border: 2.5px solid #e0a83c; background: #fff6df; }
+  .rs-bq.done { border-color: #8cc56a; background: #effae6; }
+  .rs-bqh, .rs-sn { display: flex; align-items: center; gap: 10px; } .rs-bqh .e, .rs-sn .e { font-size: 34px; } .rs-bqh div, .rs-sn div { flex: 1; display: flex; flex-direction: column; }
+  .rs-bqh b, .rs-sn b { font-size: 16px; color: #4a2e18; } .rs-bqh small, .rs-sn small { font-size: 13px; font-weight: 700; color: #7a6650; }
+  .rs-bqi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+  .rs-bqi span { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 12px; background: #fffdf7; border: 2px solid #ead9b5; } .rs-bqi span.ok { border-color: #8cc56a; background: #f4fbee; }
+  .rs-bqi i { font-style: normal; font-size: 26px; } .rs-bqi b { font-size: 14px; color: #4a2e18; } .rs-bqi small { font-size: 11px; font-weight: 700; color: #7a6650; text-align: center; line-height: 1.1; }
+  .rs-bq button, .rs-star button { margin-top: 8px; width: 100%; }
+  .rs-star { border-color: #d9b44a; background: #fffbea; }
+  .rs-sh { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .rs-sh small { font-size: 13px; font-weight: 700; color: #7a6650; }
+  .rs-ss { font-size: 24px; color: #f2b01e; letter-spacing: 1px; text-shadow: 0 1px 0 #a06d10; } .rs-ss i { font-style: normal; color: #e3d6b8; text-shadow: none; }
+  .rs-sc { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; } .rs-sc span { padding: 4px 9px; border-radius: 10px; background: #f3ead6; font-size: 12.5px; font-weight: 800; color: #8a7458; } .rs-sc span.ok { background: #e3f4d6; color: #3d7a2a; }
   .rs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
   .rs-cat { border-radius: 16px; padding: 6px; background: var(--c2); border: 2.5px solid var(--c); }
   .rs-cat h4 { margin: 0 0 6px; padding: 3px 8px; border-radius: 10px; background: var(--c); color: #fff; font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 6px; } .rs-cat h4 i { font-style: normal; font-size: 18px; }
@@ -1123,7 +1135,7 @@ const UPGRADES = {
   east: { name: 'За рекой', ico: '🚜', desc: l => ['Новая зона за мостом: большое поле на 2 полосы, гараж и трактор с трактористом дядей Мишей. Он сам сеет 🌾 пшеницу и 🌻 подсолнухи, убирает урожай и везёт на склад — помощник не нужен', 'Третья полоса большого поля', 'Четвёртая полоса большого поля'][l], cost: l => [60000, 80000, 110000][l], max: 3 },
   weave: { name: 'Ткацкая мастерская', ico: '🧶', desc: l => l === 0 ? 'Мастерская в Цеховом дворе за мельницей: из шерсти 🐑 прядут пряжу 🧶 и вяжут носки 🧦. Шарфы, свитера и пледы — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('weave', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5, 2][l + 1]} раза быстрее`, cost: l => [80000, 100000, 140000][l], max: 3, need: () => S.up.fold >= 1, needText: 'Откроется, когда построишь овчарню 🐑' },
   fridge: { name: 'Холодильник', ico: '🧊', desc: l => `Холодная комната у кухни: молоко, сыр, масло, мясо и готовые блюда лежат в ней и не занимают места на складе. ${l === 0 ? '' : 'Сейчас ' + FRIDGE.cap[l] + ' → '}${FRIDGE.cap[l + 1]} мест`, cost: l => [4000, 9000, 18000][l], max: 3, need: () => S.up.kitchen > 0, needText: 'Откроется, когда построишь кухню' },
-  resto: { name: 'Ресторан', ico: '🍽️', desc: l => l === 0 ? `Ресторан у железной дороги: гости сидят на веранде и едят то, что поставишь в меню, — закуски, горячее, напитки и десерты с фермы. Платят дороже лавки, но повару и официантам каждое утро — зарплата ${RESTO.wage[1]}💰` : `${RESTO.tables[l + 1]} столиков, по ${RESTO.slots[l + 1]} блюда в разделе меню, до ${RESTO.cap[l + 1]} порций на блюдо. Зарплаты — ${RESTO.wage[l + 1]}💰 в день`, cost: l => [60000, 90000, 150000][l], max: 3, need: () => S.up.kitchen > 0, needText: 'Откроется, когда построишь кухню 🍲' },
+  resto: { name: 'Ресторан', ico: '🍽️', desc: l => l === 0 ? `Ресторан у железной дороги: гости сидят на веранде и едят то, что поставишь в меню, — закуски, горячее, напитки и десерты с фермы. Платят дороже лавки, но повару и официантам каждое утро — зарплата ${RESTO.wage[1]}💰` : `По ${RESTO.slots[l + 1]} блюда в разделе меню, до ${RESTO.cap[l + 1]} порций на блюдо. Зарплаты — ${RESTO.wage[l + 1]}💰 в день`, cost: l => [60000, 90000, 150000][l], max: 3, need: () => S.up.kitchen > 0, needText: 'Откроется, когда построишь кухню 🍲' },
   kitchen: { name: 'Кухня', ico: '🍲', desc: l => l === 0 ? 'Домик в Цеховом дворе: на плите — омлет 🍳, на столе — солёные огурцы 🥒🫙 из теплицы. Супы, салаты, стейки и бургеры — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('kitchen', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Плита и стол работают в ${KITCHEN_RATE[l + 1]} раза быстрее`, cost: l => [3500, 6000, 9000, 30000][l], max: 4 },
   sty: { name: 'Свинарник', ico: '🐖', desc: l => l === 0 ? 'Сарайчик с загоном и лужей справа от склада и 2 свиньи. Ночью корми их кормом из кормоцеха (из 🥕 и 🫜) или овощами — днём каждая сытая свинья даёт 2 🥓 бекона' : `+1 свинья и +1 место в загоне (свиней ${pigN()}, мест ${styCap()}). Сытые свиньи приносят поросят 🐷 — они подрастают в свиней`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.store >= 1, needText: 'Откроется, когда построишь склад 📦' },
   truffle: { name: 'Трюфели', ico: '🍄', desc: () => `Свиньи учатся искать трюфели: каждая сытая свинья иногда находит в загоне 🍄 — несколько штук в неделю. Трюфель дорогой — ${GOODS.truffle.price}💰. С маслопрессом из трюфеля и масла делается трюфельное масло`, cost: () => 40000, max: 1, need: () => S.up.sty >= 1, needText: 'Откроется, когда построишь свинарник 🐖' },
@@ -1409,6 +1421,7 @@ let borderKey = '';
 function ownedCell(x, y) {
   if (x >= 0 && x < W && y >= 0 && y < ROAD) return true;
   if (laneAt(x, y) || (S.up.store > 0 && x >= -3 && x < 0 && y >= -1 && y < 2)) return true;   // дорога грузовика к складу и угол у поворота — внутри изгороди (иначе колёса на заборе)
+  if (zoneSeam(x, y)) return true;   // шов между соседними открытыми зонами
   for (const Z of FUTURE) if (zoneOpen(Z)) {
     if (x >= Z.x0 && x <= Z.x1 && y >= Z.y0 && y <= Z.y1) return true;
     if (Z.x1 < 0 && x > Z.x1 && x < 0 && y >= Z.y0 && y <= Z.y1) return true;   // полоска между зоной и фермой — тоже наша
@@ -1536,6 +1549,17 @@ const zoneOpen = Z => { try { return !!(Z.open ? Z.open() : Z.key && S.up[Z.key]
 const zoneIn = (x, y) => FUTURE.find(Z => x >= Z.x0 && x <= Z.x1 && y >= Z.y0 && y <= Z.y1);
 // дорога к складу: от главной дороги вдоль левого края фермы и за её верхним рядом деревьев
 const laneAt = (x, y) => S.up.store > 0 && ((x === -3 && y >= -1 && y < ROAD) || (y === -1 && x >= -3 && x <= 14));   // грузовик едет по садовой дорожке
+// шов между двумя соседними открытыми зонами (узкая полоска леса между ними) — тоже наша земля: изгородь вокруг обеих, трава в клетку, ходить напрямую
+function zoneSeam(x, y) {
+  const open = FUTURE.filter(zoneOpen);
+  for (const A of open) for (const B of open) {
+    if (A.x1 < B.x0 && B.x0 - A.x1 <= 3 && x > A.x1 && x < B.x0 && y >= Math.max(A.y0, B.y0) && y <= Math.min(A.y1, B.y1)) return true;
+    if (A.y1 < B.y0 && B.y0 - A.y1 <= 3 && y > A.y1 && y < B.y0 && x >= Math.max(A.x0, B.x0) && x <= Math.min(A.x1, B.x1)) return true;
+  }
+  return false;
+}
+const seamTree = (x, y) => zoneSeam(x, y) && (y === -12 || y === -10);   // на шве остаётся пара деревьев сзади — для атмосферы, проход спереди свободен
+const seamWalk = (x, y) => zoneSeam(x, y) && !seamTree(x, y);
 const zoneEdge = (x, y) => FUTURE.some(Z => !zoneOpen(Z) && x >= Z.x0 && x <= Z.x1 && y >= Z.y0 && y <= Z.y1 && (x === Z.x0 || x === Z.x1 || y === Z.y0 || y === Z.y1));
 decor.push({ kind: 'farmArch', x: 7, y: 13.02, z: 7.5 + 13 });   // ворота фермы
 decor.push({ kind: 'storeBarn', x: 9, y: -5, z: 9 - 2.4 - 1.2 });   // раньше грузовика на дорожке перед ним (ящики у стены не перекрывают машину)   // амбар склада
@@ -1659,7 +1683,7 @@ S.up.millBin ??= 0; S.up.stones ??= 0; S.up.oilpress ??= 0; S.up.dairyBin ??= 0;
 S.up.milker ??= 0; S.up.clover ??= 0; S.up.pasture ??= 0; S.up.tank ??= 0;
 S.up.feedmill ??= 0; S.fm ??= { hen: { q: 0, t: 0, out: 0 }, cow: { q: 0, t: 0, out: 0 } };
 S.fm.pig ??= { q: 0, t: 0, out: 0 }; S.up.sty ??= 0; S.sty ??= { fedDay: 0, fed: 0, b: 0, t: 0, day: 0 };   // свинарник
-S.up.resto ??= 0; S.resto ??= { m: {}, cash: 0, t: 0, off: 0, wk: null, day: 0, e: 0, ey: 0 };   // ресторан: меню по разделам, касса, выручка сегодня/вчера
+S.up.resto ??= 0; S.resto ??= { m: {}, cash: 0, t: 0, off: 0, wk: null, day: 0, e: 0, ey: 0 }; S.resto.st ??= 0; S.resto.fd ??= 0; S.resto.ft ??= 0; S.resto.bqN ??= 0;   // ресторан: меню по разделам, касса, выручка сегодня/вчера
 S.sty.extra ??= 0; S.sty.lets ??= []; S.sty.tr ??= 0; S.up.truffle ??= 0;   // выросшие из поросят, поросята (день рождения), найденные трюфели
 if (!S.mig.fm) {   // кормоцех: у кого уже есть куры или коровы — получают его в подарок с запасом корма; сеновал убран — деньги за него вернули
   S.mig.fm = 1;
@@ -1725,7 +1749,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-06.238';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-08.239';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2300,7 +2324,8 @@ function endDay() {
   S.stats.missed += waiting.length + (S.toSpawn - S.spawned);
   waiting.forEach(v => leave(v, null));
   S.night = true;
-  { const rm = restoEvening(); if (rm) setTimeout(() => toast(`🍽️ Ресторан сдал выручку: +${rm}💰`), 2400); }
+  { const rm = restoEvening(); if (rm) setTimeout(() => toast(`🍽️ Ресторан сдал выручку: +${rm}💰`), 2400);
+    const bm = restoBqEvening(); if (bm) setTimeout(() => toast(`🎉 Банкет удался! Гости в восторге: +${fmtN(bm)}💰`), 3600); }
   const wage = payWages(); if (wage) setTimeout(() => toast(wage.cut ? `👷 Зарплата: −${wage.sum}💰 · ${wage.cut} ${wage.cut === 1 ? 'помощнику' : 'помощникам'} не хватило — завтра работают медленнее` : `👷 Зарплата помощникам: −${wage.sum}💰 (${wage.paid} × ${wage.each})`), 1200);
   goalEv('day', null, S.stats.earned || 0); if (fairRes) goalEv('fair', null, fairRes.money || 0);
   save(); renderUI();
@@ -4839,26 +4864,53 @@ function drawFridge(x0, oy) {
 // Ресторан у железной дороги, за домом фермера. Сам ничего не готовит: гости на веранде едят то, что игрок поставил в меню.
 // Гостей столько, сколько разделов меню заполнено; платят дороже лавки. Каждое утро — зарплата повару и официантам.
 const RESTO = { tables: [0, 4, 6, 8], slots: [0, 1, 2, 2], cap: [0, 20, 30, 40], wage: [0, 2000, 3500, 5000], mult: 1.35, full: 1.1, week: 1.5, eat: 30, sun: 1.5, offK: 1 / 3 };
+const RESTO_STARS = [   // звёзды ★1–5 — ремонт здания (видно на карте): блюда дороже, но и зарплаты выше; fd — дней полного обеда всего, bq — банкетов, lvl — уровень ресторана
+  { e: '🏮', name: 'Маркизы и гирлянда', cost: 30000, lvl: 1, fd: 3, bq: 0 },
+  { e: '🏗️', name: 'Зал больше — ещё стол', cost: 60000, lvl: 1, fd: 8, bq: 1 },
+  { e: '🏠', name: 'Пристройка', cost: 120000, lvl: 2, fd: 15, bq: 1 },
+  { e: '⛱️', name: 'Зонты над столами', cost: 250000, lvl: 3, fd: 25, bq: 2 },
+  { e: '🎨', name: 'Синяя покраска и сад', cost: 400000, lvl: 3, fd: 40, bq: 4 },
+];
+RESTO.starK = [1, 1.1, 1.2, 1.32, 1.45, 1.6]; RESTO.starW = [1, 1.1, 1.2, 1.32, 1.45, 1.6]; RESTO.bqK = 2; RESTO.bqN = [0, 8, 12, 16];
+const RESTO_BQ = {   // банкет раз в сезон — в последнее воскресенье; заказ приходит в начале 3-й недели
+  spring: { e: '🌸', name: 'Праздник цветов', g: ['bqTulip', 'bqMix', 'bqRose', 'salad', 'juiceStraw', 'pie', 'croissant', 'omelet'] },
+  summer: { e: '🌾', name: 'Праздник урожая', g: ['stew', 'salad', 'juiceApple', 'juiceCherry', 'juicePeach', 'fries', 'icecream', 'cherrypie'] },
+  autumn: { e: '🎃', name: 'Тыквенный фестиваль', g: ['stew', 'pie', 'juiceApple', 'juicePear', 'draniki', 'puree', 'soup'] },
+  winter: { e: '🎄', name: 'Зимний базар', g: ['medovik', 'borsch', 'cheese', 'cake', 'milk', 'steak', 'pickles'] },
+};
 const RESTO_SEC = [
   { k: 'snack', name: 'Закуски', ico: '🥗', g: ['salad', 'pickles', 'cheese', 'bread', 'sandwich', 'fries'] },
   { k: 'hot', name: 'Горячее', ico: '🍲', g: ['omelet', 'soup', 'borsch', 'stew', 'steak', 'breakfast', 'pizza', 'burger', 'cheeseburger', 'baconburger', 'puree', 'draniki', 'combo'] },
   { k: 'drink', name: 'Напитки', ico: '🧃', g: ['milk', 'juiceApple', 'juicePear', 'juiceCherry', 'juicePeach', 'juiceStraw'] },
   { k: 'sweet', name: 'Десерты', ico: '🍰', g: ['pie', 'cherrypie', 'croissant', 'cherryyog', 'peachmousse', 'peachtart', 'medovik', 'cake', 'icecream'] },
 ];
-const RHALL = { x0: 0, y0: -11.6, x1: 5, y1: -9 }, RDECK = { x0: -.6, y0: -9, x1: 5.6, y1: -5.2 }, RPATH = { x0: 2, x1: 3 };   // зал, веранда, дорожка к проезду
-const RESTO_TABLES = [[.3, -7.9], [1.8, -7.9], [3.3, -7.9], [4.8, -7.9], [1.8, -6.2], [3.3, -6.2], [.3, -6.2], [4.8, -6.2]];   // 1-й уровень — дальний ряд
-decor.push({ kind: 'resto', x: RHALL.x0, y: RHALL.y0, z: RHALL.x1 + RHALL.y1 - 1.01 });
-RESTO_TABLES.forEach(([x, y], i) => decor.push({ kind: 'restoT', i, x, y, z: x + y }));
-decor.push({ kind: 'restoR', x: RDECK.x0, y: RDECK.y1, z: RDECK.x1 + RDECK.y1 + .2 });   // перила и гирлянда спереди веранды
+const restoLen = () => 3 + ((S.resto?.st || 0) >= 2);   // длина зала в клетках: 3, с ★2 — 4; веранда — той же ширины
+const restoAnnex = () => (S.resto?.st || 0) >= 3;   // ★3 — пристройка справа под прямым углом (здание буквой Г)
+const RANNEX = () => ({ x0: RHALL.x1 - 1, x1: RHALL.x1 + 2, y0: RHALL.y0, y1: -7 });   // ровно по клеткам: ширина 3 — как глубина зала (крыши сходятся углом); стоит на последней клетке зала, вплотную к веранде
+const RHALL = { x0: 0, y0: -12, get x1() { return this.x0 + restoLen(); }, y1: -9 }, RDECK = { x0: -1, y0: -9, get x1() { return restoAnnex() ? RANNEX().x0 : RHALL.x1; }, y1: -5 }, RPATH = { x0: 2, x1: 3 };   // зал, веранда, дорожка к проезду
+const RESTO_LAYOUT = {   // столики по длине зала: b — квадратный на четверых (места за двоих), остальные — круглые на двоих
+  3: [{ x: .05, y: -7.7 }, { x: .1, y: -5.95 }, { x: 1.85, y: -6.75, b: 1 }],
+  4: [{ x: .45, y: -7.75 }, { x: .5, y: -6.05 }, { x: 1.85, y: -7.85, b: 1 }, { x: 2.9, y: -6.2, b: 1 }],
+  a: [{ x: .05, y: -7.75 }, { x: .1, y: -5.95 }, { x: 1.35, y: -7.85, b: 1 }, { x: 1.9, y: -6.2, b: 1 }],   // с пристройкой веранда — до x=3, дальше клетка травы
+};
+const restoTableList = () => RESTO_LAYOUT[restoAnnex() ? 'a' : restoLen()];
+const restoTablePos = i => { const t = restoTableList()[i]; return t ? [t.x, t.y] : [RHALL.x0, RHALL.y0]; };
+decor.push({ kind: 'resto', x: RHALL.x0, y: RHALL.y0, z: RHALL.x0 + RHALL.y1 - .6 });   // зал — раньше столиков на веранде
+for (let i = 0; i < 3; i++) decor.push({ kind: 'restoP', i, get x() { return restoPots()[this.i][0]; }, get y() { return restoPots()[this.i][1]; }, get z() { return this.x + this.y; } });
+for (let i = 0; i < 4; i++) decor.push({ kind: 'restoT', i, get x() { return restoTablePos(this.i)[0]; }, get y() { return restoTablePos(this.i)[1]; }, get z() { return this.x + this.y; } });
+decor.push({ kind: 'restoR', x: RDECK.x0, y: RDECK.y1, get z() { return RDECK.x1 + RDECK.y1 + .2; } });   // перила и гирлянда спереди веранды
+decor.push({ kind: 'restoH', x: 0, get y() { return RDECK.y1; }, get z() { return RDECK.x1 + RDECK.y1 + .3; } });   // ★5: изгородь вдоль веранды — после перил
+decor.push({ kind: 'restoL', get x() { return RDECK.x0; }, y: RDECK.y0, get z() { return RDECK.x0 + RDECK.y0 + .3; } });   // перила слева и сзади — раньше столиков
+decor.push({ kind: 'restoA', get x() { return RANNEX().x0; }, get y() { return RANNEX().y0; }, get z() { return RANNEX().x1 + RANNEX().y1 - 1.3; } });   // пристройка — своя глубина, после веранды
 
 const restoOn = () => S.up.resto > 0;
 function restoSlots(k) { const a = (S.resto.m[k] ??= []), n = RESTO.slots[S.up.resto] || 0; while (a.length < n) a.push(null); return a; }
 const restoSecOk = k => restoSlots(k).some(o => o && o.n > 0);
 const restoGoods = s => s.g.filter(g => !GOODS[g].season || GOODS[g].season === season().id);   // сезонное (мороженое) — только в свой сезон
 const restoFilled = () => RESTO_SEC.filter(s => restoSecOk(s.k)).length;
-const restoTables = () => RESTO.tables[S.up.resto] || 0;
-const restoBusy = () => restoOn() && !S.resto.off && !S.night ? Math.ceil(restoTables() * restoFilled() / RESTO_SEC.length) : 0;   // занятые столики
-const restoWage = () => Math.round((RESTO.wage[S.up.resto] || 0) * (S.resto.off ? RESTO.offK : 1));
+const restoTables = () => restoOn() ? restoTableList().reduce((a, t) => a + (t.b ? 2 : 1), 0) : 0;   // мест за двоих: 4 / 6 / 8 — стол на четверых считается за два
+const restoBusy = () => restoOn() && !S.night && (restoBqToday() || !S.resto.off) ? (restoBqToday() ? restoTables() : Math.ceil(restoTables() * restoFilled() / RESTO_SEC.length)) : 0;   // в день банкета — все столики   // занятые столики
+const restoWage = () => Math.round((RESTO.wage[S.up.resto] || 0) * RESTO.starW[S.resto.st || 0] * (S.resto.off ? RESTO.offK : 1));
 function restoWeek() {   // блюдо недели: одно на неделю, из того, что ферма умеет делать
   const w = Math.floor((S.day - 1) / 7);
   if (!S.resto.wk || S.resto.wk.w !== w) {
@@ -4867,10 +4919,11 @@ function restoWeek() {   // блюдо недели: одно на неделю,
   }
   return S.resto.wk.g;
 }
-const restoPrice = g => Math.round(sellPrice(g) * RESTO.mult * (g === restoWeek() ? RESTO.week : 1) * (restoFilled() === RESTO_SEC.length ? RESTO.full : 1));
+const restoPrice = g => Math.round(sellPrice(g) * RESTO.mult * RESTO.starK[S.resto.st || 0] * (g === restoWeek() ? RESTO.week : 1) * (restoFilled() === RESTO_SEC.length ? RESTO.full : 1));
 function updateResto(dt) {
   if (S.resto.day !== S.day) { S.resto.day = S.day; S.resto.ey = S.resto.e || 0; S.resto.e = 0; }
   const n = restoBusy(); if (!n) return;
+  if (restoFilled() === RESTO_SEC.length) S.resto.ft = (S.resto.ft || 0) + dt;   // полный обед: полдня и больше — засчитывается день
   S.resto.t += dt * n * (isRest() ? RESTO.sun : 1);
   while (S.resto.t >= RESTO.eat) { S.resto.t -= RESTO.eat; if (!restoServe()) { S.resto.t = 0; break; } }
 }
@@ -4892,14 +4945,76 @@ function restoCollect(silent) {
 }
 function restoEvening() {   // вечером выручка сама уходит из кассы в кошелёк
   if (!restoOn()) return null;
+  if ((S.resto.ft || 0) >= DAY_LEN * .5) S.resto.fd = (S.resto.fd || 0) + 1;
+  S.resto.ft = 0;
   return restoCollect(true) || null;
 }
+// ——— звёзды ———
+const restoStarNext = () => RESTO_STARS[S.resto.st || 0];
+const restoStarConds = (z = restoStarNext()) => z ? [[`Ресторан ур. ${z.lvl}`, S.up.resto >= z.lvl], [`Полный обед: ${Math.min(S.resto.fd || 0, z.fd)} из ${z.fd} дн.`, (S.resto.fd || 0) >= z.fd], ...(z.bq ? [[`Банкетов: ${Math.min(S.resto.bqN || 0, z.bq)} из ${z.bq}`, (S.resto.bqN || 0) >= z.bq]] : [])] : [];
+const restoStarOk = () => { const z = restoStarNext(); return !!z && restoStarConds(z).every(c => c[1]); };
+function restoStarBuy(quiet) {
+  const z = restoStarNext(); if (!z || !restoStarOk() || S.coins < z.cost) return false;
+  spend(z.cost, 'resto'); S.resto.st = (S.resto.st || 0) + 1;
+  if (!quiet) { save(); renderUI(); openResto(); toast(`${z.e} ${z.name} — у ресторана ${'★'.repeat(S.resto.st)}! Блюда дороже, зарплаты тоже`); }
+  return true;
+}
+// ——— банкет: раз в сезон, в последнее воскресенье; заказ — в начале 3-й недели ———
+const restoBqCur = () => restoOn() && S.resto.bq && S.resto.bq.s === seasonIdx() && !S.resto.bq.paid ? S.resto.bq : null;
+const restoBqToday = () => { const b = restoBqCur(); return !!b && b.done && cal().sday === SEASON_LEN; };
+const restoBqPay = b => Math.round(Object.entries(b.it).reduce((a, [g, n]) => a + sellPrice(g) * n, 0) * RESTO.bqK * RESTO.starK[S.resto.st || 0]);
+function restoBqNew() {   // заказ банкета по теме сезона: то, что ферма умеет делать
+  const L = S.up.resto, th = RESTO_BQ[season().id], ok = g => GOODS[g] && canMake(g) && (!GOODS[g].season || GOODS[g].season === season().id);
+  let list = th.g.filter(ok);
+  if (list.length < 2) list = [...new Set(list.concat(RESTO_SEC.flatMap(restoGoods).filter(ok).sort((a, b) => GOODS[b].price - GOODS[a].price)))];
+  if (!list.length) return null;
+  const bq = list.filter(g => FLORAL[g]), food = list.filter(g => !FLORAL[g]).sort(() => Math.random() - .5);
+  const pick = (bq.length ? [bq[Math.floor(Math.random() * bq.length)]] : []).concat(food).slice(0, L + 1), it = {};
+  for (const g of pick) it[g] = FLORAL[g] ? RESTO.bqN[L] / 2 : RESTO.bqN[L];
+  return S.resto.bq = { s: seasonIdx(), it, done: 0, paid: 0 };
+}
+const restoBqReady = () => { const b = restoBqCur(); return !!b && !b.done && Object.entries(b.it).every(([g, n]) => (S.inv[g] || 0) >= n); };
+function restoBqGive(quiet) {
+  const b = restoBqCur(); if (!b || b.done || !restoBqReady()) return false;
+  for (const [g, n] of Object.entries(b.it)) S.inv[g] -= n;
+  b.done = 1;
+  if (!quiet) { save(); renderUI(); openResto(); toast(`🎉 Всё для банкета готово! В воскресенье — праздник, вечером +${fmtN(restoBqPay(b))}💰`); }
+  return true;
+}
+function restoBqEvening() {   // вечер воскресенья: банкет прошёл — деньги в кошелёк
+  const b = restoBqCur(); if (!b || cal().sday !== SEASON_LEN) return null;
+  if (!b.done) { b.paid = 1; return null; }
+  const m = restoBqPay(b); b.paid = 1; S.resto.bqN = (S.resto.bqN || 0) + 1;
+  S.coins += m; S.stats.earned += m; S.life.earned += m;
+  for (const st of [S.stats, S.life]) { st.sold ??= {}; st.sold.resto = (st.sold.resto || 0) + m; }
+  return m;
+}
+// ——— помощник «Ресторан»: забирает кассу, догружает меню, ставит блюда на пустые места ———
+const RESTO_SPOT = { x: 2, y: -4 };
+function restoAutoWant() {
+  if (!restoOn()) return false;
+  if (!S.night && (S.resto.cash || 0) >= 400) return true;
+  const cap = RESTO.cap[S.up.resto] || 0;
+  return RESTO_SEC.some(s => restoSlots(s.k).some(o => o ? o.n < cap / 2 && (S.inv[o.g] || 0) >= 1 : restoAutoPick(s)));
+}
+const restoAutoPick = s => restoGoods(s).filter(g => (S.inv[g] || 0) >= 3 && !restoSlots(s.k).some(o => o && o.g === g)).sort((a, b) => GOODS[b].price - GOODS[a].price)[0];
+function restoAuto() {
+  if (!restoOn()) return;
+  if (!S.night) restoCollect();
+  const cap = RESTO.cap[S.up.resto] || 0;
+  for (const s of RESTO_SEC) { const a = restoSlots(s.k);
+    a.forEach((o, i) => { if (!o || !o.n && !(S.inv[o.g] >= 1)) { const g = restoAutoPick(s); if (g) { if (o && o.n > 0) gain(o.g, o.n, true); o = a[i] = { g, n: 0 }; } } if (!o) return;
+      const t = Math.max(0, Math.min(cap - o.n, Math.floor(S.inv[o.g] || 0))); if (t) { S.inv[o.g] -= t; o.n += t; } }); }
+  save(); renderUI(); refreshSheet();
+}
+
 function restoMorning() {   // утром — зарплата повару и официантам, свет и аренда; не хватило — ресторан закрывается
   if (!restoOn()) return null;
   restoWeek();
   let gone = '';   // сезон кончился — сезонное (мороженое) уходит из меню обратно на склад
   for (const s of RESTO_SEC) { const a = restoSlots(s.k); a.forEach((o, i) => { if (o && GOODS[o.g].season && GOODS[o.g].season !== season().id) { if (o.n > 0) gain(o.g, o.n, true); gone += GOODS[o.g].e; a[i] = null; } }); }
   if (gone) gone = ` · ${gone} не по сезону — убрано из меню на склад`;
+  if (cal().sday >= 15 && (!S.resto.bq || S.resto.bq.s !== seasonIdx()) && restoBqNew()) { const t = RESTO_BQ[season().id]; gone += ` · 🎉 Заказ на банкет «${t.name}» — к воскресенью, загляни в ресторан`; }
   const w = restoWage(); if (!w) return null;
   if (S.coins >= w) { spend(w, 'resto'); return `🍽️ Ресторан: зарплаты и аренда −${w}💰${S.resto.off ? ' (ресторан закрыт)' : ''}${gone}`; }
   const p = Math.max(0, Math.floor(S.coins)); if (p) spend(p, 'resto');
@@ -4929,7 +5044,7 @@ const restoStateTxt = () => S.resto.off ? `Закрыт — гостей нет,
 let restoPick = null;   // выбранное место меню: { k, i } — под сеткой открывается его панель
 const RESTO_COL = { snack: ['#5fae45', '#eef8e6'], hot: ['#e5713f', '#fdf0e6'], drink: ['#3aa6c0', '#e6f5f8'], sweet: ['#d0679f', '#fbeaf3'] };
 function restoSig() {   // перерисовка окна — только при переменах устройства; порции и касса обновляются на месте (restoLive)
-  return [S.night, S.resto.off, S.resto.cash >= 1, S.up.resto, restoBusy(), RESTO_SEC.map(s => restoSlots(s.k).map(o => o ? o.g + (o.n > 0) : '-').join()).join('|'), restoPick && restoPick.k + restoPick.i, restoWeek()].join('|');
+  return [S.resto.st, restoStarOk(), S.coins >= (restoStarNext()?.cost ?? 1e12), restoBqCur()?.done, restoBqReady(), !!restoBqCur(), S.night, S.resto.off, S.resto.cash >= 1, S.up.resto, restoBusy(), RESTO_SEC.map(s => restoSlots(s.k).map(o => o ? o.g + (o.n > 0) : '-').join()).join('|'), restoPick && restoPick.k + restoPick.i, restoWeek()].join('|');
 }
 function restoLive() {
   const cap = RESTO.cap[S.up.resto] || 1, c = $('rsCash'), e = $('rsDay');
@@ -4946,6 +5061,7 @@ function openResto() {
     h += `<div class="rs-chips"><span><i>🪑</i>Занято ${busy} из ${restoTables()} столиков</span>${full ? '<span><i>🍽️</i>Полный обед — платят больше</span>' : ''}</div>`;
   }
   if (wk) h += `<div class="rs-chips"><span><i>${GOODS[wk].e}</i>Блюдо недели: ${GOODS[wk].name} — платят ×${RESTO.week}</span></div>`;
+  h += restoBqHtml() + restoStarHtml();
   let ph = '';
   if (restoPick) {   // панель выбранного места: что стоит и что можно поставить — встаёт сразу под рядом своего раздела
     const s = RESTO_SEC.find(x => x.k === restoPick.k), i = restoPick.i, o = restoSlots(s.k)[i], [c, c2] = RESTO_COL[s.k];
@@ -4976,9 +5092,29 @@ function openResto() {
   h += `</div>`;
   h += `<div class="row" style="margin-top:10px"><button class="wide" onclick="restoTopUp()">📦 Догрузить всё меню со склада</button></div>`;
   h += `<div class="phelp">💸 Ресторан дорог: каждое утро — зарплаты повару и официантам, свет и аренда (${fmtN(RESTO.wage[L])}💰), даже если зал пустой. Закрытый — только аренда. В воскресенье гостей больше.</div>`;
-  h += upList(['resto'], upRow('resto', 'Ресторан', `${restoTables()} столиков · ${RESTO.slots[L]} в разделе · ${cap} порций`, `${RESTO.tables[L + 1] || ''} столиков · ${RESTO.slots[L + 1] || ''} в разделе · ${RESTO.cap[L + 1] || ''} порций · зарплаты ${RESTO.wage[L + 1] || ''}💰`, '🍽️'));
+  h += upList(['resto'], upRow('resto', 'Ресторан', `${restoTables()} столиков · ${RESTO.slots[L]} в разделе · ${cap} порций`, `${RESTO.slots[L + 1] || ''} в разделе · ${RESTO.cap[L + 1] || ''} порций · зарплаты ${RESTO.wage[L + 1] || ''}💰`, '🍽️'));
   $('sheet').dataset.view = 'resto'; $('sheet').dataset.sig = restoSig(); $('sheet').innerHTML = h;
   $('overlay').classList.add('show');
+}
+const plural = (n, a, b, c) => { const m = n % 100, d = n % 10; return m > 10 && m < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
+function restoBqHtml() {   // карточка банкета: что заказано, сколько есть на складе
+  const b = restoBqCur(), t = RESTO_BQ[season().id];
+  if (!b) { const d = 15 - cal().sday; return restoOn() && cal().sday < 15 ? `<div class="rs-chips"><span><i>🎉</i>Банкет «${t.name}» — в последнее воскресенье сезона, заказ придёт через ${d} ${plural(d, 'день', 'дня', 'дней')}</span></div>` : ''; }
+  const left = SEASON_LEN - cal().sday, when = left ? `через ${left} ${plural(left, 'день', 'дня', 'дней')}, в воскресенье` : 'сегодня!';
+  let h = `<div class="rs-bq${b.done ? ' done' : ''}"><div class="rs-bqh"><span class="e">${t.e}</span><div><b>Банкет «${t.name}»</b><small>${b.done ? `Всё готово — праздник ${when}. Вечером +${fmtN(restoBqPay(b))}💰` : `Праздник ${when}. Собери заказ — заплатят ×${RESTO.bqK} к лавке: ${fmtN(restoBqPay(b))}💰`}</small></div></div>`;
+  if (!b.done) { h += `<div class="rs-bqi">${Object.entries(b.it).map(([g, n]) => { const have = Math.floor(S.inv[g] || 0); return `<span class="${have >= n ? 'ok' : ''}"><i>${GOODS[g].e}</i><b>${Math.min(have, n)}/${n}</b><small>${GOODS[g].name}</small></span>`; }).join('')}</div>`;
+    h += `<button class="wide" ${restoBqReady() ? '' : 'disabled'} onclick="restoBqGive()">🎉 Отдать на банкет</button>`; }
+  return h + `</div>`;
+}
+function restoStarHtml() {   // звёзды ресторана: что уже есть и что следующее
+  const st = S.resto.st || 0, z = restoStarNext();
+  let h = `<div class="rs-star"><div class="rs-sh"><span class="rs-ss">${'★'.repeat(st)}<i>${'★'.repeat(5 - st)}</i></span><small>${st ? `блюда ×${RESTO.starK[st]} · зарплаты ×${RESTO.starW[st]}` : 'звёзд пока нет'}</small></div>`;
+  if (z) { const c = restoStarConds(z), ok = c.every(x => x[1]);
+    h += `<div class="rs-sn"><span class="e">${z.e}</span><div><b>★${st + 1} · ${z.name}</b><small>блюда станут ×${RESTO.starK[st + 1]}, зарплаты ×${RESTO.starW[st + 1]}</small></div></div>`;
+    h += `<div class="rs-sc">${c.map(([t, y]) => `<span class="${y ? 'ok' : ''}">${y ? '✓' : '○'} ${t}</span>`).join('')}</div>`;
+    h += `<button class="wide" ${ok && S.coins >= z.cost ? '' : 'disabled'} onclick="restoStarBuy()">${ok ? `Купить за ${fmtN(z.cost)}💰` : `${fmtN(z.cost)}💰 — когда выполнишь условия`}</button>`; }
+  else h += `<div class="rs-sn"><span class="e">🏆</span><div><b>Лучший ресторан округи!</b><small>Все пять звёзд собраны</small></div></div>`;
+  return h + `</div>`;
 }
 function restoTap() { openResto(); const el = $('rsPanel'); if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); }
 setInterval(() => {   // окно открыто — перерисовываем при переменах (порции съедают, касса растёт)
@@ -4990,7 +5126,7 @@ function tapResto() {
   if (restoOn()) { openResto(); return; }
   if (S.night && !upLocked('resto')) openUpgrade('resto'); else toast(upLocked('resto') ? `🔒 ${needTxt('resto')}` : '🍽️ Здесь ночью можно построить ресторан');
 }
-const restoCell = (x, y) => x >= RHALL.x0 - 1 && x <= RHALL.x1 && y >= RHALL.y0 - 1 && y <= RDECK.y1;   // зал (с крышей) и веранда
+const restoCell = (x, y) => x >= Math.min(RHALL.x0 - 1, RDECK.x0) && x <= RHALL.x1 + (restoAnnex() ? 2 : 0) && y >= RHALL.y0 - 1 && y <= RDECK.y1;   // зал (с крышей) и веранда
 
 // внешний вид: гости, столики, здание
 function restoLook(i) {   // гость за столиком: свой на каждый день
@@ -5000,116 +5136,251 @@ function restoLook(i) {   // гость за столиком: свой на к�
   return winterize({ shirt, shirtDark: darken(shirt, .8), pants: pk(['#3b4a6b', '#5a4632', '#2f2f3a', '#6b6b6b']), skin: pk(SKINS), hair: pk(HAIRS), hat: r() < .25 ? 'cap' : null, capColor: pk(SHIRTS) });
 }
 const restoGuests = i => hash(i * 3.3, S.day * .71) < .45 ? 1 : 2;
+const RLAMP_Y = [-3.6, -2.1];   // ★5: фонарики — в просветах изгороди
+const restoHedgeGeo = () => ({ xm: RPATH.x0 - .18, xn: RPATH.x1 + .18, ym: RDECK.y1 + .2 });
+function drawRestoHedges() {   // ★5: изгородь и фонарики — после перил и пристройки (стоят перед ними)
+  if (!restoOn() || (S.resto.st || 0) < 5) return;
+  const { xm, xn, ym } = restoHedgeGeo(), ya = restoAnnex() ? RANNEX().y1 + .2 : RDECK.y0;
+  restoHedge([[RDECK.x0 + .15, ym, xm, ym], [xm, ym, xm, -1.15]], RLAMP_Y);   // слева — вдоль веранды и, повернув на углу, вдоль тропинки — одним куском
+  restoHedge([[xn, ya, xn, -1.15]], RLAMP_Y);   // справа — от пристройки до проезда
+  restoDecor();   // фонарики — в просветах
+}
+function restoHedge(segs, gaps = []) {   // ★5: живая изгородь — плотно сросшиеся кусты одной пышной массой (общий контур, листва, блики, цветы)
+  const P = [];
+  for (const [xa, ya, xb, yb] of segs) { const L = Math.hypot(xb - xa, yb - ya), n = Math.max(1, Math.round(L / .09));
+    for (let k = 0; k <= n; k++) { const x = xa + (xb - xa) * k / n, y = ya + (yb - ya) * k / n, r = hash(x * 3.1, y * 2.7); if (!gaps.some(g => Math.abs(y - g) < .17)) P.push({ x, y, r, z: 5 + r * 2.5 }); } }
+  P.sort((p, q) => p.x + p.y - q.x - q.y);
+  for (const p of P) { const g = iso(p.x, p.y); ctx.beginPath(); ctx.ellipse(g.x + 2, g.y + 1.5, 8, 4, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.05)'; ctx.fill(); }   // тень
+  const C = p => lift(p.x, p.y, p.z), R = p => 5.6 + p.r * 1.4;
+  for (const p of P) { const c = C(p); circle(c.x, c.y, R(p) + 1.3, INK); const g = lift(p.x, p.y, 1); circle(g.x, g.y, 5.2, INK); }   // общий контур — до низа
+  for (const p of P) { const g = lift(p.x, p.y, 1); circle(g.x, g.y, 4, '#3a7430'); }
+  for (const p of P) { const c = C(p); circle(c.x, c.y, R(p), '#4a8a3a'); }
+  for (const p of P) if (p.r > .35) { const c = C(p); circle(c.x - 1.6, c.y - 2.2, R(p) * .5, '#66a84c'); }   // блики листвы
+  for (const p of P) if (p.r > .8) { const c = C(p); circle(c.x - 2, c.y - 3, 1.4, '#8ccb68'); }
+  const fl = ['#f4f1ea', '#e08aa8', '#9fb7e8', '#c79ad8'];
+  P.forEach((p, k) => { if (k % 7 !== 3) return; const c = C(p), q = { x: c.x + 1.5, y: c.y - R(p) + 2 };   // цветы на макушке
+    circle(q.x, q.y, 2.3, INK); circle(q.x, q.y, 1.7, fl[(k / 7 | 0) % fl.length]); circle(q.x, q.y, .7, '#f2c94c'); });
+}
+const RDH = 4;   // высота настила веранды
+const onDeck = fn => (...a) => { ctx.save(); ctx.translate(0, -RDH); try { return fn(...a); } finally { ctx.restore(); } };   // всё на веранде — на высоте настила
 function drawRestoGround() {   // настил веранды и дорожка к проезду — как земля, под столиками
   if (!restoOn()) return;
   const { x0, y0, x1, y1 } = RDECK;
   shape([iso(RPATH.x0, y1), iso(RPATH.x1, y1), iso(RPATH.x1, -1), iso(RPATH.x0, -1)]); ctx.fillStyle = '#d9c39a'; ctx.fill();   // дорожка
   for (let y = Math.ceil(y1); y < -1; y++) for (const x of [RPATH.x0 + .3, RPATH.x0 + .75]) { const c = iso(x, y + .5); ctx.beginPath(); ctx.ellipse(c.x, c.y, 4, 2, 0, 0, 7); ctx.fillStyle = 'rgba(150,120,80,.35)'; ctx.fill(); }
-  shape([iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)]); ctx.fillStyle = '#c99a62'; ctx.fill();
-  for (let x = x0 + .3; x < x1; x += .3) seg(iso(x, y0), iso(x, y1), 'rgba(110,70,35,.35)', 1);   // доски
-  gface([iso(x0, y1), iso(x1, y1), lift(x1, y1, -4), lift(x0, y1, -4)], '#a8784a', '#8a5f38', INK, 1.2);   // торец настила
-  gface([iso(x1, y0), iso(x1, y1), lift(x1, y1, -4), lift(x1, y0, -4)], '#946640', '#7a5232', INK, 1.2);
-  shape([iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)]); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+  const D = (x, y) => lift(x, y, RDH);   // настил приподнят: нижний край торца — ровно по линии клеток
+  shape([D(x0, y0), D(x1, y0), D(x1, y1), D(x0, y1)]); ctx.fillStyle = '#c99a62'; ctx.fill();
+  for (let x = x0 + .3; x < x1; x += .3) seg(D(x, y0), D(x, y1), 'rgba(110,70,35,.35)', 1);   // доски
+  gface([D(x0, y1), D(x1, y1), iso(x1, y1), iso(x0, y1)], '#a8784a', '#8a5f38', INK, 1.2);   // торец настила
+  const ys = restoAnnex() ? RANNEX().y1 : y0;   // боковая кромка — только до угла пристройки, дальше настил под её стеной не виден
+  gface([D(x1, ys), D(x1, y1), iso(x1, y1), iso(x1, ys)], '#946640', '#7a5232', INK, 1.2);
+  shape([D(x0, y0), D(x1, y0), D(x1, y1), D(x0, y1)]); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+
 }
 function restoChair(x, y, side) {   // стул; спинка — с дальней стороны (side 'x' — по оси x, 'y' — по оси y)
-  for (const [dx, dy] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) vline(x + dx, y + dy, 0, 9, '#6b4226', 1.6);
+  for (const [dx, dy] of [[-.12, -.12], [.12, -.12], [-.12, .12], [.12, .12]]) { vline(x + dx, y + dy, 0, 9, INK, 2.6); vline(x + dx, y + dy, 0, 9, '#8a5a34', 1.4); }   // ножки — по углам сиденья
   toonBox(x - .14, y - .14, .28, .28, 2, ['#c98a4a', '#a86c36'], ['#a86c36', '#8a5428'], ['#e0a868', '#c98a4a'], 9, 1);
-  gface(side === 'x' ? fX(x - .14, y - .14, y + .14, 11, 24) : fY(x - .14, x + .14, y - .14, 11, 24), '#c98a4a', '#a86c36', INK, 1);
+  if (side !== 'n') gface(side === 'x' ? fX(x - .14, y - .14, y + .14, 11, 24) : fY(x - .14, x + .14, y - .14, 11, 24), '#c98a4a', '#a86c36', INK, 1);   // 'n' — табурет без спинки
 }
-function drawRestoTable(d) {
-  if (!restoOn() || d.i >= restoTables()) return;
-  const [tx, ty] = RESTO_TABLES[d.i], busy = !S.night && d.i < restoBusy(), ng = restoGuests(d.i);
-  const seats = [[tx - .48, ty - .08, 'x'], [tx - .08, ty - .48, 'y']];
-  seats.forEach(([x, y, sd], k) => {
-    restoChair(x, y, sd);
-    if (busy && k < ng) { const c = iso(x, y); ctx.save(); ctx.translate(0, -7); drawSitting({ x, y, flip: k === 1, moving: false, phase: 0 }, restoLook(d.i * 2 + k)); ctx.restore(); }
-  });
-  vline(tx, ty, 0, 13, INK, 3.4); vline(tx, ty, 0, 13, '#6b4226', 2);   // ножка
-  const c = lift(tx, ty, 14);
-  ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, 15, 7.5, 0, 0, 7); ctx.fillStyle = '#e9e2d2'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();   // скатерть свисает
-  ctx.beginPath(); ctx.ellipse(c.x, c.y, 15, 7.5, 0, 0, 7); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.stroke();
-  ctx.save(); ctx.beginPath(); ctx.ellipse(c.x, c.y, 15, 7.5, 0, 0, 7); ctx.clip();   // клетка на скатерти
-  for (let k = -3; k <= 3; k++) { seg({ x: c.x + k * 5 - 8, y: c.y - 8 }, { x: c.x + k * 5 + 8, y: c.y + 8 }, 'rgba(214,72,60,.35)', 1.6); seg({ x: c.x + k * 5 + 8, y: c.y - 8 }, { x: c.x + k * 5 - 8, y: c.y + 8 }, 'rgba(214,72,60,.35)', 1.6); }
-  ctx.restore(); ctx.beginPath(); ctx.ellipse(c.x, c.y, 15, 7.5, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
-  if (busy) {   // на столе — что едят (по разделам меню)
-    const secs = RESTO_SEC.filter(s => restoSecOk(s.k)), s = secs[d.i % secs.length], o = s && restoSlots(s.k).find(o => o && o.n > 0);
-    ctx.beginPath(); ctx.ellipse(c.x - 2, c.y + .5, 6.5, 3.2, 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke();
-    if (o) emoji(GOODS[o.g].e.slice(0, 2), c.x - 2, c.y - 2, 10);
-  } else { ctx.beginPath(); ctx.ellipse(c.x + 4, c.y - 1, 2.2, 1.2, 0, 0, 7); ctx.fillStyle = '#d6483c'; ctx.fill(); }   // пустой — вазочка
-}
-const RLIGHT = ['#ffd75e', '#ff8a5c', '#7fd0ff', '#9be27a', '#ff7fb6'];
-function drawRestoRail() {   // перила веранды спереди и справа, на столбиках — гирлянда
+function drawRestoTable(d) {   // круглый стол на двоих или квадратный на четверых — гости по всем сторонам
   if (!restoOn()) return;
-  const { x0, y0, x1, y1 } = RDECK, rh = 9;
-  const rail = (a, b) => { seg(lift(a[0], a[1], rh), lift(b[0], b[1], rh), INK, 3.6); seg(lift(a[0], a[1], rh), lift(b[0], b[1], rh), '#d9a564', 2); };
-  const posts = [];
-  for (let x = x0; x <= RPATH.x0 + .01; x += (RPATH.x0 - x0) / 2) posts.push([x, y1]);
-  for (let x = RPATH.x1; x <= x1 + .01; x += (x1 - RPATH.x1) / 2) posts.push([x, y1]);
-  for (let y = y1 - 1.3; y >= y0 + .3; y -= 1.3) posts.push([x1, y]);
-  rail([x0, y1], [RPATH.x0, y1]); rail([RPATH.x1, y1], [x1, y1]); rail([x1, y0 + .1], [x1, y1]);
-  for (const [x, y] of posts) { vline(x, y, 0, rh + 2, INK, 3.4); vline(x, y, 0, rh + 2, '#b07a48', 2); }
+  const list = restoTableList(), t = list[d.i]; if (!t) return;
+  const st = S.resto.st || 0, before = list.slice(0, d.i).reduce((a, q) => a + (q.b ? 2 : 1), 0), busyU = S.night ? 0 : Math.max(0, Math.min(t.b ? 2 : 1, restoBusy() - before)), busy = busyU > 0;
+  const { x: tx, y: ty } = t, z = 17, R = t.b ? .46 : .42;
+  const ng = t.b ? busyU * 2 - (hash(d.i * 5.1, S.day * .37) < .35 ? 1 : 0) : restoGuests(d.i);
+  const S0 = t.b ? .78 : .66;   // стулья: сзади и слева — со спинкой, справа и спереди — табуреты (спинка закрыла бы гостя)
+  const seats = t.b ? [[tx, ty - S0, 'y', 0], [tx - S0, ty, 'x', 0], [tx + S0, ty, 'n', 1], [tx, ty + S0, 'n', 1]] : [[tx - S0, ty - .1, 'x', 0], [tx - .1, ty - S0, 'y', 0]];
+  const order = t.b ? [0, 2, 1, 3] : [0, 1];   // кто сидит: сначала напротив друг друга
+  const sit = new Set(busy ? order.slice(0, ng) : []);
+  const seat = k => { const [x, y, sd] = seats[k]; restoChair(x, y, sd); if (sit.has(k)) { ctx.save(); ctx.translate(0, -7); drawSitting({ x, y, flip: k === 1 && !t.b || k === 2 || k === 0 && t.b, moving: false, phase: 0 }, restoLook(d.i * 4 + k)); ctx.restore(); } };
+  seats.forEach((s, k) => { if (!s[3]) seat(k); });   // дальние места — до стола
+  const c = lift(tx, ty, z), check = clip => { ctx.save(); clip(); ctx.clip(); for (let k = -5; k <= 5; k++) { seg({ x: c.x + k * 6 - 12, y: c.y - 12 }, { x: c.x + k * 6 + 12, y: c.y + 12 }, 'rgba(168,68,58,.3)', 1.8); seg({ x: c.x + k * 6 + 12, y: c.y - 12 }, { x: c.x + k * 6 - 12, y: c.y + 12 }, 'rgba(168,68,58,.3)', 1.8); } ctx.restore(); };
+  if (t.b) {   // квадратный стол
+    const top = [lift(tx - R, ty - R, z), lift(tx + R, ty - R, z), lift(tx + R, ty + R, z), lift(tx - R, ty + R, z)];
+    for (const [lx, ly] of [[-.36, .36], [.36, .36], [.36, -.36]]) { vline(tx + lx, ty + ly, 0, z - 5, INK, 3.2); vline(tx + lx, ty + ly, 0, z - 5, '#6b4226', 1.9); }
+    gface(fY(tx - R, tx + R, ty + R, z - 5, z), '#e9e2d2', '#d8cfbb', INK, 1.1); gface(fX(tx + R, ty - R, ty + R, z - 5, z), '#ddd5c2', '#cbc2ad', INK, 1.1);   // скатерть свисает
+    shape(top); ctx.fillStyle = '#fffaf0'; ctx.fill(); check(() => shape(top)); shape(top); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+  } else {   // круглый стол
+    const rx = 20, ry = 10;
+    vline(tx, ty, 0, z - 1, INK, 3.6); vline(tx, ty, 0, z - 1, '#6b4226', 2.2);
+    ctx.beginPath(); ctx.ellipse(c.x, c.y + 3.5, rx, ry, 0, 0, 7); ctx.fillStyle = '#e9e2d2'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, 7); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.stroke();
+    check(() => { ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, 7); });
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke(); }
+  if (busy) {   // на столе — что едят (по разделам меню)
+    const secs = RESTO_SEC.filter(s => restoSecOk(s.k));
+    (t.b ? [[-7, -2], [7, -2], [0, 4]] : [[-5, -1], [6, 2]]).slice(0, t.b ? Math.max(2, ng - 1) : ng).forEach(([dx, dy], k) => { const s = secs[(d.i + k) % (secs.length || 1)], o = s && restoSlots(s.k).find(o => o && o.n > 0);
+      ctx.beginPath(); ctx.ellipse(c.x + dx, c.y + dy, 6.5, 3.2, 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke();
+      if (o) emoji(GOODS[o.g].e.slice(0, 2), c.x + dx, c.y + dy - 2.5, 10); });
+  } else { ctx.beginPath(); ctx.ellipse(c.x + 4, c.y - 1, 2.2, 1.2, 0, 0, 7); ctx.fillStyle = '#a8443a'; ctx.fill(); }   // пустой — вазочка
+  seats.forEach((s, k) => { if (s[3]) seat(k); });   // ближние места — после стола
+  if (t.b && st >= 4) {   // ★4: большой однотонный зонт над столом на четверых
+    const cols = st >= 5 ? ['#fbf8f2', '#ebe5d9'] : ['#f4ecdc', '#e6dcc6'], R = .72, zr = 56, ap = lift(tx, ty, 66);   // квадратный шатёр на 4 сектора — выше голов гостей
+    vline(tx, ty, z, 66, INK, 2.8); vline(tx, ty, z, 66, '#8a6a4a', 1.4);
+    const c = [[-R, -R], [R, -R], [R, R], [-R, R]].map(([dx, dy]) => lift(tx + dx, ty + dy, zr));
+    gface([c[0], c[1], ap], darken(cols[1], .9), darken(cols[1], .85), INK, 1.2); gface([c[3], c[0], ap], darken(cols[1], .92), darken(cols[1], .86), INK, 1.2);   // дальние скаты
+    gface([c[1], c[2], ap], cols[1], darken(cols[1], .92), INK, 1.3); gface([c[2], c[3], ap], cols[0], cols[1], INK, 1.3);   // ближние скаты
+    seg(ap, c[2], 'rgba(120,90,60,.35)', 1);   // шов по ребру
+    gface(fX(tx + R, ty - R, ty + R, zr - 5, zr), darken(cols[1], .9), darken(cols[1], .82), INK, 1.1); gface(fY(tx - R, tx + R, ty + R, zr - 5, zr), cols[1], darken(cols[1], .9), INK, 1.1);   // оборка по краю
+    circle(ap.x, ap.y - 1, 2.4, INK); circle(ap.x, ap.y - 1, 1.5, cols[1]); }
+}
+function restoPot(x, y, big) {   // растение в большом горшке
+  const r = big ? .24 : .19, hp = big ? 10 : 8, c = lift(x, y, 0), top = lift(x, y, hp);
+  ctx.beginPath(); ctx.ellipse(c.x, c.y, r * 40, r * 20, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(top.x - r * 34, top.y); ctx.lineTo(c.x - r * 26, c.y); ctx.ellipse(c.x, c.y, r * 26, r * 13, 0, Math.PI, 0, true); ctx.lineTo(top.x + r * 34, top.y); ctx.closePath();
+  ctx.fillStyle = '#e9e2d6'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();   // светлый керамический горшок
+  ctx.beginPath(); ctx.ellipse(top.x, top.y, r * 34, r * 17, 0, 0, 7); ctx.fillStyle = '#6b4a30'; ctx.fill(); ctx.stroke();
+  const lv = big ? [[0, -14, 9], [-8, -9, 7], [8, -9, 7], [-4, -20, 6], [5, -19, 6]] : [[0, -9, 7], [-6, -5, 5.5], [6, -5, 5.5]];
+  for (const [dx, dy, rr] of lv) { circle(top.x + dx, top.y + dy, rr + 1.2, INK); }
+  for (const [dx, dy, rr] of lv) { circle(top.x + dx, top.y + dy, rr, '#4f9a45'); circle(top.x + dx - rr * .3, top.y + dy - rr * .35, rr * .45, '#7cc46a'); }
+}
+const restoPots = () => [[RDECK.x0 + .3, RDECK.y1 - .3, 1], restoAnnex() ? [RDECK.x1 - .3, RDECK.y0 + .35, 0] : [RPATH.x0 - .25, RDECK.y1 - .3, 0], [RDECK.x0 + .3, RDECK.y0 + .35, 1]];   // ★5: горшки по углам веранды и у входа
+function restoDecor(xs = [restoHedgeGeo().xm, restoHedgeGeo().xn]) {   // ★5: фонарики вдоль тропинки
+  const lit = S.night || S.t / DAY_LEN > .7;
+  for (const y of RLAMP_Y) for (const x of xs) {   // фонарики-столбики по бокам тропинки
+    vline(x, y, 0, 20, INK, 3.2); vline(x, y, 0, 20, '#2e3a44', 1.8);
+    const q = lift(x, y, 22); if (lit) { ctx.globalAlpha = .35; circle(q.x, q.y, 9, '#ffe7a6'); ctx.globalAlpha = 1; }
+    rr(q.x - 3.2, q.y - 4, 6.4, 7, 1.5, INK); rr(q.x - 2.4, q.y - 3.2, 4.8, 5.4, 1, lit ? '#fff2c0' : '#e9eef2');
+    poly([{ x: q.x - 4.2, y: q.y - 4 }, { x: q.x + 4.2, y: q.y - 4 }, { x: q.x, y: q.y - 7.5 }], '#2e3a44', INK, 1); }
+}
+const restoPole = (x, y, H = 46) => { vline(x, y, 0, H, INK, 3.6); vline(x, y, 0, H, '#8a5a34', 2.2); };
+const RLIGHT = ['#ffd75e', '#ff8a5c', '#7fd0ff', '#9be27a', '#ff7fb6'];
+const restoRail = (a, b, rh = 9) => { seg(lift(a[0], a[1], rh), lift(b[0], b[1], rh), INK, 3.6); seg(lift(a[0], a[1], rh), lift(b[0], b[1], rh), '#d9a564', 2); };
+const restoPosts = (a, b) => { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.3)), out = [];   // столбики через ~1.3 клетки, по концам — всегда
+  for (let k = 0; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); return out; };
+const restoPost = ([x, y]) => { vline(x, y, 0, 11, INK, 3.4); vline(x, y, 0, 11, '#b07a48', 2); };
+const RIN = .12, railBox = () => ({ x0: RDECK.x0 + RIN, y0: RDECK.y0 + RIN, x1: RDECK.x1 - RIN, y1: RDECK.y1 - RIN });   // перила и столбики — чуть внутри края настила
+function drawRestoRailBack() {   // перила слева и сзади — до угла зала
+  if (!restoOn()) return;
+  const { x0, y0, y1 } = railBox();
+  restoRail([RHALL.x0, y0], [x0, y0]); restoRail([x0, y0], [x0, y1]);
+  [...restoPosts([x0, y0], [x0, y1]), [RHALL.x0, y0]].forEach(restoPost);
+}
+function drawRestoRail() {   // перила веранды спереди и справа (до стены), на столбиках — гирлянда
+  if (!restoOn()) return;
+  const { x0, y0, x1, y1 } = railBox();
+  const yr = restoAnnex() ? RANNEX().y1 + RIN : y0;   // справа перила — до угла пристройки (чуть впереди стены) или до заднего края настила
+  const posts = [...restoPosts([x0, y1], [RPATH.x0, y1]), ...restoPosts([x1, y1], [x1, yr])];
+  restoRail([x0, y1], [RPATH.x0, y1]); restoRail([x1, yr], [x1, y1]);
+  if (x1 - RPATH.x1 > .05) { restoRail([RPATH.x1, y1], [x1, y1]); posts.push([RPATH.x1, y1]); }
+  if (x1 > RHALL.x1 + .05) { restoRail([RHALL.x1, y0], [x1, y0]); posts.push([RHALL.x1, y0]); }   // сзади справа — до угла зала
+  posts.forEach(restoPost);
+  if ((S.resto.st || 0) < 1) return;   // гирлянда — с ★1
   // высокие столбы с гирляндой: по углам веранды и у дорожки
-  const tall = [[x0, y1], [RPATH.x0, y1], [RPATH.x1, y1], [x1, y1], [x1, y0 + .1]], H = 46, t = performance.now() / 1000, lit = S.night || S.t / DAY_LEN > .7;
-  for (const [x, y] of tall) { vline(x, y, 0, H, INK, 3.6); vline(x, y, 0, H, '#8a5a34', 2.2); }
+  const tall = [[x0, y1], [RPATH.x0, y1], [RPATH.x1, y1], [x1, y1], [x1, yr]], H = 46, t = performance.now() / 1000, lit = S.night || S.t / DAY_LEN > .7;
+  tall.forEach(([x, y], k) => { if ((k < 4 || !restoAnnex()) && !(k === 2 && Math.abs(x - tall[3][0]) < .3)) restoPole(x, y); });   // угловой шест у пристройки рисует она сама — до стены, маркизы ложатся поверх
   const wire = (a, b, n) => { const p = lift(a[0], a[1], H - 2), q = lift(b[0], b[1], H - 2), m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 + 9 };
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo(m.x, m.y, q.x, q.y); ctx.strokeStyle = 'rgba(40,30,20,.8)'; ctx.lineWidth = 1; ctx.stroke();
     for (let k = 1; k < n; k++) { const u = k / n, bx = (1 - u) * (1 - u) * p.x + 2 * u * (1 - u) * m.x + u * u * q.x, by = (1 - u) * (1 - u) * p.y + 2 * u * (1 - u) * m.y + u * u * q.y + 2, col = RLIGHT[k % RLIGHT.length];
       if (lit) { ctx.globalAlpha = .35 + .15 * Math.sin(t * 2 + k); circle(bx, by, 5, col); ctx.globalAlpha = 1; }
       circle(bx, by, 2.4, INK); circle(bx, by, 1.7, lit ? '#fffbe8' : col); } };
-  wire(tall[0], tall[1], 6); wire(tall[2], tall[3], 6); wire(tall[3], tall[4], 7);
+  for (const [a, b, n] of [[0, 1, 6], [2, 3, 6], [3, 4, 7]]) if (Math.hypot(tall[a][0] - tall[b][0], tall[a][1] - tall[b][1]) > .3) wire(tall[a], tall[b], n);   // столбы в одной точке (веранда кончается у тропинки) — без провода
 }
 const restoEdge = (pts, lw) => { shape(pts); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(); };
-function drawResto() {   // зал ресторана — особая постройка, по высоте как амбар склада (стены 46, конёк 78): светлые стены, зелёный низ, большие окна с маркизами, вывеска, черепица
+const RESTO_LOW5 = [['#c9bfae', '#b3a893'], ['#b8ad99', '#a1957f'], 'rgba(60,50,35,.3)'];   // ★5: каменный цоколь
+const restoColors = st => st >= 5   // ★5 — нежно-белые стены, синяя крыша и маркизы
+  ? { wall: [['#fbf8f2', '#efe9de'], ['#e9e3d7', '#d9d1c2']], low: RESTO_LOW5, roof: ['#3e5a8a', '#2e456c'], awn: ['#3e5a8a', '#2e456c'], frame: ['#3e5a8a', '#2e456c'], bar: '#fbf8f2', door: ['#8a5a3a', '#6e4630'], sign: ['#2e456c', '#243a5c'] }
+  : { wall: [['#fff4dc', '#efdfbe'], ['#ecdcbc', '#d6c4a0']], low: [['#4f8a63', '#3a6e4c'], ['#427a55', '#2f5f42'], 'rgba(20,50,30,.35)'], roof: ['#c4473a', '#97352b'], awn: ['#a8443a', '#8a342c'], frame: ['#6b4b34', '#4e3524'], bar: '#fff4dc', door: ['#a8643c', '#844a2a'], sign: ['#3a6e4c', '#2c5a3c'] };
+const restoLit = () => S.night || S.t / DAY_LEN > .7;
+function restoWin(a, b, face, pl, z0 = 13, z1 = 37) {   // окно с переплётом; с ★1 — однотонная маркиза
+  const st = S.resto.st || 0, C = restoColors(st), lit = restoLit(), glass = lit ? ['#ffe6a0', '#f7c35e'] : ['#cfe6ef', '#9cc6d8'];
+  const F = face === 'y' ? (p, q, za, zb) => fY(p, q, pl, za, zb) : (p, q, za, zb) => fX(pl, p, q, za, zb), P = (u, z) => face === 'y' ? lift(u, pl, z) : lift(pl, u, z);
+  gface(F(a, b, z0, z1), ...C.frame, INK, 1.3); gface(F(a + .06, b - .06, z0 + 1, z1 - 1), glass[0], glass[1], null, 0);
+  if (lit) { ctx.globalAlpha = .5; for (let k = 0; k < 2; k++) { const c = P(a + (b - a) * (.3 + .4 * k), z0 + 6); circle(c.x, c.y, 3, '#7a4a2a'); } ctx.globalAlpha = 1; }   // силуэты гостей внутри
+  seg(P((a + b) / 2, z0 + 1), P((a + b) / 2, z1 - 1), C.bar, 1.6); seg(P(a + .06, (z0 + z1) / 2), P(b - .06, (z0 + z1) / 2), C.bar, 1.4);
+  if (st < 1) { poly([P(a - .08, z1), P(b + .08, z1), P(b + .08, z1 + 2.5), P(a - .08, z1 + 2.5)], C.frame[1], INK, 1); return; }   // без маркизы — простая перемычка
+  const out = face === 'y' ? (u, z) => lift(u, pl + .34, z) : (u, z) => lift(pl + .34, u, z), zt = z1 + 5, zo = z1 - 1, ua = a - .04, ub = b + .04;
+  gface([P(ua, zt), P(ub, zt), out(ub, zo), out(ua, zo)], ...C.awn, INK, 1.2);   // маркиза одним цветом
+  seg(out(ua, zo), out(ub, zo), '#fff4dc', 1);
+  const n = Math.max(3, Math.round((b - a) * 5)); for (let k = 0; k < n; k++) { const q = out(ua + (ub - ua) * (k + .5) / n, zo); ctx.beginPath(); ctx.arc(q.x, q.y, 2.4, 0, Math.PI); ctx.fillStyle = C.awn[1]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .8; ctx.stroke(); }   // фестоны
+}
+function restoBoards(pts, A, B, z0, z1) {   // ★5: обшивка из горизонтальных досок — внутри грани (A/B — края грани на высоте z)
+  if ((S.resto.st || 0) < 5) return;
+  ctx.save(); shape(pts); ctx.clip();
+  for (let z = z0, k = 0; z < z1; z += 5, k++) { seg(A(z), B(z), 'rgba(120,105,85,.32)', 1); seg(A(z - 1), B(z - 1), 'rgba(255,255,255,.5)', .8);   // шов и блик кромки
+    for (let u = (k % 2 ? .35 : .8); u < 1; u += .9) seg(mix(A(z), B(z), u), mix(A(z - 5), B(z - 5), u), 'rgba(120,105,85,.22)', .8); }   // стыки вразбежку
+  ctx.restore(); restoEdge(pts, 1.4);
+}
+function restoBox(xa, xb, ya, yb, h) {   // стены части здания: фасад и правый бок, внизу панели
+  const C = restoColors(S.resto.st || 0);
+  gface(fY(xa, xb, yb, 0, h), ...C.wall[0]); gface(fX(xb, ya, yb, 0, h), ...C.wall[1]);
+  gface(fY(xa, xb, yb, 0, 10), ...C.low[0], null, 0); gface(fX(xb, ya, yb, 0, 10), ...C.low[1], null, 0);
+  for (let x = xa + .35; x < xb; x += .35) seg(lift(x, yb, 1), lift(x, yb, 9), C.low[2], .8);
+  for (let y = ya + .35; y < yb; y += .35) seg(lift(xb, y, 1), lift(xb, y, 9), C.low[2], .8);
+  restoBoards(fY(xa, xb, yb, 10, h), z => lift(xa, yb, z), z => lift(xb, yb, z), 15, h); restoBoards(fX(xb, ya, yb, 10, h), z => lift(xb, ya, z), z => lift(xb, yb, z), 15, h);   // ★5: обшивка
+  seg(lift(xa, yb, 10), lift(xb, yb, 10), INK, 1.4); seg(lift(xb, ya, 10), lift(xb, yb, 10), INK, 1.4);
+  restoEdge(fY(xa, xb, yb, 0, h), 1.5); restoEdge(fX(xb, ya, yb, 0, h), 1.5);
+}
+function restoRoundWin(P, r, face = 'x') {   // круглое окошко в плоскости стены: face 'x' — торец вдоль y, 'y' — фасад вдоль x
+  const C = restoColors(S.resto.st || 0); ctx.save(); ctx.translate(P.x, P.y); ctx.transform(1, face === 'y' ? .5 : -.5, 0, 1, 0, 0);
+  ctx.beginPath(); ctx.arc(0, 0, r + 1, 0, 7); ctx.fillStyle = INK; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = restoLit() ? '#ffe7a6' : '#cfe6ef'; ctx.fill();
+  ctx.strokeStyle = C.frame[0]; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke(); ctx.restore();
+}
+const RH = 47, RZ = 84, RO = .23;   // высота стен, конёк, свес крыши
+const roofLines = (pts, a, b, c, d, n = 4) => { for (let k = 1; k < n; k++) { const f = k / n, p = mix(pts[a], pts[b], f), q = mix(pts[c], pts[d], f); seg(p, q, 'rgba(70,25,15,.32)', 1.3); seg({ x: p.x, y: p.y + 1.5 }, { x: q.x, y: q.y + 1.5 }, 'rgba(255,220,200,.18)', 1); } };
+function drawResto() {   // зал ресторана растёт со звёздами: ★0 зал на 3 клетки, ★1 маркизы и гирлянда, ★2 зал на 4 клетки, ★3 пристройка справа буквой Г, ★4 зонты над большими столами, ★5 белые стены и синяя крыша, растения в горшках, фонарики у тропинки
   if (!restoOn()) return;
-  const { x0, y0, x1: X, y1: Y } = RHALL, h = 46, rz = 78, mid = (y0 + Y) / 2, lit = S.night || S.t / DAY_LEN > .7;
-  softShadow(x0, y0, X + .6, Y + .2, .3);
-  gface(fY(x0, X, Y, 0, h), '#fff4dc', '#efdfbe'); gface(fX(X, y0, Y, 0, h), '#ecdcbc', '#d6c4a0');   // стены
-  gface(fY(x0, X, Y, 0, 10), '#4f8a63', '#3a6e4c', null, 0); gface(fX(X, y0, Y, 0, 10), '#427a55', '#2f5f42', null, 0);   // зелёные панели внизу
-  for (let x = x0 + .35; x < X; x += .35) seg(lift(x, Y, 1), lift(x, Y, 9), 'rgba(20,50,30,.35)', .8);
-  for (let y = y0 + .35; y < Y; y += .35) seg(lift(X, y, 1), lift(X, y, 9), 'rgba(20,50,30,.35)', .8);
-  seg(lift(x0, Y, 10), lift(X, Y, 10), INK, 1.4); seg(lift(X, y0, 10), lift(X, Y, 10), INK, 1.4);
-  restoEdge(fY(x0, X, Y, 0, h), 1.5); restoEdge(fX(X, y0, Y, 0, h), 1.5);
+  const { x0, y0, x1: XM, y1: Y } = RHALL, mid = (y0 + Y) / 2, lit = restoLit();
+  const st = S.resto.st || 0, C = restoColors(st), an = restoAnnex(), h = RH, rz = RZ, o = RO;
   const glass = lit ? ['#ffe6a0', '#f7c35e'] : ['#cfe6ef', '#9cc6d8'];
-  const win = (a, b, face) => {   // окно с переплётом и маркизой в полоску
-    const F = face === 'y' ? (p, q, z0, z1) => fY(p, q, Y, z0, z1) : (p, q, z0, z1) => fX(X, p, q, z0, z1), P = (u, z) => face === 'y' ? lift(u, Y, z) : lift(X, u, z);
-    gface(F(a, b, 13, 35), '#6b4b34', '#4e3524', INK, 1.3); gface(F(a + .06, b - .06, 14, 34), glass[0], glass[1], null, 0);
-    if (lit) { ctx.globalAlpha = .5; for (let k = 0; k < 2; k++) { const c = P(a + (b - a) * (.3 + .4 * k), 19); circle(c.x, c.y, 3, '#7a4a2a'); } ctx.globalAlpha = 1; }   // силуэты гостей внутри
-    seg(P((a + b) / 2, 14), P((a + b) / 2, 34), '#fff4dc', 1.6); seg(P(a + .06, 24), P(b - .06, 24), '#fff4dc', 1.4);
-    const out = face === 'y' ? (u, z) => lift(u, Y + .38, z) : (u, z) => lift(X + .38, u, z), n = 5;   // маркиза
-    for (let k = 0; k < n; k++) { const u0 = a - .05 + (b - a + .1) * k / n, u1 = a - .05 + (b - a + .1) * (k + 1) / n;
-      gface([P(u0, 40), P(u1, 40), out(u1, 34), out(u0, 34)], k % 2 ? '#fffaf0' : '#d6483c', k % 2 ? '#eadfc8' : '#b33a30', null, 0); }
-    restoEdge([P(a - .05, 40), P(b + .05, 40), out(b + .05, 34), out(a - .05, 34)], 1.2);
-    for (let k = 0; k <= n; k++) { const u = a - .05 + (b - a + .1) * k / n, q = out(u, 34); circle(q.x, q.y + 1.5, 2.2, k % 2 ? '#d6483c' : '#fffaf0'); }   // фестоны
-  };
-  win(x0 + .35, x0 + 1.55, 'y'); win(X - 1.55, X - .35, 'y'); win(y0 + .4, Y - .4, 'x');
-  // дверь посередине фасада — двустворчатая, по росту гостя (ресторан высокий, как амбар склада)
-  const dh = 34, da = (x0 + X) / 2 - .42, db = (x0 + X) / 2 + .42, dm = (da + db) / 2;
-  gface(fY(da, db, Y, 0, dh), '#a8643c', '#844a2a', INK, 1.3);
-  seg(lift(dm, Y, 0), lift(dm, Y, dh), INK, 1.3);
-  for (const [p, q] of [[da, dm], [dm, db]]) {
-    for (const t of [.35, .65]) seg(lift(p + (q - p) * t, Y, 2), lift(p + (q - p) * t, Y, 16), 'rgba(50,25,10,.4)', 1);   // доски
-    gface(fY(p + .08, q - .08, Y, 19, dh - 4), glass[0], glass[1], INK, 1); }   // окошки
+  softShadow(x0, y0, an ? RANNEX().x1 : XM + .6, an ? RANNEX().y1 + .2 : Y + .2, .3);
+  restoBox(x0, XM, y0, Y, h);
+  const dh = 36, da = x0 + 1.5 - .43, db = x0 + 1.5 + .43, dm = (da + db) / 2;   // двустворчатая дверь — раньше окон: маркизы ложатся поверх
+  gface(fY(da, db, Y, 0, dh), ...C.door, INK, 1.3); seg(lift(dm, Y, 0), lift(dm, Y, dh), INK, 1.3);
+  for (const [p, q] of [[da, dm], [dm, db]]) { for (const t of [.35, .65]) seg(lift(p + (q - p) * t, Y, 2), lift(p + (q - p) * t, Y, 16), 'rgba(50,25,10,.4)', 1); gface(fY(p + .08, q - .08, Y, 19, dh - 4), glass[0], glass[1], INK, 1); }
   for (const u of [dm - .07, dm + .07]) { const q = lift(u, Y, 15); circle(q.x, q.y, 1.4, INK); circle(q.x, q.y, .8, '#e2c070'); }
-  poly([lift(da - .05, Y, dh), lift(db + .05, Y, dh), lift(db + .05, Y, dh + 3), lift(da - .05, Y, dh + 3)], '#7a4a2a', INK, 1);   // перемычка
-  for (const u of [(da + db) / 2 - .08, (da + db) / 2 + .08]) { const q = lift(u, Y, 11); circle(q.x, q.y, 1.3, '#e2c070'); }
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, mid, rz)], '#ecdcbc', '#dccaa6', INK, 1.4);   // фронтон
-  { const c = lift(X, mid, h + 13); circle(c.x, c.y, 5.4, INK); circle(c.x, c.y, 4.4, lit ? '#ffe7a6' : '#cfe6ef'); seg({ x: c.x - 4.4, y: c.y }, { x: c.x + 4.4, y: c.y }, '#7a4a2a', .9); seg({ x: c.x, y: c.y - 4.4 }, { x: c.x, y: c.y + 4.4 }, '#7a4a2a', .9); }
-  gableRoofX(x0, y0, X, Y, h, rz, .22, '#c4473a', '#97352b', 5, 4, true);
-  const cz = rz + 12;   // труба с дымком на правом скате — на кухне ресторана готовят
-  roofChimney(x0 + .7, mid - .6, .3, .3, mid, y0 - .22, h, rz, cz, ['#c9705a', '#a85846'], ['#a85846', '#8a4636'], false, 1.1);
-  if (!S.night && restoBusy()) { const t = performance.now() / 1000, c = lift(x0 + .85, mid - .45, cz + 2);
-    for (let k = 0; k < 3; k++) { const f = (t * .5 + k / 3) % 1; ctx.globalAlpha = .55 * (1 - f); circle(c.x + Math.sin(f * 5 + k) * 3, c.y - f * 26, 3 + f * 5, '#f4f1ea'); }
-    ctx.globalAlpha = 1; }
-  { const cx = (x0 + X) / 2 + .3, a = cx - 1.35, b = cx + 1.35, z0 = rz + 4, z1 = rz + 20;   // вывеска на коньке — её видно поверх веранды
+  poly([lift(da - .05, Y, dh), lift(db + .05, Y, dh), lift(db + .05, Y, dh + 3), lift(da - .05, Y, dh + 3)], C.frame[1], INK, 1);   // перемычка
+  restoWin(x0 + .2, x0 + .85, 'y', Y); for (let k = 2; k < XM - x0; k++) if (!an || x0 + k + .95 < RANNEX().x0) restoWin(x0 + k + .2, x0 + k + .85, 'y', Y);   // за пристройкой окон не видно   // окна: слева от двери и по одному на клетку справа
+  if (!an) { restoWin(y0 + .35, mid - .15, 'x', XM); restoWin(mid + .15, Y - .35, 'x', XM);   // на торце — два окна и фронтон
+    gface([lift(XM, y0, h), lift(XM, Y, h), lift(XM, mid, rz)], ...C.wall[1], INK, 1.4); restoBoards([lift(XM, y0, h), lift(XM, Y, h), lift(XM, mid, rz)], z => lift(XM, y0, z), z => lift(XM, Y, z), h + 5, rz); restoRoundWin(lift(XM, mid, h + 15), 4.8); }
+  if (!an) gableRoofX(x0, y0, XM, Y, h, rz, o, ...C.roof, 5, 4, true);
+  else {   // с пристройкой: скаты зала доходят до её конька и сходятся с её левым скатом ендовами
+    const A = RANNEX(), am = (A.x0 + A.x1) / 2, ax = A.x0;   // у угла веранды — без свеса
+    const back = [lift(x0 - o, y0 - o, h), lift(ax, y0 - o, h), lift(am, mid, rz), lift(x0 - o, mid, rz)];
+    const front = [lift(x0 - o, mid, rz), lift(am, mid, rz), lift(ax, Y + o, h), lift(x0 - o, Y + o, h)];
+    gface(back, darken(C.roof[1], .9), darken(C.roof[1], .75), INK, 1.4);
+    gface([front[3], front[2], { x: front[2].x, y: front[2].y + 4 }, { x: front[3].x, y: front[3].y + 4 }], darken(C.roof[1], .75), darken(C.roof[1], .6), INK, 1.2);   // карниз
+    gface(front, ...C.roof, INK, 1.5); roofLines(front, 0, 3, 1, 2, 5);
+    seg(front[0], front[1], 'rgba(255,230,210,.55)', 1.8); }
+  roofChimney(x0 + .3, mid + .4, .3, .3, mid, Y + o, h, rz, rz, ['#c9705a', '#a85846'], ['#a85846', '#8a4636'], false, 1.1);   // труба — на переднем скате, ниже вывески: за ней её не видно
+  if (!S.night && restoBusy()) { const t = performance.now() / 1000, c = lift(x0 + .45, mid + .55, rz + 2);
+    for (let k = 0; k < 3; k++) { const f = (t * .5 + k / 3) % 1; ctx.globalAlpha = .55 * (1 - f); circle(c.x + Math.sin(f * 5 + k) * 3, c.y - f * 26, 3 + f * 5, '#f4f1ea'); } ctx.globalAlpha = 1; }
+  { const cx = (x0 + XM) / 2, a = cx - 1.3, b = cx + 1.3, z0 = rz + 4, z1 = rz + 28;   // вывеска на коньке; под словом — пять гнёзд для звёзд
     for (const u of [a + .3, b - .3]) { vline(u, mid, rz - 2, z0, INK, 3.4); vline(u, mid, rz - 2, z0, '#6b4226', 2); }
-    gface(fY(a, b, mid, z0, z1), '#3a6e4c', '#2c5a3c', INK, 1.5); gface(fY(a + .08, b - .08, mid, z0 + 2, z1 - 2), '#2f5f42', '#27503a', '#e8c66a', 1);
-    const c = lift(cx, mid, (z0 + z1) / 2); ctx.save(); ctx.translate(c.x, c.y); ctx.transform(1, .5, 0, 1, 0, 0);
+    gface(fY(a, b, mid, z0, z1), ...C.sign, INK, 1.5); gface(fY(a + .08, b - .08, mid, z0 + 2, z1 - 2), '#2f5f42', '#27503a', '#e8c66a', 1);
+    const c = lift(cx, mid, z1 - 8); ctx.save(); ctx.translate(c.x, c.y); ctx.transform(1, .5, 0, 1, 0, 0);
     ctx.fillStyle = lit ? '#fff2b8' : '#ffe08a'; ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('РЕСТОРАН', 0, .5);
-    ctx.restore(); }
+    ctx.restore();
+    for (let k = 0; k < 5; k++) { const q = lift(cx + (k - 2) * .42, mid, z0 + 7); ctx.save(); ctx.translate(q.x, q.y); ctx.transform(1, .5, 0, 1, 0, 0);
+      ctx.beginPath(); for (let n = 0; n < 10; n++) { const r = n % 2 ? 1.8 : 4, an = -Math.PI / 2 + n * Math.PI / 5; ctx.lineTo(Math.cos(an) * r, Math.sin(an) * r); } ctx.closePath();
+      if (k < st) { ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.strokeStyle = '#8a5a10'; ctx.lineWidth = .8; ctx.stroke(); }
+      else { ctx.fillStyle = '#21452f'; ctx.fill(); ctx.strokeStyle = 'rgba(232,198,106,.45)'; ctx.lineWidth = .7; ctx.stroke(); }
+      ctx.restore(); } }
+}
+function drawRestoAnnex() {   // ★3: пристройка справа под прямым углом — здание буквой Г; конёк поперёк, на высоте конька зала
+  if (!restoOn() || !restoAnnex()) return;
+  const C = restoColors(S.resto.st || 0), A = RANNEX(), { x0: ax0, x1: ax1, y0: ay0, y1: ay1 } = A, am = (ax0 + ax1) / 2, h = RH, rz = RZ, o = RO, th = 4;
+  const Y = RHALL.y1, mid = (RHALL.y0 + Y) / 2;
+  if ((S.resto.st || 0) >= 1) onDeck(restoPole)(RDECK.x1 - RIN, ay1 + RIN);   // шест гирлянды у угла — раньше стены и маркиз
+  restoBox(ax0, ax1, ay0, ay1, h);
+  restoWin(ax0 + .3, ax0 + 1.05, 'y', ay1); restoWin(ax1 - 1.05, ax1 - .3, 'y', ay1);   // два окна на фасаде
+  for (const c of [ay0 + 1.2, ay0 + 2.5, ay0 + 3.8]) restoWin(c - .32, c + .32, 'x', ax1);   // три окна сбоку
+  gface([lift(ax0, ay1, h), lift(ax1, ay1, h), lift(am, ay1, rz)], ...C.wall[0], INK, 1.4); restoBoards([lift(ax0, ay1, h), lift(ax1, ay1, h), lift(am, ay1, rz)], z => lift(ax0, ay1, z), z => lift(ax1, ay1, z), h + 5, rz); restoRoundWin(lift(am, ay1, h + 15), 4.8, 'y');   // фронтон
+  const Lf = [lift(ax0, ay0 - o, h), lift(am, ay0 - o, rz), lift(am, ay1 + o, rz), lift(ax0, ay1 + o, h), lift(ax0, Y + o, h), lift(am, mid, rz)];   // левый скат с вырезом под скаты зала
+  const Rt = [lift(am, ay0 - o, rz), lift(ax1 + o, ay0 - o, h), lift(ax1 + o, ay1 + o, h), lift(am, ay1 + o, rz)];
+  const dn = p => ({ x: p.x, y: p.y + th }), dark = C.roof.map(c => darken(c, .86));
+  gface(Lf, ...dark, null, 0);
+  ctx.save(); shape(Lf); ctx.clip(); for (let k = 1; k < 4; k++) { const f = k / 4; seg(mix(lift(ax0, ay0 - o, h), lift(am, ay0 - o, rz), f), mix(lift(ax0, ay1 + o, h), lift(am, ay1 + o, rz), f), 'rgba(70,25,15,.3)', 1.2); } ctx.restore();
+  restoEdge(Lf, 1.4);
+  gface([Lf[3], Lf[2], dn(Lf[2]), dn(Lf[3])], ...C.roof.map(c => darken(c, .65)), INK, 1.1);   // торец левого ската
+  gface(Rt, ...C.roof, INK, 1.5); roofLines(Rt, 0, 1, 3, 2);
+  gface([Rt[3], Rt[2], dn(Rt[2]), dn(Rt[3])], ...C.roof.map(c => darken(c, .65)), INK, 1.1); gface([Rt[1], Rt[2], dn(Rt[2]), dn(Rt[1])], ...C.roof.map(c => darken(c, .72)), INK, 1.1);   // торцы
+  seg(Rt[0], Rt[3], 'rgba(255,230,210,.55)', 1.8);   // блик на коньке
 }
 function drawRestoBubble() {   // над рестораном — сколько в кассе
   if (!restoOn() || S.night || (S.resto.cash || 0) < 1) return;
-  drawBubbleAt(lift((RHALL.x0 + RHALL.x1) / 2, RHALL.y1, 96), `💰${fmtN(Math.round(S.resto.cash))}`, true);
+  drawBubbleAt(lift((RHALL.x0 + RHALL.x1) / 2, RHALL.y1, 102), `💰${fmtN(Math.round(S.resto.cash))}`, true);
 }
 
 // ---------- 🐝 Пасека ----------
@@ -5634,7 +5905,16 @@ function unlockCrop(id) {
 }
 
 // ================== ПЕРЕДВИЖЕНИЕ ==================
-const walkable = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? !blocked[y][x] : groveWalk(x, y) || eastWalk(x, y) || yardWalk(x, y) || farWalk(x, y) || storeWalk(x, y) || laneAt(x, y);   // по грузовой дороге к складу тоже ходят   // за краем — только открытая зона сада
+const restoWalk = (x, y) => {   // зона ресторана: трава и дорожка — кроме здания, веранды и (★5) изгороди
+  if (!(S.up.resto > 0) || x < -2 || x > 6 || y < -13 || y > -2) return false;
+  const st = S.resto?.st || 0, A = restoAnnex() ? RANNEX() : null;
+  if (x >= RHALL.x0 && x < RHALL.x1 && y >= RHALL.y0 && y < RHALL.y1) return false;   // зал
+  if (A && x >= A.x0 && x < A.x1 && y >= A.y0 && y < A.y1) return false;   // пристройка
+  if (x >= Math.floor(RDECK.x0) && x < RDECK.x1 && y >= RDECK.y0 && y < RDECK.y1) return false;   // веранда (за перилами)
+  if (st >= 5 && ((y === -5 && x >= -1 && x <= 1) || (x === 1 && y >= -5) || (x === 3 && y >= (A ? A.y1 : RDECK.y0)))) return false;   // ★5: живая изгородь
+  return true;
+};
+const walkable = (x, y) => x >= 0 && y >= 0 && x < W && y < H ? !blocked[y][x] : groveWalk(x, y) || restoWalk(x, y) || seamWalk(x, y) || eastWalk(x, y) || yardWalk(x, y) || farWalk(x, y) || storeWalk(x, y) || laneAt(x, y);   // по грузовой дороге к складу тоже ходят   // за краем — только открытая зона сада
 // ярмарка за дорогой — вне карты: туда и обратно через «ворота» на нижнем ряду дороги
 function findPath(sx, sy, tx, ty) {
   const offS = sy >= H, offT = ty >= H;
@@ -5808,13 +6088,14 @@ const STATIONS = {
   floral:  { ico: '💐🌹', name: 'Букеты', idle: { x: -3, y: 13 }, hint: 'Собирает букеты — то, чего на складе меньше нормы, и забирает готовое' },
   press:   { ico: '🧃🍎', name: 'Соки',  idle: { x: -3, y: 5 }, hint: 'Давит сок и варит варенье — то, чего на складе меньше нормы, и забирает готовое' },
   bakery:  { ico: '🏤', name: 'Пекарня',  idle: at('home', 4, 4),   hint: 'Печёт выбранный рецепт и забирает готовое' },
+  resto:   { ico: '🍽️', name: 'Ресторан', idle: { x: 2, y: -4 }, hint: 'Догружает меню со склада, ставит блюда на пустые места и забирает выручку из кассы' },
   stall:   { ico: '🏪', name: 'Лавка',    idle: at('stall', 3, 9),  hint: 'Стоит за прилавком и продаёт то, что выставлено. Двое помощников делят обе лавки' },
 };
 const REST = { ico: '😴', idle: at('home', 3, 4) };
 let helpers = [];
 const indoors = h => S.night && !h.moving && !h.path.length && !h.target && h.work <= 0 && Math.floor(h.x) === REST.idle.x && Math.floor(h.y) === REST.idle.y;   // ночью дошёл до двери — ушёл в дом (не рисуем)
 // работа недоступна, пока нет здания (сада, кур, коров, теплицы…)
-const stationOff = k => (k === 'sheep' && !S.up.fold) || (k === 'pigs' && !S.up.sty) || (k === 'weave' && !S.up.weave) || (k === 'kitchen' && !S.up.kitchen) || (k === 'hive' && !S.up.hive) || (k === 'floral' && !S.up.floral) || (k === 'press' && !S.up.press) || (k === 'flowers' && (!S.up.grove || flWinter())) || (k === 'field' && fieldWinter()) || (k === 'orchard' && !S.up.orchard && !S.up.grove) || (k === 'coop' && !hens()) || (k === 'barn' && !cows()) || (k === 'gh' && !S.up.greenhouse) || (k === 'mill' && !S.up.mill) || (k === 'dairy' && !S.up.dairy) || (k === 'bakery' && !S.up.bakery);
+const stationOff = k => (k === 'resto' && !S.up.resto) || (k === 'sheep' && !S.up.fold) || (k === 'pigs' && !S.up.sty) || (k === 'weave' && !S.up.weave) || (k === 'kitchen' && !S.up.kitchen) || (k === 'hive' && !S.up.hive) || (k === 'floral' && !S.up.floral) || (k === 'press' && !S.up.press) || (k === 'flowers' && (!S.up.grove || flWinter())) || (k === 'field' && fieldWinter()) || (k === 'orchard' && !S.up.orchard && !S.up.grove) || (k === 'coop' && !hens()) || (k === 'barn' && !cows()) || (k === 'gh' && !S.up.greenhouse) || (k === 'mill' && !S.up.mill) || (k === 'dairy' && !S.up.dairy) || (k === 'bakery' && !S.up.bakery);
 function syncHelpers() {
   while (S.helpers.length < S.up.helper) {
     S.helpers.push({ stations: [], replant: false, seed: 'same', zones: [], feed: false, ghReplant: false, ghSeed: 'same', fold: false, flSeed: 'same' });   // новый — отдыхает, работу даёшь ты
@@ -5927,6 +6208,7 @@ function helperJobs(cfg) {
   if (has('floral') && S.up.floral && ((floralOut() > 0 && floralFits()) || floralWant())) jobs.push({ ...FLORAL_SPOT, k: 'floral', act: () => floralAct(true) });
   if (has('weave') && S.up.weave && ((weaveOut() > 0 && weaveFits()) || weaveWant())) jobs.push({ ...WEAVE_SPOT, k: 'weave', act: () => weaveAct(true) });
   if (has('kitchen') && S.up.kitchen && ((kitOut() > 0 && kitFits()) || kitWant())) jobs.push({ ...KITCHEN_SPOT, k: 'kitchen', act: () => kitchenAct(true) });
+  if (has('resto') && restoAutoWant()) jobs.push({ ...RESTO_SPOT, k: 'resto', act: restoAuto });
   if (has('press') && S.up.press && ((pressOut() > 0 && pressFits()) || pressWant())) jobs.push({ ...PRESS_SPOT, k: 'press', act: () => pressAct(true) });
   if (has('orchard')) S.trees.forEach((t, i) => { if (treeReady(t) && fits(TREES[t.kind].fruit, TREES[t.kind].yield)) jobs.push({ x: ORCHARD_SLOTS[i].x, y: ORCHARD_SLOTS[i].y, k: 'orchard', act: () => treeAct(i, 'harvest') }); });
   if (has('flowers')) S.fl.forEach((p, i) => {
@@ -6027,7 +6309,7 @@ function updateHelper(h, dt) {
   if (!found) {   // работы нет — ждёт на своей станции
     // одно место — стоит прямо у точки сбора; несколько — переходит между точками своих мест (лавка — всегда за прилавком)
     // грядки, теплица и сад растут долго — ждём у производства (молочка, пекарня, мельница, курятник, коровник), а к грядкам идём, когда созрело
-    const PRODK = ['dairy', 'bakery', 'press', 'floral', 'weave', 'kitchen', 'hive', 'sheep', 'pigs', 'mill', 'coop', 'barn'], pr = cfg.stations.filter(k => PRODK.includes(k));
+    const PRODK = ['dairy', 'bakery', 'press', 'floral', 'weave', 'kitchen', 'hive', 'sheep', 'pigs', 'mill', 'coop', 'barn', 'resto'], pr = cfg.stations.filter(k => PRODK.includes(k));
     const st = cfg.stations.includes('stall') ? ['stall'] : pr.length ? pr : cfg.stations.slice(0, 1), n = st.length;
     // несколько мест — дошёл, постоял 12 с и только потом идёт к следующему (раньше менял цель каждые 7 с — и разворачивался на полпути между пекарней и садом)
     if (!st.includes(h.idleK)) { h.idleK = st[0]; h.idleAt = 0; }
@@ -6386,7 +6668,7 @@ function onTap(sx, sy) {
     if (si < S.plots.length) { tapPlot(si); return; }
     if (S.night && !upLocked('far')) { openUpgrade('far'); return; }
     toast(upLocked('far') ? `🔒 ${needTxt('far')}` : '🌾 Здесь ночью можно вспахать дальнее поле'); return; } }
-  if (eastWalk(tx, ty) || yardWalk(tx, ty) || farWalk(tx, ty) || storeWalk(tx, ty)) { setTasks([{ x: tx, y: ty }]); return; }
+  if (eastWalk(tx, ty) || yardWalk(tx, ty) || farWalk(tx, ty) || storeWalk(tx, ty) || restoWalk(tx, ty) || seamWalk(tx, ty)) { setTasks([{ x: tx, y: ty }]); return; }   // ресторан и шов между зонами — тоже
   if (groveWalk(tx, ty)) {   // сад и цветы за краем фермы
     const oi = orchardAt(tx, ty); if (oi >= 0) { tapTree(oi); return; }
     const fi = flAt(tx, ty); if (fi >= 0) { tapFl(fi); return; }
@@ -8027,6 +8309,7 @@ function outTreeAt(x, y) {
   if ((y === ROAD || y === ROAD + 1) && (x >= W || x < 0)) return 0;
   const behind = x < 0 || y < 0 || (x >= W && y < ROAD);
   if (riverAt(x, y, .6) || onRail(x, y) || zoneEdge(x, y) || laneAt(x, y)) return 0;
+  if (zoneSeam(x, y)) return seamTree(x, y) ? 0.85 + hash(y, x) * 0.35 : 0;   // шов между зонами — пара деревьев
   { const Z = zoneIn(x, y); if (Z && zoneOpen(Z) && !(Z.key === 'kitchen' && y < WYARD.front)) return 0; }   // в Цеховом дворе дальний лес пока стоит
   if (groveWalk(x, y)) return 0;   // дорожка из сада к дороге
   if (S.up?.sty > 0 && x === SPEN.x1 + 1 && y >= STY.y - 1 && y <= 0) return 0;   // у загона свиней лес отступает — кроны не закрывают свинок
@@ -8283,7 +8566,7 @@ function draw(t) {
 
   const list = [];
   // вырубленный лес — чистая трава, без пеньков
-  const DRAW = { resto: drawResto, restoT: drawRestoTable, restoR: drawRestoRail, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
+  const DRAW = { resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
   const settled = zoomSettled(t);
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
@@ -8391,7 +8674,7 @@ function drawOutside(V = viewRect()) {
     if (yardWalk(x, y) || (S.up.weave > 0 && x >= 27 && x <= 28 && y >= -4 && y <= -2) || (S.up.kitchen > 0 && x >= 31 && x <= 32 && y >= -5 && y <= -4)) { if (yardPath(x, y)) poly(tilePts(x, y), '#cfae78', '#cfae78'); else zoneGrass(x, y, c, h); continue; }
     if (meadowAt(x, y) && !groveAt(x, y)) { meadowCell(x, y, c, h); continue; }
     const sz = outTreeAt(x, y);
-    if (!sz && ownedCell(x, y)) { zoneGrass(x, y, c, h); continue; }   // открытая зона (склад и др.) — трава, как на ферме
+    if (ownedCell(x, y)) { zoneGrass(x, y, c, h); if (sz) trees.push({ x, y, s: sz }); continue; }   // открытая зона (склад и др.) и шов между зонами — трава, как на ферме; деревья шва — на траве
     if (sz) trees.push({ x, y, s: sz });
     else if (h > .82 && season().id !== 'winter') circle(c.x + (h - .9) * 40, c.y, 2.2, season().id === 'autumn' ? ['#e0892f', '#d8b23a', '#c9542f'][Math.floor(h * 1000) % 3] : ['#ffffff', '#ffd84d', '#ff8fb1'][Math.floor(h * 1000) % 3]);
     else if (!behind && h < .06) { circle(c.x - 5, c.y - 5, 7, look().bush[0]); circle(c.x + 5, c.y - 4, 6, look().bush[1]); }   // кусты
@@ -12027,6 +12310,16 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-08.239', t: 'Звёзды ресторана', items: [
+    ['⭐', 'Звёзды ресторана', 'Ресторан можно поднять до пяти звёзд. Звезда стоит денег и просит уровень ресторана, дни полного обеда (все четыре раздела меню заполнены хотя бы полдня) и удачные банкеты. С каждой звездой блюда дороже, но и зарплаты выше'],
+    ['🏗️', 'Ресторан растёт на глазах', 'Звёзды видно на вывеске, а здание меняется: маркизы над окнами и гирлянда, зал побольше и ещё стол, пристройка буквой Г, квадратные зонты над большими столами, а на пятой звезде — белая обшивка, синяя крыша, каменный цоколь, живая изгородь с фонариками и растения в горшках'],
+    ['🪑', 'Столы на двоих и на четверых', 'На веранде теперь круглые столики на двоих и большие квадратные на четверых — гости рассаживаются со всех сторон'],
+    ['🎉', 'Банкет раз в сезон', 'За неделю до конца сезона приходит заказ на банкет: праздник цветов, урожая, тыквенный фестиваль или зимний базар. Собери товары и отдай до воскресенья — заплатят вдвое больше, чем в лавке, а в день банкета заняты все столики'],
+    ['🧑‍🍳', 'Помощник в ресторане', 'Помощнику можно поручить ресторан: он забирает выручку из кассы и пополняет меню со склада'],
+    ['🌿', 'Соседние участки — одна ферма', 'Между рестораном и складом больше нет забора и леса: земля стала общей, ходить можно напрямую, а вокруг ресторана — и по траве'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🍽️', 'Места за столами', 'Сколько гостей сажает ресторан, теперь зависит от звёзд (больше столов — со второй звезды), а уровень ресторана даёт места в меню и порции'],
+  ] },
   { v: '2026-12-06.238', t: 'Ресторан', items: [
     ['🍽️', 'Ресторан у железной дороги', 'С ⭐29 в лесу между домом и железной дорогой можно построить ресторан (нужна кухня). Гости сидят на веранде и весь день едят из твоего меню, а выручка копится в кассе'],
     ['🥗', 'Меню из четырёх разделов', 'Закуски, горячее, напитки и десерты. Поставь блюдо со склада — в меню переедет сразу пачка. Заполнишь все четыре раздела — это полный обед, и гости платят больше'],
