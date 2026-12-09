@@ -1749,7 +1749,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-09.245';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-09.246';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2964,7 +2964,7 @@ function updateTrain(dt) {
   for (const p of trainPuffs) { p.age += dt; p.z += dt * 18; p.x -= dt * .25; p.y -= dt * .12; }
   trainPuffs = trainPuffs.filter(p => p.age < 1.6);
   const T = trainRun; if (!T) return;
-  T.x += T.dir * TRAIN.v * dt; T.ph += TRAIN.v * dt * 64 / 18 * T.dir;   // колёса катятся без проскальзывания (радиус 18)
+  T.x += T.dir * TRAIN.v * dt; T.ph -= TRAIN.v * dt * 64 / 18;   // колёса катятся вперёд без проскальзывания (радиус 18): в координатах вагона поезд всегда едет к +a, при любом направлении
   T.puff -= dt;
   if (T.puff <= 0) { T.puff = .16; const hx = T.x - T.dir * (TRAIN_CARS[0].f - 78) / 64; trainPuffs.push({ x: hx, y: RAIL_Y + .5, z: 64, age: 0, r: 4 + Math.random() * 2 }); }
   if ((T.dir > 0 && T.x - trainLen() > TRAIN.x1) || (T.dir < 0 && T.x + trainLen() < TRAIN.x0)) trainRun = null;
@@ -2993,8 +2993,8 @@ function frontTrees(list, xa, xb, t) {
   xa = Math.floor(xa); xb = Math.ceil(xb);
   for (let y = RAIL_Y + 2; y <= RAIL_Y + 6; y++) for (let x = xa; x <= xb; x++) {
     const k = x + ',' + y; if (frontSeen.has(k)) continue; frontSeen.add(k);
-    const sz = outTreeAt(x, y); if (!sz) continue;
-    const o = { kind: 'tree', x, y, s: sz }; list.push({ z: x + y + 1, f: () => drawSprite(o, () => drawTree(o), SPRITE_KEY.tree(o), t) });
+    const T = OUT_TREE.get(k); if (!T || liftedKeys.has(k)) continue;   // только деревья, что есть в фоне (не по правилу леса: там бывают поля и дорожки); поднятые и так в списке
+    const o = { kind: 'tree', x, y, s: T.s }; list.push({ z: x + y + 1, f: () => drawSprite(o, () => drawTree(o), SPRITE_KEY.tree(o), t) });
   }
 }
 // красный амбар склада: 4×2.6 клетки, большие ворота и рампа к дороге
@@ -9044,12 +9044,14 @@ function eastCell(x, y, c, h) {   // земля открытой зоны за �
   if (bfCell(x, y)) { const j = Math.floor((y - BF.y0) / 2); if (j >= bfN()) { const g = look().g[(x + y) % 2]; poly(pts, g, g); ctx.setLineDash([4, 4]); poly(pts, null, 'rgba(255,255,255,.35)', 1); ctx.setLineDash([]); } return; }
   zoneGrass(x, y, c, h);   // трава — как на ферме
 }
+const OUT_TREE = new Map();   // деревья леса, которые на самом деле нарисованы в фоне (по клеткам) — их поезд дорисовывает поверх себя
 function drawOutside(V = viewRect()) {
-  const R = 30, trees = outTrees = [];
+  const R = 30, trees = outTrees = [], addTree = (x, y, s) => { const o = { x, y, s }; trees.push(o); OUT_TREE.set(x + ',' + y, o); };
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     if (x >= 0 && y >= 0 && x < W && y < H) continue;
     const c = iso(x + .5, y + .5);
     if (c.x < V.x0 - TW || c.x > V.x1 + TW || c.y > V.y1 + 80 || c.y < V.y0 - 140) continue;
+    OUT_TREE.delete(x + ',' + y);   // клетку рисуем заново: дерево в ней — только если ниже оно добавится
     const road = (y === ROAD || y === ROAD + 1) && (x >= W || x < 0), h = hash(x, y);
     const col = road ? ((x + y) % 2 ? '#d8bf8a' : '#d3b983') : outFlat();
     poly(tilePts(x, y), col, col);
@@ -9066,8 +9068,8 @@ function drawOutside(V = viewRect()) {
     if (yardWalk(x, y) || (S.up.weave > 0 && x >= 27 && x <= 28 && y >= -4 && y <= -2) || (S.up.kitchen > 0 && x >= 31 && x <= 32 && y >= -5 && y <= -4)) { if (yardPath(x, y)) poly(tilePts(x, y), '#cfae78', '#cfae78'); else zoneGrass(x, y, c, h); continue; }
     if (meadowAt(x, y) && !groveAt(x, y)) { meadowCell(x, y, c, h); continue; }
     const sz = outTreeAt(x, y);
-    if (ownedCell(x, y)) { zoneGrass(x, y, c, h); if (sz) trees.push({ x, y, s: sz }); continue; }   // открытая зона (склад и др.) и шов между зонами — трава, как на ферме; деревья шва — на траве
-    if (sz) trees.push({ x, y, s: sz });
+    if (ownedCell(x, y)) { zoneGrass(x, y, c, h); if (sz) addTree(x, y, sz); continue; }   // открытая зона (склад и др.) и шов между зонами — трава, как на ферме; деревья шва — на траве
+    if (sz) addTree(x, y, sz);
     else if (h > .82 && season().id !== 'winter') circle(c.x + (h - .9) * 40, c.y, 2.2, season().id === 'autumn' ? ['#e0892f', '#d8b23a', '#c9542f'][Math.floor(h * 1000) % 3] : ['#ffffff', '#ffd84d', '#ff8fb1'][Math.floor(h * 1000) % 3]);
     else if (!behind && h < .06) { circle(c.x - 5, c.y - 5, 7, look().bush[0]); circle(c.x + 5, c.y - 4, 6, look().bush[1]); }   // кусты
   }
@@ -12713,6 +12715,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-09.246', t: 'Паровозик: поправки', items: [
+    ['🛞', 'Колёса крутятся по ходу', 'Когда поезд едет в нашу сторону, колёса больше не вращаются назад.'],
+    ['🌳', 'Лес у дороги', 'Поезд больше не дорисовывает вокруг себя лишние деревья.'],
+  ] },
   { v: '2026-12-09.245', t: 'Мелкие исправления', items: [
     ['🚚', 'Грузовик в меню для тестов', 'Кнопка «Грузовик приехал» теперь закрывает меню, чтобы было видно, как он едет, а вечером переводит часы на полдень — грузовик успевает доехать до склада.'] ] },
   { v: '2026-12-09.244', t: 'Паровозик', items: [
