@@ -1749,7 +1749,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-09.243';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-09.244';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2537,9 +2537,8 @@ function truckMorning() {
 }
 
 // ---------- 📦 Склад на карте и 🚚 пикап ----------
-// пикап рисуется кодом в изометрии игры: детали — профили-кривые, вытянутые по осям; s = 1 — едет к нам (по +x), s = −1 — от нас.
-// Координаты модели: a — вдоль машины (перед +a), b — поперёк, z — вверх; (0,0,0) — центр на земле. Черновики — docs/drafts/pk3*.js
-function pickupDraw(c, s = 1, loaded = false) {
+// изометрия «как у пикапа»: a — вдоль, b — поперёк, z — вверх; s=1 — вид к нам, s=−1 — от нас. Общие помощники пикапа и паровозика
+function iso3(c, s = 1) {
   const INK = '#5a3a24';
   const X = (a, b) => s * a - b, Y = (a, b, z) => (s * a + b) / 2 - z;
   const pt = (a, b, z) => [X(a, b), Y(a, b, z)];
@@ -2582,6 +2581,12 @@ function pickupDraw(c, s = 1, loaded = false) {
     return { cap: prof.map(p => P3(...p, capW)), capW };
   };
   const clipDo = (P, fn) => { c.save(); c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip(); fn(); c.restore(); };
+  return { INK, X, Y, pt, mix, shade, vis, poly, line, arc, rrect, bez, ext, clipDo };
+}
+// пикап рисуется кодом в изометрии игры: детали — профили-кривые, вытянутые по осям; s = 1 — едет к нам (по +x), s = −1 — от нас.
+// Координаты модели: a — вдоль машины (перед +a), b — поперёк, z — вверх; (0,0,0) — центр на земле. Черновики — docs/drafts/pk3*.js
+function pickupDraw(c, s = 1, loaded = false) {
+  const { INK, X, Y, pt, mix, shade, vis, poly, line, arc, rrect, bez, ext, clipDo } = iso3(c, s);
   const RED = { L: '#e8453c', R: '#c0322b', T: '#f4675c' }, CHR = { L: '#dfe2e6', R: '#b9bdc4', T: '#f2f3f5' }, DARK = { L: '#4a4642', R: '#3a3632', T: '#5a5652' };
   const WOOD = { L: '#efc16e', R: '#cf9846', T: '#f6d38c' }, TIRE = { L: '#3a3530', R: '#2a2622', T: '#4a443e' };
   const WR = 19, WA = 48, WB0 = 23, WB1 = 35;   // колёса: радиус, ось по a, ширина шины по b
@@ -2716,6 +2721,176 @@ function pickupDraw(c, s = 1, loaded = false) {
   c.fillStyle = 'rgba(30,40,20,.3)'; c.fill();
   parts.sort((p, q) => p.k - q.k).forEach(p => p.fn());
 }
+// ---------- 🚂 Паровозик ----------
+// Рисуется кодом, как пикап (iso3): a — вдоль вагона (перёд паровоза +a), b — поперёк, z — вверх; 64 единицы = клетка, рисуется в ½.
+// Вагон рисуется от своей середины; kind: 'loco' | 'tender' | 'box' | 'box2' | 'coach'. ph — поворот колёс (рад).
+const TRAIN_CARS = [{ k: 'loco', f: 112, r: 98 }, { k: 'tender', f: 60, r: 60 }, { k: 'box', f: 84, r: 84 }, { k: 'box2', f: 84, r: 84 }, { k: 'coach', f: 110, r: 110 }], TRAIN_GAP = 12;   // f, r — от середины до переднего и заднего края (с буферами); зазор между буферами
+function trainCarDraw(c, s, kind, ph = 0) {
+  const { INK, pt, mix, poly, line, arc, rrect, ext, clipDo } = iso3(c, s);
+  const C3 = (L, R, T) => ({ L, R, T }), S2 = s > 0;   // какой торец к нам: s=1 — +a, s=−1 — −a
+  const RED = C3('#d9473c', '#b5352d', '#ef6a5e'), DARK = C3('#4a4642', '#3a3632', '#5e5a55'), GOLD = C3('#f2c14e', '#d49b2a', '#ffe08a');
+  const BROWN = C3('#b9773f', '#9a5f2e', '#d08f55'), GREEN = C3('#4f9a5c', '#3c7c48', '#6cb877'), CREAM = C3('#f3e6c4', '#dccb9f', '#fff4d8');
+  const ROOF = C3('#5e4636', '#4a362a', '#7a5c47'), GREY = C3('#9aa0a8', '#7d838b', '#b8bdc4'), COAL = C3('#3a3633', '#2c2926', '#4d4844');
+  const disc = (a, b, z, r, col, lw = 1.6) => poly(arc(a, z, r, 0, Math.PI * 2, 18).map(([u, v]) => pt(u, b, v)), col, INK, lw);   // круг в плоскости бока (b = const)
+  const capDisc = (a, b, z, r, col, lw = 1.6) => poly(arc(b, z, r, 0, Math.PI * 2, 18).map(([u, v]) => pt(a, u, v)), col, INK, lw);   // круг в плоскости торца (a = const)
+  const vcyl = (a, b, z0, z1, r0, r1, C, top) => {   // вертикальный цилиндр (труба, сухопарник): бока и верх
+    const E = (z, r) => { const o = []; for (let k = 0; k <= 24; k++) { const t = Math.PI * 2 * k / 24; o.push(pt(a + Math.cos(t) * r, b + Math.sin(t) * r, z)); } return o; };
+    const lo = E(z0, r0), hi = E(z1, r1), xs = lo.map(p => p[0]), il = xs.indexOf(Math.min(...xs)), ir = xs.indexOf(Math.max(...xs));
+    const half = (P, i0, i1) => { const o = []; for (let i = i0; ; i = (i + 1) % 24) { o.push(P[i]); if (i === i1) break; } return o; };
+    const near = (i0, i1) => { for (let i = i0; ; i = (i + 1) % 24) { if (i === 6) return true; if (i === i1) return false; } };   // точка 6 (+b) — ближняя к нам при любом s
+    const [j0, j1] = near(ir, il) ? [ir, il] : [il, ir], bl = half(lo, j0, j1), bh = half(hi, j0, j1);   // ближняя половина низа и верха
+    const side = [...bl, ...bh.reverse()];
+    c.save(); const g = c.createLinearGradient(lo[il][0], 0, lo[ir][0], 0); g.addColorStop(0, C.L); g.addColorStop(.45, C.T); g.addColorStop(1, C.R); poly(side, g, INK, 2); c.restore();
+    poly(hi.slice(0, 24), top || C.T, INK, 2);
+  };
+  const wheel = (a, near, r, zc, spokes) => {   // железнодорожное колесо: стальной бандаж, спицы (у ведущих — противовес), ступица
+    const [b0, b1] = near ? [22, 27] : [-27, -22];
+    ext(arc(a, zc, r, 0, Math.PI * 2, 20).slice(0, -1), 'b', b0, b1, DARK, { lw: 2.2 });
+    if (!near) return;
+    const b = b1 + .3, R = r - 2.6; disc(a, b, zc, R, '#5a5550', 1.2);
+    if (spokes) {
+      for (let k = 0; k < spokes; k++) { const t = ph + Math.PI * 2 * k / spokes; line([pt(a, b, zc), pt(a + Math.cos(t) * R, b, zc + Math.sin(t) * R)], '#2c2926', spokes > 6 ? 1.5 : 2); }
+      if (spokes > 6) { const t0 = ph + Math.PI, P = [...arc(a, zc, R - .5, t0 - .75, t0 + .75, 8), ...arc(a, zc, R * .45, t0 + .75, t0 - .75, 6)]; poly(P.map(([u, v]) => pt(u, b, v)), '#2c2926', null); }   // противовес напротив пальца
+    } else { const P = arc(a, zc, R * .7, 0, Math.PI * 2, 16); c.beginPath(); P.forEach(([u, v], i) => { const q = pt(u, b, v); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.strokeStyle = '#3a3632'; c.lineWidth = 1.2; c.stroke(); }   // у вагонов — сплошной диск с ободком
+    disc(a, b, zc, Math.max(2.5, r * .22), '#b8bdc4', 1.2);
+  };
+  const box = (a0, a1, b0, b1, z0, z1, C, r = 3, opt = {}) => ext(rrect(a0, z0, a1, z1, r), 'b', b0, b1, C, { lw: 2.2, ...opt });
+  const roofArc = (a0, a1, w, z0, h, C) => { const P = []; for (let k = 0; k <= 12; k++) { const t = Math.PI * k / 12; P.push([Math.cos(t) * w, z0 + Math.sin(t) * h]); } P.push([-w, z0 - 4], [w, z0 - 4]); return ext(P, 'a', a0, a1, C, { lw: 2.2 }); };
+  const bogie = (a, r = 12) => { wheel(a - 18, false, r, r + 2, 0); wheel(a + 18, false, r, r + 2, 0); };
+  const bogieN = (a, r = 12) => { wheel(a - 18, true, r, r + 2, 0); wheel(a + 18, true, r, r + 2, 0);
+    const zc = r + 2; box(a - 26, a + 26, 27, 30, zc - 2, zc + 3, DARK, 1.5, { lw: 1.6 });   // боковина тележки
+    for (const d of [-18, 18]) box(a + d - 5, a + d + 5, 27, 31, zc - 5, zc + 5, C3('#77716b', '#5e5954', '#8f8983'), 1.5, { lw: 1.4 });   // буксы на осях
+    for (const k of [0, 1, 2]) { const w = 9 - k * 2.5, z = zc + 4 + k * 1.8; line([pt(a - w, 30.5, z + 1.5), pt(a, 30.5, z - .5), pt(a + w, 30.5, z + 1.5)], k ? '#8f8983' : INK, k ? 1.4 : 2); } };   // листовая рессора
+  const sole = (a0, a1) => box(a0, a1, 26, 29, 22, 30, DARK, 1.5, { lw: 1.8 });   // продольная балка рамы на ближнем боку: прячет верх колёс под вагон
+  const side = (a0, a1, z0, z1, r, b, fn) => { const P = rrect(a0, z0, a1, z1, r).map(([u, v]) => pt(u, b, v)); clipDo(P, fn); poly(P, null, INK, 2.2); };   // рисунок на боку — только внутри контура, контур поверх
+  const bufAt = a => { for (const b of [-14, 14]) ext(arc(b, 34, 4, 0, Math.PI * 2, 12).slice(0, -1), 'a', a < 0 ? a - 6 : a, a < 0 ? a : a + 6, GREY, { lw: 1.6 }); };
+    const order = parts => parts.sort((p, q) => s * (p[0] - q[0])).forEach(p => p[1]());   // от дальнего торца к ближнему
+
+  if (kind === 'loco') {
+    const ZB = 70, RB = 28;   // ось и радиус котла
+    // дальние колёса
+    for (const a of [-50, -12, 26]) wheel(a, false, 18, 20, 10); wheel(68, false, 11, 13, 6);
+    if (S2) bufAt(-92);   // задние буферы: при виде к нам — дальние
+    box(-92, 92, -24, 24, 28, 38, DARK, 2);   // рама
+    const parts = [
+      [-64, () => {   // будка машиниста
+        const r = box(-92, -36, -26, 26, 38, 108, RED, 3);
+        poly([pt(-84, 26.5, 72), pt(-50, 26.5, 72), pt(-50, 26.5, 98), pt(-84, 26.5, 98)], '#ffe9a8', INK, 1.8);   // окно (тёплое)
+        line([pt(-67, 26.5, 72), pt(-67, 26.5, 98)], INK, 1.4);
+        side(-92, -36, 38, 108, 3, 26, () => {   // всё на боку будки — внутри её контура, контур — после
+          line([pt(-92, 26.5, 50), pt(-36, 26.5, 50)], '#f2c14e', 2.4);   // золотая полоса
+          poly([pt(-80, 26.6, 57), pt(-48, 26.6, 57), pt(-48, 26.6, 64), pt(-80, 26.6, 64)], '#f2c14e', INK, 1.4);   // табличка
+          line([pt(-75, 26.7, 60.5), pt(-53, 26.7, 60.5)], '#a8432f', 1.6); });
+        ext(rrect(-100, 106, -28, 116, 5), 'b', -32, 32, DARK, { lw: 2.2 });   // крыша с козырьками
+        vcyl(-40, 0, 116, 126, 2.5, 2.5, GOLD); vcyl(-40, 0, 126, 130, 4, 2.5, GOLD, '#ffe08a');   // свисток
+      }],
+      [20, () => {   // котёл и дымовая коробка
+        const boiler = () => { ext(arc(0, ZB, RB, 0, Math.PI * 2, 24).slice(0, -1), 'a', -36, 66, RED, { lw: 2.2 });
+          for (const a of [-30, 50, 61]) ext(arc(0, ZB, RB + 1.2, 0, Math.PI * 2, 24).slice(0, -1), 'a', a, a + 6, GOLD, { lw: 1.6, capFill: null }); };
+        const smoke = () => { ext(arc(0, ZB, RB + 1, 0, Math.PI * 2, 24).slice(0, -1), 'a', 66, 92, DARK, { lw: 2.2 });
+          if (S2) { capDisc(92.5, 0, ZB - 2, 19, '#f2c14e', 1.6); capDisc(92.8, 0, ZB - 2, 16, '#5e5a55', 1.4); capDisc(93, 0, ZB - 2, 3.5, '#9aa0a8', 1.2);   // дверца с золотым ободком и ручкой
+            line([pt(93, -9, ZB - 2), pt(93, 9, ZB - 2)], '#b8bdc4', 1.8); } };
+        const dome = () => { vcyl(10, 0, ZB + RB - 8, ZB + RB + 12, 10, 10, GOLD, '#ffe08a'); vcyl(10, 0, ZB + RB + 11, ZB + RB + 17, 7, 4.5, GOLD, '#ffe08a');
+          vcyl(33, 0, ZB + RB - 6, ZB + RB + 7, 6.5, 6.5, RED, '#ef6a5e'); vcyl(33, 0, ZB + RB + 6, ZB + RB + 10, 4.5, 3, RED, '#ef6a5e'); };   // сухопарник (золотой) и песочница (красная)
+        const rail = () => {   // поручень вдоль котла на ближнем боку — на стоечках
+          const B = RB * .72, Z = ZB + RB * .69;
+          for (const a of [-26, 0, 26, 46]) line([pt(a, B + 1, Z - 1), pt(a, B + 4, Z)], INK, 1.6);
+          line([pt(-34, B + 4, Z), pt(64, B + 4, Z)], INK, 3); line([pt(-34, B + 4, Z), pt(64, B + 4, Z)], '#f2c14e', 1.5); };   // сухопарник — посередине между ободами (обода на −30…−24 и 50…56), в проекции их не задевает
+        const stack = () => { vcyl(78, 0, ZB + RB - 6, ZB + RB + 22, 8, 10, DARK); vcyl(78, 0, ZB + RB + 22, ZB + RB + 26, 10, 12, DARK); vcyl(78, 0, ZB + RB + 26, ZB + RB + 31, 12, 14, C3('#e0904a', '#b86a2c', '#f4b070'), '#2a2622'); };   // труба, вверху раструб с медным венчиком
+        const lamp = () => { box(84, 96, -8, 8, ZB + 22, ZB + 34, GOLD, 2); if (S2) poly([pt(96.3, -5, ZB + 25), pt(96.3, 5, ZB + 25), pt(96.3, 5, ZB + 31), pt(96.3, -5, ZB + 31)], '#fff6c8', INK, 1.2); };   // фонарь
+        // от нас дымовая коробка, труба и фонарь — дальние: рисуются раньше котла, иначе ложатся на него
+        if (S2) { boiler(); rail(); dome(); smoke(); stack(); lamp(); } else { lamp(); smoke(); stack(); boiler(); rail(); dome(); }
+      }],
+      [100, () => {   // путеочиститель
+        const P = [[92, 8], [112, 8], [92, 32]];
+        ext(P, 'b', -22, 22, RED, { lw: 2.2 });
+        for (const b of [-12, 0, 12]) line([pt(93, b, 30), pt(110, b, 9)], '#8e2526', 1.4);
+      }],
+    ];
+    order(parts);
+    if (!S2) bufAt(-92);   // от нас задние буферы — ближние
+    box(56, 90, 22, 32, 24, 44, DARK, 5);   // цилиндр сбоку
+    for (const a of [-50, -12, 26]) wheel(a, true, 18, 20, 10); wheel(68, true, 11, 13, 6);
+    // тяги, как у настоящего паровоза: спарник через пальцы всех ведущих колёс, шатун от среднего — к ползуну на параллели у цилиндра
+    const BR = 31, STEEL = '#d5d9de', pin = a => [a + Math.cos(ph) * 9, 20 + Math.sin(ph) * 9];
+    const bar = (A, B, w, b = BR) => { const du = B[0] - A[0], dv = B[1] - A[1], L = Math.hypot(du, dv) || 1, nu = -dv / L * w, nv = du / L * w;
+      poly([pt(A[0] + nu, b, A[1] + nv), pt(B[0] + nu, b, B[1] + nv), pt(B[0] - nu, b, B[1] - nv), pt(A[0] - nu, b, A[1] - nv)], STEEL, INK, 1.6); };
+    const boss = (P, r, b = BR + .2) => { disc(P[0], b, P[1], r, STEEL, 1.4); disc(P[0], b + .1, P[1], r * .35, '#5a5550', .8); };
+    const xh = -12 + Math.cos(ph) * 9 + 60;   // ползун: шатун постоянной длины, ползун ходит вдоль параллели
+    box(34, 58, BR - 2, BR + 1, 33, 36, DARK, 1, { lw: 1.4 });   // параллель (направляющая)
+    line([pt(xh, BR, 29), pt(58, BR, 29)], INK, 3.4); line([pt(xh, BR, 29), pt(58, BR, 29)], STEEL, 1.8);   // шток поршня
+    bar(pin(-12), [xh, 29], 2.6, BR + .5);   // шатун
+    box(xh - 5, xh + 5, BR - 1, BR + 2, 25, 33, C3('#9aa0a8', '#7d838b', '#b8bdc4'), 1.5, { lw: 1.4 });   // ползун
+    bar(pin(-50), pin(26), 2.8);   // спарник
+    for (const a of [-50, -12, 26]) boss(pin(a), 3.6);
+    boss([xh, 29], 2.6, BR + 2.2);
+    return;
+  }
+  if (kind === 'tender') {
+    bogie(0, 12);
+    if (!S2) bufAt(54); else bufAt(-54);
+    box(-54, 54, -22, 22, 26, 34, DARK, 2);
+    const r = box(-52, 52, -26, 26, 34, 84, RED, 4);
+    side(-52, 52, 34, 84, 4, 26, () => line([pt(-52, 26.5, 46), pt(52, 26.5, 46)], '#f2c14e', 2.4));
+    { const P = []; for (let k = 0; k <= 32; k++) { const t = Math.PI * 2 * k / 32, a = Math.cos(t) * 46, b = Math.sin(t) * 21; P.push(pt(a, b, 84)); }
+      poly(P, '#3a3633', INK, 1.6);
+      clipDo(P, () => { for (let a = -40; a <= 40; a += 9) for (let b = -16; b <= 16; b += 8) { const j = Math.sin(a * 7.1 + b * 3.3) * 3;
+        const q = pt(a + j, b - j, 84); c.fillStyle = (a + b) % 3 ? '#5e5a55' : '#2a2622'; c.beginPath(); c.ellipse(q[0], q[1] - 1, 3.2, 2, 0, 0, 7); c.fill(); } }); }
+    bufAt(S2 ? 54 : -54);
+    bogieN(0, 12); sole(-54, 54);
+    return;
+  }
+  if (kind === 'box' || kind === 'box2') {
+    const BODY = kind === 'box' ? BROWN : C3('#c9563f', '#a8432f', '#df735c'), TOP = kind === 'box' ? GREEN : ROOF;
+    bogie(-48); bogie(48);
+    bufAt(S2 ? -78 : 78);
+    box(-78, 78, -22, 22, 26, 34, DARK, 2);
+    const r = box(-74, 74, -27, 27, 34, 100, BODY, 3);
+    // доски и дверь на ближнем боку
+    side(-74, 74, 34, 100, 3, 27, () => {   // доски и дверь — внутри контура борта
+      for (let a = -60; a <= 60; a += 14) line([pt(a, 27.4, 36), pt(a, 27.4, 98)], mix(BODY.L, '#3a2416', .45), 1.2);
+      const D = [pt(-22, 27.6, 36), pt(22, 27.6, 36), pt(22, 27.6, 92), pt(-22, 27.6, 92)];
+      poly(D, mix(BODY.L, '#ffffff', .12), null);
+      clipDo(D, () => { line([pt(-22, 27.6, 36), pt(22, 27.6, 92)], '#f3e6c4', 2.2); line([pt(22, 27.6, 36), pt(-22, 27.6, 92)], '#f3e6c4', 2.2); });   // крест — внутри двери
+      poly(D, null, INK, 1.8);
+      line([pt(-26, 27.8, 94), pt(26, 27.8, 94)], INK, 2.2); });
+    roofArc(-80, 80, 31, 100, 14, TOP);
+    bufAt(S2 ? 78 : -78);
+    bogieN(-48); bogieN(48); sole(-78, 78);
+    return;
+  }
+  if (kind === 'coach') {   // старинный пассажирский: кузов короче, на торцах — открытые площадки с перилами, подножки сбоку, дверь в торце
+    const AB = 80, AP = 98, WOOD = C3('#a8743f', '#8a5c30', '#c48d55');
+    const deck = e => { const a0 = Math.min(e * AB, e * AP), a1 = Math.max(e * AB, e * AP); box(a0, a1, -27, 27, 30, 36, WOOD, 1.5, { lw: 1.8 }); };
+    const steps = e => {   // подножки — две ступеньки под площадкой, на ближнем боку
+      const a0 = Math.min(e * 85, e * 96), a1 = Math.max(e * 85, e * 96);
+      box(a0, a1, 24, 34, 19.5, 23, DARK, 1, { lw: 1.4 });   // одна ступенька — высоко над рельсами
+      for (const a of [a0, a1]) line([pt(a, 30, 30), pt(a, 33, 20)], INK, 1.8); };
+    const railing = e => {   // перила торца: стойки до крыши, поручни, балясины
+      const A = e * (AP - 1.5), G = '#f2c14e';
+      for (const b of [-26, 26]) { line([pt(A, b, 36), pt(A, b, 101)], INK, 3.4); line([pt(A, b, 36), pt(A, b, 101)], G, 1.8); }
+      for (let b = -20; b <= 20; b += 6.5) line([pt(A, b, 36), pt(A, b, 62)], G, 1.3);
+      for (const z of [62, 48]) { line([pt(A, -26, z), pt(A, 26, z)], INK, 3); line([pt(A, -26, z), pt(A, 26, z)], G, 1.6); } };   // сбоку площадка открыта — проход к подножкам
+    const door = e => {   // дверь в торце (видна только на ближнем торце)
+      const A = e * (AB + .4);
+      poly([pt(A, -10, 36), pt(A, 10, 36), pt(A, 10, 90), pt(A, -10, 90)], '#7a5032', INK, 1.8);
+      poly([pt(A, -6, 64), pt(A, 6, 64), pt(A, 6, 84), pt(A, -6, 84)], '#bfe3f0', INK, 1.4);
+      for (const z of [44, 54]) line([pt(A, -6, z), pt(A, 6, z)], '#5e3c24', 1.2);
+      disc(A, 7.5, 60, 1.6, '#f2c14e', 1) ; };
+    const far = S2 ? -1 : 1, nr = -far;
+    bogie(-56); bogie(56);
+    bufAt(far * 104);
+    box(-104, 104, -22, 22, 26, 30, DARK, 2);   // рама
+    deck(far); railing(far);
+    box(-AB, AB, -27, 27, 34, 102, CREAM, 4);   // кузов
+    side(-AB, AB, 34, 102, 4, 27, () => { const Q = [pt(-AB, 27.3, 34), pt(AB, 27.3, 34), pt(AB, 27.3, 56), pt(-AB, 27.3, 56)]; poly(Q, GREEN.L, null); line([Q[3], Q[2]], INK, 1.6); });
+    for (let a = -72; a < 70; a += 30) poly([pt(a, 27.5, 64), pt(a + 18, 27.5, 64), pt(a + 18, 27.5, 90), pt(a, 27.5, 90)], '#bfe3f0', INK, 1.6);
+    door(nr); deck(nr); railing(nr);   // ближняя площадка — до крыши: её торец закрывает верх стоек
+    roofArc(-106, 106, 31, 102, 12, GREEN);
+    bufAt(nr * 104);
+    bogieN(-56); bogieN(56); sole(-82, 82); steps(far); steps(nr);
+  }
+}
 
 // картинки пикапа для кнопки и окна заказа — рисуются тем же кодом при запуске
 const TRUCK_SRC = (() => { const o = {};
@@ -2772,6 +2947,54 @@ function drawTruckCar() {
   ctx.save(); ctx.translate(c.x, c.y); if (T.mir) ctx.scale(-1, 1);   // вдоль y — тот же вид, отражённый
   ctx.scale(k, k * (1 - sq)); ctx.translate(0, -bob / k);
   pickupDraw(ctx, T.f === 'front' ? 1 : -1, T.loaded); ctx.restore();
+}
+// поезд по карте: пару раз за день проходит по рельсам туда или обратно, из трубы — дымок
+const TRAIN = { v: 3.6, at: [.2, .6], x0: -40, x1: W + 42 };   // клеток в секунду; доли дня, когда трогается; откуда и докуда
+let trainRun = null, trainPuffs = [], trainSeen = '';
+const trainLen = () => TRAIN_CARS.reduce((q, c) => q + c.f + c.r + TRAIN_GAP, 0) / 64;   // в клетках
+function trainCarsAt(T) {   // середины вагонов (x) от головы к хвосту
+  const o = []; let a = 0; for (const c of TRAIN_CARS) { o.push({ k: c.k, x: T.x - T.dir * (a + c.f) / 64 }); a += c.f + c.r + TRAIN_GAP; } return o; }
+function updateTrain(dt) {
+  if (S.night || !S.started) { trainRun = null; trainPuffs.length = 0; return; }
+  const f = S.t / DAY_LEN;
+  if (!trainRun) TRAIN.at.forEach((t0, i) => { const key = S.day + ':' + i;
+    if (f >= t0 && f < t0 + .03 && trainSeen !== key) { trainSeen = key; const dir = (S.day + i) % 2 ? -1 : 1;
+      trainRun = { dir, x: dir > 0 ? TRAIN.x0 : TRAIN.x1, ph: 0, puff: 0 }; } });
+  for (const p of trainPuffs) { p.age += dt; p.z += dt * 18; p.x -= dt * .25; p.y -= dt * .12; }
+  trainPuffs = trainPuffs.filter(p => p.age < 1.6);
+  const T = trainRun; if (!T) return;
+  T.x += T.dir * TRAIN.v * dt; T.ph += TRAIN.v * dt * 64 / 18 * T.dir;   // колёса катятся без проскальзывания (радиус 18)
+  T.puff -= dt;
+  if (T.puff <= 0) { T.puff = .16; const hx = T.x - T.dir * (TRAIN_CARS[0].f - 78) / 64; trainPuffs.push({ x: hx, y: RAIL_Y + .5, z: 64, age: 0, r: 4 + Math.random() * 2 }); }
+  if ((T.dir > 0 && T.x - trainLen() > TRAIN.x1) || (T.dir < 0 && T.x + trainLen() < TRAIN.x0)) trainRun = null;
+}
+function drawTrain(t) {
+  const T = trainRun;
+  if (T) {
+    const cars = trainCarsAt(T), s = T.dir;
+    const V = viewRect(120), p0 = iso(Math.min(...cars.map(c => c.x)) - 2, RAIL_Y), p1 = iso(Math.max(...cars.map(c => c.x)) + 2, RAIL_Y);
+    if (p1.x >= V.x0 && p0.x <= V.x1 && p1.y >= V.y0 - 80 && p0.y <= V.y1) {
+      cars.sort((a, b) => a.x - b.x);   // дальше от нас — раньше
+      for (const c of cars) { const q = lift(c.x, RAIL_Y + .5, 0);
+        ctx.save(); ctx.translate(q.x, q.y); ctx.scale(.5, .5); trainCarDraw(ctx, s, c.k, T.ph); ctx.restore(); }
+    }
+  }
+  for (const p of trainPuffs) { const q = lift(p.x, p.y, p.z), k = p.age / 1.6, r = p.r + p.age * 9;
+    ctx.globalAlpha = .8 * (1 - k); circle(q.x, q.y, r + 1.2, 'rgba(120,120,120,.5)'); circle(q.x, q.y, r, '#f4f4f2'); ctx.globalAlpha = 1; }
+}
+function trainFront(list, t) {   // деревья леса перед рельсами впечены в фон — поверх поезда рисуем их ещё раз
+  const T = trainRun; if (!T && !trainPuffs.length) return;
+  const xs = T ? trainCarsAt(T).map(c => c.x) : trainPuffs.map(p => p.x);
+  frontTrees(list, Math.floor(Math.min(...xs)) - 3, Math.ceil(Math.max(...xs)) + 8, t);
+}
+const frontSeen = new Set();   // одно дерево — один раз за кадр
+function frontTrees(list, xa, xb, t) {
+  xa = Math.floor(xa); xb = Math.ceil(xb);
+  for (let y = RAIL_Y + 2; y <= RAIL_Y + 6; y++) for (let x = xa; x <= xb; x++) {
+    const k = x + ',' + y; if (frontSeen.has(k)) continue; frontSeen.add(k);
+    const sz = outTreeAt(x, y); if (!sz) continue;
+    const o = { kind: 'tree', x, y, s: sz }; list.push({ z: x + y + 1, f: () => drawSprite(o, () => drawTree(o), SPRITE_KEY.tree(o), t) });
+  }
 }
 // красный амбар склада: 4×2.6 клетки, большие ворота и рампа к дороге
 function drawStoreBarn(d) {
@@ -6623,6 +6846,7 @@ function motionSig() {   // одно число от всего, что двиг
   add([P], 1.1); add(helpers, 2.3); add(visitors, 3.7); add(hensState, 5.9); add(chicksState, 7.3); add(cowsState, 9.1);
   if (clerkOn()) add([clerk], 11.3);
   if (fairFolk.length) add(fairFolk, 13.1);
+  if (trainRun) s += trainRun.x * 17.9; s += trainPuffs.length * 3.7;
   return s;
 }
 function step(dt) {
@@ -6632,6 +6856,7 @@ function step(dt) {
   updateVisitors(dt);
   updateFair(dt);
   updateTruck(dt);
+  updateTrain(dt);
   flWinterOff();   // зима и всё собрано — снимаем роль «Цветы»
   helpers.forEach(h => updateHelper(h, dt));
   updateHens(dt);
@@ -8729,7 +8954,7 @@ function draw(t) {
   drawPickups();
   drawMarker(t);
 
-  const list = [];
+  const list = []; frontSeen.clear();
   // вырубленный лес — чистая трава, без пеньков
   const DRAW = { resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
   const settled = zoomSettled(t);
@@ -8762,6 +8987,7 @@ function draw(t) {
   list.push({ z: CIRCUS.x + CIRCUS.y + .9, f: () => drawSprite(CIRCUS, drawCircus, (isFair() && !S.night) + season().id, t) });   // шатёр цирка у ярмарки
   if (fairOn()) fairDrawList(list, t);
   if (truckCar) list.push({ z: truckCar.x + truckCar.y, f: drawTruckCar });
+  if (trainRun || trainPuffs.length) { list.push({ z: -1e9, f: () => drawTrain(t) }); trainFront(list, t); }   // поезд — за всем, что перед рельсами
   bfDrawList(list, t);
   for (const c of pigletState) list.push({ z: c.x + c.y, f: () => { const key = animKey(c, 'p'); drawCachedAt(c, key, 48, 44, 24, 34, o => drawPig({ ...o, phase: phaseOf(key) }, 0)); } });
   for (const c of pigState) list.push({ z: c.x + c.y, f: () => { const key = animKey(c, (c.graze ? 'g' : '') + (c.mud ? 'm' : '')); drawCachedAt(c, key, 48, 44, 24, 34, o => drawPig({ ...o, mud: c.mud, phase: phaseOf(key) }, 0)); } });
@@ -8861,11 +9087,7 @@ function drawRiver() {
   for (let y = -24; y < MOUTH; y += 1.7) { const h = hash(7, Math.round(y * 3)), c = iso(riverCX(y) + (h - .5) * .8, y); ctx.beginPath(); ctx.moveTo(c.x - 7, c.y - 3); ctx.quadraticCurveTo(c.x, c.y - 5, c.x + 7, c.y - 3); ctx.stroke(); }
   for (let k = 0; k < 14; k++) { const a = hash(k, 3) * 6.28, r = Math.sqrt(hash(3, k)) * .8, c = iso(LAKE.x + Math.cos(a) * LAKE.rx * r, LAKE.y + Math.sin(a) * LAKE.ry * r); ctx.beginPath(); ctx.moveTo(c.x - 9, c.y); ctx.quadraticCurveTo(c.x, c.y - 3, c.x + 9, c.y); ctx.stroke(); }
   for (let k = 0; k < 10; k++) { const a = hash(k, 9) * 6.28, c = iso(LAKE.x + Math.cos(a) * (LAKE.rx + .35), LAKE.y + Math.sin(a) * (LAKE.ry + .35)); circle(c.x, c.y, 2.6, '#a8a49a'); circle(c.x - .8, c.y - .8, 1.1, '#d8d4c8'); }   // камешки
-  { const cx = riverCX(RAIL_Y + .5), x0 = cx - 1.6, x1 = cx + 1.6, hz = 6;   // железнодорожный мост
-    gface(fY(x0, x1, RAIL_Y + 1, 0, hz), '#7a5a3a', '#5a3f26', INK, 1.2);
-    gface([lift(x0, RAIL_Y, hz), lift(x1, RAIL_Y, hz), lift(x1, RAIL_Y + 1, hz), lift(x0, RAIL_Y + 1, hz)], '#9a7a56', '#7a5a3a', INK, 1.2);
-    for (let x = x0 + .1; x < x1; x += .34) seg(lift(x, RAIL_Y + .12, hz), lift(x, RAIL_Y + .88, hz), '#5a3f26', 3);
-    for (const k of [.33, .67]) { seg(lift(x0, RAIL_Y + k, hz), lift(x1, RAIL_Y + k, hz), INK, 3); seg(lift(x0, RAIL_Y + k, hz), lift(x1, RAIL_Y + k, hz), '#a9b2bb', 1.6); } }
+  drawRailBridge();
 }
 const FIELD_COL = {   // цвет лоскута и бороздок по сезону
   spring: { wheat: ['#9fd36a', '#7fb64e'], green: ['#8fcc5c', '#6fae44'], soil: ['#a8744a', '#8a5a36'], sun: ['#92cc60', '#74b04a'], lav: ['#a3cf72', '#86b45a'] },
@@ -8888,10 +9110,25 @@ function meadowCell(x, y, c, h) {
   else if (h < .1) { circle(c.x, c.y - 2, 4.5, INK); circle(c.x, c.y - 2.4, 3.6, '#b4b8bc'); circle(c.x - 1.2, c.y - 3.4, 1.4, '#dde0e3'); }   // камень
   else if (h > .78 && sid !== 'winter') for (let k = 0; k < 3; k++) circle(c.x + (hash(x * 3 + k, y) - .5) * 30, c.y + (hash(y * 3, x + k) - .5) * 12, 2.2, sid === 'autumn' ? '#e0892f' : ['#ffffff', '#ffd84d', '#ff8fb1'][k]);
 }
-function drawRail() {   // шпалы и два рельса через всю карту, мост через реку
-  const xa = -30, xb = W + 30, y0 = RAIL_Y;   // как клетки в drawOutside — иначе концы рельсов висят над пустотой
-  for (let x = xa; x < xb; x += .34) seg(iso(x, y0 + .12), iso(x, y0 + .88), '#7a5a3a', 3);
-  for (const k of [.33, .67]) { seg(iso(xa, y0 + k), iso(xb, y0 + k), INK, 3); seg(iso(xa, y0 + k), iso(xb, y0 + k), '#a9b2bb', 1.6); }
+// колея — под колёса поезда (колёса на ±24,5 ед. от оси вагона = ±0,38 клетки)
+const RAIL_K = [.12, .88], RAIL_BR = 1.6;   // рельсы поперёк клетки; полудлина моста
+function railTrack(xa, xb, zf = () => 0) {   // шпалы и два рельса от xa до xb, высота — zf(x)
+  const y0 = RAIL_Y;
+  for (let x = Math.ceil(xa / .34) * .34; x < xb; x += .34) seg(lift(x, y0 + .02, zf(x)), lift(x, y0 + .98, zf(x)), '#7a5a3a', 3);
+  for (const k of RAIL_K) { const P = []; for (let x = xa; ; x = Math.min(xb, x + .2)) { P.push(lift(x, y0 + k, zf(x))); if (x >= xb) break; }
+    for (const [col, w] of [[INK, 3], ['#a9b2bb', 1.6]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); } }
+}
+function drawRail() {   // шпалы и два рельса через всю карту; над рекой — мост (drawRailBridge), рельсы на нём — те же, ровные
+  const xa = -30, xb = W + 30, cx = riverCX(RAIL_Y + .5);   // как клетки в drawOutside — иначе концы рельсов висят над пустотой
+  railTrack(xa, cx - RAIL_BR); railTrack(cx + RAIL_BR, xb);
+}
+// железнодорожный мост — как в первой версии: дощатый настил с тёмным передним боком над водой; верх — вровень с путями, поезд едет ровно
+function drawRailBridge() {
+  const cx = riverCX(RAIL_Y + .5), x0 = cx - RAIL_BR, x1 = cx + RAIL_BR, Y = RAIL_Y, hz = 6;
+  gface(fY(x0, x1, Y + 1, -hz, 0), '#7a5a3a', '#5a3f26', INK, 1.2);
+  gface([lift(x0, Y, 0), lift(x1, Y, 0), lift(x1, Y + 1, 0), lift(x0, Y + 1, 0)], '#9a7a56', '#7a5a3a', INK, 1.2);
+  for (let x = x0 + .1; x < x1; x += .34) seg(lift(x, Y + .02, 0), lift(x, Y + .98, 0), '#5a3f26', 3);
+  for (const k of RAIL_K) { seg(lift(x0, Y + k, 0), lift(x1, Y + k, 0), INK, 3); seg(lift(x0, Y + k, 0), lift(x1, Y + k, 0), '#a9b2bb', 1.6); }
 }
 function bridgeRail(y, x0, x1) {   // перила моста: столбики и брус
   for (let x = x0 + .1; x <= x1; x += (x1 - x0 - .2) / 4) toonPost(x, y, 3, 16, .05);
@@ -12475,6 +12712,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-09.244', t: 'Паровозик', items: [
+    ['🚂', 'По железной дороге ходит паровозик', 'Дважды в день за фермой проезжает старинный паровоз с тендером, товарными вагонами и пассажирским вагоном с открытыми площадками. Колёса крутятся, из трубы идёт дымок.'],
+    ['🌉', 'Новые рельсы и мост', 'Пути стали шире — как раз под колёса поезда, а рельсы на мосту через реку теперь ровно продолжают дорогу.'],
+    ['🏗️', 'Скоро — станция', 'Поезд пока проезжает мимо. Скоро у него появится остановка — и он начнёт привозить на ферму то, чего тут не вырастить.'],
+  ] },
   { v: '2026-12-09.243', t: 'Банкеты и ресторан', items: [
     ['🎉', 'Банкет собрать проще', 'Заказ на банкет теперь приходит на второй неделе сезона — на сбор есть целых две недели. И помощник в ресторане больше не ставит в меню то, что заказано на банкет: торт и стейк для зимнего праздника не уйдут гостям.'],
     ['§', '⚖️ Изменения баланса'],
