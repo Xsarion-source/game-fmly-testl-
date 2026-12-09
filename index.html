@@ -1749,7 +1749,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-09.244';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-09.245';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2909,14 +2909,15 @@ function tz(o, z) {
   return T.x + T.y + (side >= 0 ? .05 : -.05);
 }
 const TRUCK_Y = ROAD + .45, TRUCK_PARK = 11.8;
+function truckSpawn(x0 = W + 16) {   // въезжает с края карты и едет по всей дороге к складу
+  truckCar = { x: x0, y: TRUCK_Y, f: 'back', mir: false, loaded: false, wait: 0,
+    wps: [{ x: -2.5, y: TRUCK_Y }, { x: -2.5, y: -.5 }, { x: TRUCK_PARK, y: -.5, park: 1 }, { x: -2.5, y: -.5 }, { x: -2.5, y: TRUCK_Y }, { x: -26, y: TRUCK_Y, end: true }] };
+  toast('🚚 Едет грузовик за заказом!');
+}
 function updateTruck(dt) {
   if (S.night || !truckOn()) { truckCar = null; return; }
   const c = S.truck.c;
-  if (!truckCar && c && S.day === c.due && S.started) {
-    truckCar = { x: W + 16, y: TRUCK_Y, f: 'back', mir: false, loaded: false, wait: 0,
-      wps: [{ x: -2.5, y: TRUCK_Y }, { x: -2.5, y: -.5 }, { x: TRUCK_PARK, y: -.5, park: 1 }, { x: -2.5, y: -.5 }, { x: -2.5, y: TRUCK_Y }, { x: -26, y: TRUCK_Y, end: true }] };
-    toast('🚚 Едет грузовик за заказом!');
-  }
+  if (!truckCar && c && S.day === c.due && S.started) truckSpawn();
   const T = truckCar; if (!T) return;
   if (T.wait > 0) {   // стоит у склада, пока не отправишь (кнопка в окне грузовика) или до вечера
     if (!T.parked) { T.parked = true; toast('🚚 Грузовик у склада — погрузи товар и отправь его в окне 🚚'); }
@@ -12651,7 +12652,7 @@ const CHEATS = {
   }],
   feed:    ['🐔🐄 Накормить всех', () => { if (hens()) { S.coop.fedDay = S.night ? S.day + 1 : S.day; S.coop.fedHens = hens(); } if (cows()) { S.barn.fedDay = S.night ? S.day + 1 : S.day; S.barn.fedCows = cows(); } }],
   perf:    ['⏱ Замер скорости (вкл/выкл)', () => togglePerf()],
-  truck:   ['🚚 Грузовик приехал', () => { if (!S.up.store) { toast('Сначала построй склад 📦'); return; } if (!S.truck.c) S.truck.c = truckMake(); if (S.night || !S.truck.c) { toast('🚚 Только днём'); return; } S.truck.c.due = S.day; truckCar = null; }],
+  truck:   ['🚚 Грузовик приехал', () => { if (!S.up.store) { toast('Сначала построй склад 📦'); return; } if (!S.truck.c) S.truck.c = truckMake(); if (S.night || !S.truck.c) { toast('🚚 Только днём'); return; } S.truck.c.due = S.day; if (S.t > DAY_LEN * .7) S.t = DAY_LEN * .5; truckSpawn(); return 1; }],   // вечером не успел бы доехать до ночи — отматываем на полдень; меню закрывается, чтобы было видно, как он едет
   visitor: ['🧍 Покупатель', () => { if (!S.night && queueCount() < MAX_QUEUE) { spawnVisitor(); S.spawned--; } }],
   evening: ['🌇 Вечер', () => { if (!S.night) { S.started = true; S.t = Math.max(S.t, DAY_LEN * 0.75); } }],
   sunset:  ['🌆 Закат', () => { if (!S.night) { S.started = true; S.t = Math.max(S.t, DAY_LEN - 4); } }],
@@ -12712,6 +12713,8 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-09.245', t: 'Мелкие исправления', items: [
+    ['🚚', 'Грузовик в меню для тестов', 'Кнопка «Грузовик приехал» теперь закрывает меню, чтобы было видно, как он едет, а вечером переводит часы на полдень — грузовик успевает доехать до склада.'] ] },
   { v: '2026-12-09.244', t: 'Паровозик', items: [
     ['🚂', 'По железной дороге ходит паровозик', 'Дважды в день за фермой проезжает старинный паровоз с тендером, товарными вагонами и пассажирским вагоном с открытыми площадками. Колёса крутятся, из трубы идёт дымок.'],
     ['🌉', 'Новые рельсы и мост', 'Пути стали шире — как раз под колёса поезда, а рельсы на мосту через реку теперь ровно продолжают дорогу.'],
