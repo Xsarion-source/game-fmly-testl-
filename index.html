@@ -1138,6 +1138,7 @@ const UPGRADES = {
   resto: { name: 'Ресторан', ico: '🍽️', desc: l => l === 0 ? `Ресторан у железной дороги: гости сидят на веранде и едят то, что поставишь в меню, — закуски, горячее, напитки и десерты с фермы. Платят дороже лавки, но повару и официантам каждое утро — зарплата ${RESTO.wage[1]}💰` : `По ${RESTO.slots[l + 1]} блюда в разделе меню, до ${RESTO.cap[l + 1]} порций на блюдо. Зарплаты — ${RESTO.wage[l + 1]}💰 в день`, cost: l => [60000, 90000, 150000][l], max: 3, need: () => S.up.kitchen > 0, needText: 'Откроется, когда построишь кухню 🍲' },
   kitchen: { name: 'Кухня', ico: '🍲', desc: l => l === 0 ? 'Домик в Цеховом дворе: на плите — омлет 🍳, на столе — солёные огурцы 🥒🫙 из теплицы. Супы, салаты, стейки и бургеры — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('kitchen', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Плита и стол работают в ${KITCHEN_RATE[l + 1]} раза быстрее`, cost: l => [3500, 6000, 9000, 30000][l], max: 4 },
   sty: { name: 'Свинарник', ico: '🐖', desc: l => l === 0 ? 'Сарайчик с загоном и лужей справа от склада и 2 свиньи. Ночью корми их кормом из кормоцеха (из 🥕 и 🫜) или овощами — днём каждая сытая свинья даёт 2 🥓 бекона' : `+1 свинья и +1 место в загоне (свиней ${pigN()}, мест ${styCap()}). Сытые свиньи приносят поросят 🐷 — они подрастают в свиней`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.store >= 1, needText: 'Откроется, когда построишь склад 📦' },
+  station: { name: 'Ж/Д станция', ico: '🚉', desc: () => 'Станция «Солнечная» за рекой, у самых путей: перрон, вокзал с часами и навес. Каждое утро, кроме воскресенья, поезд встаёт у перрона и стоит до вечера', cost: () => 80000, max: 1 },
   truffle: { name: 'Трюфели', ico: '🍄', desc: () => `Свиньи учатся искать трюфели: каждая сытая свинья иногда находит в загоне 🍄 — несколько штук в неделю. Трюфель дорогой — ${GOODS.truffle.price}💰. С маслопрессом из трюфеля и масла делается трюфельное масло`, cost: () => 40000, max: 1, need: () => S.up.sty >= 1, needText: 'Откроется, когда построишь свинарник 🐖' },
   fold: { name: 'Овчарня', ico: '🐑', desc: l => l === 0 ? 'Овчарня с загоном за рекой и 2 овцы. Шерсть 🐑 отрастает за полдня — стриги у калитки загона или назначь помощнику роль «Овцы»' : `+2 овцы (сейчас ${sheepN()})`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.east >= 1, needText: 'Откроется, когда откроешь зону «За рекой» 🚜' },
   press: { name: 'Соки и варенье', ico: '🧃🍎', desc: l => l === 0 ? 'Домик в саду: пресс давит яблочный сок 🧃, котёл варит яблочное варенье с сахаром — по 2 банки за раз. Другие соки и варенья — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('press', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Пресс и котёл работают в ${[1, 1.5, 2][l]} раза быстрее`, cost: l => [60000, 70000, 100000][l], max: 3, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
@@ -1157,7 +1158,7 @@ const UPGRADES = {
 };
 
 // с какого уровня фермы ⭐ открывается улучшение (уже купленное не закрывается никогда)
-const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, truffle: 30 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
+const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, station: 30, truffle: 31 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
 // уровень фермы для следующего уровня здания: [для 1-го, 2-го, …] (у остальных улучшений — только для первой покупки)
 const UP_LVLS = { resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32] };
 // в строке улучшения — уровень, который покупаешь (на максимуме — «макс.»); у разовых улучшений уровня нет
@@ -1436,7 +1437,7 @@ function rebuildBorder() {   // перестраивается, когда от�
   for (let y = Math.min(...ys); y <= Math.max(...ys); y++) for (let x = Math.min(...xs); x <= Math.max(...xs); x++) {
     if (!ownedCell(x, y)) continue;
     const io = (nx, ny) => [[x, y], [nx, ny]];
-    if (!ownedCell(x, y - 1)) decor.push({ kind: 'border', a: [x, y], b: [x + 1, y], io: io(x, y - 1), z: x + y + .1 });
+    if (!ownedCell(x, y - 1) && !onRail(x, y - 1)) decor.push({ kind: 'border', a: [x, y], b: [x + 1, y], io: io(x, y - 1), z: x + y + .1 });
     if (!ownedCell(x - 1, y)) decor.push({ kind: 'border', a: [x, y], b: [x, y + 1], io: io(x - 1, y), z: x + y + .1 });
     if (!ownedCell(x + 1, y)) decor.push({ kind: 'border', a: [x + 1, y], b: [x + 1, y + 1], io: io(x + 1, y), z: x + y + 1.6 });
     if (!ownedCell(x, y + 1) && y + 1 < ROAD) decor.push({ kind: 'border', a: [x, y + 1], b: [x + 1, y + 1], io: io(x, y + 1), z: x + y + 1.6 });
@@ -1541,7 +1542,7 @@ const FUTURE = [
   { name: 'Сад и цветы', key: 'grove', x0: -14, y0: 2, x1: -2, y1: 14, sign: [-4, 14] },
   { name: 'За рекой', key: 'east', x0: 40, y0: -2, x1: 51, y1: 14, sign: [45, 14] },
   { name: 'Ресторан', key: 'resto', x0: -2, y0: -13, x1: 6, y1: -2, sign: [2, -2] },
-  { name: 'Ж/Д станция', x0: 40, y0: -13, x1: 51, y1: -4, sign: [45, -4] },
+  { name: 'Ж/Д станция', key: 'station', x0: 40, y0: -15, x1: 51, y1: -4, sign: [45, -4] },
   { name: 'Берег озера', x0: 26, y0: 21, x1: 33, y1: 33, sign: [29, 21] },
 ];
 const PAN_X1 = Math.max(...FUTURE.map(Z => (Z.x1 + 1 - Z.y0) * TW / 2)) + 60;   // камера вправо — до края самой дальней будущей зоны
@@ -1684,7 +1685,7 @@ S.up.milker ??= 0; S.up.clover ??= 0; S.up.pasture ??= 0; S.up.tank ??= 0;
 S.up.feedmill ??= 0; S.fm ??= { hen: { q: 0, t: 0, out: 0 }, cow: { q: 0, t: 0, out: 0 } };
 S.fm.pig ??= { q: 0, t: 0, out: 0 }; S.up.sty ??= 0; S.sty ??= { fedDay: 0, fed: 0, b: 0, t: 0, day: 0 };   // свинарник
 S.up.resto ??= 0; S.resto ??= { m: {}, cash: 0, t: 0, off: 0, wk: null, day: 0, e: 0, ey: 0 }; S.resto.st ??= 0; S.resto.fd ??= 0; S.resto.ft ??= 0; S.resto.bqN ??= 0;   // ресторан: меню по разделам, касса, выручка сегодня/вчера
-S.sty.extra ??= 0; S.sty.lets ??= []; S.sty.tr ??= 0; S.up.truffle ??= 0;   // выросшие из поросят, поросята (день рождения), найденные трюфели
+S.sty.extra ??= 0; S.sty.lets ??= []; S.sty.tr ??= 0; S.up.truffle ??= 0; S.up.station ??= 0;   // выросшие из поросят, поросята (день рождения), найденные трюфели
 if (!S.mig.fm) {   // кормоцех: у кого уже есть куры или коровы — получают его в подарок с запасом корма; сеновал убран — деньги за него вернули
   S.mig.fm = 1;
   if (S.up.coop || S.up.barn) { S.up.feedmill ||= 1; S.fm.hen.out += S.up.coop ? 10 : 0; S.fm.cow.out += S.up.barn ? 10 : 0; S.mig.fmGift = 1; }
@@ -1749,7 +1750,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-09.247';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-09.248';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2955,18 +2956,30 @@ let trainRun = null, trainPuffs = [], trainSeen = '';
 const trainLen = () => TRAIN_CARS.reduce((q, c) => q + c.f + c.r + TRAIN_GAP, 0) / 64;   // в клетках
 function trainCarsAt(T) {   // середины вагонов (x) от головы к хвосту
   const o = []; let a = 0; for (const c of TRAIN_CARS) { o.push({ k: c.k, x: T.x - T.dir * (a + c.f) / 64 }); a += c.f + c.r + TRAIN_GAP; } return o; }
+const TRAIN_STOP = { a: .9, go: .6 };   // у станции: торможение и разгон (клеток/с²); когда трогается
+const trainStops = () => stationOn() && cal().dow !== 6;   // с вокзалом поезд встаёт у перрона, в воскресенье поездов нет
+const trainStopHead = () => STP.x0 + .25 + trainLen();   // хвост — у левого края перрона: вагоны у перрона, паровоз за ним, не на мосту
 function updateTrain(dt) {
-  if (S.night || !S.started) { trainRun = null; trainPuffs.length = 0; return; }
-  const f = S.t / DAY_LEN;
+  if (S.night || !S.started || (stationOn() && cal().dow === 6)) { trainRun = null; trainPuffs.length = 0; return; }
+  const f = S.t / DAY_LEN, stops = trainStops();
   if (!trainRun) TRAIN.at.forEach((t0, i) => { const key = S.day + ':' + i;
-    if (f >= t0 && f < t0 + .03 && trainSeen !== key) { trainSeen = key; const dir = (S.day + i) % 2 ? -1 : 1;
-      trainRun = { dir, x: dir > 0 ? TRAIN.x0 : TRAIN.x1, ph: 0, puff: 0 }; } });
+    if (stops && i) return;   // вечером поезд не приходит — уходит тот, что стоял у перрона
+    const late = stops && f >= t0 + .03 && f < TRAIN_STOP.go;   // зашли в игру днём — поезд уже стоит
+    if (((f >= t0 && f < t0 + .03) || late) && trainSeen !== key) { trainSeen = key; const dir = stops ? 1 : (S.day + i) % 2 ? -1 : 1;   // к станции — всегда слева направо
+      trainRun = { dir, x: dir > 0 ? TRAIN.x0 : TRAIN.x1, ph: 0, puff: 0, v: TRAIN.v, st: stops ? 'in' : 'run' };
+      if (late) Object.assign(trainRun, { x: trainStopHead(), v: 0, st: 'stop' }); } });
   for (const p of trainPuffs) { p.age += dt; p.z += dt * 18; p.x -= dt * .25; p.y -= dt * .12; }
   trainPuffs = trainPuffs.filter(p => p.age < 1.6);
   const T = trainRun; if (!T) return;
-  T.x += T.dir * TRAIN.v * dt; T.ph -= TRAIN.v * dt * 64 / 18;   // колёса катятся вперёд без проскальзывания (радиус 18): в координатах вагона поезд всегда едет к +a, при любом направлении
+  if (T.st === 'in') { const d = (trainStopHead() - T.x) * T.dir;   // тормозит так, чтобы встать точно у перрона
+    T.v = Math.min(TRAIN.v, Math.sqrt(2 * TRAIN_STOP.a * Math.max(0, d)));
+    if (d <= .02) { T.x = trainStopHead(); T.v = 0; T.st = 'stop'; } }
+  else if (T.st === 'stop') { if (f >= TRAIN_STOP.go || !stationOn()) T.st = 'out'; }
+  else if (T.st === 'out') T.v = Math.min(TRAIN.v, T.v + TRAIN_STOP.a * dt);
+  const v = T.v ?? TRAIN.v;
+  T.x += T.dir * v * dt; T.ph -= v * dt * 64 / 18;   // колёса катятся вперёд без проскальзывания (радиус 18): в координатах вагона поезд всегда едет к +a, при любом направлении
   T.puff -= dt;
-  if (T.puff <= 0) { T.puff = .16; const hx = T.x - T.dir * (TRAIN_CARS[0].f - 78) / 64; trainPuffs.push({ x: hx, y: RAIL_Y + .5, z: 64, age: 0, r: 4 + Math.random() * 2 }); }
+  if (T.puff <= 0) { T.puff = v > .3 ? .16 : .9; const hx = T.x - T.dir * (TRAIN_CARS[0].f - 78) / 64; trainPuffs.push({ x: hx, y: RAIL_Y + .5, z: 64, age: 0, r: (v > .3 ? 4 : 2.6) + Math.random() * 2 }); }   // у перрона — редкие облачка
   if ((T.dir > 0 && T.x - trainLen() > TRAIN.x1) || (T.dir < 0 && T.x + trainLen() < TRAIN.x0)) trainRun = null;
 }
 function drawTrain(t) {
@@ -5289,6 +5302,8 @@ const RESTO_LAYOUT = {   // столики по длине зала: b — кв�
 };
 const restoTableList = () => RESTO_LAYOUT[restoAnnex() ? 'a' : restoLen()];
 const restoTablePos = i => { const t = restoTableList()[i]; return t ? [t.x, t.y] : [RHALL.x0, RHALL.y0]; };
+decor.push({ kind: 'station', x: 44, y: -13, z: 44 - 11 });
+for (let i = 0; i < 6; i++) decor.push({ kind: 'stDeco', i, get x() { return STD[this.i].x; }, get y() { return STD[this.i].y; }, get z() { const o = STD[this.i]; return (o.x1 ?? o.x) + (o.y1 ?? o.y); } });   // фонари, лавочки и клумбы у тропинки   // станция: перрон, навес и вокзал одним рисунком — поезд всегда под ними
 decor.push({ kind: 'resto', x: RHALL.x0, y: RHALL.y0, z: RHALL.x0 + RHALL.y1 - .6 });   // зал — раньше столиков на веранде
 for (let i = 0; i < 3; i++) decor.push({ kind: 'restoP', i, get x() { return restoPots()[this.i][0]; }, get y() { return restoPots()[this.i][1]; }, get z() { return this.x + this.y; } });
 for (let i = 0; i < 4; i++) decor.push({ kind: 'restoT', i, get x() { return restoTablePos(this.i)[0]; }, get y() { return restoTablePos(this.i)[1]; }, get z() { return this.x + this.y; } });
@@ -5778,6 +5793,151 @@ function drawRestoBubble() {   // над рестораном — сколько
   drawBubbleAt(lift((RHALL.x0 + RHALL.x1) / 2, RHALL.y1, 102), `💰${fmtN(Math.round(S.resto.cash))}`, true);
 }
 
+// ---------- 🚉 Ж/Д станция ----------
+// перрон вдоль путей, домик вокзала с часами на торце и навес над перроном; поезд встаёт у перрона (пн–сб, с утра до вечера)
+const stationOn = () => { try { return (S.up.station || 0) > 0; } catch { return false; } };
+// всё по клеткам: нижние края (фасад y1, бок x1) — на линиях сетки
+const STP = { x0: 41, x1: 51, y0: -15, y1: -13, h: 10 };   // перрон: от края шпал до вокзала
+const STB = { x0: 44, x1: 49, y0: -13, y1: -11, h: 56, rz: 98, o: .14 };   // вокзал
+const STL = [41.6, 50.4];   // фонари на перроне (x), вдоль дальнего края от путей; за вокзалом их не видно — только по краям
+const STZ = { x0: 44, x1: 49, y0: -11, y1: -8 };   // мощёная площадка перед фасадом
+const stationPlaza = (x, y) => stationOn() && x >= STZ.x0 && x < STZ.x1 && y >= STZ.y0 && y < STZ.y1;
+function stationPave(x, y) {   // клетка площадки: четыре плиты, по краю площадки — бордюр
+  poly(tilePts(x, y), '#d9d0bd', '#d9d0bd');
+  for (const f of [.5]) { seg(iso(x + f, y), iso(x + f, y + 1), 'rgba(110,90,60,.3)', 1); seg(iso(x, y + f), iso(x + 1, y + f), 'rgba(110,90,60,.3)', 1); }
+  seg(iso(x, y), iso(x + 1, y), 'rgba(110,90,60,.3)', 1); seg(iso(x, y), iso(x, y + 1), 'rgba(110,90,60,.3)', 1);
+  const h = hash(x, y); if (h > .6) { const c = iso(x + .25 + (h > .8 ? .5 : 0), y + .75); ctx.globalAlpha = .12; circle(c.x, c.y, 5, '#6b5a40'); ctx.globalAlpha = 1; }   // плиты чуть разного тона
+  const edge = (a, b) => { seg(a, b, '#a99a7e', 3.2); seg(a, b, '#c9bda4', 1.6); };
+  if (y + 1 === STZ.y1 && !stationPath(x, y + 1)) edge(iso(x, y + 1), iso(x + 1, y + 1));
+  if (x === STZ.x0) edge(iso(x, y), iso(x, y + 1)); if (x + 1 === STZ.x1) edge(iso(x + 1, y), iso(x + 1, y + 1));
+}
+const ST_TREES = { '40,-12': 1.05, '42,-11': .9, '51,-11': 1, '50,-10': .92 };   // пара деревьев в пустых углах слева и справа от вокзала (не перед стеной с часами)
+const stationPath = (x, y) => stationOn() && ((x === 46 && y >= STB.y1 && y <= -1) || (y === -1 && x >= 46 && x <= 51 && eastOpen()) || (x === 51 && y >= -1 && y <= BF.head && eastOpen()));   // от двери вокзала — к межe поля за рекой
+function stationClock(P, r) {   // круглые часы на торце (плоскость yz): стрелки — по времени дня
+  const fr = S.t / DAY_LEN, hr = 6 + fr * 16, a1 = (hr % 12) / 12 * Math.PI * 2, a2 = (hr % 1) * Math.PI * 2;
+  ctx.save(); ctx.translate(P.x, P.y); ctx.transform(1, -.5, 0, 1, 0, 0);
+  ctx.beginPath(); ctx.arc(0, 0, r + 2.2, 0, 7); ctx.fillStyle = '#d9a93a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = 'rgba(90,58,36,.5)'; ctx.lineWidth = .8; ctx.stroke();
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, q = r - (k % 3 ? 1.6 : 2.4); ctx.beginPath(); ctx.moveTo(Math.sin(a) * q, -Math.cos(a) * q); ctx.lineTo(Math.sin(a) * (r - .6), -Math.cos(a) * (r - .6)); ctx.strokeStyle = INK; ctx.lineWidth = k % 3 ? .7 : 1.2; ctx.stroke(); }
+  ctx.lineCap = 'round'; ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a1) * r * .5, -Math.cos(a1) * r * .5); ctx.stroke();
+  ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a2) * r * .78, -Math.cos(a2) * r * .78); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 1.1, 0, 7); ctx.fillStyle = '#c4473a'; ctx.fill(); ctx.restore();
+}
+function stationPlatform() {
+  const { x0, x1, y0, y1, h } = STP, T = (x, y) => lift(x, y, h);
+  gface([T(x0, y1), T(x1, y1), lift(x1, y1, 0), lift(x0, y1, 0)], '#b8ab94', '#9a8c74', INK, 1.2);   // передняя стенка
+  ctx.save(); shape([T(x0, y1), T(x1, y1), lift(x1, y1, 0), lift(x0, y1, 0)]); ctx.clip();
+  for (let x = x0 + .5, k = 0; x < x1; x += .5, k++) seg(lift(x, y1, 0), lift(x, y1, h), 'rgba(80,60,40,.3)', 1);   // кладка
+  seg(lift(x0, y1, h / 2), lift(x1, y1, h / 2), 'rgba(80,60,40,.25)', 1); ctx.restore();
+  gface([T(x1, y0), T(x1, y1), lift(x1, y1, 0), lift(x1, y0, 0)], '#a39680', '#887a64', INK, 1.2);   // торец
+  const top = [T(x0, y0), T(x1, y0), T(x1, y1), T(x0, y1)];
+  gface(top, '#ddd3bf', '#cfc4ae', null, 0);
+  ctx.save(); shape(top); ctx.clip();
+  for (let x = x0 + .5; x < x1; x += .5) seg(T(x, y0 + .2), T(x, y1), 'rgba(110,90,60,.28)', 1);   // плиты
+  seg(T(x0, (y0 + y1) / 2 + .1), T(x1, (y0 + y1) / 2 + .1), 'rgba(110,90,60,.22)', 1);
+  shape([T(x0, y0), T(x1, y0), T(x1, y0 + .16), T(x0, y0 + .16)]); ctx.fillStyle = '#f2d34a'; ctx.fill();   // жёлтая кромка у путей
+  seg(T(x0, y0 + .16), T(x1, y0 + .16), 'rgba(140,100,20,.5)', 1);
+  ctx.restore(); shape(top); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+}
+function stationLamps() { for (const x of STL) stationLamp(x, STP.y1 - .3, STP.h); }   // фонари на перроне
+function stationBuilding() {
+  const { x0, x1, y0, y1, h, rz, o } = STB, mid = (y0 + y1) / 2, lit = restoLit();
+  const wall = [['#ffe9b8', '#f2d08c'], ['#efd39a', '#ddb978']], low = [['#b8553f', '#9a4433'], ['#a24a37', '#86392b']];
+  const glass = lit ? ['#ffe6a0', '#f7c35e'] : ['#cfe6ef', '#9cc6d8'];
+  softShadow(x0, y0, x1 + .4, y1 + .2, .3);
+  const he = h - o * (rz - h) / (mid - y0), X = x1 + o, th = 4, RL = '#c4473a', RD = '#97352b';   // крыша: карниз со свесом ниже верха стены — скаты продолжают края фронтона
+  const back = [lift(x0 - o, y0 - o, he), lift(X, y0 - o, he), lift(X, mid, rz), lift(x0 - o, mid, rz)];
+  const front = [lift(x0 - o, mid, rz), lift(X, mid, rz), lift(X, y1 + o, he), lift(x0 - o, y1 + o, he)];
+  const dn = p => ({ x: p.x, y: p.y + th });
+  gface(back, darken(RD, .9), darken(RD, .75), INK, 1.4);   // дальний скат — за всем домом: первым
+  const side = [lift(x1, y0, 0), lift(x1, y1, 0), lift(x1, y1, h), lift(x1, mid, rz), lift(x1, y0, h)];   // торец со фронтоном — одной стеной, без шва
+  gface(fY(x0, x1, y1, 0, h), ...wall[0]); gface(side, ...wall[1]);
+  gface(fY(x0, x1, y1, 0, 11), ...low[0], null, 0); gface(fX(x1, y0, y1, 0, 11), ...low[1], null, 0);   // кирпичный цоколь
+  ctx.save(); shape(fY(x0, x1, y1, 0, 11)); ctx.clip(); for (let z = 3.7; z < 11; z += 3.7) seg(lift(x0, y1, z), lift(x1, y1, z), 'rgba(60,20,10,.35)', .8); ctx.restore();
+  ctx.save(); shape(fX(x1, y0, y1, 0, 11)); ctx.clip(); for (let z = 3.7; z < 11; z += 3.7) seg(lift(x1, y0, z), lift(x1, y1, z), 'rgba(60,20,10,.35)', .8); ctx.restore();
+  seg(lift(x0, y1, 11), lift(x1, y1, 11), INK, 1.3); seg(lift(x1, y0, 11), lift(x1, y1, 11), INK, 1.3);
+    { const zb = h - 9;   // фронтон: выше пояса — вертикальные доски; пояс ниже кровли — оба конца видны на углах стены
+    ctx.save(); shape(side); ctx.clip();
+    gface([lift(x1, y0, zb), lift(x1, y1, zb), lift(x1, y1, rz), lift(x1, y0, rz)], '#f6dfa8', '#e9c98a', null, 0);
+    for (let y = y0 + .16; y < y1; y += .16) seg(lift(x1, y, zb), lift(x1, y, rz), 'rgba(120,85,40,.35)', 1);
+    ctx.restore();
+    gface(fX(x1, y0, y1, zb - 3, zb), '#a8643c', '#8a4f2e', INK, 1.2);   // пояс-планка
+    seg(lift(x1, y0, zb - .6), lift(x1, y1, zb - .6), 'rgba(255,220,180,.45)', .9); }
+restoEdge(fY(x0, x1, y1, 0, h), 1.5); restoEdge(side, 1.5);
+  stationClock(lift(x1 + .01, mid, h + 13), 6.2);
+  const win = (a, b, face, pl) => {   // высокое окно с полукруглым верхом — как на старых вокзалах
+    const P = face === 'y' ? (u, z) => lift(u, pl, z) : (u, z) => lift(pl, u, z), z0 = 17, z1 = 34, m = (a + b) / 2, r = (b - a) / 2;
+    const arc = (k, d = 0) => { const pts = []; for (let i = 0; i <= 8; i++) { const t = Math.PI * i / 8; pts.push(P(m - Math.cos(t) * (r - d), z1 + Math.sin(t) * (r - d) * 24 - d)); } return pts; };
+    gface([P(a, z0), P(a, z1), ...arc(0).slice(1, -1), P(b, z1), P(b, z0)], '#2f5f42', '#27503a', INK, 1.2);
+    gface([P(a + .06, z0 + 1), P(a + .06, z1), ...arc(.06).slice(1, -1), P(b - .06, z1), P(b - .06, z0 + 1)], ...glass, null, 0);
+    seg(P(m, z0 + 1), P(m, z1 + r * 22), '#fff4dc', 1.3); seg(P(a + .06, z1), P(b - .06, z1), '#fff4dc', 1.2);
+    poly([P(a - .06, z0 - 2), P(b + .06, z0 - 2), P(b + .06, z0), P(a - .06, z0)], '#fff4dc', INK, .9);   // подоконник
+  };
+  const dm = (x0 + x1) / 2, da = dm - .32, db = dm + .32, dh = 36;   // дверь посередине фасада
+  gface(fY(da - .07, db + .07, y1, 0, dh + 3), '#2f5f42', '#27503a', INK, 1.2);
+  gface(fY(da, db, y1, 0, dh), '#8a5a3a', '#6e4630', INK, 1.1); seg(lift(dm, y1, 0), lift(dm, y1, dh), INK, 1.1);
+  for (const [p, q] of [[da, dm], [dm, db]]) gface(fY(p + .06, q - .06, y1, 18, dh - 3), ...glass, null, 0);
+  for (const c of [x0 + .6, x0 + 1.6, x1 - 1.6, x1 - .6]) win(c - .24, c + .24, 'y', y1);   // окна — по середине клеток, между ними и дверью — простенки
+  for (const c of [y0 + .5, y1 - .5]) win(c - .22, c + .22, 'x', x1);
+  {
+    gface([back[1], back[2], dn(back[2]), dn(back[1])], darken(RD, .62), darken(RD, .52), INK, 1.2);   // торцы скатов — перед фронтоном
+    gface([front[1], front[2], dn(front[2]), dn(front[1])], darken(RD, .7), darken(RD, .6), INK, 1.2);
+    gface([front[3], front[2], dn(front[2]), dn(front[3])], darken(RD, .75), darken(RD, .6), INK, 1.2);   // карниз
+    gface(front, RL, RD, INK, 1.5);
+    for (let k = 1; k < 4; k++) { const f = k / 4, a = mix(front[0], front[3], f), b = mix(front[1], front[2], f); seg(a, b, 'rgba(70,25,15,.35)', 1.3); seg({ x: a.x, y: a.y + 1.5 }, { x: b.x, y: b.y + 1.5 }, 'rgba(255,220,200,.2)', 1); }
+    seg(front[0], front[1], 'rgba(255,230,210,.55)', 1.8); }   // блик на коньке
+  { const a = dm - 1.05, b = dm + 1.05, z0 = dh + 4, z1 = dh + 13;   // вывеска над дверью
+    gface(fY(a, b, y1 + .02, z0, z1), '#2f5f42', '#27503a', '#e8c66a', 1.3); restoEdge(fY(a, b, y1 + .02, z0, z1), 1.2);
+    const c = lift(dm, y1 + .02, (z0 + z1) / 2); ctx.save(); ctx.translate(c.x, c.y); ctx.transform(1, .5, 0, 1, 0, 0);
+    ctx.fillStyle = '#ffe08a'; ctx.font = '900 7.5px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('СОЛНЕЧНАЯ', 0, .5); ctx.restore(); }
+  roofChimney(x0 + .6, mid + .3, .3, .3, mid, y1 + o, he, rz, rz + 8, ['#c9705a', '#a85846'], ['#a85846', '#8a4636'], false, 1.1);   // труба на переднем скате
+}
+// подход к вокзалу: вдоль тропинки (клетки x 46) — фонари, лавочки, у фасада — клумбы
+const STD = [{ k: 'bed', x: 44.3, x1: 45.75, y: -10.8, y1: -10.25 }, { k: 'bed', x: 47.25, x1: 48.7, y: -10.8, y1: -10.25 },
+  { k: 'lamp', x: 45.82, y: -9.6 }, { k: 'lamp', x: 47.18, y: -9.6 },
+  { k: 'bench', x: 45.62, y: -8.5, s: -1 }, { k: 'bench', x: 47.38, y: -8.5, s: 1 }];   // всё — на площадке
+function stationLamp(x, y, z = 0) {   // фонарь на столбе: вечером и ночью горит
+  const lit = S.night || S.t / DAY_LEN > .7, b = lift(x, y, z);
+  circle(b.x, b.y, 3, INK); circle(b.x, b.y, 2, '#2e3a44');
+  vline(x, y, z, z + 34, INK, 3.4); vline(x, y, z, z + 34, '#2e3a44', 2);
+  const q = lift(x, y, z + 37);
+  if (lit) { const g = ctx.createRadialGradient(q.x, q.y, 1, q.x, q.y, 16); g.addColorStop(0, 'rgba(255,231,166,.7)'); g.addColorStop(1, 'rgba(255,231,166,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, 16, 0, 7); ctx.fill(); }
+  rr(q.x - 3.6, q.y - 4.5, 7.2, 8, 1.6, INK); rr(q.x - 2.7, q.y - 3.6, 5.4, 6.2, 1.1, lit ? '#fff2c0' : '#e9eef2');
+  poly([{ x: q.x - 4.6, y: q.y - 4.5 }, { x: q.x + 4.6, y: q.y - 4.5 }, { x: q.x, y: q.y - 8.5 }], '#2e3a44', INK, 1);
+}
+function stationBench(x, y, sd) {   // лавочка вдоль тропинки, лицом к ней; sd — с какой стороны спинка (−1 — дальше от нас, +1 — ближе)
+  const ya = y - .42, yb = y + .42, W = ['#c99a62', '#a87a48'], Wd = ['#a87a48', '#8f6538'], top = ['#f0c98e', '#dcae70'], leg = ['#3a3f45', '#2a2e33'];
+  const back = () => toonBox(x + sd * .16 - .04, ya, .08, yb - ya, 10, W, Wd, ['#e2b679', '#c99a5e'], 8, 1.1);
+  for (const yy of [ya + .06, yb - .06]) toonPost(x, yy, 0, 7, .035, leg);
+  if (sd < 0) back();
+  toonBox(x - .16, ya, .32, yb - ya, 2, W, Wd, top, 6, 1.1);   // сиденье
+  if (sd > 0) back();
+}
+function stationBed(x0, x1, y0, y1) {   // клумба в кирпичном бортике; зимой — под снегом
+  const win = season().id === 'winter';
+  gface([lift(x0, y0, 3), lift(x1, y0, 3), lift(x1, y1, 3), lift(x0, y1, 3)], win ? '#f2f5f7' : '#7a5234', win ? '#dfe6ea' : '#5e3d26', null);
+  gface(fY(x0, x1, y1, 0, 3.5), '#c86a4e', '#a5503a', INK, 1); gface(fX(x1, y0, y1, 0, 3.5), '#b55e44', '#8f4632', INK, 1);
+  ctx.save(); shape(fY(x0, x1, y1, 0, 3.5)); ctx.clip(); for (let x = x0 + .2; x < x1; x += .2) seg(lift(x, y1, 0), lift(x, y1, 3.5), 'rgba(60,20,10,.4)', .8); ctx.restore();
+  if (win) return;
+  const cols = season().id === 'autumn' ? ['#e0892f', '#c9542f', '#f2c632'] : ['#ff7fb6', '#ffd84d', '#ffffff', '#b98cf0'];
+  for (let k = 0, n = Math.round((x1 - x0) * 7); k < n; k++) {
+    const x = x0 + .1 + (x1 - x0 - .2) * (k + .5) / n, y = y0 + .14 + (hash(k, x * 7) * (y1 - y0 - .28)), c = lift(x, y, 3);
+    circle(c.x, c.y - 1, 4, '#4f9e45'); circle(c.x - 1.5, c.y - 2.5, 2, '#6dbb5a');
+    const f = lift(x, y, 8), col = cols[k % cols.length];
+    for (let a = 0; a < 5; a++) circle(f.x + Math.cos(a * 1.26) * 1.8, f.y + Math.sin(a * 1.26) * 1.1, 1.5, col);
+    circle(f.x, f.y, 1, '#e8a23a'); }
+}
+function drawStationDeco(d) {
+  if (!stationOn()) return;
+  const o = STD[d.i];
+  if (o.k === 'lamp') stationLamp(o.x, o.y); else if (o.k === 'bench') stationBench(o.x, o.y, o.s); else stationBed(o.x, o.x1, o.y, o.y1);
+}
+function drawStation() {
+  if (!stationOn()) return;
+  stationPlatform(); stationLamps(); stationBuilding();
+}
+
 // ---------- 🐝 Пасека ----------
 // ульи сами копят мёд днём; цветущие цветочные грядки ускоряют (+4% каждая); ночью, зимой и в дождь — нет
 const HIVE_T = DAY_LEN / 4, HIVE_CAP = 12, COMB_CHANCE = .06;
@@ -6076,7 +6236,7 @@ function buyUpgrade(key) {
   if (key === 'grove') { syncTrees(); syncFl(); NEAR = null; }
   if (key === 'east') { syncBf(); NEAR = null; }
   if (key === 'fold') syncSheep();
-  if (key === 'sty' || key === 'resto') NEAR = null;
+  if (key === 'sty' || key === 'resto' || key === 'station') NEAR = null;
   if (key === 'weave' || key === 'kitchen') NEAR = null;
   if (key === 'greenhouse') syncGh();
   if (key === 'store') { if (!S.truck.c && S.day < truckDue()) S.truck.c = truckMake(); NEAR = null; }
@@ -6096,6 +6256,7 @@ function buyUpgrade(key) {
   const msg = {
     east: ['', '🚜 За рекой открыто! Дядя Миша уже заводит трактор — тапни на поле, чтобы выбрать, что сеять', '🌾 Третья полоса вспахана', '🌻 Четвёртая полоса вспахана'][S.up.east], motor: '⚙️ Трактор с новым мотором ездит быстрее', far: S.up.far === 1 ? '🌾 Дальнее поле вспахано! Выбери семена в «Засеять» и тапни по грядкам за складом' : '🌾 На дальнем поле ещё 6 грядок', weave: S.up.weave === 1 ? '🧶 Ткацкая мастерская готова! Тапни на неё — спряди пряжу из шерсти' : `🧶 Ткацкая мастерская ${S.up.weave} ур.: новые вещи`, fold: S.up.fold === 1 ? '🐑 Овчарня готова! Когда шерсть отрастёт — тапни на загон, фермер острижёт овец' : '🐑 В загоне новые овцы', combine: '🌾 Комбайн прицеплен — урожая с полосы больше',
     grove: ['', '🌸 Сад и цветы открыт! Тапни на лунку — посадишь вишню, а цветы сажай через «Засеять»', '🍐 Ряд груш и новые грядки готовы', '🍑 Ряд персиков и новые грядки готовы'][S.up.grove],
+    station: '🚉 Станция «Солнечная» готова! Завтра утром поезд остановится у перрона',
     truffle: '🍄 Свиньи учатся искать трюфели! Корми их ночью — днём в загоне будут находки',
     oilpress: '🫗🌻 Маслопресс готов! Ночью засыпай 🌻 на мельнице — утром будет подсолнечное масло',
     land: '🚜 Новые грядки готовы', orchard: '🌳 Сад готов — тапни на место, чтобы посадить яблоню',
@@ -6143,7 +6304,7 @@ function buyUpgrade(key) {
 function upSpot(key) {
   const l = S.up[key];
   return {
-    far: PLOT_SLOTS[Math.min(MAX_PLOTS + 6 * (S.up.far || 0), PLOT_SLOTS.length - 1)], weave: { x: 28, y: -3 }, kitchen: { x: 31, y: -3 }, fridge: { x: 33, y: -3 }, resto: { x: 2, y: -3 }, fold: { x: 43, y: 11 }, sty: { x: STY_SPOT.x, y: STY_SPOT.y }, truffle: { x: STY_SPOT.x, y: STY_SPOT.y }, east: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
+    far: PLOT_SLOTS[Math.min(MAX_PLOTS + 6 * (S.up.far || 0), PLOT_SLOTS.length - 1)], weave: { x: 28, y: -3 }, kitchen: { x: 31, y: -3 }, fridge: { x: 33, y: -3 }, resto: { x: 2, y: -3 }, station: { x: 46, y: -10 }, fold: { x: 43, y: 11 }, sty: { x: STY_SPOT.x, y: STY_SPOT.y }, truffle: { x: STY_SPOT.x, y: STY_SPOT.y }, east: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
     coop: at('coop', 8, 10), nests: at('coop', 8.6, 9), rooster: at('coop', 6.6, 10.2), yard: at('coop', 9.4, 11), barn: at('barn', 14, 5), milker: at('barn', 16.4, 2.6), clover: at('barn', 15, 4), feedmill: { x: 16, y: 0.5 }, tank: at('barn', 16.4, 2.6), butcher: at('barn', 16.4, 2.6), pasture: at('barn', 12.5, 6), clear: S.up.clear ? at('dairy', 18, 9) : at('mill', 18, 5), mill: at('mill', 18, 5), dairy: at('dairy', 17, 9), millBin: at('mill', 18, 5), stones: at('mill', 18, 5), oilpress: at('mill', 18, 5), dairyBin: at('dairy', 17, 9), dhouse: at('dairy', 17, 9), churn: at('dairy', 17, 9), greenhouse: at('gh', 14, S.up.greenhouse ? 9 : 8), helper: at('home', 3, 3),
     house: at('home', 2, 2), bakery: at('home', 4, 3), trays: at('home', 4, 2), cozy: COZY_SPOTS[Math.min(l, 4)], ads: at('ads', 12, 10),
     fert: at('fert', 9, 1), sign: at('stall', 4, 10), slots: at('stall', 3, 10), stall2: at('stall', 0, 10), seasonstand: at('stall', 2, 10), fairstall: { x: 21 + 2 * Math.min(l, 1), y: 23 }, fairbake: { x: 16, y: 28 }, bench: BENCHES[Math.min(l, BENCHES.length - 1)],
@@ -6181,6 +6342,7 @@ const BADGE_GROUPS = [
   { name: '🍲 Кухня', keys: ['kitchen', 'fridge'], prodOpen: 'kitchen', at: () => lift(KITCHEN_B.x + 1, KITCHEN_B.y + 1, S.up.kitchen ? 76 : 30) },
   { name: '🐑 Овчарня', keys: ['fold'], at: () => lift(FOLD.x + 1, FOLD.y + 1, S.up.fold ? 60 : 30) },
   { name: '🍽️ Ресторан', keys: ['resto'], at: () => S.up.resto ? lift(2.5, -10.5, 96) : lift(2.5, -2.5, 30) },
+  { name: '🚉 Ж/Д станция', keys: ['station'], at: () => S.up.station ? lift(46.5, -12.6, 90) : lift(45.5, -4.5, 30) },
   { name: '🐖 Свинарник', keys: ['sty', 'truffle'], at: () => S.up.sty ? lift(STY.x + 1, STY.y + 1, 66) : lift(18, -7, 30) },
   { name: '🐝 Пасека', keys: ['hive'], at: () => lift(-12, 11.5, 40) },
   { name: '💐🌹 Букетная мастерская', keys: ['floral', 'giftwrap'], at: () => lift(-1, 12, S.up.floral ? 62 : 30) },
@@ -8706,6 +8868,7 @@ function outTreeAt(x, y) {
   if ((y === ROAD || y === ROAD + 1) && (x >= W || x < 0)) return 0;
   const behind = x < 0 || y < 0 || (x >= W && y < ROAD);
   if (riverAt(x, y, .6) || onRail(x, y) || zoneEdge(x, y) || laneAt(x, y)) return 0;
+  if (stationOn() && x >= 39 && x <= 53 && y >= -15 && y <= -1) return ST_TREES[x + ',' + y] || 0;   // вокруг станции лес отступает от изгороди, на тропинке деревьев нет
   if (zoneSeam(x, y)) return seamTree(x, y) ? 0.85 + hash(y, x) * 0.35 : 0;   // шов между зонами — пара деревьев
   { const Z = zoneIn(x, y); if (Z && zoneOpen(Z) && !(Z.key === 'kitchen' && y < WYARD.front)) return 0; }   // в Цеховом дворе дальний лес пока стоит
   if (groveWalk(x, y)) return 0;   // дорожка из сада к дороге
@@ -8963,7 +9126,7 @@ function draw(t) {
 
   const list = [];
   // вырубленный лес — чистая трава, без пеньков
-  const DRAW = { resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
+  const DRAW = { station: drawStation, stDeco: drawStationDeco, resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
   const settled = zoomSettled(t);
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
@@ -9020,7 +9183,7 @@ function draw(t) {
 const hash = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
 let outTrees = [];
 const swayOn = () => weather() === 'wind' && !S.night && !fairOn();   // в ветер качаются сад и деревья на ферме и в двух рядах вокруг неё (дальний лес — в картинке фона, неподвижен)
-const treeKey = () => clearKey() + (swayOn() ? 100 : 0) + (S.up.store ? 1000 : 0) + (S.up.grove ? 10000 : 0) + (S.up.press ? 100000 : 0) + (S.up.floral ? 200000 : 0) + (eastOpen() ? 400000 : 0) + (yardOpen() ? 800000 : 0) + (S.up.kitchen ? 3200000 : 0) + (S.up.sty ? 1600000 : 0) + (S.up.resto ? 6400000 : 0);
+const treeKey = () => clearKey() + (swayOn() ? 100 : 0) + (S.up.store ? 1000 : 0) + (S.up.grove ? 10000 : 0) + (S.up.press ? 100000 : 0) + (S.up.floral ? 200000 : 0) + (eastOpen() ? 400000 : 0) + (yardOpen() ? 800000 : 0) + (S.up.kitchen ? 3200000 : 0) + (S.up.sty ? 1600000 : 0) + (S.up.resto ? 6400000 : 0) + (stationOn() ? 12800000 : 0);   // у станции деревья на нашей земле — живые, в общем порядке по глубине (вокзал и изгородь их не перекрывают)
 let NEAR = null;
 function nearFarm(d) {   // дерево фермы в пределах двух клеток от открытой земли фермы
   if (!NEAR) { const tr = new Set(decor.filter(o => o.kind === 'tree').map(o => o.x + ',' + o.y)); NEAR = new Set();
@@ -9070,6 +9233,8 @@ function drawOutside(V = viewRect()) {
     if (laneAt(x, y)) { poly(tilePts(x, y), '#cfae78', '#cfae78'); if (h > .75) pebble(c.x + (h - .87) * 40, c.y, 1.4, '#b8935e'); continue; }   // грунтовка к складу
     if (onRail(x, y)) { if (y === RAIL_Y) poly(tilePts(x, y), '#b9ab8e', '#b9ab8e'); continue; }   // насыпь
     if (groveWalk(x, y)) { groveCell(x, y, c, h); continue; }
+    if (stationPlaza(x, y)) { stationPave(x, y); continue; }   // мощёная площадка у входа
+    if (stationPath(x, y)) { poly(tilePts(x, y), '#cfae78', '#cfae78'); if (h > .75) pebble(c.x + (h - .87) * 40, c.y, 1.4, '#b8935e'); continue; }   // тропинка от вокзала
     if (eastOpen() && (eastIn(x, y) || eastPath(x, y))) { eastCell(x, y, c, h); continue; }
     if (yardWalk(x, y) || (S.up.weave > 0 && x >= 27 && x <= 28 && y >= -4 && y <= -2) || (S.up.kitchen > 0 && x >= 31 && x <= 32 && y >= -5 && y <= -4)) { if (yardPath(x, y)) poly(tilePts(x, y), '#cfae78', '#cfae78'); else zoneGrass(x, y, c, h); continue; }
     if (meadowAt(x, y) && !groveAt(x, y)) { meadowCell(x, y, c, h); continue; }
@@ -11443,6 +11608,7 @@ function drawLighting() {
     if (S.up.ads) glows.push([liftG('ads', 12.55, 10.5, S.up.ads >= 3 ? 42 : 24), S.up.ads >= 5 ? 85 : S.up.ads >= 3 ? 65 : 42, .6]);   // подсветка щита
     if (S.up.greenhouse) glows.push([liftG('gh', 14.5, 9, 30), 60]);
     if (S.up.resto) glows.push([lift(1, -9, 22), 60], [lift(4, -9, 22), 60], [lift(5, -10.5, 22), 50], [lift(2.5, -6.5, 40), 85, .3]);   // окна ресторана и гирлянда
+    if (stationOn()) glows.push(...STL.map(x => [lift(x, STP.y1 - .3, STP.h + 37), 34, .8]), ...STD.filter(o => o.k === 'lamp').map(o => [lift(o.x, o.y, 37), 34, .8]), [lift(45, STB.y1, 26), 45, .5], [lift(48, STB.y1, 26), 45, .5]);   // фонари на перроне и окна вокзала
     if (S.up.house >= 2) glows.push([liftG('home', 4, 2.4, 60), 55], [liftG('home', 2.5, 4, 60), 55]);
     if (S.up.cozy >= 5) glows.push([liftG('home', 1.7, 4.3, 29), 38, .5], [liftG('home', 3.35, 4.3, 29), 38, .5]);
     for (const [p, r, a = .35] of glows) {
@@ -12721,6 +12887,14 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-09.248', t: 'Ж/Д станция', items: [
+    ['🚉', 'Станция «Солнечная»', 'С ⭐30 за рекой, у самых путей, можно построить станцию: перрон, вокзал с часами на фронтоне и мощёная площадка с клумбами, фонарями и лавочками. От вокзала тропинка ведёт к большому полю.'],
+    ['🚂', 'Поезд встаёт у перрона', 'Со станцией поезд каждое утро, кроме воскресенья, подходит к перрону, плавно тормозит и стоит до вечера. В воскресенье поездов нет — ферма отдыхает.'],
+    ['🕰️', 'Часы и фонари', 'Стрелки часов на вокзале идут по времени дня, а вечером зажигаются фонари на перроне и у входа.'],
+    ['🔜', 'Скоро', 'В вагоне появятся заморские товары, а рядом со станцией — грядки для редких семян и оранжерея.'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🍄', 'Трюфели — с ⭐31', 'Трюфели теперь открываются на ⭐31 вместо ⭐30 — на ⭐30 появилась станция.'],
+  ] },
   { v: '2026-12-09.247', t: 'Поезд и лес', items: [
     ['🌳', 'Без двойных деревьев', 'Когда поезд проезжает за лесом, деревья перед ним больше не двоятся — поезд аккуратно прячется за кронами.'],
   ] },
