@@ -1749,7 +1749,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-09.246';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-09.247';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2983,19 +2983,25 @@ function drawTrain(t) {
   for (const p of trainPuffs) { const q = lift(p.x, p.y, p.z), k = p.age / 1.6, r = p.r + p.age * 9;
     ctx.globalAlpha = .8 * (1 - k); circle(q.x, q.y, r + 1.2, 'rgba(120,120,120,.5)'); circle(q.x, q.y, r, '#f4f4f2'); ctx.globalAlpha = 1; }
 }
-function trainFront(list, t) {   // деревья леса перед рельсами впечены в фон — поверх поезда рисуем их ещё раз
-  const T = trainRun; if (!T && !trainPuffs.length) return;
-  const xs = T ? trainCarsAt(T).map(c => c.x) : trainPuffs.map(p => p.x);
-  frontTrees(list, Math.floor(Math.min(...xs)) - 3, Math.ceil(Math.max(...xs)) + 8, t);
-}
-const frontSeen = new Set();   // одно дерево — один раз за кадр
-function frontTrees(list, xa, xb, t) {
-  xa = Math.floor(xa); xb = Math.ceil(xb);
-  for (let y = RAIL_Y + 2; y <= RAIL_Y + 6; y++) for (let x = xa; x <= xb; x++) {
-    const k = x + ',' + y; if (frontSeen.has(k)) continue; frontSeen.add(k);
-    const T = OUT_TREE.get(k); if (!T || liftedKeys.has(k)) continue;   // только деревья, что есть в фоне (не по правилу леса: там бывают поля и дорожки); поднятые и так в списке
-    const o = { kind: 'tree', x, y, s: T.s }; list.push({ z: x + y + 1, f: () => drawSprite(o, () => drawTree(o), SPRITE_KEY.tree(o), t) });
-  }
+// поезд — на своём прозрачном слое: из слоя вырезаем деревья леса, что стоят перед рельсами (они впечены в фон и просвечивают сквозь вырез),
+// потом слой кладём на карту. Деревья второй раз не рисуются — иначе копия ложится на впечённую не пиксель в пиксель и видна двойным контуром
+let trainLayer = null;
+function drawTrainLayer(t) {
+  const main = ctx, L = trainLayer || (trainLayer = document.createElement('canvas'));
+  if (L.width !== cv.width || L.height !== cv.height) { L.width = cv.width; L.height = cv.height; }
+  const g = L.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L.width, L.height); g.setTransform(main.getTransform());
+  ctx = g;
+  try {
+    drawTrain(t);
+    const xs = trainRun ? trainCarsAt(trainRun).map(c => c.x) : trainPuffs.map(p => p.x);
+    if (xs.length) { g.globalCompositeOperation = 'destination-out';
+      const xa = Math.floor(Math.min(...xs)) - 3, xb = Math.ceil(Math.max(...xs)) + 8;
+      for (let y = RAIL_Y + 2; y <= RAIL_Y + 6; y++) for (let x = xa; x <= xb; x++) {
+        const D = OUT_TREE.get(x + ',' + y); if (!D) continue;   // деревья, что есть в фоне (поднятые и так рисуются поверх — их вырезать не мешает)
+        const o = { kind: 'tree', x, y, s: D.s }; drawSprite(o, () => drawTree(o), SPRITE_KEY.tree(o), t); }
+      g.globalCompositeOperation = 'source-over'; }
+  } finally { g.globalCompositeOperation = 'source-over'; ctx = main; }
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(L, 0, 0); main.restore();
 }
 // красный амбар склада: 4×2.6 клетки, большие ворота и рампа к дороге
 function drawStoreBarn(d) {
@@ -8955,7 +8961,7 @@ function draw(t) {
   drawPickups();
   drawMarker(t);
 
-  const list = []; frontSeen.clear();
+  const list = [];
   // вырубленный лес — чистая трава, без пеньков
   const DRAW = { resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
   const settled = zoomSettled(t);
@@ -8988,7 +8994,7 @@ function draw(t) {
   list.push({ z: CIRCUS.x + CIRCUS.y + .9, f: () => drawSprite(CIRCUS, drawCircus, (isFair() && !S.night) + season().id, t) });   // шатёр цирка у ярмарки
   if (fairOn()) fairDrawList(list, t);
   if (truckCar) list.push({ z: truckCar.x + truckCar.y, f: drawTruckCar });
-  if (trainRun || trainPuffs.length) { list.push({ z: -1e9, f: () => drawTrain(t) }); trainFront(list, t); }   // поезд — за всем, что перед рельсами
+  if (trainRun || trainPuffs.length) list.push({ z: -1e9, f: () => drawTrainLayer(t) });   // поезд — за всем, что перед рельсами; деревья перед ним — вырезом в его слое
   bfDrawList(list, t);
   for (const c of pigletState) list.push({ z: c.x + c.y, f: () => { const key = animKey(c, 'p'); drawCachedAt(c, key, 48, 44, 24, 34, o => drawPig({ ...o, phase: phaseOf(key) }, 0)); } });
   for (const c of pigState) list.push({ z: c.x + c.y, f: () => { const key = animKey(c, (c.graze ? 'g' : '') + (c.mud ? 'm' : '')); drawCachedAt(c, key, 48, 44, 24, 34, o => drawPig({ ...o, mud: c.mud, phase: phaseOf(key) }, 0)); } });
@@ -12715,6 +12721,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-09.247', t: 'Поезд и лес', items: [
+    ['🌳', 'Без двойных деревьев', 'Когда поезд проезжает за лесом, деревья перед ним больше не двоятся — поезд аккуратно прячется за кронами.'],
+  ] },
   { v: '2026-12-09.246', t: 'Паровозик: поправки', items: [
     ['🛞', 'Колёса крутятся по ходу', 'Когда поезд едет в нашу сторону, колёса больше не вращаются назад.'],
     ['🌳', 'Лес у дороги', 'Поезд больше не дорисовывает вокруг себя лишние деревья.'],
