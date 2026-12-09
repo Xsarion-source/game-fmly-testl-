@@ -31,7 +31,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   if (r.busy !== r.tables || r.bqN !== 1) errs.push('воскресенье ' + JSON.stringify(r));
   const st = await p.evaluate(() => { S.resto.fd = 3; const w0 = restoWage(), p0 = restoPrice('salad'); const ok = restoStarBuy(true); return { ok, st: S.resto.st, w: restoWage() / w0, pr: restoPrice('salad') / p0 }; });
   console.log(JSON.stringify(st));
-  if (!st.ok || st.st !== 1 || st.w < 1.09) errs.push('звезда ' + JSON.stringify(st));
+  if (!st.ok || st.st !== 1 || st.w < 1.04) errs.push('звезда ' + JSON.stringify(st));
   await p.evaluate(() => { closeNight(); S.night = false; S.t = DAY_LEN * .3; const c = iso(2.5, -8); zoom = 1.4; cam.x = c.x; cam.y = c.y - 110; S.resto.st = 3; camFree = true; document.getElementById('overlay').classList.remove('show'); });
   await p.waitForTimeout(500); await p.screenshot({ path: OUT + 'tresto2_map.png' });
   await b.close(); console.log(errs);

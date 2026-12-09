@@ -72,7 +72,10 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../index.
         // 🏭 осенью и зимой — запас мешков корма на зиму (мешки лежат на складе, их делает кормоцех)
         if (S.up.feedmill && (['autumn', 'winter'].includes(season().id) || season().id === 'summer' && cal().sday >= 10)) for (const a of ['hen', 'cow', 'pig']) { if (!fmOn(a) || !fmAnimals(a)) continue; if (fmBags(a) + S.fm[a].q * fmYield(a) < fmAnimals(a) * (SEASON_LEN + 3)) try { fmLoad(a, false, 20); } catch {} }
         // прилавок: самое дорогое из того, что есть
-        const sale = Object.keys(GOODS).filter(id => !GOODS[id].sp && (S.inv[id] || 0) > 0 && !seasonal(id) && id !== 'chick' && id !== 'goldegg').sort((a, b) => sellPrice(b) * Math.min(S.inv[b], 10) - sellPrice(a) * Math.min(S.inv[a], 10));
+        // 🎉 банкет заказан — его товары не продаём, копим к воскресенью (как сделал бы игрок)
+        const bqR = typeof restoBqCur === 'function' && restoBqCur() && !restoBqCur().done ? restoBqCur().it : {};
+        bot.bqR = bqR;
+        const sale = Object.keys(GOODS).filter(id => !bqR[id] && !GOODS[id].sp && (S.inv[id] || 0) > 0 && !seasonal(id) && id !== 'chick' && id !== 'goldegg').sort((a, b) => sellPrice(b) * Math.min(S.inv[b], 10) - sellPrice(a) * Math.min(S.inv[a], 10));
         const n = shopN(); S.shop.a = sale.slice(0, n); if (S.up.stall2) S.shop.b = sale.slice(n, n + 6);
         visitors.filter(v => v.state === 'waiting').forEach(v => { try { sell(v); } catch {} });
         if (S.order && orderReady()) deliverOrder();
@@ -83,7 +86,7 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../index.
           const ingr = bot.ingr ??= new Set([BAKE, DAIRY, PRESS, FLORAL, typeof WEAVE !== 'undefined' ? WEAVE : {}, typeof KITCHEN !== 'undefined' ? KITCHEN : {}].flatMap(R => Object.values(R).flatMap(r => Object.keys(r.in || {}))).concat(['wheat', 'beet', 'sunflower', 'milk', 'egg']));
           const FEEDC = ['sunflower', 'wheat'], fd = feedNeedDay() * 7;   // корм: подсолнухи и пшеница — на неделю (зимний запас — мешками)
           const keep = id => id === 'sunflower' && ['summer', 'autumn'].includes(season().id) ? Math.max(60, fd * 3) : FEEDC.includes(id) ? Math.max(60, fd / 2) : cold && ['flour', 'sugar'].includes(id) ? storeCap() * .12 : CROP[id] && cold ? 60 : ingr.has(id) ? 60 : 20;   // на зиму — мука и сахар
-          const ids = Object.keys(S.inv).filter(id => GOODS[id] && storeVol(id) && S.inv[id] > 0), target = storeCap() * .8 - storeBags() * STORE.bag;
+          const ids = Object.keys(S.inv).filter(id => GOODS[id] && storeVol(id) && S.inv[id] > 0 && !bqR[id]), target = storeCap() * .8 - storeBags() * STORE.bag;
           for (const K of [1, .5, .25, 0]) {   // самые большие кучи срезаем до общего «уровня» T, но не ниже запаса K·keep
             const fl = id => Math.ceil(K * keep(id)), sum = T => ids.reduce((a, id) => a + Math.min(S.inv[id], Math.max(fl(id), T)) * storeVol(id), 0);
             if (sum(0) > target) continue;
@@ -99,7 +102,7 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../index.
         if (!fairUnlocked() || !isFair(S.day + 1)) return;
         const N = fairCrates() + (S.up.fairbake ? BAKE_CRATES : 0);
         for (let i = 0; i < N; i++) { if (S.fair.crates[i]?.n) continue;
-          const ids = Object.keys(GOODS).filter(id => !GOODS[id].sp && !seasonal(id) && (isBakeCrate(i) ? !!BAKE[id] : !BAKE[id]) && (S.inv[id] || 0) >= 5).sort((a, b) => GOODS[b].price - GOODS[a].price);
+          const ids = Object.keys(GOODS).filter(id => !(bot.bqR || {})[id] && !GOODS[id].sp && !seasonal(id) && (isBakeCrate(i) ? !!BAKE[id] : !BAKE[id]) && (S.inv[id] || 0) >= 5).sort((a, b) => GOODS[b].price - GOODS[a].price);
           if (ids[0]) { const n = Math.min(CRATE, S.inv[ids[0]]); S.inv[ids[0]] -= n; while (S.fair.crates.length <= i) S.fair.crates.push(null); S.fair.crates[i] = { id: ids[0], n }; syncFair(); }
         }
       };

@@ -1157,9 +1157,9 @@ const UPGRADES = {
 };
 
 // с какого уровня фермы ⭐ открывается улучшение (уже купленное не закрывается никогда)
-const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 28, truffle: 30 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
+const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, truffle: 30 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
 // уровень фермы для следующего уровня здания: [для 1-го, 2-го, …] (у остальных улучшений — только для первой покупки)
-const UP_LVLS = { resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 33], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [28, 29, 31] };
+const UP_LVLS = { resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32] };
 // в строке улучшения — уровень, который покупаешь (на максимуме — «макс.»); у разовых улучшений уровня нет
 const upTag = (l, max) => max <= 1 ? '' : ` <small>ур. ${Math.min(l + 1, max)}${l >= max ? ' · макс.' : ''}</small>`;
 const upLvl = key => UP_LVLS[key] ? (UP_LVLS[key][S.up[key]] ?? 0) : S.up[key] ? 0 : UP_LVL[key] || 1;
@@ -1749,7 +1749,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-08.242';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-09.243';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -5027,15 +5027,15 @@ function drawFridge(x0, oy) {
 // ---------- 🍽️ Ресторан ----------
 // Ресторан у железной дороги, за домом фермера. Сам ничего не готовит: гости на веранде едят то, что игрок поставил в меню.
 // Гостей столько, сколько разделов меню заполнено; платят дороже лавки. Каждое утро — зарплата повару и официантам.
-const RESTO = { tables: [0, 4, 6, 8], slots: [0, 1, 2, 2], cap: [0, 20, 30, 40], wage: [0, 2000, 3500, 5000], mult: 1.35, full: 1.1, week: 1.5, eat: 30, sun: 1.5, offK: 1 / 3 };
+const RESTO = { tables: [0, 4, 6, 8], slots: [0, 1, 2, 2], cap: [0, 20, 30, 40], wage: [0, 1500, 2500, 3500], mult: 1.35, full: 1.1, week: 1.5, eat: 30, sun: 1.5, offK: 1 / 3 };
 const RESTO_STARS = [   // звёзды ★1–5 — ремонт здания (видно на карте): блюда дороже, но и зарплаты выше; fd — дней полного обеда всего, bq — банкетов, lvl — уровень ресторана
   { e: '🏮', name: 'Маркизы и гирлянда', cost: 30000, lvl: 1, fd: 3, bq: 0 },
   { e: '🏗️', name: 'Зал больше — ещё стол', cost: 60000, lvl: 1, fd: 8, bq: 1 },
   { e: '🏠', name: 'Пристройка', cost: 120000, lvl: 2, fd: 15, bq: 1 },
   { e: '⛱️', name: 'Зонты над столами', cost: 250000, lvl: 3, fd: 25, bq: 2 },
-  { e: '🎨', name: 'Синяя покраска и сад', cost: 400000, lvl: 3, fd: 40, bq: 4 },
+  { e: '🎨', name: 'Синяя покраска и сад', cost: 400000, lvl: 3, fd: 40, bq: 3 },
 ];
-RESTO.starK = [1, 1.1, 1.2, 1.32, 1.45, 1.6]; RESTO.starW = [1, 1.1, 1.2, 1.32, 1.45, 1.6]; RESTO.bqK = 2; RESTO.bqN = [0, 8, 12, 16];
+RESTO.starK = [1, 1.1, 1.2, 1.32, 1.45, 1.6]; RESTO.starW = [1, 1.05, 1.1, 1.15, 1.2, 1.25]; RESTO.bqK = 2; RESTO.bqN = [0, 6, 8, 10]; RESTO.bqDay = 8;   // банкет: штук каждого товара по ур. ресторана; заказ приходит в этот день сезона (2 недели на сбор)
 const RESTO_BQ = {   // банкет раз в сезон — в последнее воскресенье; заказ приходит в начале 3-й недели
   spring: { e: '🌸', name: 'Праздник цветов', g: ['bqTulip', 'bqMix', 'bqRose', 'salad', 'juiceStraw', 'pie', 'croissant', 'omelet'] },
   summer: { e: '🌾', name: 'Праздник урожая', g: ['stew', 'salad', 'juiceApple', 'juiceCherry', 'juicePeach', 'fries', 'icecream', 'cherrypie'] },
@@ -5133,7 +5133,7 @@ function restoBqNew() {   // заказ банкета по теме сезон�
   if (list.length < 2) list = [...new Set(list.concat(RESTO_SEC.flatMap(restoGoods).filter(ok).sort((a, b) => GOODS[b].price - GOODS[a].price)))];
   if (!list.length) return null;
   const bq = list.filter(g => FLORAL[g]), food = list.filter(g => !FLORAL[g]).sort(() => Math.random() - .5);
-  const pick = (bq.length ? [bq[Math.floor(Math.random() * bq.length)]] : []).concat(food).slice(0, L + 1), it = {};
+  const pick = (bq.length ? [bq[Math.floor(Math.random() * bq.length)]] : []).concat(food).slice(0, Math.min(L + 1, 3)), it = {};
   for (const g of pick) it[g] = FLORAL[g] ? RESTO.bqN[L] / 2 : RESTO.bqN[L];
   return S.resto.bq = { s: seasonIdx(), it, done: 0, paid: 0 };
 }
@@ -5159,16 +5159,17 @@ function restoAutoWant() {
   if (!restoOn()) return false;
   if (!S.night && (S.resto.cash || 0) >= 400) return true;
   const cap = RESTO.cap[S.up.resto] || 0;
-  return RESTO_SEC.some(s => restoSlots(s.k).some(o => o ? o.n < cap / 2 && (S.inv[o.g] || 0) >= 1 : restoAutoPick(s)));
+  return RESTO_SEC.some(s => restoSlots(s.k).some(o => o ? o.n < cap / 2 && restoFree(o.g) >= 1 : restoAutoPick(s)));
 }
-const restoAutoPick = s => restoGoods(s).filter(g => (S.inv[g] || 0) >= 3 && !restoSlots(s.k).some(o => o && o.g === g)).sort((a, b) => GOODS[b].price - GOODS[a].price)[0];
+const restoFree = g => Math.floor(S.inv[g] || 0) - (restoBqCur() && !restoBqCur().done ? restoBqCur().it[g] || 0 : 0);   // помощник не берёт то, что заказано на банкет
+const restoAutoPick = s => restoGoods(s).filter(g => restoFree(g) >= 3 && !restoSlots(s.k).some(o => o && o.g === g)).sort((a, b) => GOODS[b].price - GOODS[a].price)[0];
 function restoAuto() {
   if (!restoOn()) return;
   if (!S.night) restoCollect();
   const cap = RESTO.cap[S.up.resto] || 0;
   for (const s of RESTO_SEC) { const a = restoSlots(s.k);
-    a.forEach((o, i) => { if (!o || !o.n && !(S.inv[o.g] >= 1)) { const g = restoAutoPick(s); if (g) { if (o && o.n > 0) gain(o.g, o.n, true); o = a[i] = { g, n: 0 }; } } if (!o) return;
-      const t = Math.max(0, Math.min(cap - o.n, Math.floor(S.inv[o.g] || 0))); if (t) { S.inv[o.g] -= t; o.n += t; } }); }
+    a.forEach((o, i) => { if (!o || !o.n && !(restoFree(o.g) >= 1)) { const g = restoAutoPick(s); if (g) { if (o && o.n > 0) gain(o.g, o.n, true); o = a[i] = { g, n: 0 }; } } if (!o) return;
+      const t = Math.max(0, Math.min(cap - o.n, restoFree(o.g))); if (t) { S.inv[o.g] -= t; o.n += t; } }); }
   save(); renderUI(); refreshSheet();
 }
 
@@ -5178,7 +5179,7 @@ function restoMorning() {   // утром — зарплата повару и �
   let gone = '';   // сезон кончился — сезонное (мороженое) уходит из меню обратно на склад
   for (const s of RESTO_SEC) { const a = restoSlots(s.k); a.forEach((o, i) => { if (o && GOODS[o.g].season && GOODS[o.g].season !== season().id) { if (o.n > 0) gain(o.g, o.n, true); gone += GOODS[o.g].e; a[i] = null; } }); }
   if (gone) gone = ` · ${gone} не по сезону — убрано из меню на склад`;
-  if (cal().sday >= 15 && (!S.resto.bq || S.resto.bq.s !== seasonIdx()) && restoBqNew()) { const t = RESTO_BQ[season().id]; gone += ` · 🎉 Заказ на банкет «${t.name}» — к воскресенью, загляни в ресторан`; }
+  if (cal().sday >= RESTO.bqDay && (!S.resto.bq || S.resto.bq.s !== seasonIdx()) && restoBqNew()) { const t = RESTO_BQ[season().id]; gone += ` · 🎉 Заказ на банкет «${t.name}» — к воскресенью, загляни в ресторан`; }
   const w = restoWage(); if (!w) return null;
   if (S.coins >= w) { spend(w, 'resto'); return `🍽️ Ресторан: зарплаты и аренда −${w}💰${S.resto.off ? ' (ресторан закрыт)' : ''}${gone}`; }
   const p = Math.max(0, Math.floor(S.coins)); if (p) spend(p, 'resto');
@@ -5263,7 +5264,7 @@ function openResto() {
 const plural = (n, a, b, c) => { const m = n % 100, d = n % 10; return m > 10 && m < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
 function restoBqHtml() {   // карточка банкета: что заказано, сколько есть на складе
   const b = restoBqCur(), t = RESTO_BQ[season().id];
-  if (!b) { const d = 15 - cal().sday; return restoOn() && cal().sday < 15 ? `<div class="rs-chips"><span><i>🎉</i>Банкет «${t.name}» — в последнее воскресенье сезона, заказ придёт через ${d} ${plural(d, 'день', 'дня', 'дней')}</span></div>` : ''; }
+  if (!b) { const d = RESTO.bqDay - cal().sday; return restoOn() && cal().sday < RESTO.bqDay ? `<div class="rs-chips"><span><i>🎉</i>Банкет «${t.name}» — в последнее воскресенье сезона, заказ придёт через ${d} ${plural(d, 'день', 'дня', 'дней')}</span></div>` : ''; }
   const left = SEASON_LEN - cal().sday, when = left ? `через ${left} ${plural(left, 'день', 'дня', 'дней')}, в воскресенье` : 'сегодня!';
   let h = `<div class="rs-bq${b.done ? ' done' : ''}"><div class="rs-bqh"><span class="e">${t.e}</span><div><b>Банкет «${t.name}»</b><small>${b.done ? `Всё готово — праздник ${when}. Вечером +${fmtN(restoBqPay(b))}💰` : `Праздник ${when}. Собери заказ — заплатят ×${RESTO.bqK} к лавке: ${fmtN(restoBqPay(b))}💰`}</small></div></div>`;
   if (!b.done) { h += `<div class="rs-bqi">${Object.entries(b.it).map(([g, n]) => { const have = Math.floor(S.inv[g] || 0); return `<span class="${have >= n ? 'ok' : ''}"><i>${GOODS[g].e}</i><b>${Math.min(have, n)}/${n}</b><small>${GOODS[g].name}</small></span>`; }).join('')}</div>`;
@@ -12474,6 +12475,13 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-09.243', t: 'Банкеты и ресторан', items: [
+    ['🎉', 'Банкет собрать проще', 'Заказ на банкет теперь приходит на второй неделе сезона — на сбор есть целых две недели. И помощник в ресторане больше не ставит в меню то, что заказано на банкет: торт и стейк для зимнего праздника не уйдут гостям.'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🎉', 'Банкет', 'Каждого товара нужно меньше: 6, 8 или 10 штук по уровню ресторана (было 8, 12, 16), разных товаров — не больше трёх. Для пятой звезды хватит трёх банкетов вместо четырёх.'],
+    ['🍽️', 'Ресторан выгоднее', 'Зарплаты в ресторане ниже: 1500, 2500 и 3500 в день по уровню (было 2000, 3500, 5000), а со звёздами они растут медленнее — на 5 % за звезду.'],
+    ['🐖', 'Свинарник раньше', 'Свинарник открывается на ⭐26 (было ⭐28), второй уровень — на ⭐28. Третий уровень — на ⭐32, десятый помощник — на ⭐34.'],
+  ] },
   { v: '2026-12-08.242', t: 'Звёзды ресторана', items: [
     ['⭐', 'Звёзды ресторана', 'Ресторан можно поднять до пяти звёзд. Звезда стоит денег и просит уровень ресторана, дни полного обеда (все четыре раздела меню заполнены хотя бы полдня) и удачные банкеты. С каждой звездой блюда дороже, но и зарплаты выше'],
     ['🏗️', 'Ресторан растёт на глазах', 'Звёзды видно на вывеске, а здание меняется: маркизы над окнами и гирлянда, зал побольше и ещё стол, пристройка буквой Г, квадратные зонты над большими столами, а на пятой звезде — белая обшивка, синяя крыша, каменный цоколь, живая изгородь с фонариками и растения в горшках'],

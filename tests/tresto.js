@@ -1,3 +1,4 @@
+const RESTO_W1 = 1500;   // RESTO.wage[1]
 // 🍽️ ресторан: покупка ночью, меню настоящими нажатиями, гости едят днём, вечером выручка в кошелёк, утром зарплаты, закрытый — треть
 const GAME = 'file://' + require('path').resolve(__dirname, '../index.html'), OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -23,8 +24,8 @@ const { chromium } = require('playwright'); const fs = require('fs');
     const busy = restoBusy(), cash = S.resto.cash, left = RESTO_SEC.reduce((a, s) => a + restoSlots(s.k).reduce((b, o) => b + (o ? o.n : 0), 0), 0);
     const c1 = S.life.sold?.resto || 0; endDay(); return { w, busy, cash, left, got: S.life.sold.resto - c1, after: S.resto.cash }; });
   console.log(JSON.stringify(d));
-  if (d.w !== 2000 || d.busy !== 4 || d.cash < 3000 || d.left >= 72 || d.after !== 0 || Math.round(d.got) !== Math.round(d.cash)) errs.push('день ' + JSON.stringify(d));
+  if (d.w !== RESTO_W1 || d.busy !== 4 || d.cash < 3000 || d.left >= 72 || d.after !== 0 || Math.round(d.got) !== Math.round(d.cash)) errs.push('день ' + JSON.stringify(d));
   const off = await p.evaluate(() => { closeNight(); S.resto.off = 1; const r0 = S.life.spent.resto; startDay(); return { w: S.life.spent.resto - r0, busy: restoBusy() }; });
-  if (off.w !== Math.round(2000 / 3) || off.busy) errs.push('закрытый ' + JSON.stringify(off));
+  if (off.w !== Math.round(RESTO_W1 / 3) || off.busy) errs.push('закрытый ' + JSON.stringify(off));
   await b.close(); console.log(errs);
 })();
