@@ -709,8 +709,8 @@
   @keyframes stnPuff { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
   .stn-g { font-size: 22px; letter-spacing: 2px; } .stn-go { width: 100%; margin-top: 8px; background: #ffd34d !important; color: #6b3e1f !important; font-weight: 900; font-size: 17px; box-shadow: 0 4px 0 #c98f1c !important; }
   .stn-sch { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .stn-sch > div { background: #f3e8cf; border-radius: 10px; padding: 6px 2px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
-  .stn-sch b { font-size: 13px; } .stn-sch span { font-size: 12px; color: #7a5a3a; font-weight: 700; } .stn-sch small { font-size: 12px; line-height: 1.1; word-break: break-all; } .stn-sch .today { background: #ffe27a; box-shadow: inset 0 0 0 2px #c98f1c; } .stn-sch .off { opacity: .55; } .stn-sch .off small { font-size: 9px; }
-  .stn-shop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .stn-shop > div { background: #f3e8cf; border-radius: 12px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; opacity: .75; }
+  .stn-sch b { font-size: 13px; } .stn-sch span { font-size: 12px; color: #7a5a3a; font-weight: 700; } .stn-sch small { font-size: 12px; line-height: 1.1; word-break: break-all; } .stn-sch .today { background: #ffe27a; box-shadow: inset 0 0 0 2px #c98f1c; } .stn-sch .off { opacity: .55; } .stn-sch .off small { font-size: 9px; } .stn-sch .stn-ft { font-style: normal; font-size: 14px; line-height: 1; }
+  .stn-shop { display: grid; grid-template-columns: repeat(3, 1fr); } .stn-shop.soon { grid-template-columns: repeat(2, 1fr); margin-top: 6px; } .stn-fx { color: #3f8a34; white-space: nowrap; } .stn-fz { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .stn-shop { gap: 6px; } .stn-shop > div { background: #f3e8cf; border-radius: 12px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; opacity: .75; }
   .stn-shop span { font-size: 24px; } .stn-shop b { font-size: 12px; line-height: 1.15; } .stn-shop small { font-size: 11px; color: #9a7a50; font-weight: 800; }
   .stn-wg { display: flex; flex-direction: column; gap: 8px; } .stn-buy { display: flex; gap: 6px; flex-wrap: wrap; } .stn-buy button { flex: 1; min-width: 80px; }
   .tyard { padding: 12px; border-radius: 16px; background: linear-gradient(#c4473b, #8e2f26); color: #fff6ea; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); }
@@ -1712,7 +1712,7 @@ S.up.milker ??= 0; S.up.clover ??= 0; S.up.pasture ??= 0; S.up.tank ??= 0;
 S.up.feedmill ??= 0; S.fm ??= { hen: { q: 0, t: 0, out: 0 }, cow: { q: 0, t: 0, out: 0 } };
 S.fm.pig ??= { q: 0, t: 0, out: 0 }; S.up.sty ??= 0; S.sty ??= { fedDay: 0, fed: 0, b: 0, t: 0, day: 0 };   // свинарник
 S.up.resto ??= 0; S.resto ??= { m: {}, cash: 0, t: 0, off: 0, wk: null, day: 0, e: 0, ey: 0 }; S.resto.st ??= 0; S.resto.fd ??= 0; S.resto.ft ??= 0; S.resto.bqN ??= 0;   // ресторан: меню по разделам, касса, выручка сегодня/вчера
-S.sty.extra ??= 0; S.sty.lets ??= []; S.sty.tr ??= 0; S.up.truffle ??= 0; S.up.station ??= 0; S.st ??= { day: 0, got: {} };   // выросшие из поросят, поросята (день рождения), найденные трюфели
+S.sty.extra ??= 0; S.sty.lets ??= []; S.sty.tr ??= 0; S.up.truffle ??= 0; S.up.station ??= 0; S.st ??= { day: 0, got: {} }; S.st.fx ??= { bed: 0, tree: 0 }; S.st.sh ??= {};   // выросшие из поросят, поросята (день рождения), найденные трюфели
 if (!S.mig.fm) {   // кормоцех: у кого уже есть куры или коровы — получают его в подарок с запасом корма; сеновал убран — деньги за него вернули
   S.mig.fm = 1;
   if (S.up.coop || S.up.barn) { S.up.feedmill ||= 1; S.fm.hen.out += S.up.coop ? 10 : 0; S.fm.cow.out += S.up.barn ? 10 : 0; S.mig.fmGift = 1; }
@@ -1777,7 +1777,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-10.249';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-10.250';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3262,10 +3262,11 @@ function tapVisitor(v) {
 function ghPick() { return GH_CROPS.includes(S.sel) ? S.sel : null; }   // в теплицу — только выбранные 🍅 или 🍓
 const GH_WRONG = () => `🏡 В теплице растут только ${GH_CROPS.filter(id => !noSow(id)).map(id => CROP[id].e).join(' и ').replace(/ и (?=.* и )/g, ', ')} — выбери в «Засеять»${GH_CROPS.some(id => S.unlocked.includes(id)) ? '' : ' (сначала открой ночью)'}`;
 function harvestBed(p, s, gh) {   // в теплице — гроздь из GH_YIELD плодов
-  const n = gh === true ? GH_YIELD : 1;
+  let n = gh === true ? GH_YIELD : 1;
   if (!fits(p.crop, n)) { storeFullNote(p.crop); return false; }   // склад полон — урожай ждёт на грядке
+  const x2 = S.st?.fx?.bed > 0 && fits(p.crop, n * 2); if (x2) { n *= 2; S.st.fx.bed--; }   // подкормка из лавки станции — сбор вдвое
   gain(p.crop, n); S.life.harvested += n; goalEv('harvest', p.crop, n);
-  addFloat(s.x + .5, s.y + .5, `+${n} ${CROP[p.crop].e}`);
+  addFloat(s.x + .5, s.y + .5, `+${n} ${CROP[p.crop].e}${x2 ? ' 🧪' : ''}`);
   if (p.crop === 'pumpkin' || p.crop === 'corn' || (gh && p.crop === 'strawberry')) rollSpecial(p.crop);
   p.last = p.crop; p.crop = null; p.prog = 0; return true;
 }
@@ -3356,8 +3357,9 @@ function treeAct(i, mode) {
   if (treeReady(t)) {
     const T = TREES[t.kind];
     if (!fits(T.fruit, T.yield)) { storeFullNote(T.fruit); return false; }
-    gain(T.fruit, T.yield); S.life.harvested += T.yield; goalEv('harvest', T.fruit, T.yield);
-    addFloat(s.x + .5, s.y + .5, `+${T.yield} ${GOODS[T.fruit].e}`);
+    const x2 = S.st?.fx?.tree > 0 && fits(T.fruit, T.yield * 2), n = x2 ? T.yield * 2 : T.yield; if (x2) S.st.fx.tree--;   // подкормка для сада — вдвое
+    gain(T.fruit, n); S.life.harvested += n; goalEv('harvest', T.fruit, n);
+    addFloat(s.x + .5, s.y + .5, `+${n} ${GOODS[T.fruit].e}${x2 ? ' 🧪' : ''}`);
     t.fruit = 0;
   } else if (!t.kind && mode !== 'harvest') {
     const kd = slotKind(i), T = TREES[kd];
@@ -5976,6 +5978,35 @@ function wagonOffer(d = S.day) {   // ассортимент дня: всегд�
   const ids = Object.keys(EXOTIC).sort((a, b) => stHash(d, a.length * 7 + a.charCodeAt(0)) - stHash(d, b.length * 7 + b.charCodeAt(0))).slice(0, WAGON.n);
   return ids.map((id, i) => ({ id, n: WAGON.qty[0] + Math.floor(stHash(d, 40 + i) * (WAGON.qty[1] - WAGON.qty[0] + 1)), p: Math.round(GOODS[id].price * EXOTIC[id]) }));
 }
+// 🏪 Лавка станции: подкормки привозит поезд — покупаются, пока он у перрона; запас на день — STSHOP.n мешков
+const STSHOP = {
+  bed: { e: '🧪🌱', name: 'Подкормка для грядок', n: 3, k: 20, p: 300, what: 'сборов с грядок', note: 'Поле, теплица и цветы' },
+  tree: { e: '🧪🍎', name: 'Подкормка для сада', n: 2, k: 10, p: 450, what: 'сборов с деревьев', note: 'Все деревья сада' },
+};
+function fertDays(d = S.day) {   // в какие дни недели (пн–сб) поезд привозит подкормку: [для грядок, для сада] — разные дни, каждую неделю свои, известны заранее
+  const w = Math.floor((d - 1) / 7), a = Math.floor(stHash(w, 77) * 6), b = (a + 1 + Math.floor(stHash(w, 78) * 5)) % 6; return [a, b]; }
+const fertDay = (d = S.day) => { if (!trainDay(d)) return null; const k = fertDays(d).indexOf(cal(d).dow); return k < 0 ? null : ['bed', 'tree'][k]; };   // какую подкормку везёт поезд в этот день
+function nextFertDay(id) { for (let d = S.day + (S.night || S.t / DAY_LEN >= TRAIN_STOP.go ? 1 : 0), k = 0; k < 14; d++, k++) if (fertDay(d) === id) return d; return S.day + 1; }
+function stDay() { if (S.st.day !== S.day) { S.st.day = S.day; S.st.got = {}; S.st.sh = {}; } }
+const shopLeft = id => STSHOP[id].n - ((S.st.day === S.day && S.st.sh?.[id]) || 0);
+function shopBuy(id) {
+  const o = STSHOP[id]; if (!o) return;
+  if (!trainHere() || fertDay() !== id) { toast(`🚂 ${o.name} — раз в неделю с поездом, день отмечен ${o.e} в расписании`); openStation(); return; }
+  if (shopLeft(id) <= 0) { toast('🏪 Сегодня всё раскупили — завтра поезд привезёт ещё'); return; }
+  if (id === 'tree' && !S.trees.some(t => t.kind)) { toast('🌳 В саду пока нет деревьев'); return; }
+  if (S.coins < o.p) { toast('💰 Не хватает монет'); return; }
+  stDay(); S.st.sh[id] = (S.st.sh[id] || 0) + 1; S.st.fx[id] += o.k; spend(o.p, 'train');
+  toast(`${o.e} Куплено! Следующие ${S.st.fx[id]} ${o.what} — вдвое больше`); save(); renderUI();
+  const sh = $('sheet'), top = sh.scrollTop; openStation(); sh.scrollTop = top;
+}
+function stationShop() {
+  let h = `<div class="stn-fz">`;
+  for (const [id, o] of Object.entries(STSHOP)) { const L = shopLeft(id), fx = S.st.fx[id], here = trainHere() && fertDay() === id, nd = nextFertDay(id), dd = nd - S.day;
+    const when = `привезёт поезд ${dd === 0 ? 'сегодня' : dd === 1 ? 'завтра' : 'в ' + ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'][cal(nd).dow]}`;
+    h += `<div class="ty-t${here && !L ? ' done' : ''}"><span class="rc-e">${o.e}</span><b>${o.name}</b><small>Следующие ${o.k} ${o.what} — урожай вдвое. ${o.note}.${fx ? ` <b class="stn-fx">Ещё ${fx} ×2</b>` : ''}</small>
+      ${!here ? `<span class="none">${when}</span>` : L ? `<div class="stn-buy"><button onclick="shopBuy('${id}')">${o.p}💰 · осталось ${L}</button></div>` : '<span class="none">раскупили</span>'}</div>`; }
+  return h + `</div><div class="stn-shop soon">${[['🍊', 'Саженцы для оранжереи'], ['🌱', 'Редкие семена']].map(([e, t]) => `<div><span>${e}</span><b>${t}</b><small>скоро</small></div>`).join('')}</div>`;
+}
 const wagonLeft = o => o.n - ((S.st.day === S.day && S.st.got[o.id]) || 0);
 const trainHere = () => stationOn() && trainRun?.st === 'stop';
 const dayClock = fr => { const m = Math.round((6 + fr * 16) * 6) * 10; return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; };   // доля дня → «9:10» (день — с 6:00 до 22:00, как на часах вокзала)
@@ -6002,9 +6033,9 @@ function openStation() {
   const d = S.day, arr = 2 + Math.floor(stHash(d, 91) * 5), dep = 1 + Math.floor(stHash(d, 92) * 4), here = trainDay(d) && (S.night || trainHere() || S.t / DAY_LEN >= TRAIN_ARR);
   let h = `<h2>🚉 Станция</h2>${stationTrainCard()}`;
   h += `<h3>📋 Расписание</h3><div class="stn-sch">${[0, 1, 2, 3, 4, 5, 6].map(k => { const dd = d + k, c = cal(dd), on = trainDay(dd);
-    return `<div class="${k ? '' : 'today'}${on ? '' : ' off'}"><b>${WD[c.dow]}</b><span>${on ? dayClock(TRAIN_ARR) : '—'}</span><small>${on ? wagonOffer(dd).map(o => GOODS[o.id].e).join('') : 'выходной'}</small></div>`; }).join('')}</div>`;
+    return `<div class="${k ? '' : 'today'}${on ? '' : ' off'}"><b>${WD[c.dow]}</b><span>${on ? dayClock(TRAIN_ARR) : '—'}</span><small>${on ? wagonOffer(dd).map(o => GOODS[o.id].e).join('') : 'выходной'}</small>${fertDay(dd) ? `<i class="stn-ft">${STSHOP[fertDay(dd)].e}</i>` : ''}</div>`; }).join('')}</div>`;
   h += `<h3>🧳 Пассажиры</h3><div class="fpinfo">${here ? `Сегодня с поезда сошли <b>${arr}</b> ${arr < 5 ? 'пассажира' : 'пассажиров'}, уезжают <b>${dep}</b>.` : trainDay(d) ? 'Поезд ещё в пути — пассажиры приедут с ним.' : 'Сегодня воскресенье: на перроне тихо, поездов нет.'} Скоро и помощники смогут съездить на поезде в город — за подарками и открытками.</div>`;
-  h += `<h3>🏪 Лавка станции</h3><div class="stn-shop">${[['🍊', 'Саженцы для оранжереи'], ['🌱', 'Редкие семена'], ['🧪', 'Особое удобрение']].map(([e, t]) => `<div><span>${e}</span><b>${t}</b><small>скоро</small></div>`).join('')}</div>`;
+  h += `<h3>🏪 Лавка станции</h3>${stationShop()}`;
   h += `<div class="row"><button onclick="closeNight()">Закрыть</button></div>`;
   $('sheet').dataset.view = 'station'; $('sheet').innerHTML = h; $('overlay').classList.add('show'); decorateSheet();
 }
@@ -6023,7 +6054,7 @@ function wagonBuy(id, k) {
   const o = wagonOffer().find(o => o.id === id); if (!o) return;
   k = Math.min(k, wagonLeft(o), Math.floor(S.coins / o.p)); if (k <= 0) { toast('💰 Не хватает монет'); return; }
   const m = gain(id, k); if (!m) { toast('📦 На складе нет места'); return; }
-  if (S.st.day !== S.day) { S.st.day = S.day; S.st.got = {}; }
+  stDay();
   S.st.got[id] = (S.st.got[id] || 0) + m; spend(m * o.p, 'train');
   toast(`🚂 Куплено: ${m} ${GOODS[id].e} за ${m * o.p}💰`); save(); renderUI(); openWagon();
 }
@@ -8808,6 +8839,29 @@ const truffleOilIcon = K => { const c = K.c;   // 🫗🍄 трюфельное 
   K.R(28, 3, 8, 8, 2, K.G(0, 3, 0, 11, '#e0b07a', '#a8743e'), 2.2);   // пробка
   K.L(28.5, 6.5, 35.5, 6.5, 'rgba(90,50,20,.35)', 1); };
 ICON_DRAW['🫗🍄'] = truffleOilIcon;
+const fertBagIcon = tree => K => { const c = K.c;   // 🧪 подкормка из лавки станции: мешок из мешковины, завязан бечёвкой, на этикетке — росток или яблоко
+  K.E(32, 60.5, 19, 3, 'rgba(90,58,36,.16)', 0, 0);
+  const bag = cc => { cc.moveTo(20, 17); cc.quadraticCurveTo(32, 20.5, 44, 17); cc.bezierCurveTo(53, 27, 55, 45, 53, 54); cc.quadraticCurveTo(52, 60, 45, 60); cc.lineTo(19, 60);
+    cc.quadraticCurveTo(12, 60, 11, 54); cc.bezierCurveTo(9, 45, 11, 27, 20, 17); cc.closePath(); };
+  const top = cc => { cc.moveTo(21, 17); cc.lineTo(17, 7); cc.lineTo(23, 10); cc.lineTo(26, 4); cc.lineTo(30, 9); cc.lineTo(34, 3.5); cc.lineTo(37, 9); cc.lineTo(42, 5); cc.lineTo(42, 10.5); cc.lineTo(48, 8); cc.lineTo(43, 17); cc.closePath(); };
+  K.D(top, K.G(0, 4, 0, 17, '#f0dca8', '#cfae6c'), 0); c.save(); K.D(top, null, 0); c.clip(); K.H(25, 9, 2, 1.2, .45); c.restore(); K.D(top, null, 2.4);
+  K.D(bag, K.G(11, 0, 53, 0, '#f2dfae', '#c9a463'), 0);
+  c.save(); K.D(bag, null, 0); c.clip();
+  c.strokeStyle = 'rgba(140,100,40,.22)'; c.lineWidth = 1;   // плетение мешковины
+  for (let y = 22; y < 60; y += 3.2) { c.beginPath(); c.moveTo(8, y); c.lineTo(56, y + 1); c.stroke(); }
+  for (let x = 12; x < 56; x += 3.6) { c.beginPath(); c.moveTo(x, 16); c.lineTo(x - 1, 62); c.stroke(); }
+  c.fillStyle = 'rgba(120,80,20,.14)'; c.fillRect(44, 14, 14, 50);   // тень справа
+  K.H(17, 30, 2.6, 6, .45);
+  const lb = cc => { cc.moveTo(19, 31); cc.quadraticCurveTo(32, 33, 45, 31); cc.lineTo(45, 52); cc.quadraticCurveTo(32, 54, 19, 52); cc.closePath(); };
+  K.D(lb, tree ? K.G(0, 31, 0, 54, '#ff8a70', '#e0503a') : K.G(0, 31, 0, 54, '#9be07a', '#4fae45'), 1.8);
+  K.D(lb, null, 0); c.clip(); K.H(23, 35, 2.4, 1.2, .45);
+  if (tree) { c.save(); c.translate(32, 42.5); c.scale(.29, .29); c.translate(-32, -32); ICON_DRAW['🍎'](K); c.restore(); }
+  else { K.L(32, 50, 32, 42, '#3f8a34', 3.2); K.L(32, 50, 32, 42, '#7ccf5a', 1.4);   // росток
+    K.E(26.5, 40.5, 5.6, 2.8, K.G(21, 0, 32, 0, '#bff08a', '#5fb848'), -.55, 1.6); K.E(37.5, 38.5, 6.2, 3, K.G(32, 0, 44, 0, '#5fb848', '#bff08a'), .5, 1.6); }
+  c.restore(); K.D(bag, null, 2.6);
+  K.R(19.5, 14.5, 25, 5, 2.5, tree ? K.G(0, 14, 0, 20, '#ff7a6a', '#c83a2a') : K.G(0, 14, 0, 20, '#8ad86a', '#3f9a38'), 2);   // бечёвка
+  };
+ICON_DRAW['🧪🌱'] = fertBagIcon(false); ICON_DRAW['🧪🍎'] = fertBagIcon(true);
 
 ICON_DRAW['🍯🐝'] = K => { const c = K.c;
     K.E(32, 60, 20, 3, 'rgba(90,58,36,.15)', 0, 0);
@@ -13168,6 +13222,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-10.250', t: 'Лавка станции', items: [
+    ['🏪', 'Лавка на станции', 'В окне станции открылась лавка. Поезд привозит в неё подкормку — успей купить, пока он стоит у перрона!'],
+    ['🧪🌱', 'Подкормка для грядок', 'Следующие 20 сборов с поля, теплицы и цветов — вдвое больше урожая. Привозят раз в неделю, день отмечен зелёным мешком в расписании.'],
+    ['🧪🍎', 'Подкормка для сада', 'Следующие 10 сборов с деревьев — вдвое больше плодов. Привозят в другой день недели, он отмечен красным мешком.'],
+  ] },
   { v: '2026-12-10.249', t: 'Товарный вагон', items: [
     ['🚉', 'Окно станции', 'Тапни по вокзалу: расписание поездов на неделю, что привезёт ближайший поезд и кто из пассажиров приезжает и уезжает. Когда поезд стоит у перрона — тапни по нему или по яркой карточке в окне станции.'],
     ['🚂', 'Товарный вагон', 'Поезд привозит то, что не растёт на ферме: кофе, какао-порошок, шоколад, апельсины, лимоны, бананы и кокосы. Каждый день в вагоне три из семи товаров — покупай за монеты, пока поезд у перрона.'],
