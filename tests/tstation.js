@@ -13,16 +13,16 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await p.locator('#sheet button', { hasText: '80000' }).first().click({ timeout: 3000 }).catch(e => errs.push('нет кнопки')); await p.waitForTimeout(300);
   if (await p.evaluate(() => S.up.station) !== 1) errs.push('не купили');
   const r = await p.evaluate(() => {
-    closeNight(); S.night = false; S.day = 15; trainRun = null; trainSeen = ''; S.t = DAY_LEN * .2;   // день 15 — понедельник
-    const o = {}; for (let i = 0; i < 2000 && trainRun?.st !== 'stop'; i++) updateTrain(.02);
+    closeNight(); S.night = false; S.day = 15; trainRun = null; trainSeen = ''; S.t = DAY_LEN * .02;   // день 15 — понедельник
+    const o = {}; for (let i = 0; i < 2000 && trainRun?.st !== 'stop'; i++) { updateTrain(.02); S.t += .02; } o.arr = S.t / DAY_LEN;
     o.stop = trainRun?.st; o.cars = trainRun ? trainCarsAt(trainRun).map(c => c.x) : []; o.plat = [STP.x0, STP.x1];
     S.t = DAY_LEN * .5; for (let i = 0; i < 50; i++) updateTrain(.02); o.still = trainRun?.st;
-    S.t = DAY_LEN * .6; for (let i = 0; i < 2000 && trainRun; i++) updateTrain(.02); o.gone = trainRun;
-    S.t = DAY_LEN * .62; for (let i = 0; i < 50; i++) updateTrain(.02); o.evening = trainRun;   // вечернего поезда нет
+    S.t = DAY_LEN * .8; for (let i = 0; i < 2000 && trainRun; i++) updateTrain(.02); o.gone = trainRun;
+    S.t = DAY_LEN * .82; for (let i = 0; i < 50; i++) updateTrain(.02); o.evening = trainRun;   // вечернего поезда нет
     S.day = 21; trainRun = null; S.t = DAY_LEN * .2; for (let i = 0; i < 50; i++) updateTrain(.02); o.sun = trainRun;   // воскресенье
     S.day = 16; trainRun = null; S.t = DAY_LEN * .4; updateTrain(.02); o.late = trainRun?.st;   // зашли днём — поезд уже стоит
     return o; });
-  if (r.stop !== 'stop') errs.push('поезд не встал у перрона');
+  if (r.stop !== 'stop') errs.push('поезд не встал у перрона'); console.log('прибыл в', r.arr.toFixed(3));
   const coach = r.cars[r.cars.length - 1]; if (coach < r.plat[0] || coach > r.plat[1]) errs.push('вагон не у перрона: ' + coach);
   if (r.still !== 'stop') errs.push('днём поезд уехал');
   if (r.gone) errs.push('вечером поезд не уехал');
