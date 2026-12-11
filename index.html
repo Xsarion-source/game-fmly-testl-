@@ -710,6 +710,10 @@
   .stn-g { font-size: 22px; letter-spacing: 2px; } .stn-go { width: 100%; margin-top: 8px; background: #ffd34d !important; color: #6b3e1f !important; font-weight: 900; font-size: 17px; box-shadow: 0 4px 0 #c98f1c !important; }
   .stn-sch { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .stn-sch > div { background: #f3e8cf; border-radius: 10px; padding: 6px 2px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
   .stn-sch b { font-size: 13px; } .stn-sch span { font-size: 12px; color: #7a5a3a; font-weight: 700; } .stn-sch small { font-size: 12px; line-height: 1.1; word-break: break-all; } .stn-sch .today { background: #ffe27a; box-shadow: inset 0 0 0 2px #c98f1c; } .stn-sch .off { opacity: .55; } .stn-sch .off small { font-size: 9px; } .stn-sch .stn-ft { font-style: normal; font-size: 14px; line-height: 1; }
+.stn-sch .spc { background: linear-gradient(#bfe6f5, #8fcfe8); box-shadow: inset 0 0 0 2px #3a8fb5; }
+.stn-sch .today.spc { background: linear-gradient(#ffe27a, #8fcfe8); box-shadow: inset 0 0 0 2px #c98f1c; }
+.stn-go.stn-spc { background: linear-gradient(#7fcbe8, #3a8fb5) !important; color: #fff !important; text-shadow: 0 1px 0 #1f5a75; box-shadow: 0 4px 0 #1f5a75 !important; }
+.stn-spcl { margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: #dff2fa; border: 2px solid #8fcfe8; font-size: 14px; color: #1f4a5e; }
   .stn-shop { display: grid; grid-template-columns: repeat(3, 1fr); } .stn-shop.soon { grid-template-columns: repeat(2, 1fr); margin-top: 6px; } .stn-fx { color: #3f8a34; white-space: nowrap; } .stn-fz { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .stn-shop { gap: 6px; } .stn-shop > div { background: #f3e8cf; border-radius: 12px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; opacity: .75; }
   .stn-shop span { font-size: 24px; } .stn-shop b { font-size: 12px; line-height: 1.15; } .stn-shop small { font-size: 11px; color: #9a7a50; font-weight: 800; }
   .stn-wg { display: flex; flex-direction: column; gap: 8px; } .stn-buy { display: flex; gap: 6px; flex-wrap: wrap; } .stn-buy button { flex: 1; min-width: 80px; }
@@ -913,9 +917,11 @@ const GOODS = {
   truffleoil: { e: '🫗🍄', name: 'Трюфельное масло', price: 170 },   // пресс: 1 🍄 + 4 🫗🌻 → 4 бутылки
   coffee: { e: '🫘', name: 'Кофе', price: 55 }, cocoa: { e: '🟤', name: 'Какао-порошок', price: 50 }, chocolate: { e: '🍫', name: 'Шоколад', price: 65 }, orange: { e: '🍊', name: 'Апельсин', price: 28 },   // товарный вагон на станции
   lemon: { e: '🍋', name: 'Лимон', price: 28 }, banana: { e: '🍌', name: 'Банан', price: 24 }, coconut: { e: '🥥', name: 'Кокос', price: 70 },
+  pineapple: { e: '🍍', name: 'Ананас', price: 40 }, mango: { e: '🥭', name: 'Манго', price: 36 }, vanilla: { e: '🫛', name: 'Ваниль', price: 60 }, cinnamon: { e: '🥢', name: 'Корица', price: 45 }, grape: { e: '🍇', name: 'Виноград', price: 30 },   // особый вагон (⭐32)
   latte: { e: '☕🥛', name: 'Кофе с молоком', price: 160 }, hotcocoa: { e: '🟤🥛', name: 'Какао с молоком', price: 150 },   // из товаров вагона (рецепты — со станцией)
   juiceOrange: { e: '🧃🍊', name: 'Апельсиновый сок', price: 150 }, lemonade: { e: '🥤🍋', name: 'Лимонад', price: 180 },
   jamOrange: { e: '🍯🍊', name: 'Апельсиновое варенье', price: 140 }, jamLemon: { e: '🍯🍋', name: 'Лимонное варенье', price: 115 },
+  juicePine: { e: '🧃🍍', name: 'Ананасовый сок', price: 165 }, juiceMango: { e: '🧃🥭', name: 'Сок манго', price: 150 }, jamPine: { e: '🍯🍍', name: 'Ананасовое варенье', price: 150 }, jamMango: { e: '🍯🥭', name: 'Варенье из манго', price: 140 },
   chococake: { e: '🎂🍫', name: 'Шоколадный торт', price: 480 }, bananabread: { e: '🍞🍌', name: 'Банановый хлеб', price: 220 }, cococookie: { e: '🍪🥥', name: 'Кокосовое печенье', price: 255 },
   wool: { e: '🐑', name: 'Шерсть', price: 30 }, yarn: { e: '🧶', name: 'Пряжа', price: 90 },   // овчарня и ткацкая мастерская
   socks: { e: '🧦', name: 'Вязаные носки', price: 230 }, scarf: { e: '🧣', name: 'Шарф', price: 330 }, sweater: { e: '🧥', name: 'Свитер', price: 560 }, plaid: { e: '🛏️', name: 'Плед', price: 780 },
@@ -989,6 +995,8 @@ const PRESS = {
   jamStraw: { in: { strawberry: 4, sugar: 1 }, time: 60, n: 2, kind: 'jam' }, jamPear: { in: { pear: 4, sugar: 1 }, time: 55, n: 2, kind: 'jam' }, jamPeach: { in: { peach: 4, sugar: 1 }, time: 60, n: 2, kind: 'jam' },
   juiceOrange: { in: { orange: 3 }, time: 25, n: 1, kind: 'juice' }, lemonade: { in: { lemon: 2, sugar: 1 }, time: 25, n: 1, kind: 'juice' },
   jamOrange: { in: { orange: 4, sugar: 1 }, time: 60, n: 2, kind: 'jam' }, jamLemon: { in: { lemon: 3, sugar: 1 }, time: 55, n: 2, kind: 'jam' },
+  juicePine: { in: { pineapple: 2 }, time: 30, n: 1, kind: 'juice' }, juiceMango: { in: { mango: 2 }, time: 25, n: 1, kind: 'juice' },
+  jamPine: { in: { pineapple: 3, sugar: 1 }, time: 60, n: 2, kind: 'jam' }, jamMango: { in: { mango: 3, sugar: 1 }, time: 55, n: 2, kind: 'jam' },
 };
 const PRESS_CAP = 8;
 // Букетная мастерская (в саду): стол флориста собирает букеты из цветов сада
@@ -1033,15 +1041,18 @@ const KITCHEN_CAP = 8;
 const RECIPE_LV = {
   bakery: { bread: 1, blini: 2, pie: 2, pizza: 3, croissant: 3, cherrypie: 3, cake: 4, pumpkinpie: 4, carrotcake: 4, peachtart: 4, ginger: 5, xmascake: 5, medovik: 5, chococake: 1, bananabread: 1, cococookie: 1 },
   dhouse: { sour: 1, butter: 1, icecream: 2, shake: 2, cherryyog: 2, caramelapple: 3, peachmousse: 3, latte: 1, hotcocoa: 1 },
-  press:  { juiceApple: 1, jamApple: 1, juiceCherry: 2, juicePear: 2, juiceStraw: 2, jamCherry: 2, jamPear: 2, juicePeach: 3, jamPeach: 3, jamStraw: 3, juiceOrange: 1, lemonade: 1, jamOrange: 1, jamLemon: 1 },
+  press:  { juiceApple: 1, jamApple: 1, juiceCherry: 2, juicePear: 2, juiceStraw: 2, jamCherry: 2, jamPear: 2, juicePeach: 3, jamPeach: 3, jamStraw: 3, juiceOrange: 1, lemonade: 1, jamOrange: 1, jamLemon: 1, juicePine: 1, juiceMango: 1, jamPine: 1, jamMango: 1 },
   weave: { yarn: 1, socks: 1, scarf: 2, sweater: 2, plaid: 3 },
   kitchen: { omelet: 1, pickles: 1, soup: 2, salad: 2, stew: 2, steak: 2, ketchup: 3, borsch: 3, burger: 3, cheeseburger: 3, sandwich: 4, baconburger: 4, breakfast: 4, puree: 2, fries: 2, draniki: 3, combo: 4 },   // уровни — когда есть все продукты: ⭐10 масло и мясо, ⭐11 сахар и свёкла, ⭐28 бекон
   floral: { bqTulip: 1, bqGlad: 1, bqDahlia: 1, bqRose: 2, bqMix: 2, bqBasket: 3, gfTulip: 1, gfGlad: 1, gfDahlia: 1, gfRose: 2, gfMix: 2, gfBasket: 3 },
 };
 // заморское: сырьё возит товарный вагон, рецепты из него открываются со станцией (и не попадают в заказы, цели и нормы помощника)
-const EXO = ['coffee', 'cocoa', 'chocolate', 'orange', 'lemon', 'banana', 'coconut'];
-const EXO_REC = ['latte', 'hotcocoa', 'juiceOrange', 'lemonade', 'jamOrange', 'jamLemon', 'chococake', 'bananabread', 'cococookie'];
-const exoOk = r => !EXO_REC.includes(r) || (S.up.station || 0) > 0;
+// особый вагон (⭐32) возит своё — SPC, рецепты из него — SPC_REC; в обычном вагоне этого нет
+const SPC = ['pineapple', 'mango', 'vanilla', 'cinnamon', 'grape'], SPC_REC = ['juicePine', 'juiceMango', 'jamPine', 'jamMango'], SPC_LVL = 32;
+const EXO = ['coffee', 'cocoa', 'chocolate', 'orange', 'lemon', 'banana', 'coconut', ...SPC];
+const EXO_REC = ['latte', 'hotcocoa', 'juiceOrange', 'lemonade', 'jamOrange', 'jamLemon', 'chococake', 'bananabread', 'cococookie', ...SPC_REC];
+const spcOn = () => { try { return (S.up.station || 0) > 0 && farmLevel() >= SPC_LVL; } catch { return false; } };
+const exoOk = r => !EXO_REC.includes(r) || (SPC_REC.includes(r) ? spcOn() : (S.up.station || 0) > 0);
 const recipeBld = r => Object.keys(RECIPE_LV).find(k => RECIPE_LV[k][r] != null);
 const recipeLv = r => { const k = recipeBld(r); return k ? RECIPE_LV[k][r] : 0; };
 const recipeOpen = r => { const k = recipeBld(r); return exoOk(r) && (!k || (S.up[k] || 0) >= RECIPE_LV[k][r]); };
@@ -1777,7 +1788,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-10.250';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-11.251';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -1910,7 +1921,7 @@ function showSeasonCard() {
   $('lvlUp').classList.add('show');
 }
 function lvlNews(L) {   // что открывает уровень
-  return [...(L === FAIR_LVL ? ['🎪 Ярмарка — две субботы в месяц'] : []), ...(L === MAIL_LVL ? ['📬 Заказы по почте'] : []), ...CROPS.filter(c => c.lvl === L).map(c => c.e + ' ' + c.name), ...Object.keys(UP_LVL).filter(k => UP_LVL[k] === L && L > 1 && !S.up[k] && UPGRADES[k]).map(k => UPGRADES[k].ico + ' ' + UPGRADES[k].name)].join(', ');
+  return [...(L === FAIR_LVL ? ['🎪 Ярмарка — две субботы в месяц'] : []), ...(L === MAIL_LVL ? ['📬 Заказы по почте'] : []), ...(L === SPC_LVL && S.up.station ? ['🚃 Особый вагон поезда — раз в неделю: ананас, манго, ваниль, корица, виноград'] : []), ...CROPS.filter(c => c.lvl === L).map(c => c.e + ' ' + c.name), ...Object.keys(UP_LVL).filter(k => UP_LVL[k] === L && L > 1 && !S.up[k] && UPGRADES[k]).map(k => UPGRADES[k].ico + ' ' + UPGRADES[k].name)].join(', ');
 }
 // ---------- 📒 Тетрадь фермера: 5 целей на сезон, видно 3; за цель — монеты и опыт, за все пять — украшение фермы ----------
 const seasonIdx = (d = S.day) => Math.floor((d - 1) / SEASON_LEN);
@@ -2887,6 +2898,36 @@ function trainCarDraw(c, s, kind, ph = 0) {
     bogieN(-48); bogieN(48); sole(-78, 78);
     return;
   }
+  if (kind === 'spc') {   // особый вагон: голубой с золотом, флажки под крышей, на боку — медальон с фруктами
+    const BODY = C3('#4fb0d6', '#3a8fb5', '#7fcbe8'), B = 27.5;
+    const oval = (a, z, ra, rz, f, lw = 1.2, b = B) => { const P = []; for (let k = 0; k < 20; k++) { const t = Math.PI * 2 * k / 20; P.push(pt(a + Math.cos(t) * ra, b, z + Math.sin(t) * rz)); } poly(P, f, lw ? INK : null, lw); return P; };
+    bogie(-48); bogie(48);
+    bufAt(S2 ? -78 : 78);
+    box(-78, 78, -22, 22, 26, 34, DARK, 2);
+    box(-74, 74, -27, 27, 34, 100, BODY, 3);
+    side(-74, 74, 34, 100, 3, 27, () => {
+      for (const a of [-44, 44]) { line([pt(a, B, 36), pt(a, B, 90)], '#f2c14e', 2); line([pt(a + 3, B, 36), pt(a + 3, B, 90)], 'rgba(255,255,255,.35)', 1.2); }
+      for (const a of [-60, 60]) for (const z of [50, 62, 74]) line([pt(a - 8, B, z), pt(a + 8, B, z)], 'rgba(20,60,90,.35)', 1.6);   // жалюзи-проветривание по краям
+      poly([pt(-74, B, 34), pt(74, B, 34), pt(74, B, 42), pt(-74, B, 42)], '#f2c14e', null); line([pt(-74, B, 42), pt(74, B, 42)], INK, 1.2);
+      poly([pt(-74, B, 90), pt(74, B, 90), pt(74, B, 100), pt(-74, B, 100)], '#f2c14e', null); line([pt(-74, B, 90), pt(74, B, 90)], INK, 1.2);
+      const fl = ['#e8473c', '#ffffff', '#6cc04a', '#ffd23a', '#b06ad8'];   // флажки под золотым поясом
+      for (let i = 0, a = -70; a < 66; a += 10, i++) poly([pt(a, B + .1, 90), pt(a + 9, B + .1, 90), pt(a + 4.5, B + .1, 82)], fl[i % 5], INK, 1);
+      const M = oval(0, 61, 38, 18.5, '#fff4d8', 1.8);   // медальон
+      const F = (a, z) => pt(a * 1.35, B, 61 + (z - 63) * 1.35), fo = (a, z, ra, rz, f, lw) => oval(a * 1.35, 61 + (z - 63) * 1.35, ra * 1.35, rz * 1.35, f, lw);   // фрукты — крупнее, от середины медальона
+      clipDo(M, () => {
+        fo(-14, 61, 6.5, 9, '#ffcf3a', 1.3);   // ананас: шишечка и хохолок
+        for (let k = -1; k <= 1; k++) line([F(-19, 57 + k * 5), F(-9, 65 + k * 5)], 'rgba(160,100,0,.45)', 1);
+        for (const d of [-3, 0, 3]) poly([F(-14 + d * .6 - 1.6, 69), F(-14 + d * .6 + 1.6, 69), F(-14 + d * 1.6, 77)], '#4f9a5c', INK, 1);
+        fo(2, 60, 7, 8.5, '#ff9a2a', 1.3); fo(4.5, 61.5, 3, 4, '#ffd04a', 0);   // манго, бочок — жёлтый
+        for (const [da, dz] of [[0, 0], [5, 0], [10, 0], [2.5, -4.5], [7.5, -4.5], [5, -9]]) fo(14 + da, 67 + dz, 2.8, 2.8, '#8a4ac8', 1);   // гроздь винограда
+        line([F(19, 69), F(21, 73)], '#6b4a2a', 1.6); });
+      poly(M, null, INK, 1.8); });
+    roofArc(-80, 80, 31, 100, 14, RED);
+    for (const a of [-60, 0, 60]) vcyl(a, 0, 112, 118, 3.5, 3.5, GOLD, '#ffe08a');   // золотые шишечки на крыше
+    bufAt(S2 ? 78 : -78);
+    bogieN(-48); bogieN(48); sole(-78, 78);
+    return;
+  }
   if (kind === 'coach') {   // старинный пассажирский: кузов короче, на торцах — открытые площадки с перилами, подножки сбоку, дверь в торце
     const AB = 80, AP = 98, WOOD = C3('#a8743f', '#8a5c30', '#c48d55');
     const deck = e => { const a0 = Math.min(e * AB, e * AP), a1 = Math.max(e * AB, e * AP); box(a0, a1, -27, 27, 30, 36, WOOD, 1.5, { lw: 1.8 }); };
@@ -2980,12 +3021,13 @@ function drawTruckCar() {
 // поезд по карте: пару раз за день проходит по рельсам туда или обратно, из трубы — дымок
 const TRAIN = { v: 3.6, at: [.2, .6], x0: -40, x1: W + 42 };   // клеток в секунду; доли дня, когда трогается; откуда и докуда
 let trainRun = null, trainPuffs = [], trainSeen = '';
-const trainLen = () => TRAIN_CARS.reduce((q, c) => q + c.f + c.r + TRAIN_GAP, 0) / 64;   // в клетках
+const trainCars = (T = trainRun) => T?.spc ? [...TRAIN_CARS.slice(0, -1), { k: 'spc', f: 84, r: 84 }, TRAIN_CARS.at(-1)] : TRAIN_CARS;   // в день особого вагона он цепляется перед пассажирским
+const trainLen = (T = trainRun) => trainCars(T).reduce((q, c) => q + c.f + c.r + TRAIN_GAP, 0) / 64;   // в клетках
 function trainCarsAt(T) {   // середины вагонов (x) от головы к хвосту
-  const o = []; let a = 0; for (const c of TRAIN_CARS) { o.push({ k: c.k, x: T.x - T.dir * (a + c.f) / 64 }); a += c.f + c.r + TRAIN_GAP; } return o; }
+  const o = []; let a = 0; for (const c of trainCars(T)) { o.push({ k: c.k, x: T.x - T.dir * (a + c.f) / 64 }); a += c.f + c.r + TRAIN_GAP; } return o; }
 const TRAIN_STOP = { a: .9, at: .02, go: .8 };   // у станции: торможение и разгон (клеток/с²); когда выходит (к перрону — около .17 дня) и когда трогается от перрона
 const trainStops = () => stationOn() && cal().dow !== 6;   // с вокзалом поезд встаёт у перрона, в воскресенье поездов нет
-const trainStopHead = () => STP.x0 + .25 + trainLen();   // хвост — у левого края перрона: вагоны у перрона, паровоз за ним, не на мосту
+const trainStopHead = (T = trainRun) => STP.x0 + .25 + trainLen(T);   // хвост — у левого края перрона: вагоны у перрона, паровоз за ним, не на мосту
 function updateTrain(dt) {
   if (S.night || !S.started || (stationOn() && cal().dow === 6)) { trainRun = null; trainPuffs.length = 0; return; }
   const f = S.t / DAY_LEN, stops = trainStops();
@@ -2993,7 +3035,7 @@ function updateTrain(dt) {
     if (stops && i) return;   // вечером поезд не приходит — уходит тот, что стоял у перрона
     const late = stops && f >= t0 + .03 && f < TRAIN_STOP.go;   // зашли в игру днём — поезд уже стоит
     if (((f >= t0 && f < t0 + .03) || late) && trainSeen !== key) { trainSeen = key; const dir = stops ? 1 : (S.day + i) % 2 ? -1 : 1;   // к станции — всегда слева направо
-      trainRun = { dir, x: dir > 0 ? TRAIN.x0 : TRAIN.x1, ph: 0, puff: 0, v: TRAIN.v, st: stops ? 'in' : 'run' };
+      trainRun = { dir, x: dir > 0 ? TRAIN.x0 : TRAIN.x1, ph: 0, puff: 0, v: TRAIN.v, st: stops ? 'in' : 'run', spc: stops && spcDay() };
       if (late) Object.assign(trainRun, { x: trainStopHead(), v: 0, st: 'stop' }); } });
   for (const p of trainPuffs) { p.age += dt; p.z += dt * 18; p.x -= dt * .25; p.y -= dt * .12; }
   trainPuffs = trainPuffs.filter(p => p.age < 1.6);
@@ -3987,7 +4029,7 @@ function canMake(g, any) {
   if (seasonal(g) && any !== true) return false;   // сезонное — только своя пристройка: не в заказах, целях, ящиках, норме помощника
   if (DAIRY[g] && !recipeOpen(g)) return false;
   if (!any && (EXO.includes(g) || EXO_REC.includes(g))) return false;   // заморское — только в цехах, не в заказах и нормах ('in' — как составляющая рецепта)
-  if (EXO.includes(g)) return (S.up.station || 0) > 0;
+  if (EXO.includes(g)) return SPC.includes(g) ? spcOn() : (S.up.station || 0) > 0;
   if (DAIRY[g]?.in) return S.up.dhouse > 0 && Object.keys(dIn(g)).every(x => canMake(x, 'in'));
   if (CROP[g]?.fl) return (S.up.grove || 0) > 0;   // цветы — из сада (их не «открывают» в лавке семян)
   if (CROP[g]) return S.unlocked.includes(g) && (!GH_CROPS.includes(g) || S.up.greenhouse > 0);
@@ -5319,7 +5361,7 @@ const RESTO_BQ = {   // банкет раз в сезон — в последн�
 const RESTO_SEC = [
   { k: 'snack', name: 'Закуски', ico: '🥗', g: ['salad', 'pickles', 'cheese', 'bread', 'sandwich', 'fries'] },
   { k: 'hot', name: 'Горячее', ico: '🍲', g: ['omelet', 'soup', 'borsch', 'stew', 'steak', 'breakfast', 'pizza', 'burger', 'cheeseburger', 'baconburger', 'puree', 'draniki', 'combo'] },
-  { k: 'drink', name: 'Напитки', ico: '🧃', g: ['milk', 'juiceApple', 'juicePear', 'juiceCherry', 'juicePeach', 'juiceStraw', 'juiceOrange', 'lemonade', 'latte', 'hotcocoa'] },
+  { k: 'drink', name: 'Напитки', ico: '🧃', g: ['milk', 'juiceApple', 'juicePear', 'juiceCherry', 'juicePeach', 'juiceStraw', 'juiceOrange', 'lemonade', 'juicePine', 'juiceMango', 'latte', 'hotcocoa'] },
   { k: 'sweet', name: 'Десерты', ico: '🍰', g: ['pie', 'cherrypie', 'croissant', 'cherryyog', 'peachmousse', 'peachtart', 'medovik', 'cake', 'icecream', 'bananabread', 'cococookie', 'chococake'] },
 ];
 const restoLen = () => 3 + ((S.resto?.st || 0) >= 2);   // длина зала в клетках: 3, с ★2 — 4; веранда — той же ширины
@@ -5970,7 +6012,7 @@ function drawStation() {
 }
 
 // ---------- 🚉 Окно станции и товарный вагон ----------
-const EXOTIC = Object.fromEntries(EXO.map(g => [g, 1.4]));   // что возит вагон; цена в вагоне — во столько раз дороже цены товара
+const EXOTIC = Object.fromEntries(EXO.filter(g => !SPC.includes(g)).map(g => [g, 1.4]));   // что возит вагон; цена в вагоне — во столько раз дороже цены товара
 const WAGON = { n: 3, qty: [8, 16] };   // сколько видов в день, сколько штук каждого
 const stHash = (d, k) => { const v = Math.sin(d * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 const trainDay = d => cal(d).dow !== 6;   // по воскресеньям поездов нет
@@ -5987,6 +6029,13 @@ function fertDays(d = S.day) {   // в какие дни недели (пн–с
   const w = Math.floor((d - 1) / 7), a = Math.floor(stHash(w, 77) * 6), b = (a + 1 + Math.floor(stHash(w, 78) * 5)) % 6; return [a, b]; }
 const fertDay = (d = S.day) => { if (!trainDay(d)) return null; const k = fertDays(d).indexOf(cal(d).dow); return k < 0 ? null : ['bed', 'tree'][k]; };   // какую подкормку везёт поезд в этот день
 function nextFertDay(id) { for (let d = S.day + (S.night || S.t / DAY_LEN >= TRAIN_STOP.go ? 1 : 0), k = 0; k < 14; d++, k++) if (fertDay(d) === id) return d; return S.day + 1; }
+// 🚃 Особый вагон (⭐32): раз в неделю, в свой день пн–сб (не в дни подкормки, если есть свободный), везёт все товары SPC
+const SPC_WG = { k: 1.5, qty: [4, 8] };
+function spcDow(d = S.day) { const w = Math.floor((d - 1) / 7), f = fertDays(d), free = [0, 1, 2, 3, 4, 5].filter(x => !f.includes(x)); return free[Math.floor(stHash(w, 79) * free.length)]; }
+const spcDay = (d = S.day) => spcOn() && trainDay(d) && cal(d).dow === spcDow(d);
+function nextSpcDay() { for (let d = S.day + (S.night || S.t / DAY_LEN >= TRAIN_STOP.go ? 1 : 0), k = 0; k < 14; d++, k++) if (spcDay(d)) return d; return null; }
+function spcOffer(d = S.day) { return SPC.map((id, i) => ({ id, n: SPC_WG.qty[0] + Math.floor(stHash(d, 60 + i) * (SPC_WG.qty[1] - SPC_WG.qty[0] + 1)), p: Math.round(GOODS[id].price * SPC_WG.k) })); }
+const spcHere = () => trainHere() && !!trainRun.spc;
 function stDay() { if (S.st.day !== S.day) { S.st.day = S.day; S.st.got = {}; S.st.sh = {}; } }
 const shopLeft = id => STSHOP[id].n - ((S.st.day === S.day && S.st.sh?.[id]) || 0);
 function shopBuy(id) {
@@ -6022,18 +6071,24 @@ function stationTrainCard() {
   const goods = offer.map(o => GOODS[o.id].e).join(' ');
   if (here) return `<div class="stn here" onclick="openWagon()"><div class="ty-top"><img class="ty-img stn-loco" src="${LOCO_SRC}" alt=""><div class="ty-cust">
       <small>Поезд у перрона</small><b>🚂 Товарный вагон открыт</b><span class="ty-chip hot">до ${dayClock(TRAIN_STOP.go)}</span><span class="stn-g">${goods}</span></div></div>
-      <button class="stn-go">🛒 Открыть вагон</button></div>`;
+      <button class="stn-go">🛒 Открыть вагон</button>${spcHere() ? `<button class="stn-go stn-spc" onclick="event.stopPropagation(); openSpecial()">🚃 Особый вагон</button>` : ''}</div>`;
   const dd = d - S.day, when = dd === 0 ? `сегодня в ${dayClock(TRAIN_ARR)}` : dd === 1 ? `завтра в ${dayClock(TRAIN_ARR)}` : `${WEEKDAYS[cal(d).dow].toLowerCase()}, в ${dayClock(TRAIN_ARR)}`;
   const gone = !S.night && S.t / DAY_LEN >= TRAIN_STOP.go && trainDay(S.day);
   return `<div class="stn"><div class="ty-top"><img class="ty-img stn-loco away" src="${LOCO_SRC}" alt=""><div class="ty-cust">
       <small>${gone ? 'Поезд уже ушёл' : 'Следующий поезд'}</small><b>🕰️ ${when}</b><span class="ty-chip">${cal(S.day).dow === 6 || cal(S.day).dow === 5 && gone ? 'в воскресенье поездов нет' : `стоит до ${dayClock(TRAIN_STOP.go)}`}</span>
-      <small>Ожидается в вагоне:</small><span class="stn-g">${goods}</span></div></div></div>`;
+      <small>Ожидается в вагоне:</small><span class="stn-g">${goods}</span></div></div></div>${spcNote()}`;
+}
+function spcNote() {   // когда особый вагон (или когда откроется)
+  if (!spcOn()) return farmLevel() >= SPC_LVL - 2 ? `<div class="stn-spcl">🔒 С ⭐${SPC_LVL} раз в неделю к поезду будут цеплять <b>особый вагон</b>: ${SPC.map(g => GOODS[g].e).join(' ')}</div>` : '';
+  if (spcHere()) return '';
+  const d = nextSpcDay(); if (d == null) return '';
+  const dd = d - S.day; return `<div class="stn-spcl">🚃 <b>Особый вагон</b> — ${dd === 0 ? 'сегодня' : dd === 1 ? 'завтра' : 'в ' + ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'][cal(d).dow]}: ${SPC.map(g => GOODS[g].e).join(' ')}</div>`;
 }
 function openStation() {
   const d = S.day, arr = 2 + Math.floor(stHash(d, 91) * 5), dep = 1 + Math.floor(stHash(d, 92) * 4), here = trainDay(d) && (S.night || trainHere() || S.t / DAY_LEN >= TRAIN_ARR);
   let h = `<h2>🚉 Станция</h2>${stationTrainCard()}`;
   h += `<h3>📋 Расписание</h3><div class="stn-sch">${[0, 1, 2, 3, 4, 5, 6].map(k => { const dd = d + k, c = cal(dd), on = trainDay(dd);
-    return `<div class="${k ? '' : 'today'}${on ? '' : ' off'}"><b>${WD[c.dow]}</b><span>${on ? dayClock(TRAIN_ARR) : '—'}</span><small>${on ? wagonOffer(dd).map(o => GOODS[o.id].e).join('') : 'выходной'}</small>${fertDay(dd) ? `<i class="stn-ft">${STSHOP[fertDay(dd)].e}</i>` : ''}</div>`; }).join('')}</div>`;
+    return `<div class="${k ? '' : 'today'}${on ? '' : ' off'}${spcDay(dd) ? ' spc' : ''}"><b>${WD[c.dow]}</b><span>${on ? dayClock(TRAIN_ARR) : '—'}</span><small>${on ? wagonOffer(dd).map(o => GOODS[o.id].e).join('') : 'выходной'}</small>${fertDay(dd) ? `<i class="stn-ft">${STSHOP[fertDay(dd)].e}</i>` : ''}${spcDay(dd) ? '<i class="stn-ft">🚃</i>' : ''}</div>`; }).join('')}</div>`;
   h += `<h3>🧳 Пассажиры</h3><div class="fpinfo">${here ? `Сегодня с поезда сошли <b>${arr}</b> ${arr < 5 ? 'пассажира' : 'пассажиров'}, уезжают <b>${dep}</b>.` : trainDay(d) ? 'Поезд ещё в пути — пассажиры приедут с ним.' : 'Сегодня воскресенье: на перроне тихо, поездов нет.'} Скоро и помощники смогут съездить на поезде в город — за подарками и открытками.</div>`;
   h += `<h3>🏪 Лавка станции</h3>${stationShop()}`;
   h += `<div class="row"><button onclick="closeNight()">Закрыть</button></div>`;
@@ -6043,20 +6098,32 @@ function openWagon() {
   if (!trainHere()) { openStation(); return; }
   const offer = wagonOffer();
   let h = `<h2>🚂 Товарный вагон</h2><div class="fpinfo">Сегодня поезд привёз из дальних краёв то, что не растёт на ферме. Вагон открыт до ${dayClock(TRAIN_STOP.go)}, завтра — другой товар.</div><div class="stn-wg">`;
+  h += wagonRows(offer);
+  h += `</div>${spcHere() ? `<button class="stn-go stn-spc" onclick="openSpecial()">🚃 Особый вагон — ${SPC.map(g => GOODS[g].e).join(' ')}</button>` : ''}<div class="row"><button onclick="openStation()">🚉 Станция</button><button onclick="closeNight()">Закрыть</button></div>`;
+  $('sheet').dataset.view = 'wagon'; const top = $('sheet').scrollTop; $('sheet').innerHTML = h; $('overlay').classList.add('show'); decorateSheet(); $('sheet').scrollTop = top;
+}
+function openSpecial() {
+  if (!spcHere()) { openStation(); return; }
+  let h = `<h2>🚃 Особый вагон</h2><div class="fpinfo">Раз в неделю к поезду цепляют нарядный вагон: в нём то, чего не бывает даже в товарном. Открыт до ${dayClock(TRAIN_STOP.go)}, следующий — через неделю.</div><div class="stn-wg">`;
+  h += wagonRows(spcOffer());
+  h += `</div><div class="row"><button onclick="openWagon()">🚂 Товарный вагон</button><button onclick="closeNight()">Закрыть</button></div>`;
+  $('sheet').dataset.view = 'special'; const top = $('sheet').scrollTop; $('sheet').innerHTML = h; $('overlay').classList.add('show'); decorateSheet(); $('sheet').scrollTop = top;
+}
+function wagonRows(offer) {
+  let h = '';
   for (const o of offer) { const L = wagonLeft(o), G = GOODS[o.id], have = S.inv[o.id] || 0;
     h += `<div class="ty-t${L ? '' : ' done'}"><span class="rc-e">${G.e}</span><b>${G.name}</b><small>${o.p}💰 за шт · в вагоне ${L} · на складе ${have}</small>
       ${L ? `<div class="stn-buy">${[1, 5].filter(k => k < L).map(k => `<button onclick="wagonBuy('${o.id}',${k})">${k} шт · ${k * o.p}💰</button>`).join('')}<button onclick="wagonBuy('${o.id}',${L})">Всё · ${L * o.p}💰</button></div>` : '<span class="none">раскупили</span>'}</div>`; }
-  h += `</div><div class="row"><button onclick="openStation()">🚉 Станция</button><button onclick="closeNight()">Закрыть</button></div>`;
-  $('sheet').dataset.view = 'wagon'; const top = $('sheet').scrollTop; $('sheet').innerHTML = h; $('overlay').classList.add('show'); decorateSheet(); $('sheet').scrollTop = top;
+  return h;
 }
 function wagonBuy(id, k) {
   if (!trainHere()) { toast('🚂 Поезд уже ушёл — новый товар будет со следующим'); openStation(); return; }
-  const o = wagonOffer().find(o => o.id === id); if (!o) return;
+  const sp = SPC.includes(id), o = (sp ? (spcHere() ? spcOffer() : []) : wagonOffer()).find(o => o.id === id); if (!o) return;
   k = Math.min(k, wagonLeft(o), Math.floor(S.coins / o.p)); if (k <= 0) { toast('💰 Не хватает монет'); return; }
   const m = gain(id, k); if (!m) { toast('📦 На складе нет места'); return; }
   stDay();
   S.st.got[id] = (S.st.got[id] || 0) + m; spend(m * o.p, 'train');
-  toast(`🚂 Куплено: ${m} ${GOODS[id].e} за ${m * o.p}💰`); save(); renderUI(); openWagon();
+  toast(`${sp ? '🚃' : '🚂'} Куплено: ${m} ${GOODS[id].e} за ${m * o.p}💰`); save(); renderUI(); sp ? openSpecial() : openWagon();
 }
 function stationTap(wx, wy) {   // по картинке: вокзал (стены и крыша) и площадка — окно станции; стоящий поезд — вагон
   if (!stationOn()) return false;
@@ -6064,7 +6131,9 @@ function stationTap(wx, wy) {   // по картинке: вокзал (стен
   const { x0, x1, y0, y1, rz } = STB;
   const house = [lift(x0, y1, 0), lift(x1, y1, 0), lift(x1, y0, 0), lift(x1, y0, 60), lift(x1, (y0 + y1) / 2, rz), lift(x0, (y0 + y1) / 2, rz), lift(x0, y1, 60)];
   if (inPoly(house)) { openStation(); return true; }
-  if (trainHere()) { const cs = trainCarsAt(trainRun).map(c => c.x), a = Math.min(...cs) - 1.3, b = Math.max(...cs) + 1.3;
+  if (trainHere()) { const cs = trainCarsAt(trainRun), a = Math.min(...cs.map(c => c.x)) - 1.3, b = Math.max(...cs.map(c => c.x)) + 1.3;
+    const sp = cs.find(c => c.k === 'spc');   // особый вагон — своё окно
+    if (sp && inPoly([lift(sp.x - 1.3, -15.2, 0), lift(sp.x + 1.3, -15.2, 0), lift(sp.x + 1.3, -15.8, 62), lift(sp.x - 1.3, -15.8, 62)])) { openSpecial(); return true; }
     if (inPoly([lift(a, -15.2, 0), lift(b, -15.2, 0), lift(b, -15.8, 62), lift(a, -15.8, 62)])) { openWagon(); return true; } }
   const plat = [lift(STP.x0, STP.y0, 0), lift(STP.x1, STP.y0, 0), lift(STP.x1, STP.y1, 0), lift(STP.x0, STP.y1, 0)].map(p => ({ x: p.x, y: p.y - STP.h }));
   const plaza = [iso(STZ.x0, STZ.y0), iso(STZ.x1, STZ.y0), iso(STZ.x1, STZ.y1), iso(STZ.x0, STZ.y1)];
@@ -7966,7 +8035,8 @@ const oilIcon = K => { const c = K.c;   // 🫗🌻 подсолнечное м�
     for (const x of [29.5, 32, 34.5]) K.L(x, 5, x, 9, 'rgba(140,90,0,.35)', 1); };
 const JJ_PAL = { '🍎': [['#ffe07a', '#f0a830'], ['#e8a040', '#a85a18'], ['#ffffff', '#e0393e']], '🍒': [['#d8344a', '#7e0a22'], ['#a01830', '#5a0414'], ['#ffffff', '#e0393e']],
   '🍓': [['#ff7088', '#d8203e'], ['#e8304a', '#9a0e26'], ['#ffffff', '#e0393e']], '🍐': [['#eef3a0', '#c8d64a'], ['#e8d060', '#b89428'], ['#ffffff', '#4a9a3e']], '🍑': [['#ffc488', '#f07a3a'], ['#f8a050', '#c8541a'], ['#ffffff', '#f08a2a']],
-  '🍊': [['#ffc04a', '#f07a12'], ['#f89a30', '#c0520e'], ['#ffffff', '#f08a2a']], '🍋': [['#fff48a', '#f0cc2a'], ['#f8dc50', '#c89a14'], ['#ffffff', '#e8b81a']] };
+  '🍊': [['#ffc04a', '#f07a12'], ['#f89a30', '#c0520e'], ['#ffffff', '#f08a2a']], '🍋': [['#fff48a', '#f0cc2a'], ['#f8dc50', '#c89a14'], ['#ffffff', '#e8b81a']],
+  '🍍': [['#fff08a', '#f4c02a'], ['#ffd84a', '#d8901a'], ['#ffffff', '#4a9a3e']], '🥭': [['#ffc860', '#f08a1a'], ['#ffa040', '#d0581a'], ['#ffffff', '#e04a2a']] };
 const HEX = (K, cx, cy, r, f, lw = 1.2) => K.D(cc => { for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + Math.PI / 6; k ? cc.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : cc.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } cc.closePath(); }, f, lw);   // шестиугольник сот
 const ICON_DRAW = {
   '💰': K => {   // стопка монет и одна монета рядом, на ребре
@@ -9050,6 +9120,78 @@ Object.assign(ICON_DRAW, {
     banana1(K, [[13, 9], [14, 54], [48, 52]], 5.8);   // ближний — вниз и вправо
     K.D(cc => { cc.moveTo(9, 13); cc.lineTo(9, 6); cc.lineTo(12, 4); cc.lineTo(17, 5); cc.lineTo(19, 12); cc.quadraticCurveTo(14, 15, 9, 13); cc.closePath(); }, K.G(12, 3, 22, 13, '#8a6a3a', '#4a3418'), 2.2); },   // макушка связки — маленькая, бананы сходятся к ней шейками
   '🥥': K => { K.E(32, 57, 24, 3.5, 'rgba(90,58,36,.16)', 0, 0); coconutHalf(K, 32, 32, 1.05); },
+  '🍍': K => { const c = K.c;   // ананас (по рефу): золотисто-оранжевая шишка в чешуйках со звёздочками, сверху — густой хохолок узких длинных листьев
+    K.E(32, 61, 14, 2.6, 'rgba(90,58,36,.16)', 0, 0);
+    // хохолок — пучок из одного стержня посередине: листья ярусами отходят от него вверх и в стороны, нижние — шире
+    const lf = (y0, a, L, w, col) => { const ex = 32 + Math.sin(a) * L, ey = y0 - Math.cos(a) * L, nx = Math.cos(a) * w, ny = Math.sin(a) * w, mx = (32 + ex) / 2 + Math.sin(a) * L * .1, my = (y0 + ey) / 2 + Math.abs(Math.sin(a)) * L * .08;
+      K.D(cc => { cc.moveTo(32 - nx, y0 - ny); cc.quadraticCurveTo(mx - nx * .6, my - ny * .6, ex, ey); cc.quadraticCurveTo(mx + nx * .6, my + ny * .6, 32 + nx, y0 + ny); cc.closePath(); }, col, 1.6); };
+    const dk = K.G(0, 4, 0, 34, '#4faa4a', '#22652c'), lt = K.G(0, 0, 0, 34, '#7fd468', '#2f7d34');
+    for (const [y0, a, L, col] of [[16, -.16, 14, dk], [16, .16, 14, dk], [15, 0, 14, lt],   // верхний ярус — почти вверх
+      [21, -.46, 18, dk], [21, .46, 18, dk], [20, -.26, 18, lt], [20, .26, 18, lt],   // средний
+      [28, -.82, 18, dk], [28, .82, 18, dk], [27, -.6, 19, lt], [27, .6, 19, lt]]) lf(y0, a, L, 3, col);   // нижний — шире, но в том же пучке
+    const o = cc => { cc.moveTo(32, 27); cc.bezierCurveTo(40.5, 27, 43.5, 35, 43.5, 44); cc.bezierCurveTo(43.5, 54, 39.5, 61, 32, 61); cc.bezierCurveTo(24.5, 61, 20.5, 54, 20.5, 44); cc.bezierCurveTo(20.5, 35, 23.5, 27, 32, 27); cc.closePath(); };   // вытянутый бочонок
+    K.D(o, K.G(20, 30, 46, 62, '#ffc84a', '#d8701a'), 0);
+    c.save(); K.D(o, null, 0); c.clip();
+    K.E(40, 50, 8, 14, 'rgba(170,70,0,.28)', 0, 0);
+    for (let r = 0; r < 8; r++) for (let q = -3; q <= 3; q++) { const x = 32 + q * 7 + (r % 2) * 3.5, y = 28.5 + r * 4.6;   // чешуйки: ромбик с тёмным краем и звёздочкой
+      K.P([[x, y - 3], [x + 3.6, y], [x, y + 3], [x - 3.6, y]], 'rgba(255,220,120,.35)', 0);
+      c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x + 3.6, y); c.lineTo(x, y + 3); c.lineTo(x - 3.6, y); c.closePath(); c.strokeStyle = 'rgba(150,70,10,.6)'; c.lineWidth = 1; c.stroke();
+      K.C(x, y + .3, .9, 'rgba(110,50,10,.75)', 0); }
+    K.H(25.5, 39, 2.4, 7, .45); c.restore();
+    K.D(o, null, 3); },
+  '🥭': K => { const c = K.c;   // манго (по рефу): несимметричное яйцо наискосок — широкий конец с черенком сверху справа, узкий «носик» снизу слева; носик жёлтый, к черенку — румянец; лист от черенка лежит поверх влево
+    K.E(33, 57, 24, 3, 'rgba(90,58,36,.16)', 0, 0);
+    c.save(); c.translate(31, 38); c.rotate(-.3);   // в своих координатах ось плода — вдоль x: +x — к черенку
+    const m = cc => { cc.moveTo(-24, 4); cc.bezierCurveTo(-24.5, -6, -14, -15.5, 2, -16); cc.bezierCurveTo(16, -16.5, 25.5, -10, 25.5, 0); cc.bezierCurveTo(25.5, 11, 16, 17, 2, 16.5); cc.bezierCurveTo(-10, 16, -21, 12, -24, 4); cc.closePath(); };
+    K.D(m, K.G(-24, 4, 26, -4, '#ffd83a', '#ff8a2a'), 0);
+    c.save(); K.D(m, null, 0); c.clip();
+    const rg = c.createRadialGradient(19, -9, 2, 19, -9, 30); rg.addColorStop(0, 'rgba(232,40,60,.92)'); rg.addColorStop(.5, 'rgba(240,70,50,.5)'); rg.addColorStop(1, 'rgba(240,90,40,0)');
+    c.fillStyle = rg; c.fillRect(-30, -20, 60, 40);   // румянец у черенка
+    K.E(-14, 8, 12, 8, 'rgba(255,230,90,.5)', 0, 0);   // жёлтый носик
+    K.E(4, 14, 22, 5, 'rgba(190,70,0,.18)', 0, 0);   // тень снизу
+    K.H(12, -10, 6, 2.6, .5); K.H(-14, -4, 2.2, 5, .35); c.restore();
+    K.D(m, null, 3); c.restore();
+    K.D(cc => cc.roundRect(45, 18, 4.5, 5, 1.5), K.G(45, 18, 49.5, 23, '#b08050', '#6a4024'), 2.2);   // пенёк черенка
+    K.L(46.5, 18.5, 41, 13, IK, 3.6); K.L(46.5, 18.5, 41, 13, '#5a9a3a', 1.6);   // черешок листа
+    const lf = cc => { cc.moveTo(42, 13.5); cc.quadraticCurveTo(24, 1, 5, 20); cc.quadraticCurveTo(23, 17, 42, 13.5); cc.closePath(); };
+    K.D(lf, K.G(8, 3, 38, 15, '#5fb04e', '#2f7d34'), 2.4);
+    c.beginPath(); c.moveTo(41, 13.5); c.quadraticCurveTo(23, 9, 7, 19); c.strokeStyle = 'rgba(200,240,170,.6)'; c.lineWidth = 1.1; c.stroke(); },
+  '🫛': K => { const c = K.c;   // ваниль: пучок тёмных стручков, перевязанный ниткой, рядом кремовый цветок
+    K.E(32, 59, 23, 3, 'rgba(90,58,36,.16)', 0, 0);
+    const pod = (x0, y0, x1, y1, bend) => { const mx = (x0 + x1) / 2 + bend, my = (y0 + y1) / 2 - bend * .3;
+      c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.lineCap = 'round';
+      c.strokeStyle = IK; c.lineWidth = 8.5; c.stroke(); c.strokeStyle = K.G(x0, y0, x1, y1, '#7a4a2a', '#3e2414'); c.lineWidth = 5; c.stroke();
+      c.strokeStyle = 'rgba(255,220,170,.35)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x0 + 1.5, y0 - 1.5); c.quadraticCurveTo(mx + 1, my - 2, x1 + 1.5, y1 - 1.5); c.stroke(); };
+    pod(12, 52, 48, 10, -3); pod(16, 55, 54, 18, 2); pod(10, 46, 42, 8, -6);
+    const fx = 30, fy = 31;   // цветок ванили — посреди пучка: пять кремовых лепестков и жёлтая серединка
+    for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * 1.2566; K.E(fx + Math.cos(a) * 6.5, fy + Math.sin(a) * 6.5, 6.5, 3.6, K.G(fx - 8, fy - 8, fx + 8, fy + 8, '#fffbe6', '#f0dc9a'), a, 2); }
+    K.C(fx, fy, 4, K.G(fx - 4, fy - 4, fx + 4, fy + 4, '#ffe680', '#f0b028'), 1.8); K.H(fx - 1.2, fy - 1.4, 1.2, 1, .6); },
+  '🥢': K => { const c = K.c;   // корица (по рефу): длинная палочка лежит наискосок, короткая — над ней, третья стоит поперёк спереди; на торцах — два завитка
+    K.E(32, 59, 25, 3, 'rgba(90,58,36,.16)', 0, 0);
+    const curl = (cx, cy, r, dir) => { c.beginPath(); for (let k = 0; k <= 24; k++) { const t = k / 24 * 9, rr = r * (1 - k / 27); const x = cx + Math.cos(t * dir + 1.6) * rr, y = cy + Math.sin(t * dir + 1.6) * rr; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.strokeStyle = '#5a2410'; c.lineWidth = 1.1; c.stroke(); };
+    const st = (x, y, a, L, w) => { c.save(); c.translate(x, y); c.rotate(a);
+      const b = cc => cc.roundRect(0, -w / 2, L, w, w * .42);
+      K.D(b, K.G(0, -w / 2, 0, w / 2, '#d4804e', '#8e4426'), 0);
+      c.save(); K.D(b, null, 0); c.clip();
+      K.L(w * .3, w * .08, L, w * .08, 'rgba(90,30,10,.45)', 1.2);   // шов, где сходятся две трубочки
+      K.L(w * .4, -w * .28, L - 3, -w * .28, 'rgba(255,205,165,.45)', 1.4);
+      for (let k = 0; k < L / 4; k++) K.C(w * .5 + (k * 37 % 97) / 97 * (L - w), (k * 53 % 41) / 41 * w - w / 2, .45, 'rgba(110,40,10,.35)', 0);
+      c.restore(); K.D(b, null, 2.6);
+      K.E(0, 0, w * .32, w / 2, K.G(0, -w / 2, 0, w / 2, '#c06a38', '#8e4426'), 0, 2.2);   // торец
+      c.save(); c.scale(.62, 1); curl(0, -w * .22, w * .26, 1); curl(0, w * .22, w * .26, -1); c.restore();
+      c.restore(); };
+    st(9, 46, -.32, 50, 10);    // длинная — лежит
+    st(14, 31.5, -.32, 22, 9);   // короткая — над ней
+    st(37, 58, -1.72, 50, 10.5);   // стоит поперёк, спереди
+  },
+  '🍇': K => { const c = K.c;   // виноград: гроздь книзу, сверху черенок и резной листик
+    K.E(32, 60, 15, 2.6, 'rgba(90,58,36,.16)', 0, 0);
+    const B = [[22, 22], [32, 21], [42, 22], [17, 31], [27, 30], [37, 30], [47, 31], [22, 39], [32, 39], [42, 39], [27, 47], [37, 47], [32, 55]];
+    for (const [x, y] of B) { K.C(x, y, 6.4, K.G(x - 6, y - 6, x + 5, y + 6, '#b77ae0', '#5a2a8e'), 2.4);
+      c.save(); c.beginPath(); c.arc(x, y, 6.4, 0, 7); c.clip(); K.H(x - 2.2, y - 2.4, 1.8, 1.3, .7); c.restore(); }
+    K.LL(32, 14, 31, 4, '#7a5530', 2.4);
+    const lf = cc => { cc.moveTo(33, 10); cc.lineTo(38, 3); cc.lineTo(42, 6); cc.lineTo(47, 2); cc.lineTo(49, 8); cc.lineTo(55, 9); cc.lineTo(50, 14); cc.lineTo(52, 18); cc.quadraticCurveTo(42, 18, 33, 10); cc.closePath(); };
+    K.D(lf, K.G(34, 2, 54, 18, '#7fd468', '#3f9a3a'), 2.4); K.L(34, 10, 49, 9, 'rgba(20,80,20,.5)', 1.2); },
   '☕🥛': K => { const c = K.c;   // кофе с молоком: чашка на блюдце, на пенке — сердечко
     K.E(32, 52, 27, 8, K.G(0, 44, 0, 60, '#ffffff', '#d8e0ea'), 0, 3); K.E(32, 51, 16, 4, 'rgba(0,0,0,.08)', 0, 0);
     c.beginPath(); c.moveTo(46, 29); c.bezierCurveTo(61, 25, 61, 46, 44, 44); c.lineWidth = 8; c.strokeStyle = IK; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#f4f6fa'; c.stroke();   // ручка
@@ -11785,7 +11927,7 @@ function storeBagsBlock() {
   if (!S.up.feedmill || !storeBags()) return '';
   return `<h3 class="stw-h">🏭 Мешки корма</h3><div class="stw-g">${Object.keys(FM).filter(a => fmBags(a) > 0 || fmOn(a)).map(a => `<div class="stw-t nosell${fmBags(a) ? '' : ' zero'}"><span class="rc-e">${FM[a].bag}</span><b>${fmtN(Math.floor(fmBags(a)))}</b><small>${FM[a].name}</small></div>`).join('')}</div>`;
 }
-const goodLock = g => { if ((EXO.includes(g) || EXO_REC.includes(g)) && !S.up.station) return `⭐${UP_LVL.station}`; if (EXO.includes(g)) return '';
+const goodLock = g => { if ((EXO.includes(g) || EXO_REC.includes(g)) && !S.up.station) return `⭐${UP_LVL.station}`; if ((SPC.includes(g) || SPC_REC.includes(g)) && !spcOn()) return `⭐${SPC_LVL}`; if (EXO.includes(g)) return '';
   if (CROP[g]?.fl || ['cherry', 'pear', 'peach'].includes(g)) return S.up.grove ? '' : `⭐${UP_LVL.grove}`;
   const c = CROP[g]; if (c) return S.unlocked.includes(g) ? '' : `⭐${c.lvl}`;
   const req = { apple: 'orchard', egg: 'coop', goldegg: 'coop', chick: 'rooster', milk: 'barn', flour: 'mill', sugar: 'mill', oil: 'oilpress', honey: 'hive', comb: 'hive', wool: 'fold', bacon: 'sty', beef: 'butcher', truffle: 'truffle', truffleoil: 'truffle', cheese: 'dairy', sour: 'dhouse', butter: 'dhouse' }[g] || (BAKE[g] ? 'bakery' : PRESS[g] ? 'press' : WEAVE[g] ? 'weave' : KITCHEN[g] ? 'kitchen' : FLORAL[g] ? (FLORAL[g].kind === 'gift' ? 'giftwrap' : 'floral') : DAIRY[g] ? 'dhouse' : null);
@@ -13222,6 +13364,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-11.251', t: 'Особый вагон', items: [
+    ['🚃', 'Особый вагон', 'С ⭐32 раз в неделю к поезду цепляют нарядный голубой вагон с флажками. В нём то, чего не бывает даже в товарном: ананасы, манго, ваниль, корица и виноград. Его день отмечен в расписании станции заранее — тапни по вагону, пока поезд стоит у перрона.'],
+    ['🍍', 'Ананас и манго', 'В домике соков — ананасовый сок и сок манго, котёл варит ананасовое варенье и варенье из манго.'],
+    ['🍇', 'Скоро', 'Ваниль, корица и виноград пригодятся совсем скоро — для них уже готовят новое дело.'],
+  ] },
   { v: '2026-12-10.250', t: 'Лавка станции', items: [
     ['🏪', 'Лавка на станции', 'В окне станции открылась лавка. Поезд привозит в неё подкормку — успей купить, пока он стоит у перрона!'],
     ['🧪🌱', 'Подкормка для грядок', 'Следующие 20 сборов с поля, теплицы и цветов — вдвое больше урожая. Привозят раз в неделю, день отмечен зелёным мешком в расписании.'],
