@@ -918,6 +918,10 @@ const GOODS = {
   coffee: { e: '🫘', name: 'Кофе', price: 55 }, cocoa: { e: '🟤', name: 'Какао-порошок', price: 50 }, chocolate: { e: '🍫', name: 'Шоколад', price: 65 }, orange: { e: '🍊', name: 'Апельсин', price: 28 },   // товарный вагон на станции
   lemon: { e: '🍋', name: 'Лимон', price: 28 }, banana: { e: '🍌', name: 'Банан', price: 24 }, coconut: { e: '🥥', name: 'Кокос', price: 70 },
   pineapple: { e: '🍍', name: 'Ананас', price: 40 }, mango: { e: '🥭', name: 'Манго', price: 36 }, vanilla: { e: '🫛', name: 'Ваниль', price: 60 }, cinnamon: { e: '🥢', name: 'Корица', price: 45 }, grape: { e: '🍇', name: 'Виноград', price: 30 },   // особый вагон (⭐32)
+  wine: { e: '🍷', name: 'Красное вино', price: 380 }, sparkling: { e: '🥂', name: 'Игристое вино', price: 400 }, mulled: { e: '♨️', name: 'Глинтвейн', price: 260 },   // винодельня (⭐32)
+  cinnroll: { e: '🥯', name: 'Булочки с корицей', price: 390 }, pinecake: { e: '🍰🍍', name: 'Ананасовый чизкейк', price: 530 }, strawcake: { e: '🍰🍓', name: 'Клубничный чизкейк', price: 480 },   // пекарня — из товаров особого вагона
+  pudding: { e: '🍮🫛', name: 'Ванильный пудинг', price: 270 }, fruitsalad: { e: '🥗🥭', name: 'Фруктовый салат', price: 420 },   // кухня
+  vanillaice: { e: '🍨', name: 'Ванильный пломбир', price: 250 }, mangoyog: { e: '🍧🥭', name: 'Манговый йогурт', price: 185 },   // молочный дом
   latte: { e: '☕🥛', name: 'Кофе с молоком', price: 160 }, hotcocoa: { e: '🟤🥛', name: 'Какао с молоком', price: 150 },   // из товаров вагона (рецепты — со станцией)
   juiceOrange: { e: '🧃🍊', name: 'Апельсиновый сок', price: 150 }, lemonade: { e: '🥤🍋', name: 'Лимонад', price: 180 },
   jamOrange: { e: '🍯🍊', name: 'Апельсиновое варенье', price: 140 }, jamLemon: { e: '🍯🍋', name: 'Лимонное варенье', price: 115 },
@@ -986,7 +990,8 @@ const PROD = {
 const DAIRY = { cheese: { n: 2, time: 30 }, sour: { n: 2, time: 15 }, butter: { n: 3, time: 40 },
   icecream: { n: 2, in: { strawberry: 2 }, time: 30 }, shake: { n: 1, in: { strawberry: 2, sour: 1 }, time: 25 }, caramelapple: { n: 1, in: { apple: 2, butter: 1 }, time: 35 },
   cherryyog: { n: 2, in: { cherry: 4 }, time: 25 }, peachmousse: { n: 2, in: { peach: 2 }, time: 30 },
-  latte: { n: 2, in: { coffee: 1 }, time: 15 }, hotcocoa: { n: 2, in: { cocoa: 1 }, time: 15 } };   // n — молоко; in — остальное (сезонные)
+  latte: { n: 2, in: { coffee: 1 }, time: 15 }, hotcocoa: { n: 2, in: { cocoa: 1 }, time: 15 },
+  vanillaice: { n: 2, in: { vanilla: 1, sugar: 1 }, time: 30 }, mangoyog: { n: 2, in: { mango: 2 }, time: 25 } };   // n — молоко; in — остальное (сезонные)
 // Домик соков и варенья (в саду): пресс давит сок, котёл варит варенье — из одной варки 2 банки
 const PRESS = {
   juiceApple: { in: { apple: 4 }, time: 20, n: 1, kind: 'juice' }, juiceCherry: { in: { cherry: 8 }, time: 20, n: 1, kind: 'juice' },
@@ -1034,21 +1039,29 @@ const KITCHEN = {   // кухня в Цеховом дворе: плита ва�
   fries: { in: { potato: 4, oil: 1 }, time: 20, n: 1, kind: 'hot' },   // жарится на подсолнечном масле
   draniki: { in: { potato: 4, egg: 1, flour: 1, sour: 1 }, time: 35, n: 1, kind: 'hot' },   // со сметаной
   combo: { in: { burger: 1, fries: 1 }, time: 10, n: 1, kind: 'cold' },   // собирают на столе
+  pudding: { in: { milk: 2, egg: 2, vanilla: 1, sugar: 1 }, time: 30, n: 1, kind: 'hot' },   // заварной ванильный
+  fruitsalad: { in: { mango: 1, pineapple: 1, grape: 3, banana: 1, apple: 2, strawberry: 2 }, time: 15, n: 1, kind: 'cold' },
 };
 const KITCHEN_CAP = 8;
+const WINE = {   // винодельня (⭐32): виноград из особого вагона выдерживают в бочках; глинтвейн варят из готового вина
+  wine: { in: { grape: 5 }, time: 90, n: 1, kind: 'wine' }, sparkling: { in: { grape: 4, sugar: 1 }, time: 75, n: 1, kind: 'wine' },
+  mulled: { in: { wine: 1, orange: 1, cinnamon: 1 }, time: 40, n: 2, kind: 'hot' },   // две кружки
+};
+const WINE_CAP = 6;
 // Рецепты открываются уровнем своего здания (а улучшение здания — уровнем фермы, см. UP_LVLS).
 // Чем больше в рецепте составляющих, тем позже он открывается
 const RECIPE_LV = {
-  bakery: { bread: 1, blini: 2, pie: 2, pizza: 3, croissant: 3, cherrypie: 3, cake: 4, pumpkinpie: 4, carrotcake: 4, peachtart: 4, ginger: 5, xmascake: 5, medovik: 5, chococake: 1, bananabread: 1, cococookie: 1 },
-  dhouse: { sour: 1, butter: 1, icecream: 2, shake: 2, cherryyog: 2, caramelapple: 3, peachmousse: 3, latte: 1, hotcocoa: 1 },
+  bakery: { bread: 1, blini: 2, pie: 2, pizza: 3, croissant: 3, cherrypie: 3, cake: 4, pumpkinpie: 4, carrotcake: 4, peachtart: 4, ginger: 5, xmascake: 5, medovik: 5, strawcake: 5, chococake: 1, bananabread: 1, cococookie: 1, cinnroll: 1, pinecake: 1 },
+  dhouse: { sour: 1, butter: 1, icecream: 2, shake: 2, cherryyog: 2, caramelapple: 3, peachmousse: 3, latte: 1, hotcocoa: 1, vanillaice: 1, mangoyog: 1 },
   press:  { juiceApple: 1, jamApple: 1, juiceCherry: 2, juicePear: 2, juiceStraw: 2, jamCherry: 2, jamPear: 2, juicePeach: 3, jamPeach: 3, jamStraw: 3, juiceOrange: 1, lemonade: 1, jamOrange: 1, jamLemon: 1, juicePine: 1, juiceMango: 1, jamPine: 1, jamMango: 1 },
   weave: { yarn: 1, socks: 1, scarf: 2, sweater: 2, plaid: 3 },
-  kitchen: { omelet: 1, pickles: 1, soup: 2, salad: 2, stew: 2, steak: 2, ketchup: 3, borsch: 3, burger: 3, cheeseburger: 3, sandwich: 4, baconburger: 4, breakfast: 4, puree: 2, fries: 2, draniki: 3, combo: 4 },   // уровни — когда есть все продукты: ⭐10 масло и мясо, ⭐11 сахар и свёкла, ⭐28 бекон
+  winery: { wine: 1, sparkling: 1, mulled: 2 },
+  kitchen: { omelet: 1, pickles: 1, soup: 2, salad: 2, stew: 2, steak: 2, ketchup: 3, borsch: 3, burger: 3, cheeseburger: 3, sandwich: 4, baconburger: 4, breakfast: 4, puree: 2, fries: 2, draniki: 3, combo: 4, pudding: 1, fruitsalad: 1 },   // уровни — когда есть все продукты: ⭐10 масло и мясо, ⭐11 сахар и свёкла, ⭐28 бекон
   floral: { bqTulip: 1, bqGlad: 1, bqDahlia: 1, bqRose: 2, bqMix: 2, bqBasket: 3, gfTulip: 1, gfGlad: 1, gfDahlia: 1, gfRose: 2, gfMix: 2, gfBasket: 3 },
 };
 // заморское: сырьё возит товарный вагон, рецепты из него открываются со станцией (и не попадают в заказы, цели и нормы помощника)
 // особый вагон (⭐32) возит своё — SPC, рецепты из него — SPC_REC; в обычном вагоне этого нет
-const SPC = ['pineapple', 'mango', 'vanilla', 'cinnamon', 'grape'], SPC_REC = ['juicePine', 'juiceMango', 'jamPine', 'jamMango'], SPC_LVL = 32;
+const SPC = ['pineapple', 'mango', 'vanilla', 'cinnamon', 'grape'], SPC_REC = ['juicePine', 'juiceMango', 'jamPine', 'jamMango', 'wine', 'sparkling', 'mulled', 'cinnroll', 'pinecake', 'pudding', 'fruitsalad', 'vanillaice', 'mangoyog'], SPC_LVL = 32;
 const EXO = ['coffee', 'cocoa', 'chocolate', 'orange', 'lemon', 'banana', 'coconut', ...SPC];
 const EXO_REC = ['latte', 'hotcocoa', 'juiceOrange', 'lemonade', 'jamOrange', 'jamLemon', 'chococake', 'bananabread', 'cococookie', ...SPC_REC];
 const spcOn = () => { try { return (S.up.station || 0) > 0 && farmLevel() >= SPC_LVL; } catch { return false; } };
@@ -1056,7 +1069,7 @@ const exoOk = r => !EXO_REC.includes(r) || (SPC_REC.includes(r) ? spcOn() : (S.u
 const recipeBld = r => Object.keys(RECIPE_LV).find(k => RECIPE_LV[k][r] != null);
 const recipeLv = r => { const k = recipeBld(r); return k ? RECIPE_LV[k][r] : 0; };
 const recipeOpen = r => { const k = recipeBld(r); return exoOk(r) && (!k || (S.up[k] || 0) >= RECIPE_LV[k][r]); };
-const BLD_NAME = { bakery: 'Пекарня', dhouse: 'Молочный дом', press: 'Соки и варенье', floral: 'Букетная мастерская', weave: 'Ткацкая мастерская', kitchen: 'Кухня' };
+const BLD_NAME = { bakery: 'Пекарня', dhouse: 'Молочный дом', press: 'Соки и варенье', floral: 'Букетная мастерская', weave: 'Ткацкая мастерская', kitchen: 'Кухня', winery: 'Винодельня' };
 const recipesAt = (k, l) => Object.keys(RECIPE_LV[k]).filter(r => RECIPE_LV[k][r] === l && exoOk(r));
 const nextRecipes = k => { const l = (S.up[k] || 0) + 1, list = RECIPE_LV[k] ? recipesAt(k, l) : []; return list.map(r => GOODS[r].e).join(' '); };
 // закрытые рецепты здания — компактно, по уровням: «🔒 2 ур. — 🥞 Блины, 🥧 Яблочный пирог»
@@ -1090,6 +1103,7 @@ const BAKE = {
   chococake:  { in: { flour: 2, chocolate: 2, egg: 2, milk: 1, sugar: 1, cherry: 3 }, time: 60 },
   bananabread: { in: { flour: 2, banana: 3, egg: 1 }, time: 40 },
   cococookie: { in: { flour: 1, coconut: 1, egg: 1, sugar: 1 }, time: 35 },
+  cinnroll: { in: { flour: 2, butter: 1, cinnamon: 1, sugar: 1 }, time: 45 }, pinecake: { in: { flour: 1, cheese: 2, egg: 2, sugar: 1, pineapple: 2 }, time: 50 }, strawcake: { in: { flour: 1, cheese: 2, egg: 2, sugar: 1, strawberry: 2 }, time: 50 },
 };
 // темп: всё растёт и производится на 10% дольше (времена меняются прямо в рецептах — подсказки и таймеры остаются честными)
 for (const c of [...CROPS, ...FLOWERS]) c.grow /= PACE;
@@ -1177,6 +1191,7 @@ const UPGRADES = {
   kitchen: { name: 'Кухня', ico: '🍲', desc: l => l === 0 ? 'Домик в Цеховом дворе: на плите — омлет 🍳, на столе — солёные огурцы 🥒🫙 из теплицы. Супы, салаты, стейки и бургеры — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('kitchen', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Плита и стол работают в ${KITCHEN_RATE[l + 1]} раза быстрее`, cost: l => [3500, 6000, 9000, 30000][l], max: 4 },
   sty: { name: 'Свинарник', ico: '🐖', desc: l => l === 0 ? 'Сарайчик с загоном и лужей справа от склада и 2 свиньи. Ночью корми их кормом из кормоцеха (из 🥕 и 🫜) или овощами — днём каждая сытая свинья даёт 2 🥓 бекона' : `+1 свинья и +1 место в загоне (свиней ${pigN()}, мест ${styCap()}). Сытые свиньи приносят поросят 🐷 — они подрастают в свиней`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.store >= 1, needText: 'Откроется, когда построишь склад 📦' },
   station: { name: 'Ж/Д станция', ico: '🚉', desc: () => 'Станция «Солнечная» за рекой, у самых путей: перрон, вокзал с часами и навес. Каждое утро, кроме воскресенья, поезд встаёт у перрона и стоит до вечера', cost: () => 80000, max: 1 },
+  winery: { name: 'Винодельня', ico: '🍷', desc: l => l === 0 ? 'Каменная винодельня в глубине Цехового двора: виноград 🍇 из особого вагона выдерживают в бочках — получается красное 🍷 и игристое 🥂 вино. Глинтвейн — на следующем уровне' : `${l + 1} уровень: ${recipesAt('winery', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5][l + 1]} раза быстрее`, cost: l => [30000, 45000][l], max: 2, need: () => (S.up.station || 0) > 0 && yardOpen(), needText: 'Откроется, когда будут станция 🚉 и Цеховой двор (ткацкая или кухня)' },
   truffle: { name: 'Трюфели', ico: '🍄', desc: () => `Свиньи учатся искать трюфели: каждая сытая свинья иногда находит в загоне 🍄 — несколько штук в неделю. Трюфель дорогой — ${GOODS.truffle.price}💰. С маслопрессом из трюфеля и масла делается трюфельное масло`, cost: () => 40000, max: 1, need: () => S.up.sty >= 1, needText: 'Откроется, когда построишь свинарник 🐖' },
   fold: { name: 'Овчарня', ico: '🐑', desc: l => l === 0 ? 'Овчарня с загоном за рекой и 2 овцы. Шерсть 🐑 отрастает за полдня — стриги у калитки загона или назначь помощнику роль «Овцы»' : `+2 овцы (сейчас ${sheepN()})`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.east >= 1, needText: 'Откроется, когда откроешь зону «За рекой» 🚜' },
   press: { name: 'Соки и варенье', ico: '🧃🍎', desc: l => l === 0 ? 'Домик в саду: пресс давит яблочный сок 🧃, котёл варит яблочное варенье с сахаром — по 2 банки за раз. Другие соки и варенья — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('press', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Пресс и котёл работают в ${[1, 1.5, 2][l]} раза быстрее`, cost: l => [60000, 70000, 100000][l], max: 3, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
@@ -1196,9 +1211,9 @@ const UPGRADES = {
 };
 
 // с какого уровня фермы ⭐ открывается улучшение (уже купленное не закрывается никогда)
-const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, station: 30, truffle: 31 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
+const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, station: 30, truffle: 31, winery: 32 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
 // уровень фермы для следующего уровня здания: [для 1-го, 2-го, …] (у остальных улучшений — только для первой покупки)
-const UP_LVLS = { resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32] };
+const UP_LVLS = { resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32], winery: [32, 34] };
 // в строке улучшения — уровень, который покупаешь (на максимуме — «макс.»); у разовых улучшений уровня нет
 const upTag = (l, max) => max <= 1 ? '' : ` <small>ур. ${Math.min(l + 1, max)}${l >= max ? ' · макс.' : ''}</small>`;
 const upLvl = key => UP_LVLS[key] ? (UP_LVLS[key][S.up[key]] ?? 0) : S.up[key] ? 0 : UP_LVL[key] || 1;
@@ -1345,9 +1360,9 @@ const bfCell = (x, y) => x >= BF.x0 && x < BF.x1 && y >= BF.y0 && y < BF.head;
 const garageCell = (x, y) => x >= 47 && x <= 50 && y >= 10 && y <= 12;
 // 🧶 Цеховой двор за мельницей: открывается с ткацкой мастерской; проход из фермы — калитка в верхней изгороди
 const WYARD = { x0: 23, y0: -13, x1: 34, y1: -1, front: -6 };   // дальше front — лес остаётся (место под будущие цеха)
-const yardPath = (x, y) => (x === 29 && y >= -3 && y <= -1) || (S.up?.kitchen > 0 && y === -3 && x >= 30 && x <= 31);   // к ткацкой и к кухне
+const yardPath = (x, y) => (x === 29 && y >= (S.up?.winery > 0 ? WINE_SPOT.y : -3) && y <= -1) || (S.up?.kitchen > 0 && y === -3 && x >= 30 && x <= 31);   // к ткацкой и к кухне
 const yardOpen = () => (S.up?.weave || 0) > 0 || (S.up?.kitchen || 0) > 0;
-const yardWalk = (x, y) => { try { return yardOpen() && x >= WYARD.x0 && x <= WYARD.x1 && y >= WYARD.front && y <= WYARD.y1 && !(S.up.weave > 0 && x >= 27 && x <= 28 && y >= -4 && y <= -2) && !(S.up.kitchen > 0 && x >= 31 && x <= 32 && y >= -5 && y <= -4) && !(S.up.fridge > 0 && x === 33 && y === -5); } catch { return false; } };
+const yardWalk = (x, y) => { try { return yardOpen() && x >= WYARD.x0 && x <= WYARD.x1 && (y >= WYARD.front || (S.up.winery > 0 && wineClear(x, y) && !wineCell(x, y))) && y <= WYARD.y1 && !(S.up.weave > 0 && x >= 27 && x <= 28 && y >= -4 && y <= -2) && !(S.up.kitchen > 0 && x >= 31 && x <= 32 && y >= -5 && y <= -4) && !(S.up.fridge > 0 && x === 33 && y === -5); } catch { return false; } };
 const eastGap = d => eastOpen() && ((d.x >= EAST.x0 - 1 && d.y >= EAST.y0 && d.y < ROAD) || (d.x >= W && d.y >= 7 && d.y <= 9));   // деревья у края, убранные под зону и мостик
 const eastWalk = (x, y) => eastOpen() && (eastPath(x, y) || (eastIn(x, y) && !bfCell(x, y) && !garageCell(x, y) && !foldCell(x, y)));
 
@@ -1451,6 +1466,7 @@ for (let y = SPEN.y0; y < SPEN.y1; y++) decor.push({ kind: 'styF', side: 'r', fy
 for (let x = SPEN.x0; x < SPEN.x1; x++) decor.push({ kind: 'styF', side: 'f', fx: x, x, y: SPEN.y1, z: x + SPEN.y1 + .5 });
 decor.push({ kind: 'weave', x: 27, y: -4, z: 27 - 4 + 2 + 2 - 1.01 });   // ткацкая мастерская
 decor.push({ kind: 'kitchen', x: 31, y: -5, z: 31 - 5 + 2 + 2 - 1.01 });   // кухня
+decor.push({ kind: 'winery', x: 28, y: -10, z: 28 - 10 + 4 + 2 - 1.01 });   // винодельня (3×2 и стойка с бочками)
 for (let y = 11; y < 15; y++) decor.push({ kind: 'foldF', fy: y, x: 45, y, z: 45 + y + .51 });   // правый забор загона — по клетке: овцы за ним, люди на дорожке перед ним   // гараж трактора и тюки за рекой
 decor.push({ kind: 'press', x: -2, y: 3, z: -2 + 3 + 2 + 2 - 1.01 }, { kind: 'floral', x: -2, y: 11, z: -2 + 11 + 2 + 2 - 1.01 });
 [[-12, 10], [-12, 11], [-12, 12], [-12, 13], [-13, 10], [-13, 11], [-13, 12], [-13, 13]].forEach(([x, y], i) => decor.push({ kind: 'hive', i, x, y, z: x + y + 1 }));   // ульи пасеки   // букетная мастерская   // домик соков и варенья в саду
@@ -1739,7 +1755,7 @@ S.up.trays ??= 0;
 S.up.far ??= 0; S.up.east ??= 0; if (!S.mig.trk && (S.up.motor || S.up.combine)) { const back = [0, 30000, 80000][S.up.motor || 0] + (S.up.combine ? 70000 : 0); S.coins += back; S.mig.trkBack = back; }   // мотор и комбайн убраны — деньги вернули
 S.mig.trk = 1; delete S.up.motor; delete S.up.combine; if (S.up.east) syncBf(); if (!S.mig.bf2 && S.bf) { S.bf.tr.path = []; S.bf.tr.x = BF.park.x; S.bf.tr.y = BF.park.y; } S.mig.bf2 = 1;   // большое поле за рекой; межа и гараж сдвинулись на ряд — трактор к гаражу
 S.up.fold ??= 0; S.fold ??= { w: [] }; S.up.weave ??= 0; S.up.kitchen ??= 0; S.kitchen ??= { q: [], sl: [null, null], out: {} };   // овцы досоздаются в updateSheep (здесь sheepN ещё не объявлен)
- S.weave ??= { q: [], sl: [null], out: {} };   // овчарня и ткацкая мастерская
+ S.weave ??= { q: [], sl: [null], out: {} }; S.up.winery ??= 0; S.winery ??= { q: [], sl: [null, null], out: {} };   // овчарня и ткацкая мастерская
 if (!S.bake.ov) { S.bake.ov = [null, null]; fillOven(); if (S.bake.ov[0]) S.bake.ov[0].t = S.bake.t || 0; }   // печь из одного места → два отделения
 if (S.order === undefined) { S.order = null; S.orderNext = S.day; }   // почта: первый заказ — в ближайшее утро
 initProd();
@@ -1788,7 +1804,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-11.251';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-13.252';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2225,7 +2241,7 @@ const noSow = id => !!CROP[id] && !CROP[id].fl && !cropInSeason(id);   // сей
 // урожай поля и сада из запасов зимой на 40% дороже (теплица растёт и зимой — ей надбавки нет)
 const WINTER_STOCK = 1.4;
 const winterStock = id => isWinter() && ((!!CROP[id] && !CROP[id].fl && !GH_CROPS.includes(id)) || Object.values(TREES).some(T => T.fruit === id));
-const seasonPrice = id => winterStock(id) ? WINTER_STOCK : isWinter() && WEAVE[id]?.kind === 'knit' ? 1.25 : season().price[id] || 1;
+const seasonPrice = id => winterStock(id) ? WINTER_STOCK : isWinter() && (WEAVE[id]?.kind === 'knit' || id === 'mulled') ? 1.25 : season().price[id] || 1;
 // ярмарка и почта открываются не сразу — новичку хватает своей фермы
 const FAIR_LVL = 6, MAIL_LVL = 4;
 const fairUnlocked = () => farmLevel() >= FAIR_LVL;
@@ -3721,6 +3737,7 @@ const PROD_NAV = [
   { k: 'dairy', on: () => S.up.dairy > 0, ico: () => PROD.dairy.ico, name: () => PROD.dairy.name, open: () => openProd('dairy'), ready: () => prodOut('dairy') > 0, idle: () => !prodQ('dairy') },
   { k: 'press', on: () => S.up.press > 0, ico: () => '🧃🍎', name: () => 'Соки', open: () => openPress(), ready: () => pressOut() > 0, idle: () => !pressBusy() },
   { k: 'floral', on: () => S.up.floral > 0, ico: () => '💐🌹', name: () => 'Букеты', open: () => openFloral(), ready: () => floralOut() > 0, idle: () => !floralBusy() },
+  { k: 'winery', on: () => S.up.winery > 0, ico: () => '🍷', name: () => 'Винодельня', open: () => openWinery(), ready: () => wineOut() > 0, idle: () => !wineBusy() },
   { k: 'weave', on: () => S.up.weave > 0, ico: () => '🧶', name: () => 'Ткацкая', open: () => openWeave(), ready: () => weaveOut() > 0, idle: () => !weaveBusy() },
   { k: 'kitchen', on: () => S.up.kitchen > 0, ico: () => '🍲', name: () => 'Кухня', open: () => openKitchen(), ready: () => kitOut() > 0, idle: () => !kitBusy() },
 ];
@@ -3972,6 +3989,7 @@ const LETTERS = {
   b_dhouse: () => ({ text: [grannyHi(), 'Молочный дом! Сметана, масло, а дальше — и мороженое. Улучшай его, чтобы открыть новые рецепты.'] }),
   b_east: () => ({ text: [grannyHi(), 'Слышала, за рекой у тебя теперь большое поле! Дядю Мишу я знаю давно — тракторист золотой, сам и посеет, и уберёт. Ты только скажи ему, где пшеница, а где подсолнухи.'] }),
   b_kitchen: () => ({ text: [grannyHi(), 'Своя кухня! Зимой, когда поле спит, из огурцов и салата теплицы получаются отличные салаты и соленья. А летом вари супы и рагу.'] }),
+  b_winery: () => ({ text: [grannyHi(), 'Своя винодельня! Виноград привозит особый вагон — бери ящиками, пока он у перрона. Вину нужно время в бочке, не торопи его. А зимой свари глинтвейн с апельсином и корицей — согреет всех.'] }),
   b_weave: () => ({ text: [grannyHi(), 'Ткацкая мастерская! Тёплые носки и пледы зимой разбирают первыми — вот увидишь. А пряжу сначала спряди, без неё не повяжешь.'] }),
   b_truffle: () => ({ text: [grannyHi(), 'Трюфели! Свинья их носом под землёй чует — ни одна собака так не умеет. Гриб невзрачный, а стоит как целый мешок бекона. Береги своих хрюшек!'] }),
   b_sty: () => ({ text: [grannyHi(), 'Свинки! Они только с виду неряхи — в луже валяются, чтобы не жарко было. Корми их морковкой да свёклой, и бекон будет каждый день.'] }),
@@ -4036,6 +4054,7 @@ function canMake(g, any) {
   if (BAKE[g]) return S.up.bakery > 0 && recipeOpen(g) && Object.keys(BAKE[g].in).every(x => canMake(x, 'in'));
   if (PRESS[g]) return S.up.press > 0 && recipeOpen(g) && Object.keys(PRESS[g].in).every(x => canMake(x, 'in'));
   if (WEAVE[g]) return S.up.weave > 0 && recipeOpen(g) && Object.keys(WEAVE[g].in).every(x => canMake(x, 'in'));
+  if (WINE[g]) return S.up.winery > 0 && recipeOpen(g) && Object.keys(WINE[g].in).every(x => canMake(x, 'in'));
   if (KITCHEN[g]) return S.up.kitchen > 0 && recipeOpen(g) && Object.keys(KITCHEN[g].in).every(x => canMake(x, 'in'));
   if (FLORAL[g]) return S.up.floral > 0 && recipeOpen(g) && (FLORAL[g].kind !== 'gift' || S.up.giftwrap > 0) && Object.keys(FLORAL[g].in).every(x => canMake(x, 'in'));
   return { cherry: S.trees.some(t => t.kind === 'cherry'), pear: S.trees.some(t => t.kind === 'pear'), peach: S.trees.some(t => t.kind === 'peach'), apple: S.trees.some(t => t.kind === 'apple'), egg: hens() > 0, milk: cows() > 0, beef: cows() > 0 && S.up.butcher > 0, flour: S.up.mill > 0, sugar: sugarOn(), oil: oilOn(), truffleoil: toilOn(), honey: S.up.hive > 0, comb: S.up.hive > 0, wool: S.up.fold > 0, cheese: S.up.dairy > 0, sour: S.up.dhouse > 0, butter: S.up.dhouse > 0, chick: S.up.rooster > 0 }[g] || false;
@@ -4081,6 +4100,7 @@ function standProd() {   // фермер на клетке сбора мельн
   if (S.up.press && PRESS_SPOT.x === x && PRESS_SPOT.y === y && pressOut() > 0) return collectPress();
   if (S.up.floral && FLORAL_SPOT.x === x && FLORAL_SPOT.y === y && floralOut() > 0) return collectFloral();
   if (S.up.weave && WEAVE_SPOT.x === x && WEAVE_SPOT.y === y && weaveOut() > 0) return collectWeave();
+  if (S.up.winery && WINE_SPOT.x === x && WINE_SPOT.y === y && wineOut() > 0) return collectWine();
   if (S.up.kitchen && KITCHEN_SPOT.x === x && KITCHEN_SPOT.y === y && kitOut() > 0) return collectKitchen();
   if (S.up.hive && HIVE_SPOT.x === x && HIVE_SPOT.y === y && hiveOut() > 0) return collectHive();
   return false;
@@ -4100,6 +4120,7 @@ function collectBake() {
 function holdHave(g) {
   let n = S.inv[g] || 0;
   if (WEAVE[g]) n += S.weave.q.filter(x => x === g).length + S.weave.sl.reduce((a, o) => a + (o && o.r === g ? 1 : 0), 0) + (S.weave.out[g] || 0);
+  if (WINE[g]) n += (S.winery.q.filter(x => x === g).length + S.winery.sl.reduce((a, o) => a + (o && o.r === g ? 1 : 0), 0)) * WINE[g].n + (S.winery.out[g] || 0);
   if (KITCHEN[g]) n += (S.kitchen.q.filter(x => x === g).length + S.kitchen.sl.reduce((a, o) => a + (o && o.r === g ? 1 : 0), 0)) * KITCHEN[g].n + (S.kitchen.out[g] || 0);
   if (FLORAL[g]) n += S.floral.q.filter(x => x === g).length + S.floral.sl.reduce((a, o) => a + (o && o.r === g ? 1 : 0), 0) + (S.floral.out[g] || 0);
   if (PRESS[g]) n += S.press.q.filter(x => x === g).length * PRESS[g].n + S.press.sl.reduce((a, o) => a + (o && o.r === g ? PRESS[g].n : 0), 0) + (S.press.out[g] || 0);
@@ -5305,6 +5326,237 @@ function drawKitchen(ox, oy) {   // кухня: светлые стены, че�
     ctx.save(); ctx.beginPath(); ctx.arc(bk.x + dx, bk.y - hb + dy - 1, r, 0, 7); ctx.clip(); circle(bk.x + dx - r * .35, bk.y - hb + dy - 1 - r * .35, r * .4, 'rgba(255,255,255,.45)'); ctx.restore(); }
 }
 
+// 🍷 Винодельня — в глубине Цехового двора, за кухней: каменные стены, черепица, арочная дверь под лозой, бочки на стойке у бока
+const WINE_B = { x: 28, y: -10 }, WINE_SPOT = { x: 29, y: -8 };   // 3×2 клетки, у двери на фасаде
+const wineClear = (x, y) => x >= 26 && x <= 33 && y >= -11 && y < WYARD.front;   // поляна, где лес вырублен под винодельню
+const wineCell = (x, y) => (x === WINE_B.x && y === WINE_B.y + 2) || (x >= WINE_B.x && x <= WINE_B.x + 3 && y >= WINE_B.y && y <= WINE_B.y + 1);   // дом и стойка с бочками
+// винодельня: две бочки выдерживают вино, котёл (со 2 ур.) варит глинтвейн; помощник только забирает готовое (всё — из заморского)
+const WINE_SLOTS = [{ kind: 'wine', name: 'Бочка', ico: '🛢️' }, { kind: 'wine', name: 'Бочка', ico: '🛢️' }, { kind: 'hot', name: 'Котёл', ico: '♨️', lv: 2 }];
+const wineOut = () => sumO(S.winery.out);
+const wineBusy = () => S.winery.q.length + S.winery.sl.filter(Boolean).length > 0;
+const wineRate = () => [1, 1, 1.5][S.up.winery] || 1;
+const wineHave = r => Math.min(...Object.entries(WINE[r].in).map(([g, n]) => Math.floor((S.inv[g] || 0) / n)));
+const wineNeed = r => Object.entries(WINE[r].in).map(([g, n]) => `${n} ${GOODS[g].e}`).join(' + ');
+const wineFits = () => Object.entries(S.winery.out).some(([g, k]) => k && fits(g));
+const wineRoom = () => Math.max(0, WINE_CAP - S.winery.q.length);
+const wnLeft = o => Math.max(0, WINE[o.r].time - o.t) / wineRate();
+function wineFill() {   // свободная бочка или котёл берёт из очереди первое своё
+  while (S.winery.sl.length < WINE_SLOTS.length) S.winery.sl.push(null);
+  S.winery.sl.forEach((o, i) => { if (o || (S.up.winery || 0) < (WINE_SLOTS[i].lv || 1)) return; const j = S.winery.q.findIndex(r => WINE[r]?.kind === WINE_SLOTS[i].kind); if (j >= 0) S.winery.sl[i] = { r: S.winery.q.splice(j, 1)[0], t: 0 }; });
+}
+function loadWine(r, want = Infinity) {
+  const n = Math.min(want, wineHave(r), wineRoom());
+  if (n <= 0) return 0;
+  for (const [g, k] of Object.entries(WINE[r].in)) S.inv[g] -= n * k;
+  for (let i = 0; i < n; i++) S.winery.q.push(r);
+  wineFill();
+  addFloat(WINE_SPOT.x + .5, WINE_SPOT.y + .5, `в бочку ${n} ${GOODS[r].e}`);
+  return n;
+}
+function collectWine() {
+  const out = S.winery.out; if (!wineOut()) return false;
+  const got = {};
+  for (const [g, k] of Object.entries(out)) { const m = k ? gain(g, k) : 0; if (m) { got[g] = m; out[g] -= m; goalEv('make', g, m); } }
+  const n = sumO(got); if (!n) return false;
+  addFloat(WINE_SPOT.x + .5, WINE_SPOT.y - .5, Object.entries(got).map(([g, k]) => `+${k} ${GOODS[g].e}`).join(' '));
+  for (const g in out) if (!out[g]) delete out[g];
+  save(); renderUI(); return true;
+}
+function updateWine(dt) {
+  if (!S.up.winery) return;
+  wineFill();
+  if (wineOut() >= 20) return;   // полка заставлена — ждёт, пока заберут
+  S.winery.sl.forEach((o, i) => { if (!o) return; o.t += dt * wineRate();
+    if (o.t >= WINE[o.r].time) { S.winery.out[o.r] = (S.winery.out[o.r] || 0) + WINE[o.r].n; S.winery.sl[i] = null; } });
+  wineFill();
+}
+function wineAct(byHelper) {   // помощник: забрать готовое
+  if (!S.up.winery) return false;
+  if (collectWine()) return true;
+  if (!byHelper) toast('🍷 Забирать пока нечего');
+  return false;
+}
+function addWine(r) {
+  if (!canMake(r, true) || !wineHave(r) || !wineRoom()) { toast(!canMake(r, true) ? `${GOODS[r].e} пока не из чего сделать` : !wineHave(r) ? `Для ${GOODS[r].e} нужно ${wineNeed(r)}` : 'Очередь полная'); return; }
+  if (loadWine(r, 1) && !S.night) beginClock();
+  save(); renderUI(); openWinery();
+}
+function unWine(i) {   // убрать из очереди — продукты возвращаются на склад
+  const r = S.winery.q[i]; if (!r) return;
+  for (const [g, k] of Object.entries(WINE[r].in)) S.inv[g] = (S.inv[g] || 0) + k;
+  S.winery.q.splice(i, 1); toast(`↩️ ${GOODS[r].e} убран из очереди, продукты вернулись на склад`);
+  save(); renderUI(); openWinery();
+}
+function unWnSlot(i) {   // вынуть начатое — продукты возвращаются
+  const o = S.winery.sl[i]; if (!o) return;
+  for (const [g, k] of Object.entries(WINE[o.r].in)) S.inv[g] = (S.inv[g] || 0) + k;
+  S.winery.sl[i] = null; wineFill(); toast(`↩️ ${GOODS[o.r].e} вынут, продукты вернулись на склад`);
+  save(); renderUI(); openWinery();
+}
+function wineSig() { const st = S.winery; return [st.q.join(), st.sl.map(o => o ? o.r : '-').join(), Object.entries(st.out).join(), S.night, S.started, wineOut() >= 20, S.up.winery].join('|'); }
+setInterval(() => {   // окно открыто — полоски живые
+  const sh = $('sheet'); if (sh.dataset.view !== 'winery' || !$('overlay').classList.contains('show')) return;
+  if (sh.dataset.sig !== wineSig()) { if (sheetBusy()) return; const top = sh.scrollTop; openWinery(); sh.scrollTop = top; return; }
+  S.winery.sl.forEach((o, i) => { const b = $('wnBar' + i), t = $('wnT' + i); if (!o || !b) return; b.style.width = Math.min(100, 100 * o.t / WINE[o.r].time) + '%'; t.textContent = 'ещё ' + fmtSec(wnLeft(o)); });
+}, 500);
+function openWinery() {
+  wineFill();
+  const st = S.winery, q = st.q, sp = wineRate();
+  const helper = S.helpers.map((c, i) => c.stations.includes('winery') ? hName(i) : '').filter(Boolean);
+  const state = !wineBusy() ? 'Бочки свободны — выбери, что заложить' : wineOut() >= 20 ? 'Полка заставлена — забери готовое' : S.night ? '🌙 Ночью винодельня закрыта — утром продолжит' : !S.started ? '☀️ Ждёт начала дня' : 'Вино зреет в бочках';
+  let h = `<h2>🍷 Винодельня</h2><div class="fpinfo">Виноград 🍇 привозит особый вагон — ящиками. В двух бочках зреет вино, со 2 уровня в котле варят глинтвейн (зимой он дороже). Продукты уходят со склада сразу, в очередь до ${WINE_CAP} бутылок.</div>${prodTabs('winery')}
+    <div class="fl-wrap kt-wrap"><div class="kt-row">`;
+  st.sl.forEach((o, i) => { const K = WINE_SLOTS[i], lock = (S.up.winery || 0) < (K.lv || 1);
+    h += `<button class="fl-table${o ? '' : ' idle'}" ${o ? `onclick="unWnSlot(${i})"` : ''}><b class="pr-tag">${K.name}</b>
+      <span class="fl-ic">${o ? GOODS[o.r].e : K.ico}</span><div class="fl-bar"><i id="wnBar${i}" style="width:${o ? Math.min(100, 100 * o.t / WINE[o.r].time) : 0}%"></i></div><small id="wnT${i}">${o ? 'ещё ' + fmtSec(wnLeft(o)) : lock ? `🔒 ${K.lv} ур.` : 'свободна'}</small></button>`; });
+  h += `</div><div class="pr-state">${state}</div></div><div class="pr-q kt-q">`;
+  for (let i = 0; i < WINE_CAP; i++) h += q[i]
+    ? `<button onclick="unWine(${i})"><span>${GOODS[q[i]].e}</span><i>✕</i></button>`
+    : `<div class="empty">${i === q.length ? '+' : ''}</div>`;
+  h += `</div>`;
+  const outs = Object.entries(st.out).filter(([, k]) => k);
+  h += `<div class="bshelf${outs.length ? ' has' : ''}"><div class="bsh-t">🧺 Готово</div>${outs.length
+    ? `<div class="bsh-items">${outs.map(([g, k]) => `<span><i>${GOODS[g].e}</i><b>×${k}</b></span>`).join('')}</div><button onclick="${S.night ? 'collectWine(); refreshSheet()' : 'closeNight(); setTasks([{ ...WINE_SPOT, fn: collectWine }])'}">Забрать</button>`
+    : `<div class="bsh-empty">пока ничего не готово</div>`}</div>`;
+  for (const [kind, title] of [['wine', '🛢️ Бочки <small>тап — 1 бутылка</small>'], ['hot', '♨️ Котёл <small>тап — 2 кружки</small>']]) {
+    const rs = Object.keys(WINE).filter(r => WINE[r].kind === kind && recipeOpen(r)); if (!rs.length) continue;
+    h += `<h3 class="bk-h">${title}</h3><div class="rcp">`;
+    for (const r of rs) {
+      const ok = canMake(r, true), have = wineHave(r), room = wineRoom();
+      const ing = Object.entries(WINE[r].in).map(([g, k]) => `<span class="${(S.inv[g] || 0) >= k ? '' : 'no'}">${k}<i>${GOODS[g].e}</i></span>`).join('');
+      const foot = !ok ? recipeLock(r) : !have ? (S.inv.grape ? 'не хватает продуктов' : 'виноград — в особом вагоне 🚃') : !room ? 'очередь полная' : `хватит на ${have}`;
+      h += `<button class="rc${ok && have && room ? '' : ' off'}" onclick="addWine('${r}')"><span class="rc-e">${GOODS[r].e}</span>
+        <b>${GOODS[r].name}</b><small>${WINE[r].n > 1 ? `${WINE[r].n} × ` : ''}${sellPrice(r)}💰 · ${fmtSec(WINE[r].time / sp)}</small><div class="rc-ing">${ing}</div><small class="rc-f">${foot}</small></button>`;
+    }
+    h += `</div>`;
+  }
+  h += lockedBlock('winery');
+  h += `<div class="phelp">👷 ${helper.length ? `${helper.join(', ')} забирает готовое` : 'Помощник с ролью «Винодельня» забирает готовое'} — вино из заморского сырья, закладывать его в бочки нужно самому</div>`;
+  h += upList(['winery'], upRow('winery', 'Винодельня', `работает ×${sp}`, `×${[1, 1, 1.5][S.up.winery + 1] || 1.5} · новое: ${nextRecipes('winery')}`, '🍷'));
+  $('sheet').dataset.view = 'winery'; $('sheet').dataset.sig = wineSig(); $('sheet').innerHTML = h;
+  $('overlay').classList.add('show');
+}
+function wineBarrel(xe, len, yc, zc, rr = .2, R = 7) {   // бочка лёжа, дном к зрителю справа (ось вдоль x); xe — дно
+  const ring = (x, k = 1) => { const p = []; for (let i = 0; i <= 24; i++) { const t = i / 24 * Math.PI * 2; p.push(lift(x, yc + rr * k * Math.cos(t), zc + R * k * Math.sin(t))); } return p; };
+  const body = () => { ctx.beginPath(); for (let s = 0; s <= 8; s++) { const f = s / 8, k = 1 + .12 * Math.sin(f * Math.PI); ring(xe - len + len * f, k).forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); } };
+  body(); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 2.8; ctx.stroke();   // контур — обводка под заливкой
+  ctx.save(); body(); const g = ctx.createLinearGradient(0, lift(xe, yc, zc + R * 1.2).y, 0, lift(xe, yc, zc - R * 1.2).y); g.addColorStop(0, '#c9874f'); g.addColorStop(1, '#7e4a28');
+  ctx.fillStyle = g; ctx.fill('nonzero'); ctx.clip('nonzero');
+  const arc = (x, k) => { ctx.beginPath(); for (let i = 0; i <= 16; i++) { const t = -Math.PI / 4 + i / 16 * Math.PI, p = lift(x, yc + rr * k * Math.cos(t), zc + R * k * Math.sin(t)); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } };
+  for (const f of [.22, .78]) { arc(xe - len + len * f, 1.11); ctx.strokeStyle = '#3d3a3a'; ctx.lineWidth = 2.2; ctx.stroke(); }   // обручи — только видимая сторона
+  seg(lift(xe - len, yc - rr * .2, zc + R * .8), lift(xe, yc - rr * .2, zc + R * .8), 'rgba(255,235,200,.45)', 1.6);   // блик
+  ctx.restore();
+  const front = ring(xe);
+  gface(front, '#d9a066', '#b07a44', INK, 1.4);   // днище
+  ctx.save(); shape(front); ctx.clip();
+  for (const v of [-.5, 0, .5]) seg(lift(xe, yc + rr * v, zc - R), lift(xe, yc + rr * v, zc + R), 'rgba(90,50,20,.35)', 1);
+  { const c = lift(xe, yc - rr * .3, zc + R * .3); circle(c.x, c.y, 2.2, 'rgba(255,240,210,.35)'); }
+  ctx.restore();
+  shape(ring(xe, .78)); ctx.strokeStyle = '#3d3a3a'; ctx.lineWidth = 1.4; ctx.stroke();   // обруч у днища
+  { const c = lift(xe + .01, yc + rr * .45, zc - R * .45); circle(c.x, c.y, 1.8, INK); circle(c.x, c.y, 1.1, '#7a4a2a'); }   // кран
+}
+function wineVat(cx, cy, r = .4, H = 17) {   // большой деревянный чан, полный винограда
+  const ring = (z, k = 1, a0 = 0, a1 = Math.PI * 2, n = 32) => { const p = []; for (let i = 0; i <= n; i++) { const t = a0 + (a1 - a0) * i / n; p.push(lift(cx + r * k * Math.cos(t), cy + r * k * Math.sin(t), z)); } return p; };
+  softShadow(cx - r, cy - r, cx + r, cy + r, .25);
+  const body = () => { const lo = ring(0, 1, -Math.PI / 4, Math.PI * 3 / 4), hi = ring(H, 1.04, -Math.PI / 4, Math.PI * 3 / 4).reverse(); shape([...lo, ...hi]); };
+  body(); const L = lift(cx - r, cy + r, 0).x, Rr = lift(cx + r, cy - r, 0).x, g = ctx.createLinearGradient(L, 0, Rr, 0);
+  g.addColorStop(0, '#d39a5e'); g.addColorStop(.55, '#b07040'); g.addColorStop(1, '#7e4a28'); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); body(); ctx.clip();
+  for (let i = 1; i < 8; i++) { const t = -Math.PI / 4 + i / 8 * Math.PI; seg(lift(cx + r * Math.cos(t), cy + r * Math.sin(t), 0), lift(cx + r * 1.04 * Math.cos(t), cy + r * 1.04 * Math.sin(t), H), 'rgba(70,35,12,.4)', 1); }   // клёпки
+  for (const z of [3.5, 12.5]) { ctx.beginPath(); ring(z, 1.02, -Math.PI / 4, Math.PI * 3 / 4).forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.strokeStyle = '#3d3a3a'; ctx.lineWidth = 2.4; ctx.stroke(); }   // обручи
+  seg(lift(cx + r * Math.cos(2.1), cy + r * Math.sin(2.1), 1), lift(cx + r * 1.04 * Math.cos(2.1), cy + r * 1.04 * Math.sin(2.1), H - 1), 'rgba(255,235,200,.4)', 2);   // блик
+  ctx.restore();
+  body(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke();
+  // верх: край чана и виноград горкой
+  const top = ring(H, 1.04);
+  poly(top, '#7e4a28', INK, 1.5);
+  const inner = ring(H, .88); poly(inner, '#4a1f3a', null);
+  // виноград плотно, по сетке, дальние ягоды — раньше ближних; всё внутри края
+  const gr = [];
+  for (let u = -1; u <= 1.001; u += .2) for (let v = -1; v <= 1.001; v += .2) { const ju = (hash(u * 7, v * 5) - .5) * .08, jv = (hash(v * 3, u * 9) - .5) * .08, x = u + ju, y = v + jv; if (x * x + y * y <= .98) gr.push([x, y]); }
+  gr.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+  const berry = (q, k) => { circle(q.x, q.y, 3.1, INK); circle(q.x, q.y, 2.4, k % 3 ? '#8e3fa8' : '#a24fbe'); circle(q.x - .8, q.y - .8, .9, 'rgba(255,255,255,.55)'); };
+  ctx.save(); shape(inner); ctx.clip();
+  gr.forEach(([u, v], k) => berry(lift(cx + u * r * .88, cy + v * r * .88, H + 1.5 + 2.5 * (1 - u * u - v * v)), k));
+  ctx.restore();
+  poly(inner, null, INK, 1.1);
+  for (const [u, v, dz] of [[-.25, -.2, 6], [.15, -.3, 6.5], [-.05, .15, 7], [.3, .05, 6], [-.3, .25, 5.5], [.05, -.05, 9]]) berry(lift(cx + u * r, cy + v * r, H + dz), 1 + (u > 0));   // горка в середине
+  // гроздь свисает через край, к ней на черешке — лист
+  const vleaf = (x, y, rot, k = 1) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k);
+    const leaf = () => { ctx.beginPath(); const L = [[0, 1.5], [-3, 1], [-6.5, -1.5], [-5, -3.5], [-6, -6.5], [-2.5, -6], [0, -9.5], [2.5, -6], [6, -6.5], [5, -3.5], [6.5, -1.5], [3, 1]]; L.forEach(([px, py], n) => n ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.closePath(); };
+    leaf(); ctx.fillStyle = '#6fae42'; ctx.fill();
+    ctx.save(); leaf(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(-2.5, -5, 2.4, 1.4, -.5, 0, 7); ctx.fill();
+    for (const [px, py] of [[0, -8], [-5, -4.5], [5, -4.5]]) { ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(px, py); ctx.strokeStyle = 'rgba(40,80,20,.55)'; ctx.lineWidth = .8; ctx.stroke(); }
+    ctx.restore(); leaf(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2 / k; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); };
+  { const q = lift(cx + r * .78, cy + r * .62, H + 2);   // место, где гроздь переваливается через край
+    const B = [[-2.3, -1.5], [2.3, -1.2], [-4.4, 2.6], [0, 2.8], [4.4, 2.6], [-2.2, 6.6], [2.2, 6.6], [0, 10.4]];   // ряды 3–3–2–1, верх лежит на краю
+    vleaf(q.x - 5, q.y + 2, -1.05, .9);   // лист у грозди — краем за ягодами
+    B.forEach(([dx, dy], k) => berry({ x: q.x + dx, y: q.y + dy }, k));   // ягоды как в чане, каждая со своим контуром; нижние — поверх верхних
+  }
+}
+function drawWinery(ox, oy) {
+  const x0 = ox, y0 = oy, X = ox + 3, Y = oy + 2, h = BLD_H, rz = BLD_H + 22, mid = oy + 1;
+  softShadow(x0, y0, X + 1, Y + .2, .3);
+  const STONE = ['#f1e3c2', '#dcc79c'], STONE_S = ['#dbc79e', '#c2ab7e'];
+  gface(fY(x0, X, Y, 0, h), STONE[0], STONE[1]); gface(fX(X, y0, Y, 0, h), STONE_S[0], STONE_S[1]);   // стены из светлого камня
+  // кладка — внутри стен
+  ctx.save(); shape(fY(x0, X, Y, 0, h)); ctx.clip();
+  for (let z = 7, r = 0; z < h; z += 6.5, r++) { seg(lift(x0, Y, z), lift(X, Y, z), 'rgba(140,105,60,.32)', .9);
+    for (let u = (r % 2 ? .18 : 0) + .12; u < 3; u += .36) seg(lift(x0 + u, Y, z), lift(x0 + u, Y, z + 6.5), 'rgba(140,105,60,.28)', .9); }
+  ctx.restore();
+  ctx.save(); shape(fX(X, y0, Y, 0, h)); ctx.clip();
+  for (let z = 7, r = 0; z < h; z += 6.5, r++) { seg(lift(X, y0, z), lift(X, Y, z), 'rgba(110,80,45,.32)', .9);
+    for (let u = (r % 2 ? .18 : 0) + .12; u < 2; u += .36) seg(lift(X, y0 + u, z), lift(X, y0 + u, z + 6.5), 'rgba(110,80,45,.28)', .9); }
+  ctx.restore();
+  gface(fY(x0, X, Y, 0, 7), '#b9a27a', '#9b845e', INK, 1.2); gface(fX(X, y0, Y, 0, 7), '#a58e66', '#86704c', INK, 1.2);   // цоколь
+  poly(fY(x0, X, Y, 0, h), null, INK, 1.5); poly(fX(X, y0, Y, 0, h), null, INK, 1.5);
+  // фронтон с днищем бочки
+  gface([lift(X, y0, h), lift(X, Y, h), lift(X, mid, rz)], STONE_S[0], STONE_S[1], INK, 1.4);
+  { const c = lift(X, mid, h + 8); ctx.save(); ctx.translate(c.x, c.y); ctx.transform(1, -.5, 0, 1, 0, 0);
+    ctx.beginPath(); ctx.arc(0, 0, 6.2, 0, 7); ctx.fillStyle = INK; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, 7); const g = ctx.createLinearGradient(0, -5, 0, 5); g.addColorStop(0, '#dba468'); g.addColorStop(1, '#a8703e'); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); for (const v of [-2.6, 0, 2.6]) { ctx.beginPath(); ctx.moveTo(v, -6); ctx.lineTo(v, 6); ctx.strokeStyle = 'rgba(90,50,20,.4)'; ctx.lineWidth = .8; ctx.stroke(); } ctx.restore();
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.strokeStyle = '#3d3a3a'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.restore(); }
+  // арочная двустворчатая дверь — по центру фасада
+  const cx = x0 + 1.5, hw = .34, zs = 17, zr = 8;
+  const arch = (w, z0, top) => { const p = [lift(cx - w, Y, z0), lift(cx + w, Y, z0)]; for (let i = 0; i <= 16; i++) { const t = i / 16 * Math.PI; p.push(lift(cx + w * Math.cos(t), Y, zs + top * Math.sin(t))); } return p; };
+  gface(arch(hw + .07, 0, zr + 3), '#c9b48c', '#a99468', INK, 1.3);   // каменный наличник
+  gface(arch(hw, 0, zr), '#8a4f2c', '#6a3a20', INK, 1.3);
+  ctx.save(); shape(arch(hw, 0, zr)); ctx.clip();
+  for (const t of [-.66, -.33, .33, .66]) seg(lift(cx + hw * t, Y, 0), lift(cx + hw * t, Y, zs + zr), 'rgba(40,20,8,.4)', 1);   // доски
+  for (const z of [5, 15]) seg(lift(cx - hw, Y, z), lift(cx + hw, Y, z), '#3d3a3a', 1.6);   // кованые петли
+  seg(lift(cx - hw * .82, Y, 2), lift(cx - hw * .82, Y, zs + 4), 'rgba(255,220,170,.3)', 1.3);   // блик
+  ctx.restore();
+  seg(lift(cx, Y, 0), lift(cx, Y, zs + zr), INK, 1.2);   // створки
+  for (const s of [-1, 1]) { const q = lift(cx + s * .07, Y, 11); ctx.beginPath(); ctx.arc(q.x, q.y, 1.9, 0, 7); ctx.strokeStyle = '#3d3a3a'; ctx.lineWidth = 1.2; ctx.stroke(); }   // кольца-ручки
+  // окошки с арочным верхом по бокам, под карнизом
+  for (const wc of [x0 + .5, x0 + 2.5]) {
+    const ww = .2, w0 = 12, w1 = 21, wa = (w, z0, top) => { const p = [lift(wc - w, Y, z0), lift(wc + w, Y, z0)]; for (let i = 0; i <= 12; i++) { const t = i / 12 * Math.PI; p.push(lift(wc + w * Math.cos(t), Y, w1 + top * Math.sin(t))); } return p; };
+    gface(wa(ww + .05, w0 - 2, 7), '#c9b48c', '#a99468', INK, 1.1);
+    gface(wa(ww, w0, 5), '#ffe3a0', '#f2b85e', INK, 1.1);
+    ctx.save(); shape(wa(ww, w0, 5)); ctx.clip();
+    seg(lift(wc, Y, w0), lift(wc, Y, w1 + 6), '#6a3a20', 1.4); seg(lift(wc - ww, Y, 18), lift(wc + ww, Y, 18), '#6a3a20', 1.4);
+    { const q = lift(wc - ww * .55, Y, w1 + 1); circle(q.x, q.y, 1.8, 'rgba(255,255,255,.55)'); }
+    ctx.restore();
+    poly(wa(ww, w0, 5), null, INK, 1.1);
+  }
+  // лоза над дверью: перекладина, листья и грозди
+  { const z = zs + zr + 5, a = lift(cx - .62, Y + .12, z), b = lift(cx + .62, Y + .12, z);
+    seg(a, b, INK, 4.2); seg(a, b, '#7a4a2a', 2.6);
+    const leaf = (t, dz, r) => { const q = mix(a, b, t); circle(q.x, q.y - dz, r + .9, INK); circle(q.x, q.y - dz, r, dz > 0 ? '#79b94a' : '#5e9e38'); ctx.save(); ctx.beginPath(); ctx.arc(q.x, q.y - dz, r, 0, 7); ctx.clip(); circle(q.x - r * .35, q.y - dz - r * .35, r * .45, 'rgba(255,255,255,.35)'); ctx.restore(); };
+    for (const [t, dz, r] of [[.04, 1, 3.4], [.2, 2.5, 3.8], [.38, .5, 3.2], [.56, 2.4, 3.6], [.74, .6, 3.3], [.92, 2, 3.6], [.12, -1.8, 2.8], [.84, -1.6, 2.8]]) leaf(t, dz, r);
+    const bunch = t => { const q = mix(a, b, t); for (const [dx, dy, r] of [[-2, 2, 2], [2, 2, 2], [0, 2.2, 2], [-1, 5, 1.9], [1.2, 5, 1.9], [0, 7.6, 1.7]]) { circle(q.x + dx, q.y + dy, r + .8, INK); }
+      for (const [dx, dy, r] of [[-2, 2, 2], [2, 2, 2], [0, 2.2, 2], [-1, 5, 1.9], [1.2, 5, 1.9], [0, 7.6, 1.7]]) { circle(q.x + dx, q.y + dy, r, '#8e3fa8'); circle(q.x + dx - .6, q.y + dy - .6, r * .4, 'rgba(255,255,255,.5)'); } };
+    bunch(.28); bunch(.7); }
+  gableRoofX(x0, y0, X, Y, h, rz, .22, '#d0623f', '#a4452c', 4, 4, true);
+  wineVat(x0 + .05, Y + .45);   // чан с виноградом у левого угла фасада
+  // стойка с бочками у боковой стены
+  const rx = X + .78;
+  for (const xx of [X + .2, rx - .1]) { const p = [lift(xx, y0 + .15, 0), lift(xx, Y - .15, 0), lift(xx, Y - .15, 4), lift(xx, y0 + .15, 4)]; gface(p, '#9a6a3e', '#7a4e2a', INK, 1); }   // брусья стойки
+  wineBarrel(rx, .62, y0 + .6, 12, .27, 9); wineBarrel(rx, .62, y0 + 1.4, 12, .27, 9); wineBarrel(rx - .03, .6, y0 + 1, 29, .26, 8.6);
+}
+
 // 🧊 холодильник — пристройка к боковой стене кухни: белые стены, стальная дверь с большой ручкой, иней и сосульки, снежинка
 function drawFridge(x0, oy) {
   // у правого (дальнего) угла кухни, дверью вправо, крыша и балки — как у кухни; всё строим точками в плоскостях стен (lift)
@@ -5361,8 +5613,8 @@ const RESTO_BQ = {   // банкет раз в сезон — в последн�
 const RESTO_SEC = [
   { k: 'snack', name: 'Закуски', ico: '🥗', g: ['salad', 'pickles', 'cheese', 'bread', 'sandwich', 'fries'] },
   { k: 'hot', name: 'Горячее', ico: '🍲', g: ['omelet', 'soup', 'borsch', 'stew', 'steak', 'breakfast', 'pizza', 'burger', 'cheeseburger', 'baconburger', 'puree', 'draniki', 'combo'] },
-  { k: 'drink', name: 'Напитки', ico: '🧃', g: ['milk', 'juiceApple', 'juicePear', 'juiceCherry', 'juicePeach', 'juiceStraw', 'juiceOrange', 'lemonade', 'juicePine', 'juiceMango', 'latte', 'hotcocoa'] },
-  { k: 'sweet', name: 'Десерты', ico: '🍰', g: ['pie', 'cherrypie', 'croissant', 'cherryyog', 'peachmousse', 'peachtart', 'medovik', 'cake', 'icecream', 'bananabread', 'cococookie', 'chococake'] },
+  { k: 'drink', name: 'Напитки', ico: '🧃', g: ['milk', 'juiceApple', 'juicePear', 'juiceCherry', 'juicePeach', 'juiceStraw', 'juiceOrange', 'lemonade', 'juicePine', 'juiceMango', 'latte', 'hotcocoa', 'wine', 'sparkling', 'mulled'] },
+  { k: 'sweet', name: 'Десерты', ico: '🍰', g: ['pie', 'cherrypie', 'croissant', 'cherryyog', 'peachmousse', 'peachtart', 'medovik', 'cake', 'icecream', 'bananabread', 'cococookie', 'chococake', 'cinnroll', 'pinecake', 'strawcake', 'pudding', 'fruitsalad', 'vanillaice', 'mangoyog'] },
 ];
 const restoLen = () => 3 + ((S.resto?.st || 0) >= 2);   // длина зала в клетках: 3, с ★2 — 4; веранда — той же ширины
 const restoAnnex = () => (S.resto?.st || 0) >= 3;   // ★3 — пристройка справа под прямым углом (здание буквой Г)
@@ -6030,11 +6282,11 @@ function fertDays(d = S.day) {   // в какие дни недели (пн–с
 const fertDay = (d = S.day) => { if (!trainDay(d)) return null; const k = fertDays(d).indexOf(cal(d).dow); return k < 0 ? null : ['bed', 'tree'][k]; };   // какую подкормку везёт поезд в этот день
 function nextFertDay(id) { for (let d = S.day + (S.night || S.t / DAY_LEN >= TRAIN_STOP.go ? 1 : 0), k = 0; k < 14; d++, k++) if (fertDay(d) === id) return d; return S.day + 1; }
 // 🚃 Особый вагон (⭐32): раз в неделю, в свой день пн–сб (не в дни подкормки, если есть свободный), везёт все товары SPC
-const SPC_WG = { k: 1.5, qty: [4, 8] };
+const SPC_WG = { k: 1.5, qty: [4, 8], grape: [25, 35] };   // виноград — сырьё винодельни, его везут ящиками
 function spcDow(d = S.day) { const w = Math.floor((d - 1) / 7), f = fertDays(d), free = [0, 1, 2, 3, 4, 5].filter(x => !f.includes(x)); return free[Math.floor(stHash(w, 79) * free.length)]; }
 const spcDay = (d = S.day) => spcOn() && trainDay(d) && cal(d).dow === spcDow(d);
 function nextSpcDay() { for (let d = S.day + (S.night || S.t / DAY_LEN >= TRAIN_STOP.go ? 1 : 0), k = 0; k < 14; d++, k++) if (spcDay(d)) return d; return null; }
-function spcOffer(d = S.day) { return SPC.map((id, i) => ({ id, n: SPC_WG.qty[0] + Math.floor(stHash(d, 60 + i) * (SPC_WG.qty[1] - SPC_WG.qty[0] + 1)), p: Math.round(GOODS[id].price * SPC_WG.k) })); }
+function spcOffer(d = S.day) { return SPC.map((id, i) => { const Q = SPC_WG[id] || SPC_WG.qty; return { id, n: Q[0] + Math.floor(stHash(d, 60 + i) * (Q[1] - Q[0] + 1)), p: Math.round(GOODS[id].price * SPC_WG.k) }; }); }
 const spcHere = () => trainHere() && !!trainRun.spc;
 function stDay() { if (S.st.day !== S.day) { S.st.day = S.day; S.st.got = {}; S.st.sh = {}; } }
 const shopLeft = id => STSHOP[id].n - ((S.st.day === S.day && S.st.sh?.[id]) || 0);
@@ -6408,6 +6660,7 @@ function readyJobs() {
   if (S.up.press && pressOut() > 0 && pressFits()) jobs.push({ ...PRESS_SPOT, act: collectPress });
   if (S.up.floral && floralOut() > 0 && floralFits()) jobs.push({ ...FLORAL_SPOT, act: collectFloral });
   if (S.up.weave && weaveOut() > 0 && weaveFits()) jobs.push({ ...WEAVE_SPOT, act: collectWeave });
+  if (S.up.winery && wineOut() > 0 && wineFits()) jobs.push({ ...WINE_SPOT, act: collectWine });
   if (S.up.kitchen && kitOut() > 0 && kitFits()) jobs.push({ ...KITCHEN_SPOT, act: collectKitchen });
   if (S.up.hive && hiveOut() > 0 && hiveFits()) jobs.push({ ...HIVE_SPOT, act: collectHive });
   if (S.up.fold && sheepReady() && fits('wool', WOOL_N)) jobs.push({ ...FOLD_SPOT, act: shearSheep });
@@ -6440,7 +6693,7 @@ function buyUpgrade(key) {
   if (key === 'east') { syncBf(); NEAR = null; }
   if (key === 'fold') syncSheep();
   if (key === 'sty' || key === 'resto' || key === 'station') NEAR = null;
-  if (key === 'weave' || key === 'kitchen') NEAR = null;
+  if (key === 'weave' || key === 'kitchen' || key === 'winery') NEAR = null;
   if (key === 'greenhouse') syncGh();
   if (key === 'store') { if (!S.truck.c && S.day < truckDue()) S.truck.c = truckMake(); NEAR = null; }
   if (key === 'coop' || key === 'rooster') syncHens();
@@ -6457,7 +6710,7 @@ function buyUpgrade(key) {
   // закрываем меню и показываем камерой, что появилось на ферме
   const spot = key === 'clear' ? (S.up.clear === 1 ? at('mill', 18, 5) : at('dairy', 18, 9)) : key === 'land' ? PLOT_SLOTS[before] : key === 'fert' ? at('fert', 9, 1) : key === 'bench' ? BENCHES[S.up.bench - 1] : upSpot(key);
   const msg = {
-    east: ['', '🚜 За рекой открыто! Дядя Миша уже заводит трактор — тапни на поле, чтобы выбрать, что сеять', '🌾 Третья полоса вспахана', '🌻 Четвёртая полоса вспахана'][S.up.east], motor: '⚙️ Трактор с новым мотором ездит быстрее', far: S.up.far === 1 ? '🌾 Дальнее поле вспахано! Выбери семена в «Засеять» и тапни по грядкам за складом' : '🌾 На дальнем поле ещё 6 грядок', weave: S.up.weave === 1 ? '🧶 Ткацкая мастерская готова! Тапни на неё — спряди пряжу из шерсти' : `🧶 Ткацкая мастерская ${S.up.weave} ур.: новые вещи`, fold: S.up.fold === 1 ? '🐑 Овчарня готова! Когда шерсть отрастёт — тапни на загон, фермер острижёт овец' : '🐑 В загоне новые овцы', combine: '🌾 Комбайн прицеплен — урожая с полосы больше',
+    east: ['', '🚜 За рекой открыто! Дядя Миша уже заводит трактор — тапни на поле, чтобы выбрать, что сеять', '🌾 Третья полоса вспахана', '🌻 Четвёртая полоса вспахана'][S.up.east], motor: '⚙️ Трактор с новым мотором ездит быстрее', far: S.up.far === 1 ? '🌾 Дальнее поле вспахано! Выбери семена в «Засеять» и тапни по грядкам за складом' : '🌾 На дальнем поле ещё 6 грядок', winery: S.up.winery === 1 ? '🍷 Винодельня готова! Тапни на неё — заложи виноград в бочки' : '🍷 Винодельня 2 ур.: глинтвейн, и бочки работают быстрее', weave: S.up.weave === 1 ? '🧶 Ткацкая мастерская готова! Тапни на неё — спряди пряжу из шерсти' : `🧶 Ткацкая мастерская ${S.up.weave} ур.: новые вещи`, fold: S.up.fold === 1 ? '🐑 Овчарня готова! Когда шерсть отрастёт — тапни на загон, фермер острижёт овец' : '🐑 В загоне новые овцы', combine: '🌾 Комбайн прицеплен — урожая с полосы больше',
     grove: ['', '🌸 Сад и цветы открыт! Тапни на лунку — посадишь вишню, а цветы сажай через «Засеять»', '🍐 Ряд груш и новые грядки готовы', '🍑 Ряд персиков и новые грядки готовы'][S.up.grove],
     station: '🚉 Станция «Солнечная» готова! Завтра утром поезд остановится у перрона',
     truffle: '🍄 Свиньи учатся искать трюфели! Корми их ночью — днём в загоне будут находки',
@@ -6507,7 +6760,7 @@ function buyUpgrade(key) {
 function upSpot(key) {
   const l = S.up[key];
   return {
-    far: PLOT_SLOTS[Math.min(MAX_PLOTS + 6 * (S.up.far || 0), PLOT_SLOTS.length - 1)], weave: { x: 28, y: -3 }, kitchen: { x: 31, y: -3 }, fridge: { x: 33, y: -3 }, resto: { x: 2, y: -3 }, station: { x: 46, y: -10 }, fold: { x: 43, y: 11 }, sty: { x: STY_SPOT.x, y: STY_SPOT.y }, truffle: { x: STY_SPOT.x, y: STY_SPOT.y }, east: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
+    far: PLOT_SLOTS[Math.min(MAX_PLOTS + 6 * (S.up.far || 0), PLOT_SLOTS.length - 1)], weave: { x: 28, y: -3 }, winery: { x: 29, y: -8 }, kitchen: { x: 31, y: -3 }, fridge: { x: 33, y: -3 }, resto: { x: 2, y: -3 }, station: { x: 46, y: -10 }, fold: { x: 43, y: 11 }, sty: { x: STY_SPOT.x, y: STY_SPOT.y }, truffle: { x: STY_SPOT.x, y: STY_SPOT.y }, east: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
     coop: at('coop', 8, 10), nests: at('coop', 8.6, 9), rooster: at('coop', 6.6, 10.2), yard: at('coop', 9.4, 11), barn: at('barn', 14, 5), milker: at('barn', 16.4, 2.6), clover: at('barn', 15, 4), feedmill: { x: 16, y: 0.5 }, tank: at('barn', 16.4, 2.6), butcher: at('barn', 16.4, 2.6), pasture: at('barn', 12.5, 6), clear: S.up.clear ? at('dairy', 18, 9) : at('mill', 18, 5), mill: at('mill', 18, 5), dairy: at('dairy', 17, 9), millBin: at('mill', 18, 5), stones: at('mill', 18, 5), oilpress: at('mill', 18, 5), dairyBin: at('dairy', 17, 9), dhouse: at('dairy', 17, 9), churn: at('dairy', 17, 9), greenhouse: at('gh', 14, S.up.greenhouse ? 9 : 8), helper: at('home', 3, 3),
     house: at('home', 2, 2), bakery: at('home', 4, 3), trays: at('home', 4, 2), cozy: COZY_SPOTS[Math.min(l, 4)], ads: at('ads', 12, 10),
     fert: at('fert', 9, 1), sign: at('stall', 4, 10), slots: at('stall', 3, 10), stall2: at('stall', 0, 10), seasonstand: at('stall', 2, 10), fairstall: { x: 21 + 2 * Math.min(l, 1), y: 23 }, fairbake: { x: 16, y: 28 }, bench: BENCHES[Math.min(l, BENCHES.length - 1)],
@@ -6541,6 +6794,7 @@ let badgeHits = [];
 const BADGE_GROUPS = [
   { name: '🏠 Дом фермера', keys: ['house', 'helper', 'cozy'], at: () => liftG('home', 2.5, 2.5, (S.up.house >= 2 ? 78 : 44) + 40 + 34) },
   { name: '🚜 Большое поле', keys: ['east'], at: () => lift(49.1, 10.3, S.up.east ? 64 : 30) },
+  { name: '🍷 Винодельня', keys: ['winery'], prodOpen: 'winery', at: () => lift(WINE_B.x + 1.5, WINE_B.y + 1, S.up.winery ? 76 : 30) },
   { name: '🧶 Ткацкая мастерская', keys: ['weave'], prodOpen: 'weave', at: () => lift(WEAVE_B.x + 1, WEAVE_B.y + 1, S.up.weave ? 76 : 30) },
   { name: '🍲 Кухня', keys: ['kitchen', 'fridge'], prodOpen: 'kitchen', at: () => lift(KITCHEN_B.x + 1, KITCHEN_B.y + 1, S.up.kitchen ? 76 : 30) },
   { name: '🐑 Овчарня', keys: ['fold'], at: () => lift(FOLD.x + 1, FOLD.y + 1, S.up.fold ? 60 : 30) },
@@ -6840,6 +7094,7 @@ const STATIONS = {
   barn:    { ico: '🐄', name: 'Коровник', idle: at('barn', 14, 7),  hint: 'Собирает молоко' },
   mill:    { ico: '🌬️', name: 'Мельница', idle: at('mill', 19, 7),  hint: 'Мелет пшеницу в муку (оставляет 🌾 коровам)' },
   dairy:   { get ico() { return PROD.dairy.ico; }, get name() { return PROD.dairy.name; }, idle: at('dairy', 16, 7), get hint() { return 'Варит то, чего на складе меньше нормы (нормы — в окне дома), и забирает готовое'; } },
+  winery:  { ico: '🍷', name: 'Винодельня', idle: { x: 30, y: -7 }, hint: 'Забирает готовое вино из бочек' },
   weave:   { ico: '🧶', name: 'Ткацкая', idle: { x: 29, y: -2 }, hint: 'Прядёт и вяжет то, чего на складе меньше нормы, и забирает готовое' },
   kitchen: { ico: '🍲', name: 'Кухня', idle: { x: 30, y: -2 }, hint: 'Готовит то, чего на складе меньше нормы, и забирает готовое' },
   sheep:   { ico: '✂️🐑', name: 'Овцы', idle: { x: 44, y: 14 }, hint: 'Стрижёт овец и несёт шерсть на склад' },
@@ -6855,7 +7110,7 @@ const REST = { ico: '😴', idle: at('home', 3, 4) };
 let helpers = [];
 const indoors = h => S.night && !h.moving && !h.path.length && !h.target && h.work <= 0 && Math.floor(h.x) === REST.idle.x && Math.floor(h.y) === REST.idle.y;   // ночью дошёл до двери — ушёл в дом (не рисуем)
 // работа недоступна, пока нет здания (сада, кур, коров, теплицы…)
-const stationOff = k => (k === 'resto' && !S.up.resto) || (k === 'sheep' && !S.up.fold) || (k === 'pigs' && !S.up.sty) || (k === 'weave' && !S.up.weave) || (k === 'kitchen' && !S.up.kitchen) || (k === 'hive' && !S.up.hive) || (k === 'floral' && !S.up.floral) || (k === 'press' && !S.up.press) || (k === 'flowers' && (!S.up.grove || flWinter())) || (k === 'field' && fieldWinter()) || (k === 'orchard' && !S.up.orchard && !S.up.grove) || (k === 'coop' && !hens()) || (k === 'barn' && !cows()) || (k === 'gh' && !S.up.greenhouse) || (k === 'mill' && !S.up.mill) || (k === 'dairy' && !S.up.dairy) || (k === 'bakery' && !S.up.bakery);
+const stationOff = k => (k === 'resto' && !S.up.resto) || (k === 'sheep' && !S.up.fold) || (k === 'pigs' && !S.up.sty) || (k === 'weave' && !S.up.weave) || (k === 'winery' && !S.up.winery) || (k === 'kitchen' && !S.up.kitchen) || (k === 'hive' && !S.up.hive) || (k === 'floral' && !S.up.floral) || (k === 'press' && !S.up.press) || (k === 'flowers' && (!S.up.grove || flWinter())) || (k === 'field' && fieldWinter()) || (k === 'orchard' && !S.up.orchard && !S.up.grove) || (k === 'coop' && !hens()) || (k === 'barn' && !cows()) || (k === 'gh' && !S.up.greenhouse) || (k === 'mill' && !S.up.mill) || (k === 'dairy' && !S.up.dairy) || (k === 'bakery' && !S.up.bakery);
 function syncHelpers() {
   while (S.helpers.length < S.up.helper) {
     S.helpers.push({ stations: [], replant: false, seed: 'same', zones: [], feed: false, ghReplant: false, ghSeed: 'same', fold: false, flSeed: 'same' });   // новый — отдыхает, работу даёшь ты
@@ -6967,6 +7222,7 @@ function helperJobs(cfg) {
   }
   if (has('floral') && S.up.floral && ((floralOut() > 0 && floralFits()) || floralWant())) jobs.push({ ...FLORAL_SPOT, k: 'floral', act: () => floralAct(true) });
   if (has('weave') && S.up.weave && ((weaveOut() > 0 && weaveFits()) || weaveWant())) jobs.push({ ...WEAVE_SPOT, k: 'weave', act: () => weaveAct(true) });
+  if (has('winery') && S.up.winery && wineOut() > 0 && wineFits()) jobs.push({ ...WINE_SPOT, k: 'winery', act: () => wineAct(true) });
   if (has('kitchen') && S.up.kitchen && ((kitOut() > 0 && kitFits()) || kitWant())) jobs.push({ ...KITCHEN_SPOT, k: 'kitchen', act: () => kitchenAct(true) });
   if (has('resto') && restoAutoWant()) jobs.push({ ...RESTO_SPOT, k: 'resto', act: restoAuto });
   if (has('press') && S.up.press && ((pressOut() > 0 && pressFits()) || pressWant())) jobs.push({ ...PRESS_SPOT, k: 'press', act: () => pressAct(true) });
@@ -7069,7 +7325,7 @@ function updateHelper(h, dt) {
   if (!found) {   // работы нет — ждёт на своей станции
     // одно место — стоит прямо у точки сбора; несколько — переходит между точками своих мест (лавка — всегда за прилавком)
     // грядки, теплица и сад растут долго — ждём у производства (молочка, пекарня, мельница, курятник, коровник), а к грядкам идём, когда созрело
-    const PRODK = ['dairy', 'bakery', 'press', 'floral', 'weave', 'kitchen', 'hive', 'sheep', 'pigs', 'mill', 'coop', 'barn', 'resto'], pr = cfg.stations.filter(k => PRODK.includes(k));
+    const PRODK = ['dairy', 'bakery', 'press', 'floral', 'weave', 'winery', 'kitchen', 'hive', 'sheep', 'pigs', 'mill', 'coop', 'barn', 'resto'], pr = cfg.stations.filter(k => PRODK.includes(k));
     const st = cfg.stations.includes('stall') ? ['stall'] : pr.length ? pr : cfg.stations.slice(0, 1), n = st.length;
     // несколько мест — дошёл, постоял 12 с и только потом идёт к следующему (раньше менял цель каждые 7 с — и разворачивался на полпути между пекарней и садом)
     if (!st.includes(h.idleK)) { h.idleK = st[0]; h.idleAt = 0; }
@@ -7086,7 +7342,7 @@ function workSpot(k, cfg, h) {   // где помощник ждёт работ�
   if (k === 'stall') return fairOn() ? FAIR_HELP : shopSpot(h.shopK || 0);
   if (k === 'field') return cfg.zones.length ? zoneIdle(cfg.zones[0]) : STATIONS.field.idle;
   if (k === 'gh') return (cfg.ghZones ?? [0, 1]).includes(0) || S.up.greenhouse < 3 ? GH_IDLE : GH2_IDLE;
-  const p = { coop: COOP_SPOT, barn: BARN_SPOT, bakery: BAKE_SPOT, press: PRESS_SPOT, floral: FLORAL_SPOT, weave: WEAVE_SPOT, kitchen: KITCHEN_SPOT, hive: HIVE_SPOT, sheep: FOLD_SPOT, pigs: STY_SPOT, mill: PROD.mill.spot, dairy: PROD.dairy.spot }[k];
+  const p = { coop: COOP_SPOT, barn: BARN_SPOT, bakery: BAKE_SPOT, press: PRESS_SPOT, floral: FLORAL_SPOT, weave: WEAVE_SPOT, winery: WINE_SPOT, kitchen: KITCHEN_SPOT, hive: HIVE_SPOT, sheep: FOLD_SPOT, pigs: STY_SPOT, mill: PROD.mill.spot, dairy: PROD.dairy.spot }[k];
   return p && walkable(p.x, p.y) ? p : STATIONS[k].idle;
 }
 // ---------- Панель помощников ----------
@@ -7250,7 +7506,7 @@ function step(dt) {
     }
     const fh = fedToday();   // сытые куры несут яйца
     if (fh) { S.coop.layT += dt * fh * layMult(); while (S.coop.layT >= EGG_EVERY) { S.coop.layT -= EGG_EVERY; layEgg(); } }
-    updateProd(dt); updateFeedMill(dt); updateBake(dt); updatePress(dt); updateFloral(dt); updateWeave(dt); updateKitchen(dt); updateHive(dt); updateResto(dt);
+    updateProd(dt); updateFeedMill(dt); updateBake(dt); updatePress(dt); updateFloral(dt); updateWeave(dt); updateWine(dt); updateKitchen(dt); updateHive(dt); updateResto(dt);
     const fc = cowsFedToday();   // сытые коровы дают молоко
     if (fc) { S.barn.milkT += dt * fc * (1 + (S.up.milker || 0) / 3); while (S.barn.milkT >= MILK_EVERY) { S.barn.milkT -= MILK_EVERY; S.barn.milk = Math.min(barnMilkCap(), S.barn.milk + 1); } }
     if (fc && S.up.butcher && S.barn.beefDay !== S.day && S.t >= BEEF_T) { S.barn.beefDay = S.day; S.barn.beef = Math.min(barnBeefCap(), (S.barn.beef || 0) + BEEF_N[S.up.butcher] * fc); }   // мясная лавка: говядина раз в день
@@ -7421,6 +7677,7 @@ function onTap(sx, sy) {
   if (eastOpen() && (bfCell(tx, ty) || garageCell(tx, ty) || (tx >= 47 && tx <= 51 && ty >= 13 && ty <= 14))) { openBigField(); return; }   // большое поле и гараж
   if (restoOn() && restoCell(tx, ty)) { tapResto(); return; }   // ресторан: зал (с крышей) и веранда
   if (tx >= 31 && tx <= 33 && ty >= -6 && ty <= -4 && S.up.kitchen) { openKitchen(); return; }   // кухня (с крышей)
+  if (tx >= 27 && tx <= 32 && ty >= -11 && ty <= -8 && S.up.winery) { openWinery(); return; }   // винодельня (с крышей, чаном и бочками)
   if (tx >= 27 && tx <= 29 && ty >= -5 && ty <= -2 && (S.up.weave || S.up.fold)) {   // ткацкая мастерская (с крышей)
     if (S.up.weave) { openWeave(); return; }
     if (S.night && !upLocked('weave')) { openUpgrade('weave'); return; }
@@ -8855,6 +9112,180 @@ for (const [fe, [jc, mc, cl]] of Object.entries(JJ_PAL)) { ICON_DRAW['🧃' + fe
 { const T = ['💮', 'tulip1', 'tulip2', 'tulip3', 'tulip4', 'tulip5'], G = ['🌺', 'glad1', 'glad2', 'glad3', 'glad4'];
 ICON_DRAW['💐💮'] = K => bouquetIcon(K, [[T[1], 20, 20, 26, -.35], [T[3], 44, 20, 26, .35], [T[2], 26, 15, 26, -.12], [T[4], 38, 15, 26, .12], [T[0], 32, 22, 26, 0]], '#ff8aa4', false);   // Букет тюльпанов
 ICON_DRAW['💐🌺'] = K => bouquetIcon(K, [[G[1], 19, 19, 34, -.32], [G[3], 45, 19, 34, .32], [G[0], 26, 15, 34, -.1], [G[2], 38, 15, 34, .1], [G[4], 32, 18, 34, 0]], '#9a6ae0');   // Букет гладиолусов
+// 🍷 винодельня и десерты из особого вагона (⭐32): свои иконки; фрукты-«значки» — уменьшенные иконки самих фруктов
+const icoSub = (K, e, x, y, s, r = 0) => { const c = K.c; c.save(); c.translate(x, y); c.rotate(r); c.scale(s, s); c.translate(-32, -32); ICON_DRAW[e](K); c.restore(); };
+function wineGlass(K, x, y, s, top, bot, flute) {   // бокал: чаша с вином, ножка, донце (x, y — низ донца)
+  const c = K.c; c.save(); c.translate(x, y); c.scale(s, s);
+  const w = flute ? 6.5 : 10, h = flute ? 24 : 16, cup = cc => { cc.moveTo(-w, -40); cc.lineTo(w, -40); flute ? cc.lineTo(w * .7, -40 + h) : cc.bezierCurveTo(w + 1, -40 + h * .8, w * .4, -40 + h, 0, -40 + h); flute ? (cc.quadraticCurveTo(0, -40 + h + 4, -w * .7, -40 + h)) : cc.bezierCurveTo(-w * .4, -40 + h, -w - 1, -40 + h * .8, -w, -40); cc.closePath(); };
+  K.L(0, -40 + h + (flute ? 2 : 0), 0, -3, IK, 5.5); K.L(0, -40 + h + (flute ? 2 : 0), 0, -3, '#eef6f8', 2.5);   // ножка
+  K.E(0, -2, 8, 2.6, '#eef6f8', 0, 2.4);
+  K.D(cup, 'rgba(235,248,252,.9)', 0);
+  c.save(); K.D(cup, null, 0); c.clip(); const lv = flute ? -36 : -33; c.fillStyle = K.G(0, lv, 0, -40 + h, top, bot); c.fillRect(-w - 2, lv, w * 2 + 4, h + 8);
+  K.E(0, lv, w + 2, 1.8, 'rgba(255,255,255,.35)', 0, 0);
+  if (flute) for (const [bx, by, r] of [[-2, -22, 1.1], [1.5, -27, .9], [-.5, -31, .8], [2.2, -19, .8]]) K.C(bx, by, r, 'rgba(255,255,255,.85)', 0);
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-w + 2, -38, 2, h - 6); c.restore();
+  K.D(cup, null, 2.6); c.restore();
+}
+function wineBottle(K, x, y, s, glass, label, cap) {   // винная бутылка: узкая и высокая, круглые «плечи», длинное горлышко, колпачок; x, y — низ
+  const c = K.c; c.save(); c.translate(x, y); c.scale(s, s);
+  const sp = cap === '#e8b838', W = sp ? 9.5 : 7.5;   // игристое — пузатая бутылка с покатыми плечами
+  const b = sp ? cc => { cc.moveTo(-W, -1); cc.quadraticCurveTo(-W, 0, -W + 1, 0); cc.lineTo(W - 1, 0); cc.quadraticCurveTo(W, 0, W, -1); cc.lineTo(W, -27); cc.bezierCurveTo(W, -36, 3, -40, 3, -47); cc.lineTo(3, -58); cc.quadraticCurveTo(3.6, -59, 3.6, -61); cc.lineTo(-3.6, -61); cc.quadraticCurveTo(-3.6, -59, -3, -58); cc.lineTo(-3, -47); cc.bezierCurveTo(-3, -40, -W, -36, -W, -27); cc.closePath(); }
+    : cc => { cc.moveTo(-7.5, -1); cc.quadraticCurveTo(-7.5, 0, -6.5, 0); cc.lineTo(6.5, 0); cc.quadraticCurveTo(7.5, 0, 7.5, -1); cc.lineTo(7.5, -36); cc.bezierCurveTo(7.5, -42, 2.6, -42, 2.6, -46); cc.lineTo(2.6, -60); cc.lineTo(-2.6, -60); cc.lineTo(-2.6, -46); cc.bezierCurveTo(-2.6, -42, -7.5, -42, -7.5, -36); cc.closePath(); };
+  K.D(b, K.G(-W, 0, W, 0, glass[0], glass[1]), 0);
+  c.save(); K.D(b, null, 0); c.clip();
+  c.fillStyle = cap; if (sp) { c.fillStyle = K.G(-W, 0, W, 0, '#f6d870', '#b8862a'); c.beginPath(); c.moveTo(-W, -62); c.lineTo(W, -62); c.lineTo(W, -36); c.quadraticCurveTo(4, -32, 0, -30); c.quadraticCurveTo(-4, -32, -W, -36); c.fill();   // золотая фольга на горлышке и плечах, снизу — фигурный край
+    c.strokeStyle = 'rgba(120,80,20,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-W, -36); c.quadraticCurveTo(-4, -32, 0, -30); c.quadraticCurveTo(4, -32, W, -36); c.stroke(); c.fillStyle = 'rgba(120,80,20,.45)'; c.fillRect(-4, -52, 8, 1.2); } else c.fillRect(-4, -61, 8, 12); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(-1.8, -59, 1.2, cap === '#e8b838' ? 14 : 10);   // колпачок
+  if (!sp) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-4, -50, 8, 1.2); }
+  K.R(-W - .5, sp ? -22 : -27, W * 2 + 1, sp ? 13 : 17, 1.2, label, 0); c.fillStyle = 'rgba(120,40,30,.7)'; c.fillRect(-4.5, -21, 9, 1.8); c.fillStyle = 'rgba(90,40,20,.45)'; c.fillRect(-3.5, -17, 7, 1.2); c.fillRect(-2.5, -14.5, 5, 1);   // этикетка
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-W + 2, -30, 2, 26); c.fillRect(-1.6, -56, 1, 9); c.restore();
+  K.D(b, null, 3); if (sp) { K.L(-W, -22, W, -22, IK, 1.5); K.L(-W, -9, W, -9, IK, 1.5); } else { K.L(-7.5, -27, 7.5, -27, IK, 1.5); K.L(-7.5, -10, 7.5, -10, IK, 1.5); }
+  c.restore();
+}
+function redGlass(K, x, y, s) {   // бокал для красного: большая чаша-тюльпан, длинная тонкая ножка, широкое донце; вино — в нижней части чаши
+  const c = K.c; c.save(); c.translate(x, y); c.scale(s, s);
+  const bowl = cc => { cc.moveTo(-9, -58); cc.bezierCurveTo(-11, -52, -14.5, -45, -13.5, -38); cc.bezierCurveTo(-12.5, -29, -6.5, -24.5, 0, -24.5); cc.bezierCurveTo(6.5, -24.5, 12.5, -29, 13.5, -38); cc.bezierCurveTo(14.5, -45, 11, -52, 9, -58); cc.closePath(); };
+  K.E(0, -2.5, 12, 3.2, K.G(0, -6, 0, 1, '#f4fafc', '#c8dce6'), 0, 2.4);   // донце
+  K.LL(0, -25, 0, -4, '#eef6f8', 1.8);   // ножка
+  K.D(bowl, 'rgba(236,247,251,.92)', 0);
+  c.save(); K.D(bowl, null, 0); c.clip();
+  c.fillStyle = K.G(0, -40, 0, -24, '#b01e34', '#5e0818'); c.fillRect(-16, -39, 32, 16);   // вино
+  K.E(0, -39, 14, 2.4, '#d8384c', 0, 0);   // поверхность
+  c.fillStyle = 'rgba(255,255,255,.65)'; c.fillRect(-10, -54, 2.2, 22); K.H(7, -46, 1.4, 5, .45);   // блики стекла
+  c.restore();
+  K.D(bowl, null, 2.6); K.E(0, -58, 9, 1.7, null, 0, 1.6);   // край
+  c.restore();
+}
+ICON_DRAW['🍷'] = K => { K.E(32, 59, 25, 3.4, 'rgba(90,58,36,.16)', 0, 0); wineBottle(K, 18, 58, .9, ['#3e5a3a', '#16281a'], '#f3e2b8', '#8a1e2a'); redGlass(K, 44, 58, .74); };   // бутылка выше бокала — как в жизни
+function fluteGlass(K, x, y, s) {   // бокал-флюте для игристого: высокая узкая чаша-тюльпан, длинная ножка, широкое донце, пузырьки
+  const c = K.c; c.save(); c.translate(x, y); c.scale(s, s);
+  const bowl = cc => { cc.moveTo(-5.5, -60); cc.bezierCurveTo(-7, -54, -8, -46, -7, -40); cc.bezierCurveTo(-6, -33, -3, -30, 0, -29.5); cc.bezierCurveTo(3, -30, 6, -33, 7, -40); cc.bezierCurveTo(8, -46, 7, -54, 5.5, -60); cc.closePath(); };
+  K.E(0, -2.5, 9.5, 2.8, K.G(0, -6, 0, 1, '#f4fafc', '#c8dce6'), 0, 2.4);
+  K.LL(0, -30, 0, -4, '#eef6f8', 1.6);
+  K.D(bowl, 'rgba(236,247,251,.92)', 0);
+  c.save(); K.D(bowl, null, 0); c.clip();
+  c.fillStyle = K.G(0, -54, 0, -29, '#fff2a8', '#f0c040'); c.fillRect(-9, -54, 18, 26); K.E(0, -54, 8, 1.6, '#fff8d0', 0, 0);
+  for (const [bx, by, r] of [[-2.5, -36, 1], [1.5, -40, .9], [-1, -45, .8], [2.6, -48, .8], [-3, -50, .7], [.5, -34, .7]]) K.C(bx, by, r, 'rgba(255,255,255,.9)', 0);
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-5, -57, 1.6, 20); c.restore();
+  K.D(bowl, null, 2.4); K.E(0, -60, 5.5, 1.3, null, 0, 1.4);
+  c.restore();
+}
+ICON_DRAW['🥂'] = K => { K.E(32, 59, 24, 3.4, 'rgba(90,58,36,.16)', 0, 0); wineBottle(K, 21, 58, .9, ['#3f7a4a', '#1e4a2a'], '#fff4d0', '#e8b838'); fluteGlass(K, 46, 58, .8); };
+ICON_DRAW['♨️'] = K => { const c = K.c;   // глинтвейн (по фото): стеклянная кружка на короткой ножке с подставкой, ручка-скоба, тёмно-красное вино, долька апельсина на краю, корица
+  K.E(30, 60, 18, 3, 'rgba(90,58,36,.16)', 0, 0);
+  for (const x of [22, 31]) { c.beginPath(); c.moveTo(x, 12); c.bezierCurveTo(x - 4, 8, x + 4, 5, x, 1); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 3; c.lineCap = 'round'; c.stroke(); c.strokeStyle = 'rgba(120,90,70,.35)'; c.lineWidth = 1; c.stroke(); }   // пар
+  const cup = cc => { cc.moveTo(13, 14); cc.lineTo(45, 14); cc.lineTo(43.5, 36); cc.bezierCurveTo(43, 43, 37, 46, 29, 46); cc.bezierCurveTo(21, 46, 15, 43, 14.5, 36); cc.closePath(); };
+  // ручка-скоба: оба конца уходят под стенку
+  const hd = cc => { cc.moveTo(42, 18); cc.bezierCurveTo(56, 17, 57, 36, 42, 38); };
+  K.D(hd, null, 0); c.lineCap = 'round'; c.lineWidth = 8; c.strokeStyle = IK; c.stroke(); K.D(hd, null, 0); c.lineWidth = 4.2; c.strokeStyle = '#c6dde8'; c.stroke(); c.lineCap = 'butt';
+  // ножка с утолщением и подставка
+  K.E(29, 56.5, 12, 3.2, K.G(0, 53, 0, 60, '#f2f8fb', '#bcd4e0'), 0, 2.4);
+  K.D(cc => { cc.moveTo(25.5, 45); cc.lineTo(32.5, 45); cc.quadraticCurveTo(31, 48, 33, 50.5); cc.quadraticCurveTo(31, 53, 32, 55); cc.lineTo(26, 55); cc.quadraticCurveTo(27, 53, 25, 50.5); cc.quadraticCurveTo(27, 48, 25.5, 45); cc.closePath(); }, K.G(24, 0, 34, 0, '#f4fafc', '#b8d0dc'), 2.2);
+  K.D(cup, 'rgba(236,246,250,.95)', 0);
+  c.save(); K.D(cup, null, 0); c.clip();
+  c.fillStyle = K.G(0, 18, 0, 46, '#a81c30', '#4e0614'); c.fillRect(10, 18.5, 40, 30); K.E(29, 18.5, 16, 2.2, '#d0384a', 0, 0);   // вино
+  c.save(); c.globalAlpha = .55; c.beginPath(); c.arc(41, 31, 8, Math.PI * .5, Math.PI * 1.5); c.fillStyle = '#f2801e'; c.fill(); c.restore();   // долька в вине у стенки — сквозь стекло
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(16.5, 16, 2.4, 24); c.fillRect(40.5, 16, 1.2, 14); c.restore();
+  // корица — над вином
+  c.save(); c.beginPath(); c.rect(0, 0, 64, 18.4); c.clip(); c.save(); c.translate(35, 13); c.rotate(.3);
+  K.R(-3, -12, 6, 28, 2, K.G(-3, 0, 3, 0, '#c47a3e', '#8a4a1e'), 2.4); K.E(0, -12, 3, 1.4, '#6a3414', 0, 1.5);
+  c.fillStyle = 'rgba(255,230,190,.5)'; c.fillRect(-1.9, -9, 1.2, 20); c.restore(); c.restore();
+  K.L(32.5, 18.4, 38.6, 18.4, IK, 2.2);
+  // долька апельсина надета на край наискосок
+  c.save(); c.translate(15, 11); c.rotate(-.25); c.scale(1, .9);   // крупная круглая долька, краем стакана — в прорези
+  K.C(0, 0, 11.5, '#f28a1e', 3); K.C(0, 0, 9.3, '#fff0c0', 0); K.C(0, 0, 8.3, '#ffc24a', 0);
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; K.L(0, 0, Math.cos(a) * 8.3, Math.sin(a) * 8.3, '#fff0c0', 1.2); }
+  K.C(0, 0, 1.6, '#fff6d8', 0); K.H(-4, -4.5, 3, 1.6, .45); c.restore();
+  K.D(cup, null, 3); K.E(29, 14, 16, 1.6, null, 0, 1.4); };
+ICON_DRAW['🥯'] = K => { const c = K.c;   // булочка с корицей (синнабон, по фото): светлый высокий бок, верх куполом из витков под толстой белой помадкой, в бороздке спирали корица, густые подтёки
+  K.E(32, 59, 26, 3.6, 'rgba(90,58,36,.16)', 0, 0);
+  const cx = 32, cy = 31, RX = 25, RY = 13, H = 17, N = 2.4 * 2 * Math.PI, A0 = -.5, UP = 5;
+  const sp = (a, k = 0) => { const r = Math.max(0, Math.min(1, .08 + .92 * a / N + k)); return [cx + Math.cos(a + A0) * r * (RX - 2), cy + Math.sin(a + A0) * r * (RY - 1) - (1 - r * r) * UP]; };
+  const side = cc => { cc.moveTo(cx - RX, cy); cc.lineTo(cx - RX + 1, cy + H); cc.ellipse(cx, cy + H, RX - 1, RY - 2, 0, Math.PI, 0, true); cc.lineTo(cx + RX, cy); cc.ellipse(cx, cy, RX, RY, 0, 0, Math.PI); cc.closePath(); };
+  K.D(side, K.G(0, cy, 0, cy + H + 10, '#f6d296', '#d49450'), 3);
+  c.save(); K.D(side, null, 0); c.clip(); c.fillStyle = 'rgba(255,240,200,.45)'; c.fillRect(9, cy + 4, 3.5, H); c.restore();
+  // помадка: купол (сзади выше — витки поднимаются к центру), спереди волнистый край и густые подтёки
+  const gl = cc => { cc.moveTo(cx - RX + .5, cy + 1); cc.bezierCurveTo(cx - RX, cy - RY * .75, cx - 15, cy - RY - 2.5, cx, cy - RY - 2.5); cc.bezierCurveTo(cx + 15, cy - RY - 2.5, cx + RX, cy - RY * .75, cx + RX - .5, cy + 1);
+    cc.quadraticCurveTo(cx + 24, cy + 6, cx + 21, cy + 7); cc.quadraticCurveTo(cx + 20, cy + 20, cx + 16.5, cy + 20); cc.quadraticCurveTo(cx + 13, cy + 20, cx + 13, cy + 10);
+    cc.quadraticCurveTo(cx + 8, cy + 12, cx + 4, cy + 11.5); cc.quadraticCurveTo(cx + 3, cy + 15, cx, cy + 15); cc.quadraticCurveTo(cx - 3, cy + 15, cx - 3.5, cy + 11.5);
+    cc.quadraticCurveTo(cx - 9, cy + 11.5, cx - 12, cy + 9.5); cc.quadraticCurveTo(cx - 12.5, cy + 22, cx - 16, cy + 22); cc.quadraticCurveTo(cx - 19.5, cy + 22, cx - 19.5, cy + 7);
+    cc.quadraticCurveTo(cx - 24, cy + 5, cx - RX + .5, cy + 1); cc.closePath(); };
+  K.D(gl, K.G(0, cy - RY - UP, 0, cy + 22, '#ffffff', '#f0e2c4'), 0);
+  c.save(); K.D(gl, null, 0); c.clip(); c.lineCap = 'round'; c.lineJoin = 'round';
+  const line = (k, w, col) => { c.beginPath(); for (let a = .4; a <= N * .9; a += .04) { const q = sp(a, k); c.lineTo(q[0], q[1]); } c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+  line(.02, 6, 'rgba(200,150,90,.45)');   // тесто и корица просвечивают у бороздки
+  line(0, 2.8, '#8a4416'); line(-.005, 1, '#c0702a');   // бороздка спирали с корицей
+  K.H(cx - 9, cy - 12, 4, 1.6, .9); K.H(cx + 8, cy - 4, 2.5, 1.2, .7); c.restore();
+  K.D(gl, null, 3); };
+const cheeseSlice = (K, top) => { const c = K.c;   // кусок чизкейка: песочная основа, кремовый сырный слой, сверху слой фруктового желе
+  K.E(32, 56, 26, 4, 'rgba(90,58,36,.16)', 0, 0);
+  const A = [6, 36], B = [40, 15], Cc = [58, 27], h = 18;
+  const front = cc => { cc.moveTo(A[0], A[1]); cc.lineTo(Cc[0], Cc[1]); cc.lineTo(Cc[0], Cc[1] + h); cc.lineTo(A[0], A[1] + h); cc.closePath(); };
+  K.D(front, K.G(0, 28, 0, 54, '#fffaf0', '#f2e2bc'), 0);
+  c.save(); K.D(front, null, 0); c.clip();
+  K.P([[A[0], A[1] + h - 5], [Cc[0], Cc[1] + h - 5], [Cc[0], Cc[1] + h], [A[0], A[1] + h]], K.G(0, 40, 0, 54, '#d89a58', '#a8683a'), 0);   // песочная основа
+  K.P([[A[0], A[1]], [Cc[0], Cc[1]], [Cc[0], Cc[1] + 3.5], [A[0], A[1] + 3.5]], top[1], 0);   // слой желе на срезе
+  c.restore(); K.D(front, null, 3);
+  K.P([A, B, Cc], K.G(0, 15, 0, 36, top[0], top[1]), 3);   // верх
+  c.save(); K.P([A, B, Cc], null, 0); c.clip(); c.beginPath(); c.moveTo(14, 32.1); c.lineTo(44, 26.9); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.8; c.stroke(); c.restore(); };   // блик вдоль переднего края желе
+ICON_DRAW['🍰🍍'] = K => { const c = K.c;   // ананасовый чизкейк: кусок, сверху ананасовое желе и кольцо ананаса
+  cheeseSlice(K, ['#ffc844', '#e8901c']);
+  const x = 37, y = 25; K.E(x, y, 11.5, 6.4, K.G(0, y - 6, 0, y + 6, '#fffbc0', '#ffe060'), 0, 2.6);
+  c.save(); K.E(x, y, 11.5, 6.4, null, 0, 0); c.clip(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; K.L(x + Math.cos(a) * 4, y + Math.sin(a) * 2.2, x + Math.cos(a) * 9, y + Math.sin(a) * 5, 'rgba(210,150,30,.55)', 1); } c.restore();
+  K.E(x, y, 3.8, 2.1, '#e8a830', 0, 1.8); };
+ICON_DRAW['🍰🍓'] = K => { const c = K.c;   // клубничный чизкейк: кусок, сверху клубничное желе и половинки клубники
+  cheeseSlice(K, ['#ff6a6a', '#d8243a']);
+  icoSub(K, '🍓', 37, 20, .36, -.25); };
+ICON_DRAW['🍮🫛'] = K => { const c = K.c;   // ванильный пудинг: дрожащая шапочка с карамелью на тарелке, рядом стручок ванили
+  K.E(32, 52, 28, 7, K.G(0, 45, 0, 59, '#ffffff', '#d8e2e8'), 0, 3);   // тарелка
+  const pd = cc => { cc.moveTo(14, 50); cc.lineTo(19, 24); cc.quadraticCurveTo(32, 18, 45, 24); cc.lineTo(50, 50); cc.quadraticCurveTo(32, 55, 14, 50); cc.closePath(); };
+  K.D(pd, K.G(0, 22, 0, 54, '#fff2b8', '#f2cf6a'), 0);
+  c.save(); K.D(pd, null, 0); c.clip();
+  K.D(cc => { cc.moveTo(10, 25); cc.quadraticCurveTo(32, 15, 54, 25); cc.lineTo(54, 30); cc.quadraticCurveTo(48, 34, 45, 30); cc.quadraticCurveTo(40, 36, 35, 31); cc.quadraticCurveTo(28, 37, 24, 31); cc.quadraticCurveTo(19, 35, 16, 30); cc.lineTo(10, 30); cc.closePath(); }, K.G(0, 18, 0, 34, '#c8701e', '#8a3e10'), 0);   // карамель стекает
+  c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(20, 33, 2.6, 14); c.restore(); K.D(pd, null, 3);
+  for (const [x, y] of [[29, 44], [36, 40], [26, 38]]) K.C(x, y, .9, '#3a2010', 0);   // зёрнышки ванили
+  icoSub(K, '🫛', 50, 44, .42, .5); };
+ICON_DRAW['🥗🥭'] = K => { const c = K.c;   // фруктовый салат: миска и пять крупных кусочков — манго, ананас, банан, яблоко, виноград, клубника
+  K.E(32, 58, 25, 3.6, 'rgba(90,58,36,.16)', 0, 0);
+  c.save(); c.translate(32, 31); c.scale(.85, .85); c.translate(-32, -31);   // кусочки горкой внутри миски
+  { c.save(); c.translate(31, 13); c.rotate(-.25); K.D(cc => { cc.moveTo(-10, 5); cc.quadraticCurveTo(0, -11, 10, 5); cc.closePath(); }, '#fff4dc', 2.4); K.D(cc => { cc.moveTo(-10, 5); cc.quadraticCurveTo(0, -11, 10, 5); cc.quadraticCurveTo(0, -7, -10, 5); cc.closePath(); }, '#e2403a', 0); K.D(cc => { cc.moveTo(-10, 5); cc.quadraticCurveTo(0, -11, 10, 5); cc.closePath(); }, null, 2.4); c.restore(); }   // долька яблока
+  K.P([[42, 31], [57, 31], [51, 12]], K.G(0, 16, 0, 34, '#fff27a', '#f2c838'), 2.6);   // ананас
+  for (const [x, y] of [[12, 25], [19, 22], [14, 17]]) { K.C(x, y, 5, K.G(x - 4, y - 4, x + 4, y + 4, '#b35ac8', '#6e2488'), 2.2); K.H(x - 1.5, y - 1.6, 1.4, 1, .6); }   // виноград
+  c.save(); c.translate(23, 28); c.rotate(-.3); K.R(-7, -7, 14, 14, 3, K.G(-7, -7, 7, 7, '#ffc24a', '#f08a1e'), 2.6); K.H(-3, -3, 2.6, 1.6, .5); c.restore();   // манго
+  K.E(39, 27, 7.5, 6, '#fff6c8', 0, 2.4); K.E(39, 27, 3, 2.4, 'rgba(200,170,90,.5)', 0, 0);   // кружок банана
+  icoSub(K, '🍓', 31, 21, .3, -.2);   // клубника
+  c.restore();
+  const bowl = cc => { cc.moveTo(6, 34); cc.lineTo(58, 34); cc.bezierCurveTo(57, 48, 46, 56, 32, 56); cc.bezierCurveTo(18, 56, 7, 48, 6, 34); cc.closePath(); };
+  K.D(bowl, K.G(0, 34, 0, 56, '#7ec6e8', '#3e8ec0'), 0); c.save(); K.D(bowl, null, 0); c.clip(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(6, 37, 52, 2.5); K.H(14, 42, 3, 5, .35); c.restore(); K.D(bowl, null, 3); };
+ICON_DRAW['🍨'] = K => { const c = K.c;   // ванильный пломбир: два шарика в вазочке, крапинки ванили
+  K.E(32, 59, 18, 3.4, 'rgba(90,58,36,.16)', 0, 0);
+  K.R(26, 46, 12, 8, 2, '#d8e6ee', 2.6); K.E(32, 56, 12, 3.4, K.G(0, 52, 0, 60, '#f0f6fa', '#c8dae6'), 0, 2.6);   // ножка вазочки
+  for (const [x, y, r] of [[22, 24, 10.5], [42, 24, 10.5], [32, 15, 10.5]]) { K.C(x, y, r, K.G(x - r, y - r, x + r, y + r, '#fffaf0', '#f2e2b6'), 3); c.save(); K.C(x, y, r, null, 0); c.clip(); K.H(x - 4, y - 4, 3.5, 2.2, .7); for (const [dx, dy] of [[2, 3], [-3, 4], [5, -2]]) K.C(x + dx, y + dy, .8, '#4a2a14', 0); c.restore(); K.C(x, y, r, null, 3); }
+  const cup = cc => { cc.moveTo(8, 32); cc.lineTo(56, 32); cc.bezierCurveTo(54, 42, 44, 48, 32, 48); cc.bezierCurveTo(20, 48, 10, 42, 8, 32); cc.closePath(); };
+  K.D(cup, K.G(0, 32, 0, 48, '#f2f8fc', '#bcd4e2'), 0); c.save(); K.D(cup, null, 0); c.clip(); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(13, 34, 3, 9); c.restore(); K.D(cup, null, 3);
+  icoSub(K, '🫛', 50, 14, .38, -.6); };
+ICON_DRAW['🍧🥭'] = K => { const c = K.c;   // манговый йогурт: низкий широкий стаканчик, внизу пюре манго, сверху йогурт, кубик манго, мята и ложечка
+  K.E(32, 58, 22, 3.4, 'rgba(90,58,36,.16)', 0, 0);
+  K.LL(40, 32, 52, 12, '#d8e2e8', 2.2); K.E(52.5, 11, 3.4, 2.4, '#d8e2e8', -.9, 2);   // ложечка
+  const gl = cc => { cc.moveTo(11, 30); cc.lineTo(53, 30); cc.lineTo(49, 54); cc.quadraticCurveTo(48, 57, 45, 57); cc.lineTo(19, 57); cc.quadraticCurveTo(16, 57, 15, 54); cc.closePath(); };
+  K.D(gl, '#fffaf0', 0); c.save(); K.D(gl, null, 0); c.clip();
+  c.fillStyle = K.G(0, 44, 0, 58, '#ffb43a', '#f08020'); c.beginPath(); c.moveTo(8, 46); c.quadraticCurveTo(22, 42, 32, 46); c.quadraticCurveTo(42, 50, 56, 45); c.lineTo(56, 60); c.lineTo(8, 60); c.fill();
+  c.fillStyle = 'rgba(255,190,80,.6)'; c.beginPath(); c.moveTo(8, 38); c.quadraticCurveTo(28, 41, 40, 37.5); c.quadraticCurveTo(48, 36, 56, 38); c.lineTo(56, 40); c.quadraticCurveTo(40, 42, 8, 40.5); c.fill();   // прожилка пюре
+  c.fillStyle = 'rgba(255,255,255,.65)'; c.fillRect(16, 33, 2.6, 20); c.restore(); K.D(gl, null, 3);
+  K.E(32, 30, 21, 4.6, K.G(0, 26, 0, 35, '#ffffff', '#f2ece0'), 0, 2.6);
+  c.save(); c.translate(28, 26); c.rotate(.25); K.R(-5.5, -5.5, 11, 11, 2.2, K.G(-5, -5, 5, 5, '#ffc24a', '#f08a1e'), 2.2); K.H(-2, -2, 2, 1.2, .5); c.restore();
+  K.D(cc => { cc.moveTo(34, 27); cc.quadraticCurveTo(39, 18, 46, 19); cc.quadraticCurveTo(43, 26, 34, 27); cc.closePath(); }, K.G(38, 23, 46, 17, '#3f8a32', '#7cc257'), 1.6); };
+ICON_DRAW['🛢️'] = K => { const c = K.c;   // бочка: пузатая посередине, днища — эллипсы, клёпки и обручи изогнуты по бочке
+  K.E(32, 59, 21, 3.4, 'rgba(90,58,36,.16)', 0, 0);
+  const T0 = 13, T1 = 54, rx = 15, ry = 4.4, bulge = 6.5, wAt = y => rx + bulge * Math.sin(Math.PI * (y - T0) / (T1 - T0));
+  const body = cc => { cc.moveTo(32 - rx, T0); for (let y = T0; y <= T1; y += 1) cc.lineTo(32 - wAt(y), y); cc.ellipse(32, T1, rx, ry, 0, Math.PI, 0, true); for (let y = T1; y >= T0; y -= 1) cc.lineTo(32 + wAt(y), y); cc.ellipse(32, T0, rx, ry, 0, 0, Math.PI); cc.closePath(); };
+  K.D(body, K.G(10, 0, 54, 0, '#d9a066', '#8a5028'), 0);
+  c.save(); K.D(body, null, 0); c.clip();
+  for (const u of [-.75, -.4, 0, .4, .75]) { c.beginPath(); for (let y = T0; y <= T1 + ry; y += 1) c.lineTo(32 + u * wAt(Math.min(y, T1)), y + ry * Math.sqrt(1 - u * u)); c.strokeStyle = 'rgba(70,35,12,.35)'; c.lineWidth = 1.3; c.stroke(); }   // клёпки
+  for (const y of [20, 47]) { const w = wAt(y) + .4; c.beginPath(); c.ellipse(32, y, w, ry, 0, 0, Math.PI); c.strokeStyle = '#3d3a3a'; c.lineWidth = 3.6; c.stroke(); }   // обручи
+  c.fillStyle = 'rgba(255,235,200,.35)'; c.beginPath(); c.ellipse(19, 34, 2.4, 13, 0, 0, 7); c.fill(); c.restore();
+  K.D(body, null, 3);
+  K.E(32, T0, rx, ry, K.G(0, T0 - ry, 0, T0 + ry, '#e0ac70', '#b07a44'), 0, 2.6); K.E(32, T0, rx - 3, ry - 1, null, 0, 1.2);   // верхнее днище
+  for (const v of [-6, 0, 6]) K.L(32 + v, T0 - ry * .7, 32 + v, T0 + ry * .7, 'rgba(90,50,20,.35)', 1); };
 ICON_DRAW['💐🪻'] = K => bouquetIcon(K, [['🪻', 19, 21, 28, -.4], ['🪻', 45, 21, 28, .4], ['🪻', 32, 16, 30, 0]], '#f08a2a');   // Букет георгинов
 ICON_DRAW['💐🌹'] = K => bouquetIcon(K, [['🌹', 20, 21, 26, -.35], ['🌹', 44, 21, 26, .35], ['🌹', 26, 15, 26, -.12], ['🌹', 38, 15, 26, .12], ['🌹', 32, 22, 26, 0]], '#e8455a');   // Букет роз
 ICON_DRAW['💐✨'] = K => bouquetIcon(K, [['🌺', 19, 17, 32, -.35], ['🪻', 44, 21, 26, .35], [T[0], 27, 18, 24, -.1], ['glad3', 39, 15, 30, .15], ['🌹', 32, 23, 24, 0]], '#4a9a3e');   // Сборный букет
@@ -9345,6 +9776,7 @@ function outTreeAt(x, y) {
   if (riverAt(x, y, .6) || onRail(x, y) || zoneEdge(x, y) || laneAt(x, y)) return 0;
   if (stationOn() && x >= 39 && x <= 53 && y >= -15 && y <= -1) return ST_TREES[x + ',' + y] || 0;   // вокруг станции лес отступает от изгороди, на тропинке деревьев нет
   if (zoneSeam(x, y)) return seamTree(x, y) ? 0.85 + hash(y, x) * 0.35 : 0;   // шов между зонами — пара деревьев
+  if (S.up?.winery > 0 && wineClear(x, y)) return 0;   // поляна винодельни
   { const Z = zoneIn(x, y); if (Z && zoneOpen(Z) && !(Z.key === 'kitchen' && y < WYARD.front)) return 0; }   // в Цеховом дворе дальний лес пока стоит
   if (groveWalk(x, y)) return 0;   // дорожка из сада к дороге
   if (S.up?.sty > 0 && x === SPEN.x1 + 1 && y >= STY.y - 1 && y <= 0) return 0;   // у загона свиней лес отступает — кроны не закрывают свинок
@@ -9601,7 +10033,7 @@ function draw(t) {
 
   const list = [];
   // вырубленный лес — чистая трава, без пеньков
-  const DRAW = { station: drawStation, stDeco: drawStationDeco, resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
+  const DRAW = { station: drawStation, stDeco: drawStationDeco, resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), winery: () => S.up.winery && drawWinery(WINE_B.x, WINE_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
   const settled = zoomSettled(t);
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
@@ -9658,7 +10090,7 @@ function draw(t) {
 const hash = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
 let outTrees = [];
 const swayOn = () => weather() === 'wind' && !S.night && !fairOn();   // в ветер качаются сад и деревья на ферме и в двух рядах вокруг неё (дальний лес — в картинке фона, неподвижен)
-const treeKey = () => clearKey() + (swayOn() ? 100 : 0) + (S.up.store ? 1000 : 0) + (S.up.grove ? 10000 : 0) + (S.up.press ? 100000 : 0) + (S.up.floral ? 200000 : 0) + (eastOpen() ? 400000 : 0) + (yardOpen() ? 800000 : 0) + (S.up.kitchen ? 3200000 : 0) + (S.up.sty ? 1600000 : 0) + (S.up.resto ? 6400000 : 0) + (stationOn() ? 12800000 : 0);   // у станции деревья на нашей земле — живые, в общем порядке по глубине (вокзал и изгородь их не перекрывают)
+const treeKey = () => clearKey() + (swayOn() ? 100 : 0) + (S.up.store ? 1000 : 0) + (S.up.grove ? 10000 : 0) + (S.up.press ? 100000 : 0) + (S.up.floral ? 200000 : 0) + (eastOpen() ? 400000 : 0) + (yardOpen() ? 800000 : 0) + (S.up.kitchen ? 3200000 : 0) + (S.up.winery ? 25600000 : 0) + (S.up.sty ? 1600000 : 0) + (S.up.resto ? 6400000 : 0) + (stationOn() ? 12800000 : 0);   // у станции деревья на нашей земле — живые, в общем порядке по глубине (вокзал и изгородь их не перекрывают)
 let NEAR = null;
 function nearFarm(d) {   // дерево фермы в пределах двух клеток от открытой земли фермы
   if (!NEAR) { const tr = new Set(decor.filter(o => o.kind === 'tree').map(o => o.x + ',' + o.y)); NEAR = new Set();
@@ -9711,7 +10143,7 @@ function drawOutside(V = viewRect()) {
     if (stationPlaza(x, y)) { stationPave(x, y); continue; }   // мощёная площадка у входа
     if (stationPath(x, y)) { poly(tilePts(x, y), '#cfae78', '#cfae78'); if (h > .75) pebble(c.x + (h - .87) * 40, c.y, 1.4, '#b8935e'); continue; }   // тропинка от вокзала
     if (eastOpen() && (eastIn(x, y) || eastPath(x, y))) { eastCell(x, y, c, h); continue; }
-    if (yardWalk(x, y) || (S.up.weave > 0 && x >= 27 && x <= 28 && y >= -4 && y <= -2) || (S.up.kitchen > 0 && x >= 31 && x <= 32 && y >= -5 && y <= -4)) { if (yardPath(x, y)) poly(tilePts(x, y), '#cfae78', '#cfae78'); else zoneGrass(x, y, c, h); continue; }
+    if (yardWalk(x, y) || (S.up.weave > 0 && x >= 27 && x <= 28 && y >= -4 && y <= -2) || (S.up.kitchen > 0 && x >= 31 && x <= 32 && y >= -5 && y <= -4) || (S.up.winery > 0 && wineCell(x, y))) { if (yardPath(x, y)) poly(tilePts(x, y), '#cfae78', '#cfae78'); else zoneGrass(x, y, c, h); continue; }
     if (meadowAt(x, y) && !groveAt(x, y)) { meadowCell(x, y, c, h); continue; }
     const sz = outTreeAt(x, y);
     if (ownedCell(x, y)) { zoneGrass(x, y, c, h); if (sz) addTree(x, y, sz); continue; }   // открытая зона (склад и др.) и шов между зонами — трава, как на ферме; деревья шва — на траве
@@ -10533,6 +10965,7 @@ function drawProdBubbles() {
   }
   if (S.up.hive && hiveOut()) drawBubbleAt(lift(-12.5, 11.5, 34), `${S.hive.comb ? GOODS.comb.e : GOODS.honey.e}${hiveOut()}`, true);   // пасека: готовый мёд
   if (S.up.kitchen) { const n = kitOut(); if (n) drawBubbleAt(lift(KITCHEN_B.x + 1, KITCHEN_B.y + 1, 72), `${GOODS[Object.keys(S.kitchen.out).find(g => S.kitchen.out[g])].e}${n}`, true); }
+  if (S.up.winery) { const n = wineOut(); if (n) drawBubbleAt(lift(WINE_B.x + 1.5, WINE_B.y + 1, 76), `${GOODS[Object.keys(S.winery.out).find(g => S.winery.out[g])].e}${n}`, true); }
   if (S.up.weave) { const n = weaveOut(); if (n) drawBubbleAt(lift(WEAVE_B.x + 1, WEAVE_B.y + 1, 72), `${GOODS[Object.keys(S.weave.out).find(g => S.weave.out[g])].e}${n}`, true); }
   if (S.up.floral) { const n = floralOut(); if (n) drawBubbleAt(lift(-1, 12, 66), `${GOODS[Object.keys(S.floral.out).find(g => S.floral.out[g])].e}${n}`, true); }   // мастерская: готовые букеты
   if (S.up.press) {   // домик соков: готовое
@@ -10619,6 +11052,7 @@ const PICKUP = [
   { on: () => S.up.press > 0, spot: () => PRESS_SPOT, ready: () => pressOut() > 0 },
   { on: () => S.up.floral > 0, spot: () => FLORAL_SPOT, ready: () => floralOut() > 0 },
   { on: () => S.up.weave > 0, spot: () => WEAVE_SPOT, ready: () => weaveOut() > 0 },
+  { on: () => S.up.winery > 0, spot: () => WINE_SPOT, ready: () => wineOut() > 0 },
   { on: () => S.up.kitchen > 0, spot: () => KITCHEN_SPOT, ready: () => kitOut() > 0 },
   { on: () => S.up.hive > 0, spot: () => HIVE_SPOT, ready: () => hiveOut() > 0 },
 ];
@@ -11917,6 +12351,7 @@ const STORE_GROUPS = [
   ['🧃 Соки и варенье', () => Object.keys(PRESS)],
   ['💐 Букеты', () => Object.keys(FLORAL)],
   ['🐑 Шерсть и вязание', () => ['wool', ...Object.keys(WEAVE)]],
+  ['🍷 Винодельня', () => Object.keys(WINE)],
   ['🍲 Кухня', () => ['lettuce', 'cucumber', ...Object.keys(KITCHEN)]],
   ['🏭 Цеха', () => ['flour', 'sugar', 'oil', 'truffleoil', 'cheese', 'sour', 'butter', ...Object.keys(BAKE).filter(r => !seasonal(r)), ...Object.keys(DAIRY).filter(r => !seasonal(r) && !['cheese', 'sour', 'butter'].includes(r))]],
   ['🌸 Сезонное', () => Object.keys(GOODS).filter(seasonal)],
@@ -11930,7 +12365,7 @@ function storeBagsBlock() {
 const goodLock = g => { if ((EXO.includes(g) || EXO_REC.includes(g)) && !S.up.station) return `⭐${UP_LVL.station}`; if ((SPC.includes(g) || SPC_REC.includes(g)) && !spcOn()) return `⭐${SPC_LVL}`; if (EXO.includes(g)) return '';
   if (CROP[g]?.fl || ['cherry', 'pear', 'peach'].includes(g)) return S.up.grove ? '' : `⭐${UP_LVL.grove}`;
   const c = CROP[g]; if (c) return S.unlocked.includes(g) ? '' : `⭐${c.lvl}`;
-  const req = { apple: 'orchard', egg: 'coop', goldegg: 'coop', chick: 'rooster', milk: 'barn', flour: 'mill', sugar: 'mill', oil: 'oilpress', honey: 'hive', comb: 'hive', wool: 'fold', bacon: 'sty', beef: 'butcher', truffle: 'truffle', truffleoil: 'truffle', cheese: 'dairy', sour: 'dhouse', butter: 'dhouse' }[g] || (BAKE[g] ? 'bakery' : PRESS[g] ? 'press' : WEAVE[g] ? 'weave' : KITCHEN[g] ? 'kitchen' : FLORAL[g] ? (FLORAL[g].kind === 'gift' ? 'giftwrap' : 'floral') : DAIRY[g] ? 'dhouse' : null);
+  const req = { apple: 'orchard', egg: 'coop', goldegg: 'coop', chick: 'rooster', milk: 'barn', flour: 'mill', sugar: 'mill', oil: 'oilpress', honey: 'hive', comb: 'hive', wool: 'fold', bacon: 'sty', beef: 'butcher', truffle: 'truffle', truffleoil: 'truffle', cheese: 'dairy', sour: 'dhouse', butter: 'dhouse' }[g] || (BAKE[g] ? 'bakery' : PRESS[g] ? 'press' : WEAVE[g] ? 'weave' : WINE[g] ? 'winery' : KITCHEN[g] ? 'kitchen' : FLORAL[g] ? (FLORAL[g].kind === 'gift' ? 'giftwrap' : 'floral') : DAIRY[g] ? 'dhouse' : null);
   if (seasonal(g) && !S.up.seasonstand) return '🍦';
   if (recipeBld(g) && S.up[recipeBld(g)] && !recipeOpen(g)) return `${BLD_NAME[recipeBld(g)]} ${recipeLv(g)} ур.`;
   return req && !S.up[req] ? `⭐${UP_LVL[req] || ''}` : ''; };
@@ -13017,6 +13452,7 @@ function refreshSheet() {
   else if (v === 'floral') openFloral();
   else if (v === 'bf') openBigField();
   else if (v === 'weave') openWeave();
+  else if (v === 'winery') openWinery();
   else if (v === 'kitchen') openKitchen();
   else if (v === 'resto') openResto();
   else if (v === 'truck') openTruck();
@@ -13160,9 +13596,9 @@ $('toast').onclick = () => { clearTimeout(toastT); $('toast').classList.remove('
 $('harvestAll').onclick = () => { if (harvestRoute(false)) autoHarvest = true; };
 function harvestRoute(again) {   // грядки, яблони и гнездо — по кратчайшему маршруту
   const covered = new Set(S.helpers.flatMap(c => c.stations));
-  const kindOf = j => Object.keys(PROD).find(k => PROD[k].spot.x === j.x && PROD[k].spot.y === j.y) || (flAt(j.x, j.y) >= 0 ? 'flowers' : 0) || (j.x === PRESS_SPOT.x && j.y === PRESS_SPOT.y ? 'press' : j.x === FLORAL_SPOT.x && j.y === FLORAL_SPOT.y ? 'floral' : j.x === KITCHEN_SPOT.x && j.y === KITCHEN_SPOT.y ? 'kitchen' : j.x === HIVE_SPOT.x && j.y === HIVE_SPOT.y ? 'hive' : j.x === FOLD_SPOT.x && j.y === FOLD_SPOT.y ? 'sheep' : j.x === STY_SPOT.x && j.y === STY_SPOT.y ? 'pigs' : j.x === WEAVE_SPOT.x && j.y === WEAVE_SPOT.y ? 'weave' : j.x === BAKE_SPOT.x && j.y === BAKE_SPOT.y ? 'bakery' : j.x === COOP_SPOT.x && j.y === COOP_SPOT.y ? 'coop' : j.x === BARN_SPOT.x && j.y === BARN_SPOT.y ? 'barn' : orchardAt(j.x, j.y) >= 0 ? 'orchard' : ghAt(j.x, j.y) >= 0 ? 'gh' : 'field');
+  const kindOf = j => Object.keys(PROD).find(k => PROD[k].spot.x === j.x && PROD[k].spot.y === j.y) || (flAt(j.x, j.y) >= 0 ? 'flowers' : 0) || (j.x === PRESS_SPOT.x && j.y === PRESS_SPOT.y ? 'press' : j.x === FLORAL_SPOT.x && j.y === FLORAL_SPOT.y ? 'floral' : j.x === KITCHEN_SPOT.x && j.y === KITCHEN_SPOT.y ? 'kitchen' : j.x === HIVE_SPOT.x && j.y === HIVE_SPOT.y ? 'hive' : j.x === FOLD_SPOT.x && j.y === FOLD_SPOT.y ? 'sheep' : j.x === STY_SPOT.x && j.y === STY_SPOT.y ? 'pigs' : j.x === WEAVE_SPOT.x && j.y === WEAVE_SPOT.y ? 'weave' : j.x === WINE_SPOT.x && j.y === WINE_SPOT.y ? 'winery' : j.x === BAKE_SPOT.x && j.y === BAKE_SPOT.y ? 'bakery' : j.x === COOP_SPOT.x && j.y === COOP_SPOT.y ? 'coop' : j.x === BARN_SPOT.x && j.y === BARN_SPOT.y ? 'barn' : orchardAt(j.x, j.y) >= 0 ? 'orchard' : ghAt(j.x, j.y) >= 0 ? 'gh' : 'field');
   const zoneTaken = j => zoneOwner(zoneOfXY(j.x, j.y)) >= 0;   // на поле — только участки без помощника
-  const steady = j => ['coop', 'barn', 'bakery', 'press', 'floral', 'weave', 'kitchen', 'hive', 'sheep', 'pigs', ...Object.keys(PROD)].includes(kindOf(j));   // куры, коровы и мастерские дают продукцию всё время
+  const steady = j => ['coop', 'barn', 'bakery', 'press', 'floral', 'weave', 'winery', 'kitchen', 'hive', 'sheep', 'pigs', ...Object.keys(PROD)].includes(kindOf(j));   // куры, коровы и мастерские дают продукцию всё время
   // повторный обход — только за созревшим на грядках и в саду: иначе фермер так и ходил бы к курятнику за каждым новым яйцом
   const all = readyJobs().filter(j => !again || !steady(j)), mine = all.filter(j => kindOf(j) === 'field' ? !zoneTaken(j) : !covered.has(kindOf(j)));
   const list = mine.map(j => ({ x: j.x, y: j.y, steady: steady(j), fn: () => j.act('player') }));
@@ -13364,6 +13800,13 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-13.252', t: 'Винодельня', items: [
+    ['🍷', 'Винодельня', 'С ⭐32 за кухней в Цеховом дворе можно построить каменную винодельню с бочками и большим чаном винограда. Из винограда — 🍷 красное вино и 🥂 игристое, они не спеша выдерживаются в бочках.'],
+    ['♨️', 'Глинтвейн', 'На втором уровне винодельни появляется котёл: горячий глинтвейн с апельсином и корицей. Зимой он особенно в цене.'],
+    ['🍇', 'Виноград ящиками', 'Особый вагон теперь привозит виноград большими партиями — хватит на целую бочку.'],
+    ['🥯', 'Заморские десерты', 'Пекарня печёт булочки с корицей и ананасовый чизкейк, кухня — ванильный пудинг и фруктовый салат, молочный дом — ванильный пломбир и манговый йогурт. Всё это можно подавать и в ресторане.'],
+    ['🍰', 'Клубничный чизкейк', 'Новый рецепт пекарни 5-го уровня — из своего сыра и клубники.'],
+  ] },
   { v: '2026-12-11.251', t: 'Особый вагон', items: [
     ['🚃', 'Особый вагон', 'С ⭐32 раз в неделю к поезду цепляют нарядный голубой вагон с флажками. В нём то, чего не бывает даже в товарном: ананасы, манго, ваниль, корица и виноград. Его день отмечен в расписании станции заранее — тапни по вагону, пока поезд стоит у перрона.'],
     ['🍍', 'Ананас и манго', 'В домике соков — ананасовый сок и сок манго, котёл варит ананасовое варенье и варенье из манго.'],
