@@ -715,7 +715,7 @@
 .stn-sch .today.spc { background: linear-gradient(#ffe27a, #8fcfe8); box-shadow: inset 0 0 0 2px #c98f1c; }
 .stn-go.stn-spc { background: linear-gradient(#7fcbe8, #3a8fb5) !important; color: #fff !important; text-shadow: 0 1px 0 #1f5a75; box-shadow: 0 4px 0 #1f5a75 !important; }
 .stn-spcl { margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: #dff2fa; border: 2px solid #8fcfe8; font-size: 14px; color: #1f4a5e; }
-  .stn-shop { display: grid; grid-template-columns: repeat(3, 1fr); } .stn-shop.soon { grid-template-columns: repeat(2, 1fr); margin-top: 6px; } .stn-fx { color: #3f8a34; white-space: nowrap; } .stn-fz { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .stn-shop { gap: 6px; } .stn-shop > div { background: #f3e8cf; border-radius: 12px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; opacity: .75; }
+  .stn-shop { display: grid; grid-template-columns: repeat(3, 1fr); } .stn-fx { color: #3f8a34; white-space: nowrap; } .stn-fz { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .stn-shop { gap: 6px; } .stn-shop > div { background: #f3e8cf; border-radius: 12px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; opacity: .75; }
   .stn-shop span { font-size: 24px; } .stn-shop b { font-size: 12px; line-height: 1.15; } .stn-shop small { font-size: 11px; color: #9a7a50; font-weight: 800; }
   .stn-wg { display: flex; flex-direction: column; gap: 8px; } .stn-buy { display: flex; gap: 6px; flex-wrap: wrap; } .stn-buy button { flex: 1; min-width: 80px; }
   .tyard { padding: 12px; border-radius: 16px; background: linear-gradient(#c4473b, #8e2f26); color: #fff6ea; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); }
@@ -1805,7 +1805,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-13.253';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-13.254';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -13801,7 +13801,7 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
-  { v: '2026-12-13.253', t: 'Мелкие правки', items: [
+  { v: '2026-12-13.254', t: 'Мелкие правки', items: [
     ['🏷️', 'Заголовки окон', 'Длинные названия в заголовках окон теперь целиком помещаются даже на узком экране.'],
     ['🚉', 'Лавка станции', 'Из лавки станции убрали плитки «скоро». Поезд, как и раньше, привозит подкормки, а апельсины и лимоны — в товарном вагоне.'],
   ] },
@@ -13834,7 +13834,7 @@ const WHATSNEW = [   // новое — сверху; v — версия, с ко
     ['🚉', 'Станция «Солнечная»', 'С ⭐30 за рекой, у самых путей, можно построить станцию: перрон, вокзал с часами на фронтоне и мощёная площадка с клумбами, фонарями и лавочками. От вокзала тропинка ведёт к большому полю.'],
     ['🚂', 'Поезд встаёт у перрона', 'Со станцией поезд каждое утро, кроме воскресенья, подходит к перрону, плавно тормозит и стоит до вечера. В воскресенье поездов нет — ферма отдыхает.'],
     ['🕰️', 'Часы и фонари', 'Стрелки часов на вокзале идут по времени дня, а вечером зажигаются фонари на перроне и у входа.'],
-    ['🔜', 'Скоро', 'В вагоне появятся заморские товары, а рядом со станцией — грядки для редких семян и оранжерея.'],
+    ['🔜', 'Скоро', 'В вагоне появятся заморские товары.'],
     ['§', '⚖️ Изменения баланса'],
     ['🍄', 'Трюфели — с ⭐31', 'Трюфели теперь открываются на ⭐31 вместо ⭐30 — на ⭐30 появилась станция.'],
   ] },
