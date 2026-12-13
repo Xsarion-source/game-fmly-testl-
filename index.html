@@ -668,6 +668,7 @@
   #sheetTitle .rib { position: relative; display: flex; align-items: center; gap: 6px; padding: 7px 26px 9px; border-radius: 14px; border: 3px solid #7a4a2a;
                      background: linear-gradient(#ffd96a, #f2a72e); box-shadow: 0 4px 0 #7a4a2a, 0 8px 16px rgba(0,0,0,.25);
                      font: 900 23px/1.1 system-ui, sans-serif; color: #5a3416; text-shadow: 0 1.5px 0 #fff3c4; overflow: hidden; text-overflow: ellipsis; }
+  #sheetTitle .rib.long { font-size: 16px; padding: 9px 22px 10px; }   /* длинное название — мельче, чтобы влезло на узком экране */
   #sheetTitle .rib::before, #sheetTitle .rib::after { content: ''; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #7a4a2a; box-shadow: 0 0 0 2.5px #ffe9a8; }
   #sheetTitle .rib::before { left: 9px; } #sheetTitle .rib::after { right: 9px; }
   #sheetTitle .fl { position: absolute; top: 50%; transform: translateY(-50%); font: 900 30px/1 Georgia, serif; color: #fff7dc; text-shadow: 0 2px 0 #7a4a2a, 0 0 6px rgba(0,0,0,.25); }
@@ -1804,7 +1805,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-13.252';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-13.253';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -6306,7 +6307,7 @@ function stationShop() {
     const when = `привезёт поезд ${dd === 0 ? 'сегодня' : dd === 1 ? 'завтра' : 'в ' + ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'][cal(nd).dow]}`;
     h += `<div class="ty-t${here && !L ? ' done' : ''}"><span class="rc-e">${o.e}</span><b>${o.name}</b><small>Следующие ${o.k} ${o.what} — урожай вдвое. ${o.note}.${fx ? ` <b class="stn-fx">Ещё ${fx} ×2</b>` : ''}</small>
       ${!here ? `<span class="none">${when}</span>` : L ? `<div class="stn-buy"><button onclick="shopBuy('${id}')">${o.p}💰 · осталось ${L}</button></div>` : '<span class="none">раскупили</span>'}</div>`; }
-  return h + `</div><div class="stn-shop soon">${[['🍊', 'Саженцы для оранжереи'], ['🌱', 'Редкие семена']].map(([e, t]) => `<div><span>${e}</span><b>${t}</b><small>скоро</small></div>`).join('')}</div>`;
+  return h + '</div>';
 }
 const wagonLeft = o => o.n - ((S.st.day === S.day && S.st.got[o.id]) || 0);
 const trainHere = () => stationOn() && trainRun?.st === 'stop';
@@ -13559,7 +13560,7 @@ function decorateSheet() {
   if (first && first.tagName === 'H2') {
     const opening = (sh.getAnimations?.() || []).some(a => a.animationName === 'up' && a.playState === 'running');
     T.style.animation = opening ? '' : 'none';
-    T.innerHTML = `<div class="rib">${first.innerHTML}</div>`; T.classList.add('show');
+    T.innerHTML = `<div class="rib${first.textContent.trim().length > 19 ? ' long' : ''}">${first.innerHTML}</div>`; T.classList.add('show');
     first.remove(); row.innerHTML = '<span class="sp"></span>'; head.classList.add('titled');
     const nx = sh.firstElementChild;
     if (nx && (nx.classList.contains('fpinfo') || nx.classList.contains('intro'))) {
@@ -13800,6 +13801,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-13.253', t: 'Мелкие правки', items: [
+    ['🏷️', 'Заголовки окон', 'Длинные названия в заголовках окон теперь целиком помещаются даже на узком экране.'],
+    ['🚉', 'Лавка станции', 'Из лавки станции убрали плитки «скоро». Поезд, как и раньше, привозит подкормки, а апельсины и лимоны — в товарном вагоне.'],
+  ] },
   { v: '2026-12-13.252', t: 'Винодельня', items: [
     ['🍷', 'Винодельня', 'С ⭐32 за кухней в Цеховом дворе можно построить каменную винодельню с бочками и большим чаном винограда. Из винограда — 🍷 красное вино и 🥂 игристое, они не спеша выдерживаются в бочках.'],
     ['♨️', 'Глинтвейн', 'На втором уровне винодельни появляется котёл: горячий глинтвейн с апельсином и корицей. Зимой он особенно в цене.'],
