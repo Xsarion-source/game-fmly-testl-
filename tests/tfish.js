@@ -39,7 +39,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
     let st = '';
     for (let i = 0; i < 80; i++) { st = await p.evaluate(() => FG.st); if (st === 'bite') { if (!cast) await p.screenshot({ path: OUT + 'fish-bite.png' }); await p.mouse.click(195, 400); break; } if (st === 'wait') { if (i === 3 && !cast) await p.screenshot({ path: OUT + 'fish-wait.png' }); await p.mouse.click(195, 400); } await p.waitForTimeout(700); }
     if (st !== 'bite') { errs.push('не клюнуло: ' + st); break; }
-    for (let i = 0; i < 500; i++) { const g = await p.evaluate(() => FG.st === 'fight' ? FG.ten : -1); if (g < 0) break; if (i === 15 && !cast) await p.screenshot({ path: OUT + 'fish-fight.png' }); if (g < .42) await p.mouse.click(195, 400); await p.waitForTimeout(80); }
+    for (let i = 0; i < 500; i++) { const g = await p.evaluate(() => FG.st === 'fight' ? (FG.warn || FG.pull > 0 ? 9 : FG.ten) : -1); if (g < 0) break; if (i === 15 && !cast) await p.screenshot({ path: OUT + 'fish-fight.png' }); if (g < .42) await p.mouse.click(195, 400); await p.waitForTimeout(80); }
     res = await p.evaluate(() => [FG.res, FG.kind, S.inv[FG.kind] || 0, S.fish.n, S.fish.bait]); console.log('заброс', cast + 1, res);
     if (res[0] === 'caught') break;
   }

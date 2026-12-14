@@ -435,7 +435,7 @@
 .fg-btn.hot { background: linear-gradient(#ff8a6e, #e8453a); border-color: #b8322a; box-shadow: 0 5px 0 #8f241e, 0 8px 16px rgba(0,0,0,.25); color: #fff; animation: fgPulse .35s ease-in-out infinite alternate; }
 .fg-btn.calm { background: linear-gradient(#f3ead6, #e2d2b0); border-color: #c9b48c; box-shadow: 0 5px 0 #b09a70; color: #8a7458; }
 @keyframes fgPulse { to { transform: translateX(-50%) scale(1.08); } }
-#fishRes { position: absolute; left: 0; right: 0; top: 47%; display: flex; justify-content: center; pointer-events: none; }
+#fishRes { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
 .fg-card { pointer-events: auto; position: relative; background: #fffaf0; border: 3px solid #5a3a24; border-radius: 20px; padding: 14px 18px 16px; text-align: center; min-width: 250px; max-width: 86%; box-shadow: 0 6px 0 rgba(90,58,36,.35); animation: fgPop .28s ease-out; }
 .fg-card b { display: block; font-size: 21px; color: #4a2e18; } .fg-card small { display: block; color: #7a6650; margin: 4px 0 12px; font-size: 13px; }
 .fg-card.win { padding-top: 18px; } .fg-img { display: none; } .fg-kg { font-size: 15px; font-weight: 800; color: #2f86c4; }
@@ -1823,7 +1823,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-14.258';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-14.259';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -7468,10 +7468,12 @@ function tick(now) {
   // Перерисовываем экран каждый кадр, только пока что-то движется (камера, люди, животные, всплывающие цифры).
   // Если сцена стоит (ночь, все на месте) — меняются лишь дым, крылья мельницы и полоски,
   // им хватает 20 кадров в секунду: телефон не греется, рисуя одну и ту же картинку 60 раз
+  if (!FG) {   // на рыбалке ферму не рисуем — экран закрыт, телефону легче
   const sig = motionSig();
   const gap = FPS30 && !pointers.size ? 31 : 0;   // режим 30 кадров: рисуем через кадр (пока палец на экране — каждый кадр, чтобы карта ехала плавно)
   if (now - lastDraw >= gap && (sig !== drawSig || pointers.size || now - lastDraw >= 48)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; }
   renderHud();
+  }
   requestAnimationFrame(tick);
 }
 let lastDraw = -1e9, drawSig = NaN;
@@ -13385,8 +13387,9 @@ function closeFishing() { FG = null; $('fishUI').classList.remove('show'); save(
 function fgSet(st) { FG.st = st; FG.t = 0; fgButton(); }
 function fgButton() {   // большая кнопка снизу: что сейчас делать
   const G = FG, b = $('fgBtn'); if (!G || !b) return;
-  const L = { aim: S.fish.bait > 0 ? '🎣 Забросить' : '', wait: '〰️ Подёргать', nibble: '⏳ Ждём…', bite: '❗ Подсечь!', fight: '🌀 Тянуть!' }[G.st] || '';
-  b.textContent = L; b.style.display = L ? '' : 'none'; b.className = 'fg-btn' + (G.st === 'bite' ? ' hot' : G.st === 'nibble' ? ' calm' : '');
+  const L = { aim: S.fish.bait > 0 ? '🎣 Забросить' : '', wait: '〰️ Подёргать', nibble: '⏳ Ждём…', bite: '❗ Подсечь!', fight: G.warn || G.pull > 0 ? '✋ Не тяни — ждём' : '🌀 Тянуть!' }[G.st] || '';
+  b.textContent = L; b.style.display = L ? '' : 'none'; b.className = 'fg-btn' + (G.st === 'bite' ? ' hot' : G.st === 'nibble' || (G.st === 'fight' && (G.warn || G.pull > 0)) ? ' calm' : '');
+  G.btnK = b.textContent;
 }
 const fgPuff = (x, y, n, col = '#ffffff', up = 1) => { for (let i = 0; i < n; i++) FG.fx.push({ x, y, vx: (Math.random() - .5) * 140, vy: -(60 + Math.random() * 140) * up, r: 1.5 + Math.random() * 2.5, t: 0, life: .5 + Math.random() * .4, col }); };   // брызги
 const fgRing = (u, z, big = 1) => FG.fx.push({ ring: 1, u, z, t: 0, life: 1.1, big });   // круги на воде
@@ -13407,8 +13410,9 @@ function fgTap(e) {
     }
     G.lastTw = now;
   } else if (G.st === 'nibble') { G.sh && (G.sh.flee = 1); G.int = 0; R.v += 4; G.msg = 'Рано! Рыба испугалась'; G.msgT = 1.6; fgSet('wait'); }
-  else if (G.st === 'bite') { R.v += 12; R.bv += 5; fgSet('fight'); G.ten = .45; G.tenS = .45; G.d = 1; G.sta = G.F.sta; G.slack = 0; G.jerk = .8; G.fu0 = G.fu; G.side = 0; fgPuff(...fgXY(G.fu, G.fz), 14); fgRing(G.fu, G.fz, 1.4); }   // подсечка — рывок вверх
-  else if (G.st === 'fight') { const tired = 1 - G.sta / G.F.sta; G.ten += .1; G.d -= .042 * (1 + tired); G.sta = Math.max(0, G.sta - .06); G.reel = .15; G.reelV = 26; R.v += 1.2; }
+  else if (G.st === 'bite') { R.v += 12; R.bv += 5; fgSet('fight'); G.ten = .45; G.tenS = .45; G.d = 1; G.sta = G.F.sta; G.slack = 0; G.jerk = 1.5; G.warn = 0; G.pull = 0; G.lastTap = -9; G.fu0 = G.fu; G.side = 0; fgPuff(...fgXY(G.fu, G.fz), 14); fgRing(G.fu, G.fz, 1.4); }   // подсечка — рывок вверх
+  else if (G.st === 'fight') { const tired = 1 - G.sta / G.F.sta; G.ten += G.pull > 0 ? .2 : .1; G.lastTap = G.clock;   // тянуть против рывка — вдвое туже
+    G.d -= .028 * (1 + tired * 1.6); G.sta = Math.max(0, G.sta - .06); G.reel = .15; G.reelV = 26; R.v += 1.2; }
 }
 function fgEnd(r) {   // итог заброса: caught / ate / break / lost / nobait
   const G = FG; G.res = r;
@@ -13426,7 +13430,7 @@ function fgCard() {   // карточка итога заброса
   const G = FG, r = G.res, b = S.fish.bait;
   let h = '';
   if (r === 'caught') h = `${G.isNew ? '<div class="fg-badge">🆕 Новая рыба!</div>' : G.rec ? '<div class="fg-badge">🏆 Рекорд!</div>' : ''}<img class="fg-img" src="${iconURL(GOODS[G.kind].e)}" alt=""><b>${GOODS[G.kind].name}</b><div class="fg-kg">${kgTxt(G.kg)}</div><small>${G.kept ? `В ведёрко · в лавке ${GOODS[G.kind].price}💰` : 'Склад полон — отпустили обратно в озеро'}</small>`;
-  else h = { ate: '<div class="fg-ico">🪱</div><b>Рыба съела наживку</b><small>Подсекай, пока поплавок под водой</small>', break: '<div class="fg-ico">💥</div><b>Леска оборвалась!</b><small>Не тяни слишком сильно — стрелка в зелёной зоне</small>', lost: '<div class="fg-ico">💨</div><b>Рыба сорвалась</b><small>Леска провисла — тяни чаще, пока рыба не устала</small>', nobait: '<div class="fg-ico">🪱</div><b>Наживка кончилась</b><small>Новая — в следующее воскресенье</small>' }[r];
+  else h = { ate: '<div class="fg-ico">🪱</div><b>Рыба съела наживку</b><small>Подсекай, пока поплавок под водой</small>', break: '<div class="fg-ico">💥</div><b>Леска оборвалась!</b><small>На рывке рыбы отпусти — не тяни против неё. Держи стрелку в зелёной зоне</small>', lost: '<div class="fg-ico">💨</div><b>Рыба сорвалась</b><small>Леска провисла — тяни чаще, пока рыба не устала</small>', nobait: '<div class="fg-ico">🪱</div><b>Наживка кончилась</b><small>Новая — в следующее воскресенье</small>' }[r];
   h += `<div class="fg-btns">${b > 0 ? `<button onclick="fgAgain()">🎣 Ещё заброс</button>` : ''}<button class="alt" onclick="closeFishing()">🏡 Домой</button></div>`;
   $('fishRes').innerHTML = `<div class="fg-card ${r === 'caught' ? 'win' : ''}">${h}</div>`;
 }
@@ -13435,8 +13439,9 @@ function fgStep(dt) {
   const G = FG, R = G.rod; G.t += dt; G.clock += dt; if (G.jig) G.jig = Math.max(0, G.jig - dt); if (G.msgT) G.msgT = Math.max(0, G.msgT - dt);
   // удочка — пружина: куда тянется сейчас (угол и изгиб) и как раскачивается
   const tense = G.st === 'fight' ? Math.min(1.2, G.tenS) : 0;
-  const ta = { aim: -1.78 + G.pw * .42, fly: -2.12, wait: -2.0, nibble: -2.0, bite: -2.06, fight: -1.6 + G.side * .1, land: -1.62, res: G.res === 'caught' ? -1.66 : -1.95 }[G.st] ?? -1.95;   // угол удочки: больше — выше, к себе
-  const tb = G.st === 'fight' ? .15 + tense * .6 : G.st === 'bite' ? .35 : G.st === 'land' ? .45 - G.t * .15 : G.st === 'res' && G.res === 'caught' ? .3 : G.st === 'aim' ? -.05 - G.pw * .2 : .06;   // изгиб: кончик клонится к воде
+  const ta = { aim: -1.78 + G.pw * .42, fly: -2.12, wait: -2.0, nibble: -2.0, bite: -2.06, fight: -1.6 + G.side * .1, land: -1.78, res: G.res === 'caught' ? -1.78 : -1.95 }[G.st] ?? -1.95;   // угол удочки: больше — выше, к себе
+  const tb = G.st === 'fight' ? .15 + tense * .6 : G.st === 'bite' ? .35 : G.st === 'land' ? .8 : G.st === 'res' && G.res === 'caught' ? .8 : G.st === 'aim' ? -.05 - G.pw * .2 : .06;   // изгиб: кончик клонится к воде
+  if (G.warn) R.bv += Math.sin(G.clock * 70) * 40 * dt;   // кончик дрожит перед рывком
   R.v += ((ta - R.a) * 38 - R.v * 7) * dt; R.a += R.v * dt; R.bv += ((tb - R.b) * 60 - R.bv * 6) * dt; R.b += R.bv * dt;
   G.reelA += G.reelV * dt; G.reelV *= Math.pow(.05, dt);
   for (const f of G.fx) { f.t += dt; if (!f.ring) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 420 * dt; } } G.fx = G.fx.filter(f => f.t < f.life);
@@ -13460,8 +13465,10 @@ function fgStep(dt) {
   if (G.st === 'fight') {
     const tired = 1 - G.sta / G.F.sta;
     G.ten -= .4 * dt; G.reel = Math.max(0, (G.reel || 0) - dt);
-    if ((G.jerk -= dt) <= 0) { G.jerk = (.7 + Math.random() * 1.1) * (1 + tired); G.pull = .28; G.pf = G.F.str * (1 - .65 * tired); G.side = Math.random() < .5 ? -1 : 1; R.bv += 6 * G.pf; G.reelV = -18 * G.pf; G.flash = .35; }   // рывок рыбы: в сторону, катушка отдаёт леску
-    if (G.pull > 0) { G.pull -= dt; G.ten += G.pf * 2.1 * dt; G.d += G.pf * .22 * dt; }
+    if (!G.warn && G.jerk - dt <= .5 && G.jerk > 0) G.warn = .5;   // за полсекунды до рывка — предупреждение: кончик дрожит, «не тяни!»
+    if (G.warn) G.warn = Math.max(0, G.warn - dt);
+    if ((G.jerk -= dt) <= 0) { G.jerk = (1.1 + Math.random() * 1.3) * (1 + tired * .8); G.warn = 0; G.pull = .45; G.pf = G.F.str * (1 - .6 * tired); G.side = Math.random() < .5 ? -1 : 1; R.bv += 6 * G.pf; G.reelV = -18 * G.pf; G.flash = .35; }   // рывок рыбы: в сторону, катушка отдаёт леску
+    if (G.pull > 0) { const drag = G.clock - (G.lastTap ?? -9) > .25; G.pull -= dt; G.ten += G.pf * 3.6 * (drag ? .4 : 1.5) * dt; G.d += G.pf * (drag ? .6 : .2) * dt; }   // рывок: не тянешь — катушка отдаёт леску (натяжение чуть, рыба уходит дальше); тянешь против — карась ≈ +0,35, окунь ≈ +0,5, щука и сом — почти вся шкала
     G.d = Math.min(1.1, G.d + G.F.str * .03 * (1 - tired) * dt);
     if (G.ten > .3 && G.ten < .88) G.sta = Math.max(0, G.sta - dt);
     G.ten = Math.max(0, G.ten); G.slack = G.ten < .06 ? G.slack + dt : 0; G.tenS += (G.ten - G.tenS) * Math.min(1, dt * 12);
@@ -13473,13 +13480,14 @@ function fgStep(dt) {
   if (G.st === 'land' && G.t > 1.05) { fgSet('res'); fgCard(); }
   if (G.snap) G.snap.t += dt;
 }
-function fgLoop(now) {
+let fgDrawn = 0;
+function fgLoop(now) {   // логика — каждый кадр, рисуем — 30 раз в секунду
   if (!FG) return;
   const dt = Math.min(.05, (now - fgLast) / 1000); fgLast = now;
-  fgStep(dt); fgDraw(); requestAnimationFrame(fgLoop);
+  fgStep(dt); if (FG && FG.st === 'fight' && FG.btnK !== (FG.warn || FG.pull > 0 ? '✋ Не тяни — ждём' : '🌀 Тянуть!')) fgButton(); if (now - fgDrawn >= 31) { fgDrawn = now; fgDraw(); } requestAnimationFrame(fgLoop);
 }
 // ---- отрисовка: вид с мостков от первого лица ----
-let fgW = 390, fgH = 844;
+let fgW = 390, fgH = 844; const fgBg = { k: '' };
 const fgHor = () => fgH * .3, fgBot = () => fgH * .8;
 const fgSc = z => .55 + .45 * (1 - z);
 const fgXY = (u, z) => [fgW * .44 + u * fgW * 1.6 * fgSc(z), fgHor() + (fgBot() - fgHor()) * Math.pow(1 - z, 1.5)];
@@ -13494,10 +13502,14 @@ function fgDraw() {
   const c = cv.getContext('2d'), G = FG, win = G.win, t = performance.now() / 1000, hor = fgHor(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.lineJoin = c.lineCap = 'round';
   const O = '#5a3a24', P = (x, y) => ({ x, y });
   const ol = (w = 2.5) => { c.strokeStyle = O; c.lineWidth = w; c.stroke(); };
+  const bk = `${W}x${H}x${dpr}x${win}`;
+  if (fgBg.k !== bk) {   // неподвижный фон — один раз в отдельную картинку
+    const cb = fgBg.cv || (fgBg.cv = document.createElement('canvas')); cb.width = Math.round(W * dpr); cb.height = Math.round(H * dpr); fgBg.k = bk;
+    const c = cb.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.lineJoin = c.lineCap = 'round'; let g;
   // небо, облака, дальний берег с отражением
-  let g = c.createLinearGradient(0, 0, 0, hor); g.addColorStop(0, win ? '#aecbe2' : '#62b6ea'); g.addColorStop(1, win ? '#edf3f8' : '#cfeefb'); c.fillStyle = g; c.fillRect(0, 0, W, hor + 2);
+  g = c.createLinearGradient(0, 0, 0, hor); g.addColorStop(0, win ? '#aecbe2' : '#62b6ea'); g.addColorStop(1, win ? '#edf3f8' : '#cfeefb'); c.fillStyle = g; c.fillRect(0, 0, W, hor + 2);
   c.fillStyle = 'rgba(255,244,190,.55)'; c.beginPath(); c.arc(W * .18, hor * .34, 34, 0, 7); c.fill(); c.fillStyle = '#fff3b8'; c.beginPath(); c.arc(W * .18, hor * .34, 20, 0, 7); c.fill();
-  for (let i = 0; i < 4; i++) { const x = ((i * 137 + t * 6) % (W + 160)) - 80, y = hor * (.18 + (i % 3) * .14), s = .7 + (i % 2) * .4; c.fillStyle = 'rgba(255,255,255,.92)';
+  for (let i = 0; i < 4; i++) { const x = ((i * 137 + 40) % (W + 160)) - 80, y = hor * (.18 + (i % 3) * .14), s = .7 + (i % 2) * .4; c.fillStyle = 'rgba(255,255,255,.92)';
     c.beginPath(); c.ellipse(x, y, 30 * s, 10 * s, 0, 0, 7); c.ellipse(x - 16 * s, y + 2, 16 * s, 8 * s, 0, 0, 7); c.ellipse(x + 10 * s, y - 6 * s, 18 * s, 11 * s, 0, 0, 7); c.fill(); }
   const shore = x => hor - 12 - 7 * Math.sin(x * .021) - 5 * Math.sin(x * .053 + 1);
   c.beginPath(); c.moveTo(0, hor + 1); for (let x = 0; x <= W + 10; x += 10) c.lineTo(x, shore(x)); c.lineTo(W, hor + 1); c.closePath(); c.fillStyle = win ? '#cfdbe0' : '#6fae5a'; c.fill();
@@ -13506,7 +13518,11 @@ function fgDraw() {
     c.fillStyle = win ? (round ? '#b9c8cf' : '#8fa8b2') : (round ? '#4f9a3c' : '#2f6d35'); c.fill(); c.strokeStyle = win ? 'rgba(90,110,120,.5)' : 'rgba(30,60,30,.45)'; c.lineWidth = 1.2; c.stroke(); }
   // вода (или лёд), отражение берега, блики
   g = c.createLinearGradient(0, hor, 0, H); g.addColorStop(0, win ? '#e8f2f8' : '#7fcbef'); g.addColorStop(.5, win ? '#d4e6f0' : '#47a3dc'); g.addColorStop(1, win ? '#bcd6e6' : '#2a7fbf'); c.fillStyle = g; c.fillRect(0, hor, W, H - hor);
-  if (!win) { c.fillStyle = 'rgba(40,100,60,.25)'; c.beginPath(); c.moveTo(0, hor); for (let x = 0; x <= W + 10; x += 10) c.lineTo(x, hor + (hor - shore(x)) * .7 + Math.sin(x * .2 + t * 2) * 1.2); c.lineTo(W, hor); c.fill();
+  if (!win) { c.fillStyle = 'rgba(40,100,60,.25)'; c.beginPath(); c.moveTo(0, hor); for (let x = 0; x <= W + 10; x += 10) c.lineTo(x, hor + (hor - shore(x)) * .7); c.lineTo(W, hor); c.fill(); }
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fgBg.cv, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let g; const shore = x => hor - 12 - 7 * Math.sin(x * .021) - 5 * Math.sin(x * .053 + 1);
+  if (!win) {
     c.fillStyle = 'rgba(255,250,210,.5)'; for (let i = 0; i < 14; i++) { const z = .6 + (i * .029) % .38, x = W * .18 + Math.sin(i * 2.3 + t * .8) * 22 * (1 - z), y = fgXY(0, z)[1]; c.fillRect(x - 9 * (1 - z) - 2, y, 18 * (1 - z) + 4, 1.6); } }   // солнечная дорожка
   c.strokeStyle = win ? 'rgba(140,175,200,.55)' : 'rgba(255,255,255,.35)'; c.lineWidth = 1.5;
   for (let i = 0; i < 30; i++) { const z = (i * .137 + (win ? 0 : t * .012)) % 1, u = ((i * .61) % 1 - .5) * 1.1, [x, y] = fgXY(u, z), w = 24 * fgSc(z) * (win ? 1.6 : 1); c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - (win ? -2 : 3) * fgSc(z), x + w, y); c.stroke(); }
@@ -13537,9 +13553,9 @@ function fgDraw() {
   const pts = fgRodPts(G), tip = pts[pts.length - 1];
   let fp = F ? P(F[0], F[1]) : null;
   if (G.st === 'fly') { const k = Math.min(1, G.t / .75), z = G.dist * .82 * k, [tx, ty] = fgXY(-.04, z); fp = P(tx * k + tip.x * (1 - k), ty * k + tip.y * (1 - k) - Math.sin(k * Math.PI) * H * .2); }
-  let hang = null;   // пойманная рыба на леске
-  if (G.st === 'land' || (G.st === 'res' && G.res === 'caught')) { const k = G.st === 'land' ? Math.min(1, G.t / .8) : 1, e = 1 - Math.pow(1 - k, 3), [sx, sy] = fgXY(G.fu, .05), tx = W * .5, ty = H * .37;
-    hang = P(sx + (tx - sx) * e, sy + (ty - sy) * e - Math.sin(k * Math.PI) * 60); fp = null; }
+  let hang = null;   // пойманная рыба: из воды взлетает к кончику и висит на крючке под ним, качаясь
+  if (G.st === 'land' || (G.st === 'res' && G.res === 'caught')) { const k = G.st === 'land' ? Math.min(1, G.t / .8) : 1, e = 1 - Math.pow(1 - k, 3), [sx, sy] = fgXY(G.fu, .05), len = 46, tx = tip.x, ty = tip.y + len;
+    hang = P(sx + (tx - sx) * e, sy + (ty - sy) * e - Math.sin(k * Math.PI) * 50); fp = null; }
   if (fp) {
     const dip = G.st === 'bite' ? 16 : G.st === 'nibble' ? (Math.sin((G.t - .3) / .75 * Math.PI * 2) > .55 ? 6 : 0) : G.jig ? Math.sin(G.jig * 30) * 3 : 0, bob = G.st === 'fly' ? 0 : Math.sin(t * 2) * 1.5;
     const fx = fp.x, fy = fp.y + dip + bob, taut = G.st === 'fight' ? Math.min(1, G.tenS * 1.4) : G.st === 'bite' ? .8 : 0, vib = G.st === 'fight' ? Math.sin(t * 60) * G.tenS * 2 : 0;
@@ -13552,10 +13568,13 @@ function fgDraw() {
       c.beginPath(); c.ellipse(0, -3, 5.5, 7.5, 0, 0, 7); ol(2); c.beginPath(); c.moveTo(0, -10.5); c.lineTo(0, -17); ol(2.2); c.beginPath(); c.arc(0, -17.5, 1.6, 0, 7); c.fillStyle = '#ffe27a'; c.fill(); c.restore();
     }
   }
-  if (hang) {   // рыба висит на леске и бьётся
-    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(tip.x, tip.y); c.lineTo(hang.x, hang.y - 30); c.stroke();
-    const sw = Math.sin(t * (G.st === 'land' ? 16 : 5)) * (G.st === 'land' ? .35 : .12), sz = 96 + G.F.r * 18;
-    c.save(); c.translate(hang.x, hang.y); c.rotate(Math.PI / 2 + sw); c.drawImage(iconCanvas(GOODS[G.kind].e), -sz / 2 - 8, -sz / 2, sz, sz); c.restore();
+  if (hang) {   // рыба на крючке: леска от кончика ко рту, рыба головой вверх, качается и бьёт хвостом
+    const live = G.st === 'land' || G.t < 1.5, sw = Math.sin(t * (live ? 9 : 3)) * (live ? .3 : .1), sz = 92 + G.F.r * 22;
+    const m = { x: hang.x + Math.sin(sw) * 6, y: hang.y };
+    c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(tip.x, tip.y); c.lineTo(m.x, m.y); c.stroke();
+    c.save(); c.translate(m.x, m.y); c.rotate(Math.PI / 2 - sw); c.beginPath(); c.rect(-sz * .2, -sz * .6, sz * 1.2, sz * .92); c.clip(); c.drawImage(iconCanvas(GOODS[G.kind].e), -sz * .1, -sz * .52, sz, sz); c.restore();   // без тени из иконки   // рот иконки (слева посередине) — у крючка
+    c.beginPath(); c.arc(m.x + 2, m.y + 4, 4, -Math.PI * .9, Math.PI * .6); c.strokeStyle = '#5a3a24'; c.lineWidth = 3; c.stroke(); c.strokeStyle = '#d8dde2'; c.lineWidth = 1.6; c.stroke();   // крючок
+    if (live) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; c.fillStyle = 'rgba(220,240,255,.9)'; c.beginPath(); c.arc(m.x + Math.cos(a) * 26, m.y + sz * .5 + Math.abs(Math.sin(a)) * 18, 2.2, 0, 7); c.fill(); }   // капли
   }
   if (G.snap && G.snap.t < 1.2) { const k = G.snap.t, a = Math.min(1, k * 1.5); c.strokeStyle = `rgba(255,255,255,${1 - k / 1.2})`; c.lineWidth = 1.4; c.beginPath(); c.moveTo(tip.x, tip.y);   // обрывок лески падает и вьётся
     for (let i = 1; i <= 8; i++) c.lineTo(tip.x - i * 6 + Math.sin(i * 2 + k * 10) * 6 * a, tip.y + i * 9 * a + Math.cos(i * 3) * 5 * a); c.stroke(); }
@@ -13617,16 +13636,21 @@ function fgDrawHud(c, G, W, H, t, F) {   // панель сверху, шкал�
     const bw = Math.min(230, W - 120), bx = (W - bw) / 2 + 18, by = 68; pill(bx - 52, by, bw + 64, 34, 'rgba(59,36,22,.82)');
     c.save(); c.translate(bx - 30, by + 17); c.scale(.9, .9); c.beginPath(); c.ellipse(0, 0, 13, 6, 0, 0, 7); c.moveTo(11, 0); c.lineTo(19, -6); c.lineTo(19, 6); c.closePath(); c.fillStyle = '#9cc7e0'; c.fill(); c.restore();
     pill(bx, by + 9, bw, 16, 'rgba(255,255,255,.2)'); const k = G.sta / G.F.sta; pill(bx, by + 9, Math.max(16, bw * k), 16, k < .3 ? '#9be07a' : '#f4a92b');
-    c.font = '800 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fffaf0'; c.fillText(k < .3 ? 'устала!' : 'силы рыбы', bx + bw / 2, by + 17.5);
-    c.textAlign = 'left'; c.font = '800 13px system-ui, sans-serif'; pill(W - 96, by + 44, 84, 26, 'rgba(59,36,22,.82)'); c.fillStyle = '#fffaf0'; c.fillText(`📏 ${Math.max(0, Math.round(G.d * G.dist * 28))} м`, W - 86, by + 57);
+    c.font = '800 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fffaf0'; c.fillText(k <= 0 ? 'устала — тянется легко!' : 'силы рыбы', bx + bw / 2, by + 17.5);
+    const zone = G.tenS < .3 ? 0 : G.tenS > .88 ? 2 : G.tenS > .65 ? 3 : 1; let tip2 = zone === 0 ? ['Слабо! Тапай чаще — уйдёт', '#4f8fc2'] : zone === 2 ? ['Стоп! Леска сейчас лопнет', '#e8453a'] : zone === 3 ? ['Туго! На рывке может порваться', '#d08a1c'] : k <= 0 ? ['Рыба устала — тяни к мосткам!', '#4f9a3c'] : ['Так держать — рыба устаёт…', '#4f9a3c'];   // что сейчас происходит и что делать
+    if (G.pull > 0) tip2 = ['✋ Рыба рвётся — не тяни!', '#e8453a']; else if (G.warn) tip2 = ['✋ Сейчас дёрнет — не тяни!', '#d08a1c'];   // рывок важнее всего
     // натяжение лески — круглый прибор над кнопкой: слева провис, посередине зелёное, справа красное
-    const cx = W * .34, cy = H * .8, R = Math.min(70, W * .18), a0 = Math.PI, a1 = Math.PI * 2, A = v => a0 + (a1 - a0) * Math.min(1, v);
+    if (G.btW !== W) { G.btW = W; const e = $('fgBtn'); G.bt = e && e.offsetHeight ? e.getBoundingClientRect().top : H - 72; }
+    const R = Math.min(70, W * .18), cx = W / 2, cy = G.bt - 10, a0 = Math.PI, a1 = Math.PI * 2, A = v => a0 + (a1 - a0) * Math.min(1, v);
     c.beginPath(); c.arc(cx, cy, R + 14, a0, a1); c.closePath(); c.fillStyle = 'rgba(255,250,240,.95)'; c.fill(); c.strokeStyle = O; c.lineWidth = 3; c.stroke();
-    for (const [v0, v1, col] of [[0, .3, '#9fc6de'], [.3, .88, '#7fd15e'], [.88, 1, '#e8453a']]) { c.beginPath(); c.arc(cx, cy, R, A(v0), A(v1)); c.strokeStyle = col; c.lineWidth = 14; c.stroke(); }
+    for (const [v0, v1, col] of [[0, .3, '#9fc6de'], [.3, .65, '#7fd15e'], [.65, .88, '#ffd34d'], [.88, 1, '#e8453a']]) { c.beginPath(); c.arc(cx, cy, R, A(v0), A(v1)); c.strokeStyle = col; c.lineWidth = 14; c.stroke(); }
     const danger = G.tenS > .8, a = A(G.tenS) + (danger ? Math.sin(t * 50) * .03 : 0);
     c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * (R + 4), cy + Math.sin(a) * (R + 4)); c.strokeStyle = O; c.lineWidth = 6; c.stroke(); c.strokeStyle = danger ? '#e8453a' : '#ffe27a'; c.lineWidth = 3; c.stroke();
     c.beginPath(); c.arc(cx, cy, 7, 0, 7); c.fillStyle = '#ffe27a'; c.fill(); c.strokeStyle = O; c.lineWidth = 2.5; c.stroke();
-    c.font = '800 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#7a6650'; c.fillStyle = O; c.fillText('леска', cx, cy - 22);
+    c.font = '800 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#7a6650'; c.fillStyle = O; c.fillText('леска', cx, cy - 40); c.font = '800 12px system-ui, sans-serif'; c.fillText(`📏 ${Math.max(0, Math.round(G.d * G.dist * 28))} м`, cx, cy - 22);
+    // одна подсказка — прямо над шкалой: глаза смотрят в одно место
+    const sh = G.pull > 0 ? 1.06 : G.warn ? 1 + Math.sin(G.clock * 30) * .05 : 1; c.font = '900 15px system-ui, sans-serif'; const tw = Math.min(W - 20, c.measureText(tip2[0]).width + 30);
+    c.save(); c.translate(cx, cy - R - 38); c.scale(sh, sh); pill(-tw / 2, -16, tw, 32, tip2[1], O); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(tip2[0], 0, 1); c.restore();
   }
   if (G.st === 'bite') { const s = 1 + Math.sin(G.t * 20) * .08, [x, y] = F || [W / 2, H / 2]; c.save(); c.translate(x, y - 56); c.scale(s, s); pill(-17, -17, 34, 34, '#e8453a', O); c.fillStyle = '#fff'; c.font = '900 24px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('!', 0, 2); c.restore(); }
   const hint = G.msgT ? G.msg : { wait: G.win ? 'Подо льдом не видно — подёргивай и жди' : 'Подёргивай — подмани рыбу к поплавку', nibble: 'Клюёт… не спеши!', fight: '' }[G.st];
@@ -14300,6 +14324,12 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-14.259', t: 'Рыбалка: сила рыбы', items: [
+    ['🐟', 'Рыба на крючке', 'Пойманная рыба теперь висит на крючке под кончиком удочки, а удочка гнётся под её весом.'],
+    ['✋', 'Рывки рыбы', 'Сильная рыба дёргает чаще и резче. Перед рывком появится подсказка «не тяни» — отпусти, и катушка сама даст слабину. Потянешь против рыбы — леска может лопнуть.'],
+    ['🎯', 'Всё в одном месте', 'Подсказка, шкала лески и кнопка теперь стоят рядом внизу — не нужно смотреть в разные стороны.'],
+    ['🔋', 'Телефон не греется', 'Пока ты рыбачишь, ферма отдыхает и не тратит батарейку.'],
+  ] },
   { v: '2026-12-14.258', t: 'Новая рыбалка', items: [
     ['🎣', 'Удочка в руках', 'Рыбалка теперь от первого лица: удочка в твоих руках гнётся, когда рыба тянет, а катушка крутится. Замах при забросе, рывок при подсечке — всё видно.'],
     ['🐟', 'Живая рыба', 'Пойманная рыба бьёт хвостом у поверхности, уходит то влево, то вправо, а потом вылетает из воды прямо на леске и отправляется в ведёрко.'],
