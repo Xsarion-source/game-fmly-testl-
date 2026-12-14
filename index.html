@@ -1823,7 +1823,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-14.259';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-15.260';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -6811,7 +6811,7 @@ function upAtNight(x, y) {   // по проходимым клеткам с ма
 let badgeHits = [];
 // Значки улучшений одного здания висят рядком над его крышей — не на стенах и не вразброс
 const BADGE_GROUPS = [
-  { name: '🏠 Дом фермера', keys: ['house', 'helper', 'cozy'], at: () => liftG('home', 2.5, 2.5, (S.up.house >= 2 ? 78 : 44) + 40 + 34) },
+  { name: '🏠 Дом фермера', keys: ['house', 'helper', 'cozy'], at: () => liftG('home', 2.5, 2.5, (S.up.house >= 2 ? HOUSE_H2 : 44) + 40 + 34) },
   { name: '🚜 Большое поле', keys: ['east'], at: () => lift(49.1, 10.3, S.up.east ? 64 : 30) },
   { name: '🍷 Винодельня', keys: ['winery'], prodOpen: 'winery', at: () => lift(WINE_B.x + 1.5, WINE_B.y + 1, S.up.winery ? 76 : 30) },
   { name: '🧶 Ткацкая мастерская', keys: ['weave'], prodOpen: 'weave', at: () => lift(WEAVE_B.x + 1, WEAVE_B.y + 1, S.up.weave ? 76 : 30) },
@@ -10790,10 +10790,19 @@ function drawGround(t) {
         if (i === (S.up.orchard || 0) * 2) { ctx.globalAlpha = .8; emoji('🔒', c.x, c.y - 4, 14); ctx.globalAlpha = 1; }
       }
     }
-    if (g === 'y' && hens() && tuft[y][x] > .3) {   // солома и зёрнышки в вольере
-      ctx.fillStyle = '#e8cf86';
-      for (let k = 0; k < 3; k++) ctx.fillRect(c.x - 12 + ((tuft[y][x] * 97 + k * 31) % 24), c.y - 4 + ((tuft[y][x] * 53 + k * 17) % 9), 4, 1.3);
+    if (g === 'y' && hens()) {   // вольер: соломинки, зёрнышки, камешки, следы куриных лапок, пёрышко
+      const H = (k) => hash(x * 13 + k * 7, y * 17 - k * 5), P = (k) => ({ x: c.x + (H(k) - .5) * 40, y: c.y + (H(k + 50) - .5) * 16 });
+      ctx.strokeStyle = '#e8cf86'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+      for (let k = 0; k < 2; k++) { const p = P(k), a = H(k + 9) * 3; ctx.beginPath(); ctx.moveTo(p.x - Math.cos(a) * 2.6, p.y - Math.sin(a) * 1.2); ctx.lineTo(p.x + Math.cos(a) * 2.6, p.y + Math.sin(a) * 1.2); ctx.stroke(); }
+      for (let k = 10; k < 14; k++) { const p = P(k); circle(p.x, p.y, .9, k % 2 ? '#f2d27a' : '#d9a44a'); }
+      for (let k = 20; k < 21; k++) { const p = P(k); ctx.beginPath(); ctx.ellipse(p.x, p.y, 1.8, 1.1, 0, 0, 7); ctx.fillStyle = '#c9bca6'; ctx.fill(); circle(p.x - .5, p.y - .4, .5, 'rgba(255,255,255,.7)'); }
+      ctx.strokeStyle = 'rgba(120,80,40,.35)'; ctx.lineWidth = .7;
+      if (H(30) > .4) for (let k = 0; k < 3; k++) { const p = { x: c.x - 10 + k * 6 + (H(31) - .5) * 10, y: c.y + 3 - k * 2 + (H(32) - .5) * 6 };
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 2, p.y - 1); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 1.8, p.y + .6); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 1, p.y - 1.8); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 1.2, p.y + .4); ctx.stroke(); }
+      if (H(40) > .7) { const p = P(41); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(H(42) * 3); ctx.beginPath(); ctx.ellipse(0, 0, 3, 1.1, 0, 0, 7); ctx.fillStyle = '#fbfaf5'; ctx.fill(); ctx.strokeStyle = 'rgba(90,58,36,.5)'; ctx.lineWidth = .5; ctx.stroke(); seg({ x: -3.5, y: 0 }, { x: 2.5, y: 0 }, 'rgba(90,58,36,.5)', .4); ctx.restore(); }
+      ctx.lineCap = 'butt';
     }
+
     if (g === 'w') {
       ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.2; ctx.beginPath();
       const o = Math.sin(t * 2 + x + y) * 3;
@@ -10946,58 +10955,110 @@ function churn(x, y, s = 1) {
   const t = lift(x, y, 0); ctx.fillStyle = '#a8703c'; ctx.fillRect(t.x - 2.5 * s, t.y - h - 8 * s, 5 * s, 2 * s);
 }
 // Сыроварня; после перестройки в Молочный дом (S.up.dhouse) — белые стены, голубые крыша и дверь, бидоны и маслобойка
+// общий корпус двускатной постройки с фронтоном справа (на X): обшивка внахлёст, угловые доски, нижняя обвязка, свес с тенью, кромки «на ус»
+// c: { x0, y0, X, Y, R, wall, wallS, roof, roofB, corner, cornerS, sill, sillS, gable(mid, h), walls(), chimney }
+function gableBld(c) {
+  const { x0, y0, X, Y } = c, h = BLD_H, R = c.R, mid = (y0 + Y) / 2, OL = 1.6, o = .16, e = h - 2;
+  softShadow(x0, y0, X, Y, .3);
+  { const back = [lift(x0 - o, mid, h + R), lift(X + o, mid, h + R), lift(X + o, y0 - o, e), lift(x0 - o, y0 - o, e)]; gface(back, c.roofB[0], c.roofB[1], INK, OL); shingles(back, 4, 6); }
+  const Kr = lift(X + o, y0 - o, e), Cr = lift(X + o, mid, h + R), Br = lift(X + o, Y + o, e);   // торец доходит ровно до нижней... верхней кромки фронтона: высота стены — по линии кромки
+  const zTo = (y, P, Q) => { const g = lift(X, y, 0), t = (g.x - P.x) / (Q.x - P.x); return g.y - (P.y + (Q.y - P.y) * t) - .3; }, zK = y => zTo(y, Kr, Cr), zF = y => zTo(y, Cr, Br);
+  const FW = fY(x0, X, Y, 0, h + 6), SW = [lift(X, y0, 0), lift(X, Y, 0), lift(X, Y, zF(Y)), lift(X, mid - o, zK(mid - o)), lift(X, y0, zK(y0))];
+  gface(FW, c.wall[0], c.wall[1], INK, OL); ctx.save(); shape(FW); ctx.clip(); c.boards ? hBoards((u, z) => lift(x0 + (X - x0) * u, Y, z), 0, h, c.boards, false) : hSiding((u, z) => lift(x0 + (X - x0) * u, Y, z), 3, h, false); ctx.restore();
+  gface(SW, c.wallS[0], c.wallS[1], INK, OL); ctx.save(); shape(SW); ctx.clip(); c.boards ? hBoards((u, z) => lift(X, y0 + (Y - y0) * u, z), 0, h + R, Math.round(c.boards * (Y - y0) / (X - x0)), true) : hSiding((u, z) => lift(X, y0 + (Y - y0) * u, z), 3, h + R, true); ctx.restore();
+  gface(fY(x0, X, Y, 0, 3), c.sill[0], c.sill[1], INK, OL); gface(fX(X, y0, Y, 0, 3), c.sillS[0], c.sillS[1], INK, OL);   // нижняя обвязка
+  { const w = .12, hc = h + 6; gface(fY(x0, x0 + w, Y, 0, hc), c.corner[0], c.corner[1], INK, OL); gface(fY(X - w, X, Y, 0, hc), c.corner[0], c.corner[1], INK, OL);   // передние угловые — до самого карниза (верх прячется под свес)
+    gface(fX(X, Y, Y - w, 0, hc), c.cornerS[0], c.cornerS[1], INK, OL); gface([lift(X, y0 + w, 0), lift(X, y0, 0), lift(X, y0, zK(y0)), lift(X, y0 + w, zK(y0 + w))], c.cornerS[0], c.cornerS[1], INK, OL); }   // задняя угловая — до кромки фронтона
+  c.walls(mid, h);
+  // тень от свеса — под карнизом и под кромками фронтона
+  { const zs = e - o * TH / 2 - 4.5; ctx.save(); shape(FW); ctx.clip(); hShadeLine(lift(x0, Y, zs), lift(X, Y, zs), 9); ctx.restore();
+    const Cq = lift(X + o, mid, h + R), Bq = lift(X + o, Y + o, e), Kq = lift(X + o, y0 - o, e), sh = (p, q, d) => { let nx = -(q.y - p.y), ny = q.x - p.x; const l = Math.hypot(nx, ny); nx /= l; ny /= l; if (ny < 0) { nx = -nx; ny = -ny; } return [{ x: p.x + nx * d, y: p.y + ny * d }, { x: q.x + nx * d, y: q.y + ny * d }]; };
+    ctx.save(); shape(SW); ctx.clip(); gableShade(...sh(Bq, Cq, 2.4), ...sh(Cq, Kq, 2.4)); ctx.restore(); }   // «darken» — под коньком тени не складываются в тёмную полосу
+  c.gable?.(mid, h);
+  if (c.chimney) { const [xa, xb, ya, yb, top] = c.chimney; hChimney(xa, xb, ya, yb, (x, y) => e + (h + R - e) * (y - (y0 - o)) / (mid - (y0 - o)), top); }
+  c.beforeRoof?.();
+  const A = lift(x0 - o, Y + o, e), B = lift(X + o, Y + o, e), C = lift(X + o, mid, h + R), D = lift(x0 - o, mid, h + R), Bk = lift(X + o, y0 - o, e), th = rakeDrop(C, B, 3.4), dn = p => ({ x: p.x, y: p.y + th });
+  gface([A, B, dn(B), dn(A)], HP.trim[0], HP.trim[1], INK, OL);
+  const front = [D, C, B, A]; gface(front, c.roof[0], c.roof[1], INK, OL); shingles(front, 4, 6);
+  gableEnd(C, B, Bk, 3.4, HP.trim, HP.trimS);
+  ctx.lineCap = 'round'; seg(D, C, INK, 4.4); seg(D, C, c.roofB[0], 2.6); ctx.lineCap = 'butt';
+  return mid;
+}
+function hFrameDoorX(X, da, db, dz, dt, fill, frame) {   // дверь в светлой раме на торце (грань X)
+  const f = .06, ft = 2.4, fr = frame || HP.trimS, O = [lift(X, da - f, dz), lift(X, db + f, dz), lift(X, db + f, dt + ft), lift(X, da - f, dt + ft)], I = [lift(X, da, dz), lift(X, db, dz), lift(X, db, dt), lift(X, da, dt)];
+  gface(I, fill[0], fill[1], null, 0);
+  for (const [z0, z1] of [[dz + 3, dz + (dt - dz) * .38], [dz + (dt - dz) * .45, dt - 3]]) { const q = (u, z) => lift(X, da + (db - da) * u, z); poly([q(.15, z0), q(.85, z0), q(.85, z1), q(.15, z1)], 'rgba(255,230,190,.12)', 'rgba(40,30,20,.4)', .8); }
+  ctx.beginPath(); [O, I.slice().reverse()].forEach(P => { P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); });
+  ctx.fillStyle = fr[0]; ctx.fill('evenodd'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke();
+  const k = lift(X, da + .08, dz + (dt - dz) * .45); circle(k.x, k.y, 1.6, '#ffd54a'); circle(k.x - .5, k.y - .5, .6, '#fff6c8');
+}
+function hHangSign(X, y, z, e) {   // вывеска у правого угла: кронштейн выходит из торца вперёд-вправо (по x), доска в плоскости фасада — смотрит на зрителя
+  const L = .46, yy = y + .06, a = lift(X, yy, z), b = lift(X + L, yy, z); seg(a, b, INK, 2.6); seg(a, b, '#5a3d2a', 1.4);
+  for (const x of [X + .1, X + L - .04]) seg(lift(x, yy, z), lift(x, yy, z - 2.5), '#3b2416', .9);
+  gface(fY(X + .06, X + L, yy, z - 14, z - 2.5), HP.wood[0], HP.wood[1], INK, 1.6); const q = lift(X + .06 + (L - .06) / 2, yy, z - 8.3); emoji(e, q.x, q.y, 9);
+}
 function drawDairy(d, t) {
   if (!S.up.dairy) return;
   if (S.up.dhouse) { drawDairyHouse(t); return; }
-  const x0 = 17, y0 = 8, w = 2, h = BLD_H, rz = BLD_H + 20, X = x0 + w, Y = y0 + w, mid = y0 + w / 2;
-  softShadow(x0, y0, X, Y, .28);
-  gface(fY(x0, X, Y, 0, h), '#fde49a', '#e5bf5c'); gface(fX(X, y0, Y, 0, h), '#ecc96e', '#c99f40');
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, mid, rz)], '#ecc96e', '#ddb655', INK, 1.4);   // фронтон
-  for (const [x, y] of [[x0, Y], [X, Y], [X, y0]]) { vline(x, y, 0, h, INK, 4); vline(x, y, 0, h, '#b07a46', 2.4); }   // деревянные углы
-  gface(fY(x0, X, Y, 0, 4), '#a29b8f', '#7d766b', INK, 1); gface(fX(X, y0, Y, 0, 4), '#8d867a', '#6a645a', INK, 1);
-  gface(fX(X, 8.6, 9.2, 0, DOOR_H), '#b07a46', '#7e5230', '#5b3a22', 2.2);   // дверь к тропинке
-  const dk = lift(X, 9.1, 14); circle(dk.x, dk.y, 1.5, '#ffd54a');
-  toonWin('y', Y, 17.4, 18.1, 13, DOOR_H, true);
-  gableRoofX(x0, y0, X, Y, h, rz, .12, '#d0825a', '#a85c3a', 5);
-  roofChimney(17.5, mid - .55, .28, .28, mid, y0 - .12, h, rz, rz + 6, ['#c46a4a', '#9c4a32'], ['#a8573c', '#843d28'], true);   // труба на правом скате
-  const sg = lift(X, 9.65, 27);   // круглая вывеска
-  circle(sg.x + 2, sg.y, 8.5, INK); circle(sg.x + 2, sg.y, 7.3, '#fff3d0'); emoji('🧀', sg.x + 2, sg.y, 10);
-  if (prodQ('dairy') && S.started && !S.night) anim(() => smoke(lift(17.64, mid - .41, rz + 10), t, .8));
+  const x0 = 17, y0 = 8, X = 19, Y = 10, SH = ['#e08a5e', '#b8613c', 'rgba(90,35,15,.45)'];
+  gableBld({ x0, y0, X, Y, R: 26, wall: ['#fde6a6', '#f1cd7c'], wallS: ['#efcd80', '#d6ad5e'], roof: ['#d0825a', '#a85c3a'], roofB: ['#a85c3a', '#8a4528'],
+    corner: HP.trim, cornerS: HP.trimS, sill: HP.trim, sillS: HP.trimS, chimney: [17.45, 17.75, 8.4, 8.7, BLD_H + 36],
+    walls: () => {
+      toonWin('y', Y, 17.72, 18.28, 12, DOOR_H, true, null, SH, false); hFlowerBox('y', Y, 17.72, 18.28, 12);   // окно с ящиком цветов
+      hFrameDoorX(X, 8.55, 9.15, 0, DOOR_H, HP.wood);   // дверь к тропинке
+    } });
+  hHangSign(X, y0, 29, '🧀');
+  milkCan(19.2, 9.42, .9);   // бидон у двери
+  if (prodQ('dairy') && S.started && !S.night) anim(() => smoke(lift(17.6, 8.55, BLD_H + 42), t, .8));
 }
 // 🏭 Кормоцех 2×2 между полем и коровником: дощатый сарай с зелёной крышей, бункер для зерна и мешки у двери
-function fmSilo(cx, cy, r, h) {   // круглый силос: тень, корпус с обручами, конусная крыша
-  ctx.fillStyle = 'rgba(30,40,15,.22)'; ctx.beginPath(); ctx.ellipse(cx + 4, cy + 1, r + 5, r / 2 + 2.5, 0, 0, 7); ctx.fill();
-  const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, '#eef2f5'); g.addColorStop(.4, '#c9d2db'); g.addColorStop(1, '#8a97a3');
-  ctx.beginPath(); ctx.moveTo(cx - r, cy - h); ctx.lineTo(cx - r, cy); ctx.ellipse(cx, cy, r, r / 2, 0, Math.PI, 0, true); ctx.lineTo(cx + r, cy - h); ctx.closePath();
-  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.strokeStyle = 'rgba(70,85,100,.5)'; ctx.lineWidth = 1.3;
-  for (let k = 1; k < 6; k++) { ctx.beginPath(); ctx.ellipse(cx, cy - k * h / 6, r, r / 2, 0, 0, Math.PI); ctx.stroke(); }   // обручи
-  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx - r * .55, cy - h + 6); ctx.lineTo(cx - r * .55, cy - 4); ctx.stroke();   // блик
-  ctx.beginPath(); ctx.moveTo(cx - r - 2, cy - h); ctx.quadraticCurveTo(cx - r * .45, cy - h - r * .7, cx, cy - h - r * 1.05); ctx.quadraticCurveTo(cx + r * .45, cy - h - r * .7, cx + r + 2, cy - h); ctx.ellipse(cx, cy - h, r + 2, r / 2 + 1, 0, 0, Math.PI);
-  const gr = ctx.createLinearGradient(cx - r, 0, cx + r, 0); gr.addColorStop(0, '#9fcf8a'); gr.addColorStop(1, '#4f8a45'); ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
-  circle(cx, cy - h - r * 1.05, 2.2, '#4f8a45');
+function fmSilo(cx, cy, r, h) {   // силос: бетонное кольцо-основание, рифлёный металл с поясами, лесенка, конусная крыша из клиньев с колпачком
+  const OL = 1.6 * OLK, ry = r / 2, bz = 5;
+  { const k = ctx.getTransform().a, g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(30,40,15,.2)'); g.addColorStop(.6, 'rgba(30,40,15,.12)'); g.addColorStop(1, 'rgba(30,40,15,0)');   // мягкая размытая тень, как у построек
+    ctx.save(); ctx.translate(cx + 5, cy + 2); ctx.scale(r + 14, ry + 8); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fillStyle = g; ctx.fill(); ctx.restore(); }
+  const cyl = (y0, y1, rr) => { ctx.beginPath(); ctx.moveTo(cx - rr, y1); ctx.lineTo(cx - rr, y0); ctx.ellipse(cx, y0, rr, rr / 2, 0, Math.PI, 0, true); ctx.lineTo(cx + rr, y1); ctx.ellipse(cx, y1, rr, rr / 2, 0, 0, Math.PI, true); ctx.closePath(); };
+  // основание
+  cyl(cy, cy - bz, r + 2); { const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, '#d8d2c6'); g.addColorStop(1, '#9c958a'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = OL; ctx.stroke(); }
+  // корпус
+  const top = cy - h; cyl(cy - bz, top, r);
+  { const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0); g.addColorStop(0, '#f1f4f7'); g.addColorStop(.35, '#d3dae1'); g.addColorStop(1, '#8b98a5'); ctx.fillStyle = g; ctx.fill(); }
+  ctx.save(); cyl(cy - bz, top, r); ctx.clip();
+  { const hg = ctx.createLinearGradient(0, top, 0, cy); hg.addColorStop(0, 'rgba(255,255,255,.65)'); hg.addColorStop(.7, 'rgba(255,255,255,.45)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.strokeStyle = hg; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(cx - r * .55, top + 6); ctx.lineTo(cx - r * .55, cy - bz + ry * .8); ctx.stroke(); }   // блик
+  for (let j = 1; j < 5; j++) { const y = cy - bz - (h - bz) * j / 5; ctx.beginPath(); ctx.ellipse(cx, y, r, ry, 0, 0, Math.PI); { const bg = ctx.createLinearGradient(cx - r, 0, cx + r, 0); bg.addColorStop(0, '#b9c3cc'); bg.addColorStop(1, '#727f8b'); ctx.strokeStyle = bg; } ctx.lineWidth = 1.2; ctx.stroke(); }   // пояса
+  ctx.restore(); cyl(cy - bz, top, r); ctx.strokeStyle = INK; ctx.lineWidth = OL; ctx.stroke();
+  // лесенка справа-спереди: стойки по корпусу, перекладины — по дуге цилиндра (как пояса)
+  { const xa = cx + r * .56, xb = cx + r * .76, off = x => ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / r) ** 2)), ya = top + 3, yb = cy - bz - 2;
+    for (let y = ya + 5; y < yb - 2; y += 7) { const p = { x: xa, y: y + off(xa) }, q = { x: xb, y: y + off(xb) }; seg(p, q, INK, 2); seg(p, q, '#c3ccd4', .9); }
+    for (const x of [xa, xb]) { const p = { x, y: ya + off(x) }, q = { x, y: yb + off(x) }; seg(p, q, INK, 2.2); seg(p, q, '#b8c2cb', 1); } }
+  // конусная крыша: сплошной конус со свесом, клинья, контур поверх; наверху — маленький шарик
+  const tip = { x: cx, y: top - r * 1.05 }, ov = 2.5, cone = () => { ctx.beginPath(); ctx.moveTo(cx - r - ov, top); ctx.lineTo(tip.x, tip.y); ctx.lineTo(cx + r + ov, top); ctx.ellipse(cx, top, r + ov, ry + ov / 2, 0, 0, Math.PI); ctx.closePath(); };
+  const gr = ctx.createLinearGradient(cx - r, 0, cx + r, 0); gr.addColorStop(0, '#9fcf8a'); gr.addColorStop(1, '#4f8a45'); cone(); ctx.fillStyle = gr; ctx.fill();
+  ctx.save(); cone(); ctx.clip(); for (let k = 1; k < 8; k++) { const a = Math.PI * k / 8, x = cx - Math.cos(a) * (r + ov), y = top + Math.sin(a) * (ry + ov / 2); seg(tip, { x, y }, 'rgba(30,70,25,.35)', 1); seg({ x: tip.x + .8, y: tip.y }, { x: x + .8, y }, 'rgba(230,255,215,.25)', .7); } ctx.restore();
+  cone(); ctx.strokeStyle = INK; ctx.lineWidth = OL; ctx.lineJoin = 'round'; ctx.stroke();
+  circle(tip.x, tip.y, 2.8, INK); circle(tip.x, tip.y, 2, '#4f8a45');
 }
 function drawFeedMill(d, t) {
   if (!S.up.feedmill) return;
-  const x0 = FM_CELLS.x0 + .1, y0 = FM_CELLS.y0 + .1, X = FM_CELLS.x1 + .9, Y = FM_CELLS.y1 + .9, h = BLD_H, rz = BLD_H + 18, my = (y0 + Y) / 2;
-  softShadow(x0, y0, X, Y, .28);
-  // стены: каменный цоколь, вертикальные доски, угловые столбы
-  gface(fY(x0, X, Y, 0, h), '#f0cf96', '#d7a865'); gface(fX(X, y0, Y, 0, h), '#ddb57a', '#b98a4c');
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, my, rz)], '#ddb57a', '#c99d5e', INK, 1.4);   // фронтон
-  for (let k = 1; k < 10; k++) { const x = x0 + k * (X - x0) / 10; seg(lift(x, Y, 6), lift(x, Y, h - 1), 'rgba(120,80,30,.25)', 1); }
-  for (let k = 1; k < 10; k++) { const y = y0 + k * (Y - y0) / 10; seg(lift(X, y, 6), lift(X, y, h + (rz - h) * (1 - Math.abs(y - my) / (my - y0)) - 1), 'rgba(100,65,25,.25)', 1); }
-  gface(fY(x0, X, Y, 0, 6), '#b3ab9e', '#8a8276', INK, 1); gface(fX(X, y0, Y, 0, 6), '#9d9588', '#787064', INK, 1);   // цоколь
-  for (const [x, y] of [[x0, Y], [X, Y], [X, y0]]) { vline(x, y, 5, h, INK, 4.4); vline(x, y, 5, h, '#8a5a32', 2.8); }
-  // широкая двустворчатая дверь — ровно над тропинкой (клетка FM_SPOT)
-  const d0 = FM_SPOT.x + .12, d1 = FM_SPOT.x + .88, dh = DOOR_H;
-  gface(fY(d0, d1, Y, 0, dh), '#a8703f', '#7a4e2a', INK, 1.6);
-  seg(lift((d0 + d1) / 2, Y, 0), lift((d0 + d1) / 2, Y, dh), INK, 1.4);
-  for (const [a, b] of [[d0, (d0 + d1) / 2], [(d0 + d1) / 2, d1]]) seg(lift(a + .04, Y, 3), lift(b - .04, Y, dh - 3), 'rgba(60,35,18,.5)', 1.4);   // косые доски
+  const x0 = FM_CELLS.x0 + .1, y0 = FM_CELLS.y0 + .1, X = FM_CELLS.x1 + .9, Y = FM_CELLS.y1 + .9, my = (y0 + Y) / 2, d0 = FM_SPOT.x + .12, d1 = FM_SPOT.x + .88, dt = DOOR_H, SH = ['#86c776', '#4e8f46', 'rgba(40,80,35,.45)'];
   const glow = S.night ? ['#ffd98a', '#f4a63a'] : null;
-  toonWin('y', Y, x0 + .32, x0 + .72, 13, DOOR_H, true, glow);   // окно слева от двери
-  toonWin('x', X, my - .32, my + .32, 13, DOOR_H, true, glow);
-  gableRoofX(x0, y0, X, Y, h, rz, .14, '#7fb46a', '#4f8a45', 5, 4, true);
-  { const sc = lift(X + .9, y0 + .1, 0); fmSilo(sc.x, sc.y, 20, 86); }   // силос стоит восточнее дома — рисуется перед его крышей
+  gableBld({ x0, y0, X, Y, R: 26, boards: 14, wall: ['#ecc78c', '#d4a868'], wallS: ['#d8b073', '#b98a4c'], roof: ['#7fb46a', '#4f8a45'], roofB: ['#4f8a45', '#3d7036'],
+    corner: HP.trim, cornerS: HP.trimS, sill: HP.trim, sillS: HP.trimS,
+    walls: () => {
+      toonWin('y', Y, x0 + .34, x0 + .74, 12, DOOR_H, true, glow, SH, false); hFlowerBox('y', Y, x0 + .34, x0 + .74, 12);   // окно слева от ворот
+      toonWin('x', X, my - .3, my + .3, 12, DOOR_H, true, glow, SH);   // окно на торце
+      // двустворчатые ворота ровно над тропинкой: белая рама, дощатые створки с Z-раскосом
+      { const L = (x, z) => lift(x, Y, z), dm = (d0 + d1) / 2, f = .05, fz = 2.4;
+        for (const [a, b, r] of [[d0, dm, 0], [dm, d1, 1]]) {
+          gface(fY(a, b, Y, 0, dt), '#b98450', '#8f6234', INK, 1.6); hBoards((u, z) => L(a + (b - a) * u, z), 0, dt, 3, true);
+          for (const z of [fz + 2.5, dt - fz - 2.5]) poly([L(a + f, z - 1.2), L(b - f, z - 1.2), L(b - f, z + 1.2), L(a + f, z + 1.2)], '#a8743f', INK, 1.6 * OLK);   // поперечины
+          const [p1, p2] = r ? [L(a + f, fz + 3.7), L(b - f - .07, dt - fz - 3.7)] : [L(b - f, fz + 3.7), L(a + f + .07, dt - fz - 3.7)];
+          poly([p1, { x: p1.x + (r ? 2.2 : -2.2), y: p1.y + (r ? 1.1 : -1.1) }, { x: p2.x + (r ? 2.2 : -2.2), y: p2.y + (r ? 1.1 : -1.1) }, p2], '#a8743f', INK, 1.6 * OLK);   // раскос
+          const O = [L(a, 0), L(b, 0), L(b, dt), L(a, dt)], I = [L(a + f, 0), L(b - f, 0), L(b - f, dt - fz), L(a + f, dt - fz)];
+          ctx.beginPath(); [O, I.slice().reverse()].forEach(P => { P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); }); ctx.fillStyle = HP.trim[0]; ctx.fill('evenodd'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke();
+        }
+        for (const x of [dm - .05, dm + .05]) { const q = L(x, dt * .48); circle(q.x, q.y, 1.4, '#3b2416'); } }
+    } });
+  { const sc = lift(X + .9, y0 + .1, 0); fmSilo(sc.x, sc.y, 20, 86); }   // силос восточнее (ближе к зрителю) — после крыши
   const bags = Math.min(6, Math.ceil((fmBags('hen') + fmBags('cow') + fmBags('pig')) / 10));   // мешки корма у двери: чем больше запас, тем выше горка
   for (let k = 0; k < bags; k++) {
     const r = k < 3 ? 0 : k < 5 ? 1 : 2, i = k < 3 ? k : k < 5 ? k - 3 : 0;
@@ -11013,21 +11074,26 @@ function drawFeedMill(d, t) {
 }
 // Молочный дом 3×3: белые стены, голубые крыша и двери, два окна, бидоны и маслобойка
 function drawDairyHouse(t) {
-  const x0 = 17.1, y0 = 8.1, X = 19.9, Y = 10.9, h = BLD_H, rz = BLD_H + 28, mid = (y0 + Y) / 2;
-  softShadow(x0, y0, X, Y, .28);
-  gface(fY(x0, X, Y, 0, h), '#ffffff', '#e9e5db'); gface(fX(X, y0, Y, 0, h), '#eeeae0', '#cfc9bd');
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, mid, rz)], '#eeeae0', '#cfc9bd', INK, 1.4);   // фронтон
-  for (const [x, y] of [[x0, Y], [X, Y], [X, y0]]) { vline(x, y, 0, h, INK, 4.4); vline(x, y, 0, h, '#7fa7c8', 2.8); }   // голубые углы
-  gface(fY(x0, X, Y, 0, 5), '#a29b8f', '#7d766b', INK, 1); gface(fX(X, y0, Y, 0, 5), '#8d867a', '#6a645a', INK, 1);
-  gface(fX(X, 9.8, 10.4, 0, DOOR_H), '#7fb0e0', '#4f7fb8', '#5b3a22', 2.4);   // дверь к тропинке
-  const dk = lift(X, 10.3, 14); circle(dk.x, dk.y, 1.7, '#ffd54a');
-  toonWin('x', X, 8.65, 9.25, 13, DOOR_H, false);                                // окошко рядом с дверью
-  toonWin('y', Y, 17.55, 18.25, 13, DOOR_H, true); toonWin('y', Y, 18.85, 19.55, 13, DOOR_H, true);   // два окна с фасада
-  gableRoofX(x0, y0, X, Y, h, rz, .14, '#7fb0e0', '#4f7fb8', 6, 7, true);
-  roofChimney(17.7, mid - .7, .34, .34, mid, y0 - .14, h, rz, rz + 7, ['#c46a4a', '#9c4a32'], ['#a8573c', '#843d28'], true);   // труба на правом скате
-  milkCan(20.12, 8.2, 1); milkCan(20.3, 8.48, .9);   // бидоны у торца
-  churn(17.25, 11.2, 1.1);                          // маслобойка у угла
-  if (prodQ('dairy') && S.started && !S.night) anim(() => smoke(lift(17.87, mid - .53, rz + 12), t, .9));
+  const x0 = 17.1, y0 = 8.1, X = 19.9, Y = 10.9, BL = ['#8fbbe6', '#5f8fc6'], BLS = ['#7aa8d8', '#4f7db4'], SH = ['#8fbbe6', '#5f8fc6', 'rgba(30,60,100,.45)'];
+  gableBld({ x0, y0, X, Y, R: 28, wall: ['#ffffff', '#ebe7dd'], wallS: ['#eeeae0', '#d3cdc1'], roof: ['#7fb0e0', '#4f7fb8'], roofB: ['#4f7fb8', '#3b6498'],
+    corner: BL, cornerS: BLS, sill: BL, sillS: BLS, chimney: [17.6, 17.95, 8.5, 8.85, BLD_H + 40],
+    walls: () => {
+      toonWin('y', Y, 17.55, 18.11, 12, DOOR_H, true, null, SH, false); hFlowerBox('y', Y, 17.55, 18.11, 12);
+      toonWin('y', Y, 18.68, 19.24, 12, DOOR_H, true, null, SH, false); hFlowerBox('y', Y, 18.68, 19.24, 12);
+      toonWin('x', X, 8.7, 9.26, 12, DOOR_H, true, null, SH);   // окошко у двери
+      hFrameDoorX(X, 9.85, 10.45, 0, DOOR_H, ['#7fb0e0', '#4f7fb8']);   // голубая дверь к тропинке
+    },
+    gable: (mid, h) => {   // круглое слуховое окно в голубой раме — по центру фронтона
+      const q = lift(X, mid, h + 6); ctx.save(); ctx.translate(q.x, q.y); ctx.transform(1, -.5, 0, 1, 0, 0);
+      ctx.beginPath(); ctx.ellipse(0, 0, 7.2, 7.2, 0, 0, 7); ctx.fillStyle = BL[1]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 0, 5, 5, 0, 0, 7); ctx.fillStyle = S.night ? '#ffd27a' : '#cfeaf8'; ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 5, 5, 0, 0, 7); ctx.clip(); ctx.strokeStyle = BL[0]; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.moveTo(0, -5); ctx.lineTo(0, 5); ctx.stroke(); ctx.restore();   // переплёт — только внутри стекла
+      ctx.beginPath(); ctx.ellipse(0, 0, 5, 5, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke(); ctx.restore();   // контур стекла — поверх переплёта
+    } });
+  hHangSign(X, y0, 29, '🥛');
+  milkCan(20.12, 8.3, 1); milkCan(20.3, 8.58, .9);   // бидоны у торца
+  churn(17.3, 11.15, 1.1);                          // маслобойка у угла
+  if (prodQ('dairy') && S.started && !S.night) anim(() => smoke(lift(17.78, 8.68, BLD_H + 46), t, .9));
 }
 // Теплица: стеклянные стенки (задние — до грядок, передние — после) и прозрачная двускатная крыша
 function glassPane(pts, back) {   // стекло: лёгкий голубой отлив и косые блики
@@ -11212,18 +11278,18 @@ function gface(pts, c1, c2, stroke = INK, lw = 1.5) {   // грань с вер�
   const ys = pts.map(p => p.y), g = ctx.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys));
   g.addColorStop(0, c1); g.addColorStop(1, c2);
   shape(pts); ctx.fillStyle = g; ctx.fill();
-  if (stroke) { ctx.lineJoin = 'round'; ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  if (stroke) { ctx.lineJoin = 'round'; ctx.strokeStyle = stroke; ctx.lineWidth = stroke === INK ? lw * OLK : lw; ctx.stroke(); }
 }
+const OLK = .6;   // обводка построек тоньше: множитель для толщины контура INK у граней
 const fY = (x0, x1, y, z0, z1) => [lift(x0, y, z0), lift(x1, y, z0), lift(x1, y, z1), lift(x0, y, z1)];   // фасад вдоль x
 const fX = (x, y0, y1, z0, z1) => [lift(x, y0, z0), lift(x, y1, z0), lift(x, y1, z1), lift(x, y0, z1)];   // фасад вдоль y
 function seg(a, b, col, lw) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
 const mix = (a, b, f) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
-function softShadow(x0, y0, x1, y1, a = .32) {   // мягкая тень на траве, чуть вправо-вниз
-  const c = iso((x0 + x1) / 2 + .3, (y0 + y1) / 2 + .25), rx = ((x1 - x0) + (y1 - y0)) * TW / 4 + 16;
-  ctx.save(); ctx.translate(c.x, c.y); ctx.scale(1, .5);
-  const g = ctx.createRadialGradient(0, 0, rx * .4, 0, 0, rx);
-  g.addColorStop(0, `rgba(30,50,15,${a})`); g.addColorStop(1, 'rgba(30,50,15,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill(); ctx.restore();
+function softShadow(x0, y0, x1, y1, a = .32) {   // мягкая размытая тень под всем основанием, чуть вправо-вниз
+  const k = Math.abs(ctx.getTransform().a) || 1;
+  ctx.save(); ctx.filter = `blur(${(5 * k).toFixed(1)}px)`;
+  poly([lift(x0 + .05, y0 + .1, 0), lift(x1 + .3, y0 + .1, 0), lift(x1 + .35, y1 + .3, 0), lift(x0 + .15, y1 + .25, 0)], `rgba(40,25,10,${Math.min(.38, a * 1.05)})`);
+  ctx.restore();
 }
 // труба на скате двускатной крыши (конёк вдоль x на mid, край ската Ye на высоте h — передний Y + o или правый y0 − o): низ идёт по скату, верх — над коньком
 function roofChimney(x, y, w, d, mid, Ye, h, rz, top, cl, cr, cap, lw = 1.2) {
@@ -11240,25 +11306,27 @@ function toonBox(x0, y0, w, d, h, cl, cr, top, z0 = 0, lw = 1.5) {   // cl/cr/to
   if (top) gface([lift(x0, y0, H), lift(X, y0, H), lift(X, Y, H), lift(x0, Y, H)], top[0], top[1], INK, lw);
 }
 // окно: рама, стекло с бликом, переплёт, подоконник и (по желанию) зелёные ставни
-function toonWin(side, c, a0, a1, z0, z1, shutters, glow) {
+function toonWin(side, c, a0, a1, z0, z1, shutters, glow, shc, sill = true) {   // shc — цвета ставен [свет, тень, щель]
   const F = side === 'y' ? (a, b, za, zb) => fY(a, b, c, za, zb) : (a, b, za, zb) => fX(c, a, b, za, zb);
   const P = side === 'y' ? (a, z) => lift(a, c, z) : (a, z) => lift(c, a, z);
   const w = a1 - a0;
   if (shutters) for (const [s0, s1] of [[a0 - w * .36, a0 - .02], [a1 + .02, a1 + w * .36]]) {
-    gface(F(s0, s1, z0, z1), '#86c776', '#4e8f46', INK, 1.1);
-    seg(P((s0 + s1) / 2, z0 + 2), P((s0 + s1) / 2, z1 - 2), 'rgba(40,80,35,.45)', 1);
+    const sc = shc || ['#86c776', '#4e8f46', 'rgba(40,80,35,.45)'];
+    gface(F(s0, s1, z0, z1), sc[0], sc[1], INK, 1.5);
+    for (let k = 1; k < 4; k++) { const z = z0 + (z1 - z0) * k / 4; seg(P(s0 + .02, z), P(s1 - .02, z - 2), sc[2], 1); }   // жалюзи-планки
   }
   const g = glow || (S.night ? ['#fff3b8', '#ffb84d'] : ['#e4f6ff', '#6fb8e6']);
-  gface(F(a0, a1, z0, z1), g[0], g[1], '#7a4a2a', 2.6);
-  if (!S.night && !glow) { ctx.globalAlpha = .6; shape([P(a0 + w * .1, z1 - 2), P(a0 + w * .34, z1 - 2), P(a0 + w * .1, z0 + (z1 - z0) * .3)]); ctx.fillStyle = '#fff'; ctx.fill(); ctx.globalAlpha = 1; }
-  seg(P((a0 + a1) / 2, z0), P((a0 + a1) / 2, z1), '#7a4a2a', 1.6);
-  seg(P(a0, (z0 + z1) / 2), P(a1, (z0 + z1) / 2), '#7a4a2a', 1.6);
-  const o = .1, sill = side === 'y'
-    ? [lift(a0 - .05, c, z0), lift(a1 + .05, c, z0), lift(a1 + .05, c + o, z0), lift(a0 - .05, c + o, z0)]
-    : [lift(c, a0 - .05, z0), lift(c, a1 + .05, z0), lift(c + o, a1 + .05, z0), lift(c + o, a0 - .05, z0)];
-  gface(sill, '#fff4de', '#e2c497', INK, 1);
-  const front = side === 'y' ? fY(a0 - .05, a1 + .05, c + o, z0 - 2.5, z0) : fX(c + o, a0 - .05, a1 + .05, z0 - 2.5, z0);
-  gface(front, '#d9b583', '#b8925f', INK, 1);
+  const fw = Math.min(.035, w * .12), fz = Math.min(1.3, (z1 - z0) * .12), gl = F(a0 + fw, a1 - fw, z0 + fz, z1 - fz);
+  gface(F(a0, a1, z0, z1), '#f6eedd', '#ddd1b8', INK, 1.5);   // тонкая светлая рама
+  gface(gl, g[0], g[1], null, 0);
+  ctx.save(); shape(gl); ctx.clip();
+  if (!S.night && !glow) { ctx.globalAlpha = .55; shape([P(a0 + w * .15, z1), P(a0 + w * .4, z1), P(a0 + w * .1, z0), P(a0 - w * .15, z0)]); ctx.fillStyle = '#fff'; ctx.fill(); ctx.globalAlpha = 1; }
+  seg(P((a0 + a1) / 2, z0), P((a0 + a1) / 2, z1), '#f6eedd', 1); seg(P(a0, (z0 + z1) / 2), P(a1, (z0 + z1) / 2), '#f6eedd', 1);
+  ctx.restore();
+  const o = .1;   // подоконник — целый брусок: верх, перед и торец
+  if (!sill) return;
+  if (side === 'y') toonBox(a0 - .05, c, w + .1, o, 2.2, ['#f6eedd', '#ddd1b8'], ['#e2d6bd', '#c4b79c'], ['#fffaf0', '#f6eedd'], z0 - 2.2, 1.5);
+  else toonBox(c, a0 - .05, o, w + .1, 2.2, ['#f6eedd', '#ddd1b8'], ['#e2d6bd', '#c4b79c'], ['#fffaf0', '#f6eedd'], z0 - 2.2, 1.5);
 }
 // четырёхскатная крыша с толщиной карниза, рядами черепицы и бликом на ребре
 function toonRoof(x0, y0, X, Y, h, apex) {
@@ -11288,106 +11356,207 @@ function smoke(p, t, speed) {
 // Дом фермера: 3×3 клетки, двускатная крыша (конёк вдоль фасада, фронтон справа).
 // Уровни: 0 — домик, 1 — веранда, кухня и труба, 2 — второй этаж
 const HOUSE = { x0: 1, x1: 4, y0: 1, y1: 4 };
+// палитра дома и пекарни — мало цветов: крыша, стены, светлая отделка, дерево, камень
+const HP = { roof: ['#cf5a4c', '#a9443a'], roofB: ['#a9443a', '#8c362e'], wall: ['#f4e4c4', '#e6cfa6'], wallS: ['#dcc49a', '#c8ac80'], trim: ['#f6eedd', '#ddd1b8'], trimS: ['#e2d6bd', '#c4b79c'],
+  wood: ['#b98756', '#94683e'], woodS: ['#9c6e44', '#7c5530'], stone: ['#c2bbb0', '#a39c90'], stoneS: ['#a8a195', '#8c857a'], brick: ['#bf5f4c', '#9c4a3a'], brickS: ['#a4503f', '#844032'],
+  shut: ['#cf5a4c', '#a9443a', 'rgba(90,25,20,.4)'] };
+function hStones(P, n, FH, lt, dk) { for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) { const u0 = (k + (r ? .5 : 0)) / n; if (u0 >= 1) continue;   // камни цоколя рядами
+  const a = u0 + .01, b = Math.min(1, u0 + 1 / n) - .01, z0 = r * FH / 2 + .5, z1 = (r + 1) * FH / 2 - .4;
+  shape([P(a, z0), P(b, z0), P(b, z1), P(a, z1)]); ctx.fillStyle = (k + r) % 3 ? lt : dk; ctx.fill(); ctx.strokeStyle = 'rgba(70,55,45,.45)'; ctx.lineWidth = .7; ctx.stroke(); } }
+function hSiding(P, z0, z1, dark) { for (let z = z0 + 6; z < z1 - 1; z += 6) { const a = P(0, z), b = P(1, z), a2 = P(0, z - 1.2), b2 = P(1, z - 1.2);   // обшивка внахлёст
+  seg(a, b, dark ? 'rgba(110,75,40,.3)' : 'rgba(140,95,50,.28)', 1); seg(a2, b2, dark ? 'rgba(255,240,215,.28)' : 'rgba(255,250,235,.45)', .8); } }
+function hFrameDoor(Y, da, db, dz, dt, fill, panels = true) {   // дверь в цельной светлой раме
+  const f = .06, ft = 2.4, O = [lift(da - f, Y, dz), lift(db + f, Y, dz), lift(db + f, Y, dt + ft), lift(da - f, Y, dt + ft)], I = [lift(da, Y, dz), lift(db, Y, dz), lift(db, Y, dt), lift(da, Y, dt)];
+  gface(I, fill[0], fill[1], null, 0);
+  if (panels) for (const [z0, z1] of [[dz + 3, dz + (dt - dz) * .38], [dz + (dt - dz) * .45, dt - 3]]) { const q = (u, z) => lift(da + (db - da) * u, Y, z); poly([q(.15, z0), q(.85, z0), q(.85, z1), q(.15, z1)], 'rgba(255,220,170,.14)', 'rgba(60,35,15,.45)', .8); }
+  ctx.beginPath(); [O, I.slice().reverse()].forEach(P => { P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); });
+  ctx.fillStyle = HP.trim[0]; ctx.fill('evenodd'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke();
+  const k = lift(db - .08, Y, dz + (dt - dz) * .45); circle(k.x, k.y, 1.6, '#ffd54a'); circle(k.x - .5, k.y - .5, .6, '#fff6c8');
+}
+function hEaveShade(x0, y0, X, Y, h, depth = 8) {   // тень от свеса крыши — поверх всего на стенах
+  const a = lift(x0, Y, h), b = lift(X, Y, h), c = lift(X, y0, h);
+  ctx.save(); shape([a, b, c, { x: c.x, y: c.y + depth }, { x: b.x, y: b.y + depth }, { x: a.x, y: a.y + depth }]); ctx.clip();
+  const g = ctx.createLinearGradient(0, b.y - 2, 0, b.y + depth + 1); g.addColorStop(0, 'rgba(70,35,10,.38)'); g.addColorStop(1, 'rgba(70,35,10,0)'); ctx.fillStyle = g; ctx.fillRect(a.x - 5, c.y - 5, b.x - a.x + 160, 120); ctx.restore();
+}
+function hChimney(xa, xb, ya, yb, zb, top) {   // кирпичная труба: низ по скату (zb(x, y)), кладка со сдвигом рядов на обеих видимых гранях
+  const OL = 1.6, side = [lift(xb, ya, zb(xb, ya)), lift(xb, yb, zb(xb, yb)), lift(xb, yb, top), lift(xb, ya, top)], front = [lift(xa, yb, zb(xa, yb)), lift(xb, yb, zb(xb, yb)), lift(xb, yb, top), lift(xa, yb, top)];
+  const lo = Math.min(zb(xa, yb), zb(xb, ya), zb(xb, yb)) - 4, bw = .11, bh = 3.4;
+  for (const [F, c, P, a0, a1] of [[side, HP.brickS, (u, z) => lift(xb, u, z), ya, yb], [front, HP.brick, (u, z) => lift(u, yb, z), xa, xb]]) {
+    gface(F, c[0], c[1], null, 0);
+    ctx.save(); shape(F); ctx.clip();
+    for (let r = 0, z = top - bh; z > lo; r++, z -= bh) {
+      seg(P(a0, z), P(a1, z), 'rgba(70,25,12,.45)', .9);
+      for (let u = a0 + (r % 2 ? bw / 2 : bw); u < a1 - .01; u += bw) seg(P(u, z), P(u, z + bh), 'rgba(70,25,12,.4)', .8);
+      seg(P(a0, z + bh - .8), P(a1, z + bh - .8), 'rgba(255,220,200,.18)', .7);
+    }
+    ctx.restore(); poly(F, null, INK, OL * OLK);
+  }
+  toonBox(xa - .04, ya - .04, xb - xa + .08, yb - ya + .08, 3, HP.stone, HP.stoneS, ['#d6d0c4', '#c2bbb0'], top, OL);
+}
+function hFlowerBox(side, c, a0, a1, z0) {   // ящик с цветами под окном (вместо подоконника): висит на стене, цветы — над его краем
+  const w = a1 - a0, bh = 6, dp = .16, P = side === 'y' ? (a, d, z) => lift(a, c + d, z) : (a, d, z) => lift(c + d, a, z);
+  if (side === 'y') toonBox(a0 - .07, c, w + .14, dp, bh, HP.wood, HP.woodS, ['#7a5236', '#654229'], z0 - bh, 1.5);
+  else toonBox(c, a0 - .07, dp, w + .14, bh, HP.woodS, HP.wood, ['#7a5236', '#654229'], z0 - bh, 1.5);
+  for (const zz of [z0 - bh / 2]) seg(P(a0 - .07, dp, zz), P(a1 + .07, dp, zz), 'rgba(80,45,20,.45)', 1);   // стык досок
+  const n = Math.max(5, Math.round(w / .07));
+  for (let i = 0; i < n; i++) { const q = P(a0 - .03 + (i + .5) * (w + .06) / n, dp * .55, z0 + 1.2 + (i % 2) * 1.2); circle(q.x, q.y, 2.4, INK); circle(q.x, q.y, 1.9, i % 2 ? '#7cb85a' : '#5f9e45'); }
+  for (let i = 0; i < n - 1; i++) { const q = P(a0 - .03 + (i + 1) * (w + .06) / n, dp * .6, z0 + 3 + (i % 2) * 1.2); circle(q.x, q.y, 1.9, INK); circle(q.x, q.y, 1.4, i % 3 === 1 ? '#fff6ea' : HP.roof[0]); circle(q.x - .4, q.y - .4, .45, 'rgba(255,255,255,.6)'); }
+}
+function gableShade(f0, f1, k0, k1) {   // мягкая тень под обеими кромками фронтона одним контуром (тень от «галочки» за кадром) — под коньком без шва и без наложения
+  const den = (f1.x - f0.x) * (k1.y - k0.y) - (f1.y - f0.y) * (k1.x - k0.x), t = ((k0.x - f0.x) * (k1.y - k0.y) - (k0.y - f0.y) * (k1.x - k0.x)) / den, M = { x: f0.x + (f1.x - f0.x) * t, y: f0.y + (f1.y - f0.y) * t };
+  const k = ctx.getTransform().a, OFF = 4000;
+  ctx.save(); ctx.shadowColor = 'rgba(60,15,5,.5)'; ctx.shadowBlur = 8 * k; ctx.shadowOffsetX = -OFF * k; ctx.shadowOffsetY = 2.5 * k;
+  shape([f0, M, k1, { x: k1.x, y: M.y - 300 }, { x: f0.x, y: M.y - 300 }].map(p => ({ x: p.x + OFF, y: p.y }))); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
+}
+function hShadeLine(p, q, depth) {   // мягкая тень полосой под линией (свес крыши): у кромки темнее, сходит на нет; градиент поперёк линии — без полосок на скатах
+  let nx = -(q.y - p.y), ny = q.x - p.x; const l = Math.hypot(nx, ny); nx /= l; ny /= l; if (ny < 0) { nx = -nx; ny = -ny; }
+  const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, dd = depth * ny, g = ctx.createLinearGradient(m.x, m.y, m.x + nx * dd, m.y + ny * dd);
+  g.addColorStop(0, 'rgba(60,15,5,.45)'); g.addColorStop(1, 'rgba(60,15,5,0)');
+  poly([{ x: p.x, y: p.y - .5 }, { x: q.x, y: q.y - .5 }, { x: q.x, y: q.y + depth }, { x: p.x, y: p.y + depth }], g);
+}
+function rakeDrop(C, B, dd) {   // насколько опускается кромка фронтона «на ус» у угла B — карниз той же высоты, углы совпадают
+  let nx = -(B.y - C.y), ny = B.x - C.x; const l = Math.hypot(nx, ny); nx /= l; ny /= l; if (ny < 0) { nx = -nx; ny = -ny; }
+  const f = { x: B.x + nx * dd, y: B.y + ny * dd }; return f.y + (B.x - f.x) * (B.y - C.y) / (B.x - C.x) - B.y;
+}
+function hLantern(x, Y, z) {   // настенный фонарь: кронштейн из стены, домик-фонарь со светящимся стеклом
+  const W = lift(x, Y, z + 9), Q = lift(x, Y + .09, z + 9), c = lift(x, Y + .09, z);
+  seg(W, Q, INK, 2.4); seg(W, Q, '#3b2416', 1.2);   // кронштейн
+  seg(Q, { x: c.x, y: c.y - 7.5 }, '#3b2416', 1.2);   // подвес
+  const gl = S.night ? ['#fff3b8', '#ffc24d'] : ['#fff1c4', '#f4c95d'];
+  if (S.night) { ctx.save(); ctx.filter = `blur(${(3 * ctx.getTransform().a).toFixed(1)}px)`; circle(c.x, c.y - 3, 7, 'rgba(255,210,110,.45)'); ctx.restore(); }
+  poly([{ x: c.x - 2.6, y: c.y - 1 }, { x: c.x + 2.6, y: c.y - 1 }, { x: c.x + 2.6, y: c.y - 5.5 }, { x: c.x - 2.6, y: c.y - 5.5 }], gl[0], INK, 1);   // стекло
+  seg({ x: c.x, y: c.y - 1 }, { x: c.x, y: c.y - 5.5 }, '#3b2416', .8);
+  poly([{ x: c.x - 3.6, y: c.y - 5.5 }, { x: c.x + 3.6, y: c.y - 5.5 }, { x: c.x, y: c.y - 8.3 }], '#3b2416', INK, 1);   // крышка
+  poly([{ x: c.x - 3, y: c.y - 1 }, { x: c.x + 3, y: c.y - 1 }, { x: c.x + 2, y: c.y + .6 }, { x: c.x - 2, y: c.y + .6 }], '#3b2416', INK, 1);   // донце
+}
+const HOUSE_H2 = 78;   // высота стен двухэтажного дома
 function drawHouse(d, t) {
-  const L = S.up.house || 0, hw = L >= 2 ? 78 : 44, R = 40, o = .24, { x0, x1: X, y0, y1: Y } = HOUSE, ym = (y0 + Y) / 2, e = hw - 3;
-  softShadow(x0 - .3, y0 - .2, X + .4, Y + .7);
-  gface([lift(x0 - o, ym, hw + R), lift(X + o, ym, hw + R), lift(X + o, y0 - o, e), lift(x0 - o, y0 - o, e)], '#b84a3e', '#8e3228', INK, 1.6);   // задний скат — виден за коньком
-  if (L >= 1) {   // настил веранды вдоль всего фасада
-    toonBox(x0 - .15, Y, X - x0 + .3, .62, 3, ['#c99a62', '#a87a48'], ['#a87a48', '#8f6538'], ['#e2b679', '#c99a5e'], 0, 1.2);
-    for (const y of [Y + .15, Y + .3, Y + .45]) seg(lift(x0 - .15, y, 3), lift(X + .15, y, 3), 'rgba(120,80,40,.35)', 1);
+  const L = S.up.house || 0, hw = L >= 2 ? HOUSE_H2 : 44, R = 40, o = .24, { x0, x1: X, y0, y1: Y } = HOUSE, ym = (y0 + Y) / 2, e = hw - 3, FH = 6, OL = 1.6, bk = !!S.up.bakery;
+  const wz0 = 11, wz1 = 27;   // окна первого этажа: ниже свеса крыши
+  softShadow(x0, y0, X, Y, .34); if (bk) softShadow(4, 1.55, 5.95, 3.6, .3);
+  // задний скат — тот же красный, на тон темнее
+  { const back = [lift(x0 - o, ym, hw + R), lift(X + o, ym, hw + R), lift(X + o, y0 - o, e), lift(x0 - o, y0 - o, e)];
+    gface(back, HP.roofB[0], HP.roofB[1], INK, OL); shingles(back, 6, 9); }
+  const pa = 1.92, pb = 3.08, vY = Y + .42, PH = 3;   // по центру стены (2.5), между ставнями окон   // PH — высота настила   // крыльцо только у двери, между окнами
+  // цоколь и стены
+  gface(fY(x0, X, Y, 0, FH), HP.stone[0], HP.stone[1], INK, OL); gface(fX(X, y0, Y, 0, FH), HP.stoneS[0], HP.stoneS[1], INK, OL);
+  hStones((u, z) => lift(x0 + (X - x0) * u, Y, z), 10, FH, '#d6d0c4', '#c2bbae'); hStones((u, z) => lift(X, Y - (Y - y0) * u, z), 7, FH, '#b3ac9f', '#a19a8d');
+  gface(fY(x0, X, Y, FH, hw), HP.wall[0], HP.wall[1], INK, OL); gface([lift(X, y0, FH), lift(X, Y, FH), lift(X, Y, hw), lift(X, ym, hw + R - 3), lift(X, y0, hw)], HP.wallS[0], HP.wallS[1], INK, OL);   // бок с фронтоном — одна грань, без шва
+  hSiding((u, z) => lift(x0 + (X - x0) * u, Y, z), FH, hw, false); hSiding((u, z) => lift(X, y0 + (Y - y0) * u, z), FH, hw, true);
+  // фронтон: обшивка и круглое окошко в светлой раме
+  const G = [lift(X, y0, hw), lift(X, Y, hw), lift(X, ym, hw + R - 3)];
+  ctx.save(); shape(G); ctx.clip(); hSiding((u, z) => lift(X, y0 + (Y - y0) * u, z), hw - 2, hw + R, true); ctx.restore();
+  { const ring = (ry, rz) => Array.from({ length: 28 }, (_, k) => { const a = k / 28 * 6.283; return lift(X, ym + Math.cos(a) * ry, hw + 15 + Math.sin(a) * rz); });
+    poly(ring(.21, 6.6), HP.trimS[0], INK, OL * OLK); const gl = ring(.16, 5); poly(gl, S.night ? '#ffd27a' : '#bfe3f6', null);
+    ctx.save(); shape(gl); ctx.clip(); seg(lift(X, ym - .2, hw + 15), lift(X, ym + .2, hw + 15), HP.trimS[0], 1); seg(lift(X, ym, hw + 9), lift(X, ym, hw + 21), HP.trimS[0], 1); ctx.restore(); }
+  // угловые доски — в плоскости стен, на переднем углу буквой Г
+  { const w = .12; gface(fY(x0, x0 + w, Y, FH, hw), HP.trim[0], HP.trim[1], INK, OL); gface(fY(X - w, X, Y, FH, hw), HP.trim[0], HP.trim[1], INK, OL);
+    gface(fX(X, Y, Y - w, FH, hw), HP.trimS[0], HP.trimS[1], INK, OL); gface(fX(X, y0 + w, y0, FH, hw), HP.trimS[0], HP.trimS[1], INK, OL); }
+  // крыльцо: две ступени до порога (без веранды)
+  if (!L) { toonBox(2.16, Y, .68, .2, FH, HP.stone, HP.stoneS, ['#dcd6cc', '#c3bcb0'], 0, OL); toonBox(2.16, Y + .2, .68, .2, FH / 2, HP.stone, HP.stoneS, ['#dcd6cc', '#c3bcb0'], 0, OL); }
+  if (L >= 1) {   // за верандой цоколя нет: стена опускается до настила, цоколь обрывается по бокам
+    const strip = fY(pa, pb, Y, PH, FH + .5); gface(strip, HP.wall[1], HP.wall[1], null, 0);
+    ctx.save(); shape(strip); ctx.clip(); hSiding((u, z) => lift(pa + (pb - pa) * u, Y, z), PH, FH + 2, false); ctx.restore();
+    for (const x of [pa, pb]) seg(lift(x, Y, 0), lift(x, Y, FH), INK, OL * OLK);
   }
-  // стены: светлый фасад, тень справа; брёвнышки и каменный цоколь
-  gface(fY(x0, X, Y, 0, hw), '#fbecc9', '#e2c595'); gface(fX(X, y0, Y, 0, hw), '#e6cc9c', '#c6a46f');
-  for (let z = 10; z < hw - 2; z += 8) { seg(lift(x0, Y, z), lift(X, Y, z), 'rgba(150,105,60,.22)', 1.2); seg(lift(X, y0, z), lift(X, Y, z), 'rgba(120,85,45,.25)', 1.2); }
-  gface(fY(x0, X, Y, 0, 6), '#b9b2a6', '#8f887c', INK, 1.2); gface(fX(X, y0, Y, 0, 6), '#a29b8f', '#7d766b', INK, 1.2);
-  for (let x = x0 + .5; x < X; x += .55) seg(lift(x, Y, 0), lift(x, Y, 6), 'rgba(60,55,50,.35)', 1);
-  for (let y = y0 + .5; y < Y; y += .55) seg(lift(X, y, 0), lift(X, y, 6), 'rgba(60,55,50,.35)', 1);
-  gface(fY(X - .12, X, Y, 0, hw), '#c99a62', '#9e7140', INK, 1); gface(fX(X, Y - .12, Y, 0, hw), '#b0844f', '#8a6236', INK, 1);   // угловой брус
-  // фронтон справа — треугольник стены под скатами, с круглым чердачным окошком
-  gface([lift(X, y0, hw), lift(X, Y, hw), lift(X, ym, hw + R - 3)], '#e6cc9c', '#d0b07c');
-  for (let z = hw + 8; z < hw + R - 8; z += 8) { const k = 1 - (z - hw) / (R - 3); seg(lift(X, ym - 1.5 * k, z), lift(X, ym + 1.5 * k, z), 'rgba(120,85,45,.25)', 1.1); }
-  { const ring = (ry, rz) => Array.from({ length: 24 }, (_, k) => { const a = k / 24 * 6.283; return lift(X, ym + Math.cos(a) * ry, hw + 15 + Math.sin(a) * rz); });   // круглое окошко — в плоскости фронтона
-    poly(ring(.21, 6.5), '#7a4a2a', INK, 1); poly(ring(.16, 5), S.night ? '#ffd27a' : '#bfe3f6', null); seg(lift(X, ym - .16, hw + 15), lift(X, ym + .16, hw + 15), '#7a4a2a', 1.2); seg(lift(X, ym, hw + 10), lift(X, ym, hw + 20), '#7a4a2a', 1.2); }
-  if (L >= 2) { gface(fY(x0, X, Y, 40, 44), '#c99a62', '#a87a48', INK, 1); gface(fX(X, y0, Y, 40, 44), '#b0844f', '#8f6538', INK, 1); }   // межэтажный пояс
-  // дверь со ступенькой, окна с ставнями
-  if (!L) toonBox(2.15, Y, .8, .2, 2, ['#c7c0b4', '#9d968a'], ['#aaa397', '#857e72'], ['#dcd6cc', '#c3bcb0'], 0, 1);
-  gface(fY(2.25, 2.85, Y, 2, 31), '#b07a46', '#7e5230', '#5b3a22', 2.4);
-  for (const x of [2.45, 2.65]) seg(lift(x, Y, 3), lift(x, Y, 30), 'rgba(70,40,20,.4)', 1);
-  { const k = lift(2.77, Y, 15); circle(k.x, k.y, 2, '#ffd54a'); circle(k.x - .5, k.y - .6, .8, '#fff6c8'); }
-  toonWin('y', Y, 1.45, 1.95, 13, 31, true); toonWin('y', Y, 3.2, 3.7, 13, 31, true);
-  toonWin('x', X, 1.25, 1.8, 13, 31, false);
-  if (!S.up.bakery) toonWin('x', X, 2.7, 3.3, 13, 31, true);   // под пекарней окна не видно
-  if (L >= 2) { for (const [a, b] of [[1.4, 1.9], [2.3, 2.8], [3.2, 3.7]]) toonWin('y', Y, a, b, 52, 68, true); toonWin('x', X, 1.25, 1.8, 52, 68, false); toonWin('x', X, 2.7, 3.3, 52, 68, false); }
-  seg(lift(x0, Y, hw), lift(X, Y, hw), 'rgba(255,250,235,.7)', 1.5);   // светлая кромка под крышей
-  if (L >= 1) {   // кирпичная труба на заднем скате — над коньком
-    toonBox(3.05, 1.55, .36, .36, R + 16, ['#c46a4a', '#9c4a32'], ['#a8573c', '#843d28'], null, hw + 6, 1.2);
-    toonBox(3.01, 1.51, .44, .44, 3, ['#7a7068', '#5e554e'], ['#6a615a', '#4f4741'], ['#9a918a', '#857c75'], hw + R + 22, 1.2);
-    anim(() => { if (S.started && !S.night) smoke(lift(3.23, 1.73, hw + R + 27), t, .6); });
+  hFrameDoor(Y, 2.25, 2.75, L >= 1 ? PH : FH, 30, HP.wood);
+  // окна — у всех ставни одного цвета с крышей
+  const FW = [[1.37, 1.73], [3.27, 3.63]], SW = [[1.57, 1.93], [3.07, 3.43]];   // окна по центрам простенков, ровно от углов
+  for (const [a, b] of FW) toonWin('y', Y, a, b, wz0, wz1, true, null, HP.shut);
+  if (!bk) for (const [a, b] of SW) toonWin('x', X, a, b, wz0, wz1, true, null, HP.shut);   // за пекарней окон первого этажа нет
+  if (L >= 2) { for (const [a, b] of [[1.34, 1.76], [3.24, 3.66]]) { toonWin('y', Y, a, b, 49, 65.5, true, null, HP.shut, false); } for (const [a, b] of SW) toonWin('x', X, a, b, 53, 67, true, null, HP.shut); hFrameDoor(Y, 2.27, 2.73, 36, 69, HP.wood); }   // дверь на балкон — от его пола;   // наверху: крупные окна с ящиками цветов; на боку — выше крыши пекарни
+  if (L >= 1) {   // настил крыльца — после стен и цоколя, вровень с порогом
+    toonBox(pa, Y, pb - pa, vY - Y, PH, HP.wood, HP.woodS, ['#d1a06a', '#b98756'], 0, OL);
+    ctx.save(); shape([lift(pa, Y, PH), lift(pb, Y, PH), lift(pb, vY, PH), lift(pa, vY, PH)]); ctx.clip();
+    for (let x = pa + .18; x < pb; x += .18) seg(lift(x, Y, PH), lift(x, vY, PH), 'rgba(110,70,35,.3)', 1);
+    ctx.restore();
   }
-  // передний скат: черепица рядами; ребро конька; торцевые доски на фронтоне
-  const A = lift(x0 - o, Y + o, e), B = lift(X + o, Y + o, e), C = lift(X + o, ym, hw + R), D = lift(x0 - o, ym, hw + R);
-  gface([D, C, B, A], '#d4584a', '#a83c32', INK, 1.6);
-  for (let k = 1; k < 6; k++) { const f = k / 6; seg(mix(A, D, f), mix(B, C, f), 'rgba(90,20,15,.35)', 1.3); seg(mix(A, D, f + .02), mix(B, C, f + .02), 'rgba(255,200,180,.18)', 1); }
-  seg(A, B, 'rgba(255,225,205,.55)', 1.6);
-  const Bk = lift(X + o, y0 - o, e), d5 = p => ({ x: p.x, y: p.y + 5 });
-  gface([B, C, d5(C), d5(B)], '#8a3a2c', '#6e2c21', INK, 1.2); gface([C, Bk, d5(Bk), d5(C)], '#7a3226', '#5e251c', INK, 1.2);
-  seg(D, C, '#5e251c', 3); seg(D, C, '#e07a6a', 1);
-  if (L >= 1) {   // навес веранды на столбиках
-    // навес высоко — под самой крышей, неглубокий: окна и дверь под ним видны
-    for (const x of [x0 - .08, 2.5, X + .08]) { vline(x, Y + .5, 0, 34, INK, 5); vline(x, Y + .5, 0, 34, '#a87a48', 3); vline(x - .02, Y + .5, 1, 33, '#d7a86c', 1); }
-    gface(fY(x0 - .15, X + .15, Y + .58, 32, 34.5), '#a87a48', '#8f6538', INK, 1.1);
-    gface([lift(x0 - .15, Y, 39), lift(X + .15, Y, 39), lift(X + .15, Y + .58, 34.5), lift(x0 - .15, Y + .58, 34.5)], '#e6b97c', '#c2905a', INK, 1.4);
-    for (let k = 1; k < 3; k++) { const f = k / 3; seg(lift(x0 - .15, Y + .58 * f, 39 - 4.5 * f), lift(X + .15, Y + .58 * f, 39 - 4.5 * f), 'rgba(120,80,40,.35)', 1.1); }
+  { const zs = e - o * TH / 2 - 4.5;   // тень от свеса — как у курятника: тёмная у кромки, сходит на нет; на фасаде и на боку под кромками фронтона
+    ctx.save(); shape(fY(x0, X, Y, 0, hw)); ctx.clip(); hShadeLine(lift(x0, Y, zs), lift(X, Y, zs), 9); ctx.restore();
+    const zg = -o * TH / 2 - 3.4, sideF = [lift(X, y0, FH), lift(X, Y, FH), lift(X, Y, hw), lift(X, ym, hw + R - 3), lift(X, y0, hw)];
+    ctx.save(); shape(sideF); ctx.clip(); hShadeLine(lift(X, Y, hw + 3 + zg), lift(X, ym, hw + R + zg), 11); hShadeLine(lift(X, ym, hw + R + zg), lift(X, y0, hw + 3 + zg), 11); ctx.restore(); }
+  if (bk) drawBakery({ inHouse: 1 }, t);   // пристройка — до крыши дома: свес крыши дома ложится поверх неё
+  // передний скат: светлый карниз и доска по левому краю, дранка; справа кромки фронтона «на ус»; конёк
+  const A = lift(x0 - o, Y + o, e), B = lift(X + o, Y + o, e), C = lift(X + o, ym, hw + R), D = lift(x0 - o, ym, hw + R), Bk = lift(X + o, y0 - o, e), th = rakeDrop(C, B, 3.4), dn = p => ({ x: p.x, y: p.y + th });
+  gface([A, B, dn(B), dn(A)], HP.trim[0], HP.trim[1], INK, OL);   // карниз
+  //   та
+  const front = [D, C, B, A]; gface(front, HP.roof[0], HP.roof[1], INK, OL); shingles(front, 6, 9);
+  { const g = ctx.createLinearGradient(D.x, D.y, A.x, A.y); g.addColorStop(0, 'rgba(255,230,200,.14)'); g.addColorStop(1, 'rgba(40,10,0,.08)'); ctx.save(); shape(front); ctx.clip(); poly(front, g); ctx.restore(); shape(front); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke(); }
+  { const dd = 3.4, nrm = (p, q) => { let nx = -(q.y - p.y), ny = q.x - p.x; const l = Math.hypot(nx, ny); nx /= l; ny /= l; if (ny < 0) { nx = -nx; ny = -ny; } return { x: nx * dd, y: ny * dd }; };
+    const nF = nrm(C, B), nB = nrm(Bk, C), off = (p, n) => ({ x: p.x + n.x, y: p.y + n.y }), a1 = off(C, nF), f1 = off(B, nF), b1 = off(Bk, nB), a2 = off(C, nB);
+    const den = (f1.x - a1.x) * (a2.y - b1.y) - (f1.y - a1.y) * (a2.x - b1.x), tt = ((b1.x - a1.x) * (a2.y - b1.y) - (b1.y - a1.y) * (a2.x - b1.x)) / den, M = { x: a1.x + (f1.x - a1.x) * tt, y: a1.y + (f1.y - a1.y) * tt };
+    const atX = (p, q, x) => ({ x, y: p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x) });
+    gface([Bk, C, M, atX(b1, a2, Bk.x)], HP.trimS[0], HP.trimS[1], INK, OL); gface([C, B, atX(a1, f1, B.x), M], HP.trim[0], HP.trim[1], INK, OL); }
+  ctx.lineCap = 'round'; seg(D, C, INK, 4.4); seg(D, C, HP.roofB[0], 2.6); seg({ x: D.x, y: D.y - 1 }, { x: C.x, y: C.y - 1 }, 'rgba(255,220,200,.5)', .9); ctx.lineCap = 'butt';
+  if (L >= 1) {   // кирпичная труба на переднем скате: низ идёт по скату
+    const zR = (x, y) => hw + R - (y - ym) / (Y + o - ym) * (hw + R - e);
+    hChimney(3.0, 3.36, 2.95, 3.31, zR, hw + R + 12);
+    anim(() => { if (S.started && !S.night) smoke(lift(3.18, 3.13, hw + R + 18), t, .6); });
   }
-  if ((S.up.cozy || 0) >= 5) {
-    const ap = lift(2.2, ym, hw + R), tp = lift(2.2, ym, hw + R + 14);   // флюгер на коньке
-    seg(ap, tp, '#3b2416', 1.8); emoji('🐓', tp.x, tp.y - 5, 13);
-    if (L >= 1) for (const lx of [1.7, 3.35]) {   // фонарики — под навесом веранды
-      const lp = lift(lx, Y + .3, 29);
-      seg(lift(lx, Y + .3, 36), { x: lp.x, y: lp.y - 4 }, '#3b2416', 1);
-      circle(lp.x, lp.y, 3.6, INK); circle(lp.x, lp.y, 2.7, S.night ? '#ffe28a' : '#f4c95d'); circle(lp.x - .8, lp.y - .8, .9, '#fff8d8');
+  if ((S.up.cozy || 0) >= 5) hLantern(2.12, Y, 13);   // уют: фонарь на стене слева от двери, под балконом/козырьком (справа его закрыл бы столбик)
+  if (L >= 1) {   // крыльцо: тонкие столбики, двускатный козырёк в той же черепице, что дом
+    const xm = (pa + pb) / 2, ov = .1, ze = 34, zr = 42, Yf = vY + .08, pw = .07, th = 3, dn = p => ({ x: p.x, y: p.y + th });
+    if (L < 2) for (const x of [pa + .03, pb - .03 - pw]) toonBox(x, vY - .1, pw, pw, ze - 4 - PH, HP.trim, HP.trimS, null, PH, OL);   // столбики
+    if (L >= 2) {   // второй этаж: вместо козырька — балкон на тех же столбиках, дверь к нему из комнаты
+      const zf = 36, sl = 3, Yb = vY + .04, rz = 8, bal = (x, y) => seg(lift(x, y, zf), lift(x, y, zf + rz), HP.trim[0], 2.2);
+      for (const x of [pa + .03, pb - .03 - pw]) toonBox(x, vY - .1, pw, pw, zf - sl - PH, HP.trim, HP.trimS, null, PH, OL);   // цельные столбики от настила до плиты
+      toonBox(pa - .04, Y, pb - pa + .08, Yb - Y, sl, HP.trim, HP.trimS, HP.wood, zf - sl, OL);   // плита балкона: светлая кромка, деревянный пол
+      ctx.save(); shape([lift(pa - .04, Y, zf), lift(pb + .04, Y, zf), lift(pb + .04, Yb, zf), lift(pa - .04, Yb, zf)]); ctx.clip(); for (let x = pa + .14; x < pb; x += .18) seg(lift(x, Y, zf), lift(x, Yb, zf), 'rgba(110,70,35,.3)', 1); ctx.restore();
+      // ограждение: балясины и поручень — бока, потом перед
+      for (const x of [pa, pb]) for (const y of [Y + (Yb - Y) / 3, Y + (Yb - Y) * 2 / 3]) { seg(lift(x, y, zf), lift(x, y, zf + rz), INK, 3.2); bal(x, y); }   // по две балясины сбоку, с тем же шагом, что спереди
+      for (let i = 0; i <= 9; i++) { const x = pa + .025 + i * (pb - pa - .05) / 9; seg(lift(x, Yb - .02, zf), lift(x, Yb - .02, zf + rz), INK, 3.2); bal(x, Yb - .02); }   // крайние балясины — внутри углов
+      { const z0 = zf + rz - 1.1, z1 = zf + rz + 1.1, yf = Yb - .02;   // поручень — три плоские доски в своих плоскостях: бока, потом перед; углы сходятся по вертикальному ребру
+        gface(fX(pa, Y, yf, z0, z1), HP.trim[0], HP.trim[1], INK, OL); gface(fX(pb, Y, yf, z0, z1), HP.trimS[0], HP.trimS[1], INK, OL);
+        gface(fY(pa, pb, yf, z0, z1), HP.trim[0], HP.trim[1], INK, OL); }
+    } else {
+    // фронтон крыльца: балка и белый треугольник
+      gface(fY(pa, pb, vY, ze - 4, ze), HP.trim[0], HP.trim[1], INK, OL);
+      gface([lift(pa, vY, ze), lift(pb, vY, ze), lift(xm, vY, zr - 1)], HP.trim[0], HP.trim[1], INK, OL);
+      const Lf = [lift(xm, Y, zr), lift(xm, Yf, zr), lift(pa - ov, Yf, ze), lift(pa - ov, Y, ze)], Rt = [lift(xm, Y, zr), lift(xm, Yf, zr), lift(pb + ov, Yf, ze), lift(pb + ov, Y, ze)];
+      gface([Lf[2], Lf[1], dn(Lf[1]), dn(Lf[2])], HP.trim[0], HP.trim[1], INK, OL);   // кромки скатов спереди
+      gface([Rt[1], Rt[2], dn(Rt[2]), dn(Rt[1])], HP.trim[0], HP.trim[1], INK, OL);
+      gface([Rt[3], Rt[2], dn(Rt[2]), dn(Rt[3])], HP.trimS[0], HP.trimS[1], INK, OL);
+      gface(Lf, HP.roof[1], HP.roofB[0], INK, OL); shingles(Lf, 4, 4);
+      gface(Rt, HP.roof[0], HP.roof[1], INK, OL); shingles(Rt, 4, 4);
+      ctx.lineCap = 'round'; seg(Lf[0], Lf[1], INK, 3.6); seg(Lf[0], Lf[1], HP.roofB[0], 2); ctx.lineCap = 'butt';
     }
   }
+  if (L >= 2) for (const [a, b] of [[1.34, 1.76], [3.24, 3.66]]) hFlowerBox('y', Y, a, b, 49);   // ящики — поверх перил балкона
 }
 // Пекарня: кирпичная пристройка с покатой крышей, полосатым козырьком, трубой и окном-печкой
 function drawBakery(d, t) {
-  if (!S.up.bakery) return;
-  const x0 = 4, y0 = 2.08, w = 1.84, dd = 1.84, h = ANNEX_H, top = ANNEX_H + 11, X = x0 + w, Y = y0 + dd;   // две клетки в ширину
-  gface(fY(x0, X, Y, 0, h), '#f6b682', '#da8b57'); gface(fX(X, y0, Y, 0, h), '#e19a66', '#bf7445');
-  gface([lift(x0, Y, h), lift(X, Y, h), lift(x0, Y, top)], '#f8bd8a', '#eaa36e');   // фронтон к дому
-  ctx.save(); shape(fX(X, y0, Y, 0, h)); ctx.clip();   // кирпичная кладка
-  for (let r = 0, z = 4; z < h; z += 4.5, r++) {
-    seg(lift(X, y0, z), lift(X, Y, z), 'rgba(140,60,30,.3)', 1);
-    for (let y = y0 + (r % 2 ? .12 : .26); y < Y; y += .28) seg(lift(X, y, z), lift(X, y, z + 4.5), 'rgba(140,60,30,.25)', 1);
-  }
-  ctx.restore();
-  ctx.save(); shape(fY(x0, X, Y, 0, h)); ctx.clip();
-  for (let r = 0, z = 4; z < h; z += 4.5, r++) {
-    seg(lift(x0, Y, z), lift(X, Y, z), 'rgba(150,70,35,.28)', 1);
-    for (let x = x0 + (r % 2 ? .1 : .24); x < X; x += .28) seg(lift(x, Y, z), lift(x, Y, z + 4.5), 'rgba(150,70,35,.22)', 1);
-  }
-  ctx.restore();
-  gface(fY(4.3, 4.85, Y, 0, ANNEX_DOOR), '#b07a46', '#7e5230', '#5b3a22', 2.2);   // дверь
-  const dk = lift(4.76, Y, 10); circle(dk.x, dk.y, 1.6, '#ffd54a');
-  toonWin('y', Y, 5.15, 5.6, 11, ANNEX_DOOR, false);   // окошко рядом с дверью, верх — вровень с ней
+  if (!S.up.bakery || !d.inHouse) return;   // рисуется из drawHouse
+  const x0 = 4, y0 = 1.55, w = 1.95, dd = 2.05, h = ANNEX_H + 2, top = ANNEX_H + 12, X = x0 + w, Y = y0 + dd, FH = 6, OL = 1.6;   // отступила от угла дома, крупнее, крыша ниже карниза дома
+  gface(fY(x0, X, Y, 0, FH), HP.stone[0], HP.stone[1], INK, OL); gface(fX(X, y0, Y, 0, FH), HP.stoneS[0], HP.stoneS[1], INK, OL);
+  hStones((u, z) => lift(x0 + w * u, Y, z), 7, FH, '#d6d0c4', '#c2bbae'); hStones((u, z) => lift(X, Y - dd * u, z), 7, FH, '#b3ac9f', '#a19a8d');
+  // стены — та же обшивка, что у дома
+  gface(fY(x0, X, Y, FH, h), HP.wall[0], HP.wall[1], INK, OL); gface(fX(X, y0, Y, FH, h), HP.wallS[0], HP.wallS[1], INK, OL);
+  gface([lift(x0, Y, h), lift(X, Y, h), lift(x0, Y, top)], HP.wall[0], HP.wall[1], INK, OL);
+  hSiding((u, z) => lift(x0 + w * u, Y, z), FH, top, false); hSiding((u, z) => lift(X, y0 + dd * u, z), FH, h, true);
+  { const wq = .12; gface(fY(X - wq, X, Y, FH, h), HP.trim[0], HP.trim[1], INK, OL); gface(fX(X, Y, Y - wq, FH, h), HP.trimS[0], HP.trimS[1], INK, OL); gface(fX(X, y0 + wq, y0, FH, h), HP.trimS[0], HP.trimS[1], INK, OL); }
+  hFrameDoor(Y, 4.3, 4.8, FH, 30, HP.wood);   // как дверь дома
+  toonWin('y', Y, 5.3, 5.66, 11, 27, true, null, HP.shut);   // как окна дома
   const baking = bakeLoaded().length && S.started && !S.night;
-  toonWin('x', X, 2.4, 3.4, 9, 23, false, S.night ? null : baking ? ['#ffe0a0', '#ff9a3c'] : null);
-  for (let i = 0; i < 7; i++) {   // полосатый козырёк над окном
-    const a = 2.32 + i * .16, b = a + .16;
-    shape([lift(X, a, 27), lift(X, b, 27), lift(X + .26, b, 22), lift(X + .26, a, 22)]);
-    ctx.fillStyle = i % 2 ? '#fff6ea' : '#e0473e'; ctx.fill();
-  }
-  shape([lift(X, 2.32, 27), lift(X, 3.44, 27), lift(X + .26, 3.44, 22), lift(X + .26, 2.32, 22)]); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
-  const R = [lift(x0, y0 - .06, top), lift(X + .14, y0 - .06, h), lift(X + .14, Y + .12, h), lift(x0, Y + .12, top)];
-  gface([R[2], R[1], { x: R[1].x, y: R[1].y + 4 }, { x: R[2].x, y: R[2].y + 4 }], '#86452c', '#66321f', INK, 1.2);   // торец крыши
-  gface(R, '#c4734c', '#9c5636', INK, 1.5);
-  for (let k = 1; k < 8; k++) { const f = k / 8; seg(mix(R[0], R[1], f), mix(R[3], R[2], f), 'rgba(90,40,20,.35)', 1.3); seg(mix(R[0], R[1], f + .015), mix(R[3], R[2], f + .015), 'rgba(255,215,190,.2)', 1); }
-  seg(R[0], R[3], 'rgba(255,225,200,.5)', 1.6);
-  toonBox(5.05, 2.3, .32, .32, 22, ['#c46a4a', '#9c4a32'], ['#a8573c', '#843d28'], null, 30, 1.2);   // труба печи — над крышей
-  toonBox(5.02, 2.27, .38, .38, 2.5, ['#7a7068', '#5e554e'], ['#6a615a', '#4f4741'], ['#9a918a', '#857c75'], 52, 1);
-  const sg = lift(x0 + w * .22, Y, h + 5);   // круглая вывеска на фронтоне
-  circle(sg.x, sg.y, 7.5, INK); circle(sg.x, sg.y, 6.4, '#f6e2b8'); emoji('🍞', sg.x, sg.y, 9);
-  if (baking) anim(() => smoke(lift(5.21, 2.46, 57), t, .9));
+  toonWin('x', X, 2.15, 3.05, 10, 22, false, S.night ? null : baking ? ['#ffe0a0', '#ff9a3c'] : null);
+  { ctx.save(); shape(fX(X, y0, Y, FH, h)); ctx.clip(); hShadeLine(lift(X, y0, h - 6), lift(X, Y, h - 6), 8); ctx.restore(); }   // тень под нижним свесом
+  // полосатый козырёк над окном: полотно, фестоны, кронштейны
+  { const ya = 2.07, yb = 3.13, ov = .28, zt = 26, zb = 21;
+    for (const y of [ya + .04, yb - .04]) seg(lift(X, y, zt - 6), lift(X + ov * .8, y, zb + .5), INK, 1.4);
+    const A = [lift(X, ya, zt), lift(X, yb, zt), lift(X + ov, yb, zb), lift(X + ov, ya, zb)];
+    ctx.save(); shape(A); ctx.clip(); for (let i = 0; i < 7; i++) { const a = ya + i * (yb - ya) / 7, b = a + (yb - ya) / 7; poly([lift(X, a, zt), lift(X, b, zt), lift(X + ov, b, zb), lift(X + ov, a, zb)], i % 2 ? HP.trim[0] : HP.roof[0]); } ctx.restore();
+    poly(A, null, INK, OL * OLK);
+    for (let i = 0; i < 7; i++) { const a = lift(X + ov, ya + i * (yb - ya) / 7, zb), b = lift(X + ov, ya + (i + 1) * (yb - ya) / 7, zb); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + 4, b.x, b.y); ctx.closePath();
+      ctx.fillStyle = i % 2 ? HP.trim[0] : HP.roof[0]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke(); } }
+  // односкатная крыша — тот же красный, что у дома; светлые края; планка-примыкание к стене дома
+  const R = [lift(x0, y0 - .08, top), lift(X + .14, y0 - .08, h), lift(X + .14, Y + .14, h), lift(x0, Y + .14, top)], th = 4, dn = p => ({ x: p.x, y: p.y + th });
+  gface([R[2], R[1], dn(R[1]), dn(R[2])], HP.trimS[0], HP.trimS[1], INK, OL);
+  gface([R[3], R[2], dn(R[2]), dn(R[3])], HP.trim[0], HP.trim[1], INK, OL);
+  gface(R, HP.roof[0], HP.roof[1], INK, OL); shingles([R[0], R[3], R[2], R[1]], 6, 6); shape(R); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke();
+  gface([lift(x0, y0 - .08, top + 3), lift(x0, Y + .14, top + 3), R[3], R[0]], HP.trimS[0], HP.trimS[1], INK, OL);   // примыкание к стене дома
+  // труба печи у правого края — дым уходит от дома
+  const cx = 5.3, cy = 1.8, zB = x => top - (x - x0) / (X + .14 - x0) * (top - h);
+  hChimney(cx, cx + .3, cy, cy + .3, x => zB(x), h + 22);
+  if (baking) anim(() => smoke(lift(cx + .15, cy + .15, h + 27), t, .9));
 }
 // Домик соков и варенья — в саду, у дорожки к ферме (клетки −2…−1 × 3…4): бревенчатый, с двускатной крышей, дверь к дорожке сада
 const PRESS_FOOT = { x0: -2, y0: 3, x1: -1, y1: 4 }, PRESS_SPOT = { x: -2, y: 5 };
@@ -11575,31 +11744,49 @@ function drawFlowers(d, t) {   // уют 1: клумба в каменном б�
     emoji(e, c.x, c.y - 6, 11);   // неподвижно — клумба рисуется один раз в спрайт
   }
 }
-function drawDoghouse(d, t) {   // уют 2: будка с двускатной крышей, миска и собака
+function drawDoghouse(d, t) {   // уют 2: будка в палитре дома — обшивка, белые угловые доски, черепица, арка входа в белой раме; миска и собака
   if ((S.up.cozy || 0) < 2) return;
-  const x0 = 1.15, y0 = 4.1, w = .7, h = 13, X = x0 + w, Y = y0 + w, rz = h + 11, my = y0 + w / 2;
+  const x0 = 1.02, y0 = 4.02, w = .96, h = 20, X = x0 + w, Y = y0 + w, rz = h + 15, my = y0 + w / 2, OL = 1.6, o = .09;
   softShadow(x0, y0, X, Y, .26);
-  gface(fY(x0, X, Y, 0, h), '#e0a865', '#b8803f'); gface(fX(X, y0, Y, 0, h), '#c48d4d', '#9c6a32');
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, my, rz)], '#d39a58', '#c48d4d', INK, 1.3);   // фронтон
-  for (const z of [4, 8]) { seg(lift(x0, Y, z), lift(X, Y, z), 'rgba(110,70,30,.35)', 1); seg(lift(X, y0, z), lift(X, Y, z), 'rgba(90,55,25,.35)', 1); }
-  // арка входа
-  const dc = lift(X, my, 5); ctx.save(); ctx.translate(dc.x, dc.y); ctx.transform(1, -.5, 0, 1, 0, 0);
-  ctx.beginPath(); ctx.moveTo(-5, 5); ctx.lineTo(-5, -1); ctx.arc(0, -1, 5, Math.PI, 0); ctx.lineTo(5, 5); ctx.closePath();
-  ctx.fillStyle = '#3b2416'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
-  // крыша: два ската с карнизом
-  const o = .08, L1 = [lift(x0 - o, y0 - o, h), lift(X + o, y0 - o, h), lift(X + o, my, rz), lift(x0 - o, my, rz)];
-  const L2 = [lift(x0 - o, my, rz), lift(X + o, my, rz), lift(X + o, Y + o, h), lift(x0 - o, Y + o, h)];
-  gface(L1, '#b8584a', '#9c4438', INK, 1.3); gface(L2, '#e0705f', '#c24f42', INK, 1.4);
-  for (const f of [.33, .66]) seg(mix(L2[0], L2[3], f), mix(L2[1], L2[2], f), 'rgba(120,30,25,.35)', 1.2);
-  seg(L2[0], L2[1], 'rgba(255,225,205,.5)', 1.5);
-  const bw = lift(2.05, 4.35, 0);   // миска
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(bw.x, bw.y - 1.5, 6, 3, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#e04a3e'; ctx.beginPath(); ctx.ellipse(bw.x, bw.y - 2, 5, 2.4, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#c98a4a'; ctx.beginPath(); ctx.ellipse(bw.x, bw.y - 2.6, 3.4, 1.4, 0, 0, 7); ctx.fill();
-  const c = iso(1.95, 4.85);
+  // задний скат
+  { const back = [lift(x0 - o, my, rz), lift(X + o, my, rz), lift(X + o, y0 - o, h - 1), lift(x0 - o, y0 - o, h - 1)]; gface(back, HP.roofB[0], HP.roofB[1], INK, OL); }
+  // стены с обшивкой; фронтон
+  gface(fY(x0, X, Y, 0, h), HP.wall[0], HP.wall[1], INK, OL); hSiding((u, z) => lift(x0 + w * u, Y, z), 0, h, false);
+  const G = [lift(X, y0, 0), lift(X, Y, 0), lift(X, Y, h), lift(X, my, rz - 2), lift(X, y0, h)];   // бок с фронтоном — одна грань, без шва
+  gface(G, HP.wallS[0], HP.wallS[1], INK, OL); ctx.save(); shape(G); ctx.clip(); hSiding((u, z) => lift(X, y0 + w * u, z), 0, rz, true); ctx.restore();
+  // угловые доски в плоскости стен
+  { const q = .07; gface(fY(x0, x0 + q, Y, 0, h), HP.trim[0], HP.trim[1], INK, OL); gface(fY(X - q, X, Y, 0, h), HP.trim[0], HP.trim[1], INK, OL);
+    gface(fX(X, Y, Y - q, 0, h), HP.trimS[0], HP.trimS[1], INK, OL); gface(fX(X, y0 + q, y0, 0, h), HP.trimS[0], HP.trimS[1], INK, OL); }
+  // вход: арка в белой раме на фронтоне (рисуется в плоскости стены)
+  const arch = (r, bot) => { const P = []; P.push(lift(X, my - r, bot)); for (let k = 0; k <= 12; k++) { const a = Math.PI - k / 12 * Math.PI; P.push(lift(X, my + Math.cos(a) * r, 8 + Math.sin(a) * r * 30)); } P.push(lift(X, my + r, bot)); return P; };
+  poly(arch(.3, 0), HP.trimS[0], INK, OL * OLK); poly(arch(.23, 0), '#3b2416', INK, OL * OLK);
+  { const sh = arch(.23, 0); ctx.save(); shape(sh); ctx.clip(); poly([lift(X, my - .2, 0), lift(X, my + .2, 0), lift(X, my + .2, 2.5), lift(X, my - .2, 2.5)], 'rgba(120,80,40,.5)'); ctx.restore(); }   // подстилка внутри
+  // тень от свеса — под кромкой, на фасаде и под кромками фронтона
+  { ctx.save(); shape(fY(x0, X, Y, 0, h)); ctx.clip(); hShadeLine(lift(x0, Y, h - o * TH / 2 - 3.5), lift(X, Y, h - o * TH / 2 - 3.5), 6); ctx.restore();
+    const zg = -o * TH / 2 - 2.6, sideF = [lift(X, y0, 0), lift(X, Y, 0), lift(X, Y, h), lift(X, my, rz - 2), lift(X, y0, h)];
+    ctx.save(); shape(sideF); ctx.clip(); hShadeLine(lift(X, Y, h + 2 + zg), lift(X, my, rz + zg), 8); hShadeLine(lift(X, my, rz + zg), lift(X, y0, h + 2 + zg), 8); ctx.restore(); }
+  // передний скат: белый карниз, черепица; кромки фронтона «на ус» — как у дома
+  const A = lift(x0 - o, Y + o, h - 1), B = lift(X + o, Y + o, h - 1), C = lift(X + o, my, rz), D = lift(x0 - o, my, rz), Bk = lift(X + o, y0 - o, h - 1), th = rakeDrop(C, B, 2.6), dn = p => ({ x: p.x, y: p.y + th });
+  gface([A, B, dn(B), dn(A)], HP.trim[0], HP.trim[1], INK, OL);
+  const front = [D, C, B, A]; gface(front, HP.roof[0], HP.roof[1], INK, OL); shingles(front, 4, 5);
+  { const dd = 2.6, nrm = (p, q) => { let nx = -(q.y - p.y), ny = q.x - p.x; const l = Math.hypot(nx, ny); nx /= l; ny /= l; if (ny < 0) { nx = -nx; ny = -ny; } return { x: nx * dd, y: ny * dd }; };
+    const nF = nrm(C, B), nB = nrm(Bk, C), off = (p, n) => ({ x: p.x + n.x, y: p.y + n.y }), a1 = off(C, nF), f1 = off(B, nF), b1 = off(Bk, nB), a2 = off(C, nB);
+    const den = (f1.x - a1.x) * (a2.y - b1.y) - (f1.y - a1.y) * (a2.x - b1.x), tt = ((b1.x - a1.x) * (a2.y - b1.y) - (b1.y - a1.y) * (a2.x - b1.x)) / den, M = { x: a1.x + (f1.x - a1.x) * tt, y: a1.y + (f1.y - a1.y) * tt };
+    const atX = (p, q, x) => ({ x, y: p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x) });
+    gface([Bk, C, M, atX(b1, a2, Bk.x)], HP.trimS[0], HP.trimS[1], INK, OL); gface([C, B, atX(a1, f1, B.x), M], HP.trim[0], HP.trim[1], INK, OL); }
+  ctx.lineCap = 'round'; seg(D, C, INK, 3.6); seg(D, C, HP.roofB[0], 2); ctx.lineCap = 'butt';
+  // миска: объёмная, с кормом — у входа справа
+  { const bw = lift(1.45, 5.3, 0), rx = 6, ry = 3, hb = 2.6;
+    ctx.save(); ctx.filter = `blur(${(1.5 * ctx.getTransform().a).toFixed(1)}px)`; ctx.fillStyle = 'rgba(40,25,10,.3)'; ctx.beginPath(); ctx.ellipse(bw.x + 1, bw.y + .5, rx + 1, ry + .6, 0, 0, 7); ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.ellipse(bw.x, bw.y - hb, rx, ry, 0, Math.PI, 0, true); ctx.lineTo(bw.x + rx * .85, bw.y); ctx.ellipse(bw.x, bw.y, rx * .85, ry * .85, 0, 0, Math.PI); ctx.closePath();
+    ctx.fillStyle = HP.roof[1]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(bw.x, bw.y - hb, rx, ry, 0, 0, 7); ctx.fillStyle = HP.roof[0]; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(bw.x, bw.y - hb + .3, rx * .7, ry * .6, 0, 0, 7); ctx.fillStyle = '#c98a4a'; ctx.fill();
+    for (const [dx, dy] of [[-2, 0], [1, -.6], [2.5, .3], [-.5, .8]]) circle(bw.x + dx, bw.y - hb + .3 + dy, .9, '#a86a34'); }
+  const c = iso(2.55, 4.75);
   ctx.fillStyle = 'rgba(30,50,15,.25)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 9, 4, 0, 0, 7); ctx.fill();
   if (S.night) emoji('💤', c.x + 8, c.y - 22, 10);
-  drawDog(c.x, c.y, 0, S.night);   // собака неподвижна
+  drawDog(c.x, c.y, 0, S.night);   // собака сидит сбоку от входа, вход видно
 }
 function drawDog(x, y, t, sleep) {   // собака у будки: сидит, виляет хвостом, дышит; ночью спит калачиком
   const FUR = '#e3b273', DARK = '#a8692f', LIGHT = '#f8e6c8';
@@ -11657,36 +11844,103 @@ function toonCyl(cx, cy, rx, ry, h, top) {
   ctx.fillStyle = top; ctx.beginPath(); ctx.ellipse(cx, cy - h, rx * .72, ry * .68, 0, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(cx - rx * .2, cy - h - ry * .15, rx * .3, ry * .18, 0, 0, 7); ctx.fill();
 }
-function drawWell(d, t) {   // уют 3: колодец
-  if ((S.up.cozy || 0) < 3) return;
-  softShadow(4.1, 8.1, 4.9, 8.9, .28);
-  const c = iso(4.5, 8.5);
-  toonCyl(c.x, c.y - 1, 16, 8, 13, '#2f6d93');
-  toonPost(4.12, 8.5, 12, 38); toonPost(4.88, 8.5, 12, 38);   // стойки стоят на кольце
-  seg(lift(4.12, 8.5, 30), lift(4.88, 8.5, 30), INK, 4); seg(lift(4.12, 8.5, 30), lift(4.88, 8.5, 30), '#a87a48', 2.6);   // ворот
-  const hd = lift(4.95, 8.5, 30); seg(hd, { x: hd.x + 5, y: hd.y + 5 }, INK, 2);
-  const b = lift(4.5, 8.5, 22), r = lift(4.5, 8.5, 30);   // ведро висит неподвижно — колодец в спрайте
-  seg(r, b, '#5b3a22', 1.1); emoji('🪣', b.x, b.y + 3, 10);
-  const R1 = [lift(3.95, 8.2, 36), lift(5.05, 8.2, 36), lift(5.05, 8.5, 45), lift(3.95, 8.5, 45)];
-  const R2 = [lift(3.95, 8.5, 45), lift(5.05, 8.5, 45), lift(5.05, 8.8, 36), lift(3.95, 8.8, 36)];
-  gface(R1, '#b8584a', '#9c4438', INK, 1.3); gface(R2, '#e0705f', '#c24f42', INK, 1.4);
-  gface(fX(5.05, 8.5, 8.8, 34.5, 36), '#8a3a2e', '#6e2c24', null);
-  seg(mix(R2[0], R2[3], .5), mix(R2[1], R2[2], .5), 'rgba(120,30,25,.35)', 1.2);
-  seg(R2[0], R2[1], 'rgba(255,225,205,.55)', 1.5);
+function gableEnd(C, B, Bk, dd, light, side) {   // кромки фронтона «на ус» у правого торца: C — конёк, B — низ переднего ската, Bk — низ заднего
+  const nrm = (p, q) => { let nx = -(q.y - p.y), ny = q.x - p.x; const l = Math.hypot(nx, ny); nx /= l; ny /= l; if (ny < 0) { nx = -nx; ny = -ny; } return { x: nx * dd, y: ny * dd }; };
+  const nF = nrm(C, B), nB = nrm(Bk, C), off = (p, n) => ({ x: p.x + n.x, y: p.y + n.y }), a1 = off(C, nF), f1 = off(B, nF), b1 = off(Bk, nB), a2 = off(C, nB);
+  const den = (f1.x - a1.x) * (a2.y - b1.y) - (f1.y - a1.y) * (a2.x - b1.x), tt = ((b1.x - a1.x) * (a2.y - b1.y) - (b1.y - a1.y) * (a2.x - b1.x)) / den, M = { x: a1.x + (f1.x - a1.x) * tt, y: a1.y + (f1.y - a1.y) * tt };
+  const atX = (p, q, x) => ({ x, y: p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x) });
+  gface([Bk, C, M, atX(b1, a2, Bk.x)], side[0], side[1], INK, 1.6); gface([C, B, atX(a1, f1, B.x), M], light[0], light[1], INK, 1.6);
 }
-function drawSwing(d, t) {   // уют 4: качели у лавки
+function drawWell(d, t) {   // уют 3: колодец — каменный сруб, две стойки, ворот с цепью, двускатная крыша в палитре дома
+  if ((S.up.cozy || 0) < 3) return;
+  const cx0 = 4.5, cy0 = 8.5, OL = 1.6, H = 13, c = iso(cx0, cy0), rx = 17, ry = 8.5, cY = c.y - 1; let cY2 = cY - H;
+  softShadow(4.05, 8.05, 4.95, 8.95, .3);
+  // каменный сруб: кладка рядами со сдвигом, сверху — каменный бортик
+  const body = () => { ctx.beginPath(); ctx.moveTo(c.x - rx, cY); ctx.ellipse(c.x, cY, rx, ry, 0, Math.PI, 0, true); ctx.lineTo(c.x + rx, cY - H); ctx.ellipse(c.x, cY - H, rx, ry, 0, 0, Math.PI, false); ctx.closePath(); };
+  // сухая кладка: ряды плоских камней разной длины и оттенка, тень справа, мох у земли
+  const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5; return x - Math.floor(x); };
+  const SC = ['#c4b493', '#b09f7e', '#cfc0a0', '#a39477', '#bcaa88', '#978a70', '#c9bb9e'];
+  const ring = (a0, a1, z0, z1) => { ctx.beginPath(); for (let k = 0; k <= 10; k++) { const a = a0 + (a1 - a0) * k / 10; ctx.lineTo(c.x + Math.cos(a) * rx, cY - z0 + Math.sin(a) * ry); } for (let k = 10; k >= 0; k--) { const a = a0 + (a1 - a0) * k / 10; ctx.lineTo(c.x + Math.cos(a) * rx, cY - z1 + Math.sin(a) * ry); } ctx.closePath(); };
+  { body(); ctx.fillStyle = '#6b604f'; ctx.fill(); ctx.save(); body(); ctx.clip();
+    const rows = 4, rh = H / rows;
+    for (let r = 0; r < rows; r++) { let a = -rnd(r * 7) * .25, i = 0;
+      while (a < Math.PI) { const len = .28 + rnd(r * 31 + i * 7) * .32, a1 = Math.min(Math.PI + .1, a + len), z0 = r * rh + .5 + rnd(r * 17 + i * 3) * .5, z1 = (r + 1) * rh - .4 - rnd(r * 19 + i * 5) * .5;
+        ring(a + .025, a1 - .025, z0, z1); ctx.fillStyle = SC[Math.floor(rnd(r * 13 + i * 5) * SC.length)]; ctx.fill();
+        ring(a + .025, a1 - .025, z1 - .9, z1); ctx.fillStyle = 'rgba(255,250,235,.18)'; ctx.fill();   // светлая верхняя кромка камня
+        a = a1; i++; } }
+    { const sh = ctx.createLinearGradient(c.x - rx, 0, c.x + rx, 0); sh.addColorStop(0, 'rgba(255,250,240,.12)'); sh.addColorStop(.55, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(40,30,20,.3)'); ctx.fillStyle = sh; ctx.fillRect(c.x - rx - 2, cY - H - ry, rx * 2 + 4, H + ry * 3); }
+    { const mg = ctx.createLinearGradient(0, cY + ry, 0, cY + ry - H * .75); mg.addColorStop(0, 'rgba(90,150,45,.6)'); mg.addColorStop(1, 'rgba(90,150,45,0)'); ctx.fillStyle = mg; ctx.fillRect(c.x - rx - 2, cY - H - ry, rx * 2 + 4, H + ry * 3); }   // мох у земли
+    ctx.restore(); ctx.beginPath(); ctx.moveTo(c.x - rx, cY - H); ctx.lineTo(c.x - rx, cY); ctx.ellipse(c.x, cY, rx, ry, 0, Math.PI, 0, true); ctx.lineTo(c.x + rx, cY - H); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke(); }   // верхний край закрывает бортик — без второй линии
+  // бортик из плоских плит: толщина по краю, плиты разной длины со стыками
+  { const R1 = rx + 1.5, R2 = ry + .8, I1 = rx * .74, I2 = ry * .7, tz = 4, top = cY - H - tz;
+    ctx.beginPath(); ctx.ellipse(c.x, cY - H, R1, R2, 0, 0, Math.PI); ctx.lineTo(c.x - R1, top); ctx.ellipse(c.x, top, R1, R2, 0, Math.PI, 0, true); ctx.closePath(); ctx.fillStyle = '#a89a7e'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(c.x, top, R1, R2, 0, 0, 7); ctx.fillStyle = '#d6cab0'; ctx.fill(); ctx.stroke();
+    let a = .3, i = 0; ctx.strokeStyle = 'rgba(90,75,55,.55)'; ctx.lineWidth = .9;
+    while (a < 6.5) { const q1 = { x: c.x + Math.cos(a) * I1, y: top + Math.sin(a) * I2 }, q2 = { x: c.x + Math.cos(a) * R1, y: top + Math.sin(a) * R2 };
+      ctx.beginPath(); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
+      if (Math.sin(a) > .05) { ctx.beginPath(); ctx.moveTo(q2.x, q2.y); ctx.lineTo(q2.x, q2.y + tz); ctx.stroke(); }
+      if (rnd(i * 3 + 1) > .5) { const b1 = a + .1, b2 = a + .35; ctx.save(); ctx.beginPath(); ctx.ellipse(c.x, top, R1, R2, 0, b1, b2); ctx.ellipse(c.x, top, I1, I2, 0, b2, b1, true); ctx.closePath(); ctx.fillStyle = 'rgba(120,105,80,.12)'; ctx.fill(); ctx.restore(); }
+      a += .45 + rnd(i * 11) * .35; i++; }
+    cY2 = top; }
+  ctx.beginPath(); ctx.ellipse(c.x, cY2, rx * .74, ry * .7, 0, 0, 7); ctx.fillStyle = '#3d4a52'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke();   // колодец внутри
+  ctx.save(); ctx.beginPath(); ctx.ellipse(c.x, cY2, rx * .74, ry * .7, 0, 0, 7); ctx.clip();
+  ctx.beginPath(); ctx.ellipse(c.x + 2, cY2 + 2.4, rx * .66, ry * .5, 0, 0, 7); ctx.fillStyle = '#2f6d93'; ctx.fill();   // вода глубже края
+  ctx.beginPath(); ctx.ellipse(c.x - 2, cY2 + 1.6, rx * .22, ry * .12, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fill(); ctx.restore();
+  // стойки на бортике (внутри его кольца) и ворот между ними: левая стойка, бревно, правая — по глубине
+  const zR = 50, zE = 43, zW = 28, pw = .06, xl = 4.12, xr = 4.88 - pw, post = x => toonBox(x, cy0 - pw / 2, pw, pw, zR - 7 - H, HP.wood, HP.woodS, ['#d1a06a', '#b98756'], H + 4, OL);
+  post(xl);
+  { const a = lift(xl + pw, cy0, zW), b = lift(xr, cy0, zW); seg(a, b, INK, 4.4); seg(a, b, HP.wood[1], 2.8); seg({ x: a.x, y: a.y - .8 }, { x: b.x, y: b.y - .8 }, HP.wood[0], 1);   // бревно-ворот
+    for (let k = 0; k < 3; k++) { const q = lift(4.43 + k * .05, cy0, zW); seg({ x: q.x, y: q.y - 1.8 }, { x: q.x - .7, y: q.y + 1.8 }, '#7a5a3a', 1); } }   // намотанная верёвка
+  post(xr);
+  { const ax = lift(4.88, cy0, zW), hd = lift(5.0, cy0, zW), h2 = lift(5.0, cy0 + .12, zW - 7), g2 = lift(5.13, cy0 + .12, zW - 7);   // ручка: ось из стойки, колено вниз-вперёд, деревянная рукоять
+    for (const [p, q] of [[ax, hd], [hd, h2]]) { seg(p, q, INK, 3); seg(p, q, '#9aa0a8', 1.6); }
+    ctx.lineCap = 'round'; seg(h2, g2, INK, 4.4); seg(h2, g2, HP.wood[0], 2.8); ctx.lineCap = 'butt'; circle(hd.x, hd.y, 1.6, '#3b2416'); }
+  // ведро на верёвке над водой
+  { const r = lift(4.5, cy0, zW - 1.5), q = lift(4.5, cy0, 14.5); seg(r, { x: q.x, y: q.y - 6 }, '#7a5a3a', 1.1);
+    const top = q.y - 6, bw = 4.4, bb = 3.2, hh = 6;
+    poly([{ x: q.x - bw, y: top }, { x: q.x + bw, y: top }, { x: q.x + bb, y: top + hh }, { x: q.x - bb, y: top + hh }], HP.wood[0], INK, OL * OLK);
+    for (const f of [.3, .75]) seg({ x: q.x - bw + (bw - bb) * f, y: top + hh * f }, { x: q.x + bw - (bw - bb) * f, y: top + hh * f }, '#8a8f96', 1);
+    ctx.beginPath(); ctx.arc(q.x, top, bw - .6, Math.PI, 0); ctx.strokeStyle = '#3b2416'; ctx.lineWidth = .8; ctx.stroke(); }
+  // крыша: конёк вдоль x, лежит на стойках; задний скат, щипец из досок, передний скат с карнизом, кромки «на ус»
+  const o = .1, x0 = xl - o, X = xr + pw + o, y0 = cy0 - .3, Y = cy0 + .3;
+  const back = [lift(x0, cy0, zR), lift(X, cy0, zR), lift(X, y0, zE), lift(x0, y0, zE)];
+  gface(back, HP.roofB[0], HP.roofB[1], INK, OL);
+  const G = [lift(X - o, y0 + .08, zE + 1.5), lift(X - o, Y - .08, zE + 1.5), lift(X - o, cy0, zR - 1)];   // щипец
+  gface(G, HP.woodS[0], HP.woodS[1], INK, OL); ctx.save(); shape(G); ctx.clip(); for (let z = zE + 3.5; z < zR; z += 2.6) seg(lift(X - o, y0, z), lift(X - o, Y, z), 'rgba(80,45,20,.4)', .9); ctx.restore();
+  const A = lift(x0, Y, zE), B = lift(X, Y, zE), C = lift(X, cy0, zR), D = lift(x0, cy0, zR), Bk = lift(X, y0, zE), dd = 2.2;
+  { // все кромки одной толщины dd поперёк: карниз и обе кромки фронтона; стыки — «на ус» по пересечению внутренних линий
+    const nrm = (p, q) => { let nx = -(q.y - p.y), ny = q.x - p.x; const l = Math.hypot(nx, ny); nx /= l; ny /= l; if (ny < 0) { nx = -nx; ny = -ny; } return { x: nx * dd, y: ny * dd }; };
+    const off = (p, n) => ({ x: p.x + n.x, y: p.y + n.y }), X2 = (p1, p2, q1, q2) => { const d = (p2.x - p1.x) * (q2.y - q1.y) - (p2.y - p1.y) * (q2.x - q1.x), t = ((q1.x - p1.x) * (q2.y - q1.y) - (q1.y - p1.y) * (q2.x - q1.x)) / d; return { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t }; };
+    const nE = nrm(A, B), nF = nrm(C, B), nB = nrm(Bk, C);
+    const PB = X2(off(A, nE), off(B, nE), off(C, nF), off(B, nF)), M = X2(off(C, nF), off(B, nF), off(Bk, nB), off(C, nB)), PK = { x: Bk.x, y: X2(off(Bk, nB), off(C, nB), Bk, { x: Bk.x, y: Bk.y + 10 }).y };
+    const front = [D, C, B, A];
+    const vB = { x: B.x, y: B.y + 10 }, PE = X2(off(A, nE), off(B, nE), B, vB), BF = X2(off(C, nF), off(B, nF), B, vB);   // угол срезан вертикально: карниз и кромка фронтона кончаются на одной вертикали, кромка поверх
+    gface([A, B, PE, X2(off(A, nE), off(B, nE), A, { x: A.x, y: A.y + 10 })], HP.trim[0], HP.trim[1], INK, OL);   // карниз: левый торец вертикальный, как у дома
+    gface(front, HP.roof[0], HP.roof[1], INK, OL); shingles(front, 3, 4);
+    gface([Bk, C, M, PK], HP.trimS[0], HP.trimS[1], INK, OL); gface([C, B, BF, M], HP.trim[0], HP.trim[1], INK, OL); }
+  ctx.lineCap = 'round'; seg(D, C, INK, 3.6); seg(D, C, HP.roofB[0], 2); ctx.lineCap = 'butt';
+}
+function drawSwing(d, t) {   // уют 4: качели — А-образные стойки из брусьев с распоркой, перекладина, сиденье из досок на верёвках
   if ((S.up.cozy || 0) < 4) return;
-  const y = 9.5, z = 36;
-  softShadow(1.1, 9.2, 2.9, 9.8, .2);
-  for (const x of [1.1, 2.9]) for (const dy of [-.28, .28]) {   // А-образные стойки
-    const a = lift(x, y + dy, 0), b = lift(x, y, z);
-    seg(a, b, INK, 5); seg(a, b, '#b98a55', 3.2); seg({ x: a.x - .8, y: a.y }, { x: b.x - .8, y: b.y }, 'rgba(255,230,190,.5)', 1);
-  }
-  const a = lift(1.0, y, z), b = lift(3.0, y, z);
-  seg(a, b, INK, 6.5); seg(a, b, '#a87a48', 4.5); seg({ x: a.x, y: a.y - 1.2 }, { x: b.x, y: b.y - 1.2 }, 'rgba(255,230,190,.55)', 1.2);
-  const sw = 0;   // качели неподвижны (анимации убраны — телефон меньше греется)
-  for (const x of [1.6, 2.4]) seg(lift(x, y, z), lift(x, y + sw, 11), '#6b4a30', 1.4);
-  toonBox(1.55, y + sw - .13, .9, .26, 2.5, ['#e2b679', '#b98a55'], ['#c99a62', '#9e7140'], ['#f0c98e', '#dcae70'], 9, 1.1);
+  const y = 9.5, z = 36, OL = 1.6, w = .1, wd = HP.wood, ws = HP.woodS, wt = ['#d1a06a', '#b98756'];
+  softShadow(1.05, 9.15, 2.95, 9.85, .22);
+  const leg = (x, dy) => {   // наклонный брус: лицо в плоскости x и узкий бок, сходится к вершине
+    const a0 = y + dy - w / 2, a1 = y + dy + w / 2, b0 = y - w / 2, b1 = y + w / 2, zt = z - 2;
+    gface([lift(x, a0, 0), lift(x, a1, 0), lift(x, b1, zt), lift(x, b0, zt)], ws[0], ws[1], INK, OL);
+    gface([lift(x - w, a1, 0), lift(x, a1, 0), lift(x, b1, zt), lift(x - w, b1, zt)], wd[0], wd[1], INK, OL);
+  };
+  const brace = x => { const za = 12, k = (za + 1.2) / (z - 2), ya = y - .3 * (1 - k) + w / 2, yb = y + .3 * (1 - k) - w / 2; toonBox(x - w * .8, ya, w * .6, yb - ya, 2.4, wd, ws, wt, za, OL); };   // распорка ровно между внутренними гранями стоек
+  for (const x of [1.15, 2.95]) leg(x, -.3);
+  // сиденье на верёвках
+  const rope = (x, dy, zb) => { const p = lift(x, y + Math.sign(dy) * .07, z - 2), q = lift(x, y + dy, zb);   // от нижнего ребра перекладины
+    seg(p, q, INK, 2.2); seg(p, q, '#b08a5a', 1); };
+  for (const x of [1.6, 2.4]) rope(x, -.12, 12.2);   // задние верёвки — за сиденьем, к его верху
+  toonBox(1.5, y - .14, 1, .28, 2.2, wd, ws, wt, 10, OL);
+  ctx.save(); shape([lift(1.5, y - .14, 12.2), lift(2.5, y - .14, 12.2), lift(2.5, y + .14, 12.2), lift(1.5, y + .14, 12.2)]); ctx.clip(); seg(lift(1.5, y, 12.2), lift(2.5, y, 12.2), 'rgba(110,70,35,.4)', 1); ctx.restore();
+  for (const x of [1.6, 2.4]) { rope(x, .14, 9.6); const k = lift(x, y + .14, 9.6); circle(k.x, k.y, 1.4, INK); circle(k.x, k.y, .8, '#b08a5a'); }   // передние верёвки — поверх края сиденья, узел под ним
+  { ctx.save(); ctx.filter = `blur(${(2 * ctx.getTransform().a).toFixed(1)}px)`; poly([lift(1.55, y - .1, 0), lift(2.6, y - .1, 0), lift(2.65, y + .25, 0), lift(1.6, y + .25, 0)], 'rgba(40,25,10,.25)'); ctx.restore(); }
+  for (const x of [1.15, 2.95]) { brace(x); leg(x, .3); }
+  toonBox(1.0, y - .07, 2.1, .14, 3.4, wd, ws, wt, z - 2, OL);   // перекладина лежит на вершинах стоек
 }
 
 const LIGHT_COLORS = ['#ffd84d', '#ff6b6b', '#6bd3ff', '#9cff6b'];
@@ -11696,12 +11950,13 @@ function gableRoofX(x0, y0, X, Y, h, rz, o, light, dark, rows = 4, th = 4, backE
   const back = [lift(x0 - o, y0 - o, h), lift(X + o, y0 - o, h), lift(X + o, mid, rz), lift(x0 - o, mid, rz)];
   const front = [lift(x0 - o, mid, rz), lift(X + o, mid, rz), lift(X + o, Y + o, h), lift(x0 - o, Y + o, h)];
   gface(back, darken(dark, .9), darken(dark, .75), INK, 1.4);
+  shingles([back[3], back[2], back[1], back[0]], rows + 1, Math.max(4, Math.round((X - x0) * 2.4)));
   if (backEdge) gface([lift(X + o, y0 - o, h), lift(X + o, mid, rz), lift(X + o, mid, rz - th), lift(X + o, y0 - o, h - th)], darken(dark, .62), darken(dark, .52), INK, 1.2);   // торец дальнего ската
   gface([lift(X + o, mid, rz), lift(X + o, Y + o, h), lift(X + o, Y + o, h - th), lift(X + o, mid, rz - th)], darken(dark, .7), darken(dark, .6), INK, 1.2);   // торец ската
   gface([front[3], front[2], { x: front[2].x, y: front[2].y + th }, { x: front[3].x, y: front[3].y + th }], darken(dark, .75), darken(dark, .6), INK, 1.2);   // карниз
   gface(front, light, dark, INK, 1.5);
-  for (let k = 1; k < rows; k++) { const f = k / rows, a = mix(front[0], front[3], f), b = mix(front[1], front[2], f);
-    seg(a, b, 'rgba(70,25,15,.35)', 1.3); seg({ x: a.x, y: a.y + 1.5 }, { x: b.x, y: b.y + 1.5 }, 'rgba(255,220,200,.2)', 1); }
+  shingles(front, rows + 1, Math.max(4, Math.round((X - x0) * 2.4)));
+  shape(front); ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * OLK; ctx.stroke();
   seg(front[0], front[1], 'rgba(255,230,210,.55)', 1.8);   // блик на коньке
 }
 function drawSeasonStand() {   // сезонная пристройка: маленький ларёк-холодильник между лавками, 2 места
@@ -11725,58 +11980,63 @@ function drawSeasonStand() {   // сезонная пристройка: мал�
 function drawStall(d, t) {
   if (d.b && !S.up.stall2) {   // место под вторую лавку: пунктир с замком
     if (upLocked('stall2')) return;
-    ctx.setLineDash([4, 4]); shape([lift(3, 10, 0), lift(5, 10, 0), lift(5, 11, 0), lift(3, 11, 0)]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+    ctx.setLineDash([4, 4]); shape([lift(3, 10, 0), lift(5, 10, 0), lift(5, 11, 0), lift(3, 11, 0)]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5 * OLK; ctx.stroke(); ctx.setLineDash([]);
     const q = lift(4, 10.5, 0); ctx.globalAlpha = .8; emoji('🔒', q.x, q.y - 3, 12); ctx.globalAlpha = 1; return;
   }
   // «Нарядная лавка»: 0 — простая; 1 — вывеска «ФЕРМА»; 2 — полосатый тент; 3 — ящик с цветами; 4 — гирлянда; 5 — бочка и корзина; 6 — фонари и золотая вывеска
   const L = S.up.sign, closed = (isRest() || isFair()) && !S.night;
   const AW = L >= 2, x0 = 2.92, x1 = 5.08, yb = 10.04, yf = 11.2, zb = STALL_AW.zb, zf = STALL_AW.zf;   // тент: задний край над фермером, передний — над покупателем
-  softShadow(3, 10, 5, 11.2, .25);
+  const OL = 1.6, wt = ['#d1a06a', '#b98756'], pw = .08;
+  softShadow(2.85, 9.9, 5.15, 11.45, .3);
+  // помост из досок: на нём стоит вся лавка
+  const DZ = 3, dx0 = 2.85, dx1 = 5.15, dy0 = 9.85, dy1 = 11.4;
+  toonBox(dx0, dy0, dx1 - dx0, dy1 - dy0, DZ, HP.woodS, HP.woodS, HP.wood, 0, OL);
+  ctx.save(); shape([lift(dx0, dy0, DZ), lift(dx1, dy0, DZ), lift(dx1, dy1, DZ), lift(dx0, dy1, DZ)]); ctx.clip();
+  for (let y = dy0 + .19; y < dy1; y += .19) seg(lift(dx0, y, DZ), lift(dx1, y, DZ), 'rgba(110,70,35,.35)', 1); ctx.restore();
   // задние столбы и вывеска
-  const pz = AW ? zb + 16 : 64;
-  toonPost(3.01, 10.01, 0, pz, .06); toonPost(4.99, 10.01, 0, pz, .06);
+  const pz = AW ? zb - DZ : 64 - DZ;
+  for (const x of [2.98, 5.02 - pw]) toonBox(x, 9.98, pw, pw, pz, HP.wood, HP.woodS, wt, DZ, OL);
   if (!AW) stallSign(d, L, 50);
-  // прилавок
-  if (L >= 6) {   // крашеный прилавок: кремовый, понизу красная полоса — в цвет тента
-    gface(fY(3, 5, 11, 0, 15), '#fff3e0', '#ead6b4'); gface(fX(5, 10, 11, 0, 15), '#e6d2ae', '#cdb48a');
-    gface(fY(3, 5, 11, 0, 4), AW_RED[0], AW_RED[1], null, 0); gface(fX(5, 10, 11, 0, 4), AW_RED[1], darken(AW_RED[1], .85), null, 0);
-    shape(fY(3, 5, 11, 0, 15)); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); shape(fX(5, 10, 11, 0, 15)); ctx.stroke();
-  } else {
-    const front = L >= 1 ? ['#e3ad72', '#b88049'] : ['#d9a066', '#a8743f'];
-    gface(fY(3, 5, 11, 0, 15), front[0], front[1]); gface(fX(5, 10, 11, 0, 15), '#b8834d', '#8f5b2b');
-    for (const x of [3.4, 3.8, 4.2, 4.6]) seg(lift(x, 11, 1), lift(x, 11, 14), 'rgba(110,65,30,.35)', 1);
-    for (const y of [10.33, 10.66]) seg(lift(5, y, 1), lift(5, y, 14), 'rgba(90,50,20,.35)', 1);
-  }
-  toonBox(2.95, 9.95, 2.1, 1.1, 2, ['#c99a62', '#a87a48'], ['#a87a48', '#8f6538'], ['#f0c98e', '#dcae70'], 15, 1.3);
-  seg(lift(2.95, 11.05, 17), lift(5.05, 11.05, 17), 'rgba(255,240,210,.7)', 1.2);
+  // прилавок: рама из брусьев и филёнки; на 6 уровне — крашеный, кремовый с красными филёнками
+  const cz0 = DZ, cz1 = 17, F = L >= 6 ? [HP.trim, HP.trimS] : [HP.wood, HP.woodS], P = L >= 6 ? [HP.roof, [HP.roof[1], HP.roofB[1]]] : [['#e0b47c', '#c99a62'], ['#c99a62', '#a87a48']];
+  gface(fY(3, 5, 11, cz0, cz1), F[0][0], F[0][1], INK, OL); gface(fX(5, 10, 11, cz0, cz1), F[1][0], F[1][1], INK, OL);
+  { const m = .1, mz = 2.4;   // филёнки: утопленные панели внутри рамы, по три спереди и две сбоку
+    for (let i = 0; i < 3; i++) { const a = 3 + m + i * (2 - m) / 3, b = a + (2 - m) / 3 - m; gface(fY(a, b, 11, cz0 + mz, cz1 - mz), P[0][0], P[0][1], INK, OL);
+      seg(lift(a, 11, cz1 - mz - .6), lift(b, 11, cz1 - mz - .6), 'rgba(40,20,5,.25)', 1.4); seg(lift(b - .02, 11, cz0 + mz), lift(b - .02, 11, cz1 - mz), 'rgba(40,20,5,.2)', 1.2); }
+    for (let i = 0; i < 2; i++) { const a = 10 + m + i * (1 - m) / 2, b = a + (1 - m) / 2 - m; gface(fX(5, a, b, cz0 + mz, cz1 - mz), P[1][0], P[1][1], INK, OL);
+      seg(lift(5, a, cz1 - mz - .6), lift(5, b, cz1 - mz - .6), 'rgba(40,20,5,.25)', 1.4); } }
+  toonBox(2.94, 9.94, 2.12, 1.12, 2.4, HP.woodS, HP.woodS, ['#e0b47c', '#cf9f66'], cz1, OL);   // столешница с напуском
+  seg(lift(2.94, 11.06, cz1 + 2.4), lift(5.06, 11.06, cz1 + 2.4), 'rgba(255,240,210,.6)', 1);
   if (L >= 3) stallFlowerBox();
   if (L >= 5) { stallBarrel(5.42, 10.28); stallBasket(5.38, 10.86); }
-  // ящики с товаром: 3 × 2 на столешнице; закрыто — табличка
+  // ящики с товаром: 3 × 2 на столешнице, сбиты из реек; закрыто — табличка
+  const tz = cz1 + 2.4;
   if (closed) {
-    gface(fY(3.25, 4.75, 10.75, 17, 29), '#fffaf0', '#f0dfb8', '#7a4a2a', 1.6);
-    textOnX(3.25, 10.75, 23, 1.5, isFair() ? 'НА ЯРМАРКЕ' : 'ЗАКРЫТО', '#c0392b', isFair() ? 6.5 : 8);
+    gface(fY(3.25, 4.75, 10.75, tz, tz + 12), '#fffaf0', '#f0dfb8', '#7a4a2a', 1.6);
+    textOnX(3.25, 10.75, tz + 6, 1.5, isFair() ? 'НА ЯРМАРКЕ' : 'ЗАКРЫТО', '#c0392b', isFair() ? 6.5 : 8);
   } else {
     const cells = [[3.12, 10.06], [3.76, 10.06], [4.4, 10.06], [3.12, 10.52], [3.76, 10.52], [4.4, 10.52]];
     const arr = d.b ? S.shop.b : S.shop.a;
     for (let k = 0; k < (d.b ? 6 : shopN()); k++) {   // ящик на каждое место прилавка; кончился товар — ящик бледный
-      const [cx, cy] = cells[k], id = arr[k];
-      toonBox(cx, cy, .5, .4, 5, ['#d9a066', '#b07a45'], ['#b8834d', '#8f5b2b'], ['#6b4327', '#5b3a22'], 17, 1.1);
+      const [cx, cy] = cells[k], id = arr[k], bw = .5, bd = .4, bh = 5;
+      toonBox(cx, cy, bw, bd, bh, ['#e6bf86', '#cf9f66'], ['#c99a62', '#b0814c'], ['#5b3a22', '#4a2f1b'], tz, OL);
+      seg(lift(cx, cy + bd, tz + bh / 2), lift(cx + bw, cy + bd, tz + bh / 2), 'rgba(90,50,20,.55)', 1); seg(lift(cx + bw, cy, tz + bh / 2), lift(cx + bw, cy + bd, tz + bh / 2), 'rgba(90,50,20,.55)', 1);   // щель между рейками
+      for (const x of [cx + .04, cx + bw - .04]) seg(lift(x, cy + bd, tz), lift(x, cy + bd, tz + bh), 'rgba(90,50,20,.4)', 1.4);   // планки по углам
       if (!id) continue;
-      const p = lift(cx + .25, cy + .2, 22);
+      const p = lift(cx + .25, cy + .2, tz + 5);
       if (!(S.inv[id] > 0)) ctx.globalAlpha = .35;
       emoji(GOODS[id].e, p.x, p.y - 7, 20); ctx.globalAlpha = 1;
     }
   }
   if (!AW) return;
-  // передние стойки тента и сам тент
-  // тент держится на задних столбах: косые подпорки снизу (передних стоек нет — товар не заслоняют)
-  for (const x of [3.01, 4.99]) { const a = lift(x, 10.04, zb - 26), b = lift(x, 10.75, zb - 5.5); seg(a, b, INK, 4.2); seg(a, b, '#b98652', 2.4); }
+  // тент на раме: подпорки от задних столбов, передняя перекладина-брус, полотно и фестоны
+  for (const x of [3.0, 4.94]) gface([lift(x, 10.05, zb - 26), lift(x, 10.05, zb - 22), lift(x, yf - .05, zf - 2), lift(x, yf - .05, zf - 6)], HP.wood[0], HP.wood[1], INK, OL);   // косые подпорки
   stallAwning(L, x0, x1, yb, yf, zb, zf);
   stallSign(d, L, zb + 1);   // вывеска — над тентом, у заднего края
 }
 const STALL_DECOR = ['Светлая вывеска «ФЕРМА»', 'Полосатый тент над прилавком', 'Ящик с цветами на прилавке', 'Гирлянда огоньков на тенте', 'Бочка яблок и корзина моркови', 'Плющ на вывеске и крашеный прилавок'];
 const STALL_AW = { zb: 94, zf: 84 };   // тент высоко — товар на прилавке под ним виден целиком
-const AW_RED = ['#e0554a', '#b83a31'], AW_CREAM = ['#fff6e6', '#ecdcc0'];
+const AW_RED = HP.roof, AW_CREAM = HP.trim;   // тент в палитре дома
 function stallSign(d, L, z0) {   // вывеска: 0 — дощечка, 1+ — светлая «ФЕРМА», 6 — золотая рамка
   const xa = 3.01, xb = 4.99, z1 = z0 + (L ? 16 : 11), txt = d.b ? (L ? 'ЛАВКА 2' : 'лавка 2') : L ? 'ФЕРМА' : 'лавка';
   const z2 = z1;
@@ -11791,7 +12051,7 @@ function stallIvy(xa, xb, y, z0, z1) {   // плющ вьётся по рамк�
     if (u < .2) { x = xa; z = z0 + (z1 - z0) * (u / .2); } else if (u < .8) { x = xa + (xb - xa) * ((u - .2) / .6); z = z1; } else { x = xb; z = z1 - (z1 - z0) * ((u - .8) / .2) * .75; }
     const w = Math.sin(u * 46) * 1.3; path.push(lift(x, y, z + (u >= .2 && u < .8 ? w : 0)));
     if (u < .2 || u >= .8) path[path.length - 1].x += w * .8; }
-  ctx.beginPath(); path.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.strokeStyle = '#3c6b2e'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); path.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.strokeStyle = '#3c6b2e'; ctx.lineWidth = 1.6 * OLK; ctx.stroke();
   for (let i = 1; i < N; i += 2) { const q = path[i], a = i * 2.3, sx = Math.cos(a) * 3, sy = Math.sin(a) * 2;
     ctx.beginPath(); ctx.ellipse(q.x + sx, q.y + sy, 2.9, 1.8, a, 0, 7); ctx.fillStyle = i % 4 === 1 ? '#5aa64a' : '#78bf5a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .8; ctx.stroke(); }
   for (const i of [8, 27, 41, 55]) { const q = path[i]; for (let j = 0; j < 5; j++) { const a = j / 5 * Math.PI * 2; circle(q.x + Math.cos(a) * 1.6, q.y - 2 + Math.sin(a) * 1.4, 1.5, INK); }
@@ -11799,26 +12059,27 @@ function stallIvy(xa, xb, y, z0, z1) {   // плющ вьётся по рамк�
 }
 function stallAwning(L, x0, x1, yb, yf, zb, zf) {   // полосатый тент: скат от фермера к покупателю и фестоны по краю
   const n = 8, P = (x, u) => lift(x, yb + (yf - yb) * u, zb + (zf - zb) * u);
+  toonBox(x0 + .02, yf - .07, x1 - x0 - .04, .07, 3, HP.wood, HP.woodS, ['#d1a06a', '#b98756'], zf - 3.5, 1.6);   // передняя перекладина рамы под краем полотна
   for (let k = 0; k < n; k++) { const a = x0 + (x1 - x0) * k / n, b = x0 + (x1 - x0) * (k + 1) / n, C = k % 2 ? AW_CREAM : AW_RED;
     gface([P(a, 0), P(b, 0), P(b, 1), P(a, 1)], C[0], C[1], null, 0); }
-  shape([P(x0, 0), P(x1, 0), P(x1, 1), P(x0, 1)]); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  shape([P(x0, 0), P(x1, 0), P(x1, 1), P(x0, 1)]); ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * OLK; ctx.stroke();
   gface(fX(x1, yb, yf, 0, 0).map((q, i) => i < 2 ? lift(x1, i ? yf : yb, (i ? zf : zb) - 2.5) : lift(x1, i === 2 ? yf : yb, i === 2 ? zf : zb)), AW_RED[1], darken(AW_RED[1], .85), INK, 1);   // толщина правого края
   // фестоны: полукруги по переднему краю
   const m = n, h = 6;
   for (let k = 0; k < m; k++) { const a = x0 + (x1 - x0) * k / m, b = x0 + (x1 - x0) * (k + 1) / m, C = k % 2 ? AW_CREAM : AW_RED, pts = [];
     for (let j = 0; j <= 10; j++) { const u = j / 10; pts.push(lift(a + (b - a) * u, yf, zf - Math.sin(u * Math.PI) * h)); }
-    poly(pts, C[0], INK, 1.2); }
+    poly(pts, C[0], INK, 1.6 * OLK); }
   if (L >= 4) {   // гирлянда: шнур на тенте у переднего края, с лёгкими провисами
     const G = u => { const v = .86 + .05 * Math.abs(Math.sin(u * Math.PI * 4)); return P(x0 + .08 + (x1 - x0 - .16) * u, v); };   // по ткани тента, вдоль переднего края — фестоны открыты
-    ctx.beginPath(); for (let j = 0; j <= 40; j++) { const q = G(j / 40); j ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); } ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); for (let j = 0; j <= 40; j++) { const q = G(j / 40); j ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); } ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 1 * OLK; ctx.stroke();
     for (let k = 0; k <= 12; k++) { const q = G(k / 12 * .999 + .0005); q.y -= 2;
       if (S.night) { ctx.fillStyle = 'rgba(255,220,120,.4)'; ctx.beginPath(); ctx.arc(q.x, q.y + 2, 5, 0, 7); ctx.fill(); }
       circle(q.x, q.y + 2, 2.5, INK); circle(q.x, q.y + 2, 1.8, LIGHT_COLORS[k % 4]); circle(q.x - .5, q.y + 1.4, .55, 'rgba(255,255,255,.8)'); }
   }
 }
 function stallFlowerBox() {   // длинный ящик с цветами на фасаде прилавка
-  const xa = 3.15, xb = 4.85, y = 11.05, z0 = 4, z1 = 10;
-  toonBox(xa, y, xb - xa, .14, z1 - z0, ['#7fb05a', '#5d8a3e'], ['#5d8a3e', '#4a7031'], ['#6b4a2a', '#5a3d22'], z0, 1.1);
+  const xa = 3.15, xb = 4.85, y = 11.03, z0 = 3, z1 = 10;   // ящик стоит на помосте у прилавка
+  toonBox(xa, y, xb - xa, .14, z1 - z0, HP.wood, HP.woodS, ['#6b4a2a', '#5a3d22'], z0, 1.6);
   const cols = ['#ff7a9a', '#ffd84d', '#ffffff', '#c58cff'];
   for (let k = 0; k < 7; k++) { const q = lift(xa + .12 + k * (xb - xa - .24) / 6, y + .07, z1 + 3 + (k % 2) * 2), c = cols[k % 4];
     for (const [dx, dy] of [[-.4, .1], [.5, .3]]) { const l = { x: q.x + dx * 6, y: q.y + 4 + dy * 4 }; ctx.beginPath(); ctx.ellipse(l.x, l.y, 3, 1.6, dx, 0, 7); ctx.fillStyle = '#5aa64a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .8; ctx.stroke(); }
@@ -11830,21 +12091,25 @@ function stallBarrel(x, y) {   // бочка с яблоками справа о
   const c = lift(x, y, 0), rx = 8, ry = 4, h = 18;
   const g = ctx.createLinearGradient(c.x - rx, 0, c.x + rx, 0); g.addColorStop(0, '#c98a4e'); g.addColorStop(.5, '#a86d38'); g.addColorStop(1, '#7d4f26');
   ctx.beginPath(); ctx.moveTo(c.x - rx, c.y); ctx.ellipse(c.x, c.y, rx, ry, 0, Math.PI, 0, true); ctx.bezierCurveTo(c.x + rx + 1.5, c.y - h * .4, c.x + rx + 1.5, c.y - h * .6, c.x + rx, c.y - h);
-  ctx.ellipse(c.x, c.y - h, rx, ry, 0, 0, Math.PI, false); ctx.bezierCurveTo(c.x - rx - 1.5, c.y - h * .6, c.x - rx - 1.5, c.y - h * .4, c.x - rx, c.y); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
-  for (const z of [4, h - 4]) { ctx.beginPath(); ctx.ellipse(c.x, c.y - z, rx + 1, ry, 0, 0, Math.PI); ctx.strokeStyle = '#4a3a2c'; ctx.lineWidth = 1.6; ctx.stroke(); }
-  ctx.beginPath(); ctx.ellipse(c.x, c.y - h, rx, ry, 0, 0, 7); ctx.fillStyle = '#6b4327'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.ellipse(c.x, c.y - h, rx, ry, 0, 0, Math.PI, false); ctx.bezierCurveTo(c.x - rx - 1.5, c.y - h * .6, c.x - rx - 1.5, c.y - h * .4, c.x - rx, c.y); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * OLK; ctx.stroke();
+  { ctx.save(); ctx.clip(); for (const f of [-.75, -.4, -.05, .3, .65]) { const x = c.x + f * rx; seg({ x, y: c.y - h + ry * Math.sqrt(1 - f * f) }, { x, y: c.y + ry * Math.sqrt(1 - f * f) }, 'rgba(70,40,15,.45)', 1); } ctx.restore(); }   // клёпки-доски бочки
+  for (const z of [4, h - 4]) { ctx.beginPath(); ctx.ellipse(c.x, c.y - z, rx + 1, ry, 0, 0, Math.PI); ctx.strokeStyle = '#4a3a2c'; ctx.lineWidth = 1.6 * OLK; ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(c.x, c.y - h, rx, ry, 0, 0, 7); ctx.fillStyle = '#6b4327'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * OLK; ctx.stroke();
   for (const [dx, dy] of [[-4, -1], [0, -2.5], [4, -1], [-2, 1], [2.5, .8]]) { circle(c.x + dx, c.y - h + dy - 1.5, 2.9, INK); circle(c.x + dx, c.y - h + dy - 1.5, 2.2, '#e0393e'); circle(c.x + dx - .7, c.y - h + dy - 2.2, .7, 'rgba(255,255,255,.7)'); }
 }
 function stallBasket(x, y) {   // плетёная корзина с морковью
   const c = lift(x, y, 0), w = 8, h = 9;
   const body = [{ x: c.x - w, y: c.y - h }, { x: c.x + w, y: c.y - h }, { x: c.x + w - 2, y: c.y }, { x: c.x - w + 2, y: c.y }];
-  gface(body, '#e2b46a', '#b9853f', INK, 1.2);
-  ctx.save(); shape(body); ctx.clip(); ctx.strokeStyle = 'rgba(120,75,30,.5)'; ctx.lineWidth = 1;
+  gface(body, '#e2b46a', '#b9853f', INK, 1.6);
+  ctx.save(); shape(body); ctx.clip(); ctx.strokeStyle = 'rgba(120,75,30,.5)'; ctx.lineWidth = 1 * OLK;
   for (let k = 1; k < 3; k++) seg({ x: c.x - w, y: c.y - h + k * h / 3 }, { x: c.x + w, y: c.y - h + k * h / 3 }, 'rgba(120,75,30,.5)', 1);
   for (let k = -2; k <= 2; k++) seg({ x: c.x + k * 3.5, y: c.y - h }, { x: c.x + k * 3, y: c.y }, 'rgba(120,75,30,.4)', 1); ctx.restore();
-  for (const dx of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(c.x + dx - 1.8, c.y - h); ctx.lineTo(c.x + dx + 1.8, c.y - h); ctx.lineTo(c.x + dx + .5, c.y - h - 8); ctx.closePath(); ctx.fillStyle = '#f08a2c'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke();
-    seg({ x: c.x + dx + .3, y: c.y - h }, { x: c.x + dx - 1, y: c.y - h + 2.5 }, '#5aa64a', 1.6); }
-  ctx.beginPath(); ctx.ellipse(c.x, c.y - h, w, 2, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+  for (const dx of [-4, 0, 4]) {   // морковь торчит из корзины плечиками вверх, ботва — пучком над ней
+    const tx = c.x + dx, ty = c.y - h - 1.5;
+    for (const [lx, ly] of [[-2.2, -5.5], [0, -7], [2.2, -5.5]]) { ctx.beginPath(); ctx.moveTo(tx, ty - 1); ctx.quadraticCurveTo(tx + lx * .4, ty + ly * .6, tx + lx, ty + ly); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke(); ctx.strokeStyle = '#5aa64a'; ctx.lineWidth = 1.3; ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(tx - 2, c.y - h + 1.5); ctx.lineTo(tx - 2, ty); ctx.quadraticCurveTo(tx, ty - 1.6, tx + 2, ty); ctx.lineTo(tx + 2, c.y - h + 1.5); ctx.closePath(); ctx.fillStyle = '#f08a2c'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke();
+    seg({ x: tx - 1, y: ty + 1.4 }, { x: tx + .4, y: ty + 1.2 }, 'rgba(160,70,10,.6)', .7); }
+  ctx.beginPath(); ctx.ellipse(c.x, c.y - h, w, 2, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * OLK; ctx.stroke();
 }
 function stallLantern(x, y, z) {   // фонарик на стойке тента
   const q = lift(x, y, z);
@@ -11857,84 +12122,212 @@ function stallLantern(x, y, z) {   // фонарик на стойке тент�
 
 function drawCoop() {
   if (!hens()) return;
-  const x0 = 6, y0 = 8, X = 8, Y = 9, h = ANNEX_H, rz = ANNEX_H + 10;
-  softShadow(x0, y0, X, Y, .26);
-  gface(fY(x0, X, Y, 0, h), '#e0705a', '#b84a36'); gface(fX(X, y0, Y, 0, h), '#c55a44', '#9c3a28');
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, 8.5, rz)], '#c55a44', '#b24c38', INK, 1.4);   // фронтон
-  for (let k = 1; k < 10; k++) seg(lift(x0 + k * .2, Y, 1), lift(x0 + k * .2, Y, h - 1), 'rgba(110,30,20,.3)', 1);
-  for (let k = 1; k < 5; k++) seg(lift(X, y0 + k * .2, 1), lift(X, y0 + k * .2, h - 1), 'rgba(90,25,15,.3)', 1);
-  for (const [x, y] of [[x0, Y], [X, Y], [X, y0]]) { vline(x, y, 0, h, INK, 4.2); vline(x, y, 0, h, '#f6eedd', 2.6); }   // белые уголки
-  gface(fY(6.72, 7.28, Y, 0, 12), '#5b3a22', '#3b2416', INK, 1.4);               // дверца для кур
-  gface([lift(6.8, Y, 0), lift(7.2, Y, 0), lift(7.2, Y + .45, 0), lift(6.8, Y + .45, 0)], '#d9a066', '#b5864f', INK, 1);   // лесенка
-  for (const f of [.15, .3]) seg(lift(6.8, Y + f, .2), lift(7.2, Y + f, .2), 'rgba(90,50,20,.5)', 1);
-  toonWin('y', Y, 6.18, 6.55, 13, 21, false);
-  gableRoofX(x0, y0, X, Y, h, rz, .15, '#9a6448', '#6e4230');
+  const OL = 1.5;   // одна толщина обводки для всех частей постройки (× OLK в gface)
+  const x0 = 6, y0 = 8, X = 8, Y = 9, h = ANNEX_H, rz = ANNEX_H + 10, FH = 5;
+  softShadow(x0, y0, X, Y, .42);
+  const e = 0, px0 = x0 - e, py0 = y0 - e, pX = X + e, pY = Y + e;
+  // мягкая размытая тень под всем зданием, чуть вправо-вниз
+  ctx.save(); ctx.filter = `blur(${(4 * ctx.getTransform().a).toFixed(1)}px)`; poly([lift(x0 - .05, y0 + .05, 0), lift(X + .35, y0 + .05, 0), lift(X + .45, Y + .4, 0), lift(x0 + .1, Y + .38, 0)], 'rgba(40,25,10,.42)'); ctx.restore();
+  // каменный цоколь: короб чуть шире стен, сверху видна полка
+  gface(fY(px0, pX, pY, 0, FH), '#b9b2a6', '#958d80', INK, OL); gface(fX(pX, py0, pY, 0, FH), '#9c9488', '#7c7569', INK, OL);
+  const stoneRow = (P, L, n, lt, dk) => { for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) { const u0 = (k + (r ? .5 : 0)) / n, u1 = u0 + 1 / n; if (u0 >= 1) continue;
+      const a = Math.max(0, u0) + .012, b = Math.min(1, u1) - .012, z0 = r * FH / 2 + .5, z1 = (r + 1) * FH / 2 - .4;
+      shape([P(a, z0), P(b, z0), P(b, z1), P(a, z1)]); ctx.fillStyle = (k + r) % 3 ? lt : dk; ctx.fill(); ctx.strokeStyle = 'rgba(70,55,45,.55)'; ctx.lineWidth = .7; ctx.stroke();
+      seg(P(a + .01, z1 - .3), P(b - .01, z1 - .3), 'rgba(255,255,255,.35)', .7); } };
+  stoneRow((u, z) => lift(px0 + (pX - px0) * u, pY, z), 0, 7, '#d6d0c4', '#c2bbae');
+  stoneRow((u, z) => lift(pX, pY - (pY - py0) * u, z), 0, 4, '#b3ac9f', '#a19a8d');
+  // стены
+  gface(fY(x0, X, Y, FH, h), '#e46d55', '#c04a35', INK, OL); gface(fX(X, y0, Y, FH, h), '#c55a44', '#9c3a28', INK, OL);
+  // доски: чередование тона + щели
+  for (let k = 0; k < 10; k++) { if (k % 2) poly(fY(x0 + k * .2, x0 + (k + 1) * .2, Y, FH, h), 'rgba(255,230,210,.07)'); }
+  for (let k = 0; k < 5; k++) { if (k % 2) poly(fX(X, y0 + k * .2, y0 + (k + 1) * .2, FH, h), 'rgba(0,0,0,.05)'); }
+  for (let k = 1; k < 10; k++) seg(lift(x0 + k * .2, Y, FH + 1), lift(x0 + k * .2, Y, h - 1), 'rgba(110,30,20,.35)', 1);
+  for (let k = 1; k < 5; k++) seg(lift(X, y0 + k * .2, FH + 1), lift(X, y0 + k * .2, h - 1), 'rgba(90,25,15,.35)', 1);
+  // гвоздики сверху и снизу досок
+  for (let k = 0; k < 10; k++) for (const z of [FH + 3, h - 4]) { const p = lift(x0 + k * .2 + .1, Y, z); circle(p.x, p.y, .8, 'rgba(90,30,20,.55)'); }
+  // белые уголки
+  // фронтон: доски по вертикали и круглое окошко
+  gface([lift(X, y0, h), lift(X, Y, h), lift(X, 8.5, rz)], '#c55a44', '#b24c38', INK, OL);
+  ctx.save(); shape([lift(X, y0, h), lift(X, Y, h), lift(X, 8.5, rz)]); ctx.clip();
+  for (let k = 1; k < 5; k++) seg(lift(X, y0 + k * .2, h), lift(X, y0 + k * .2, rz), 'rgba(90,25,15,.35)', 1); ctx.restore();
+  { const o = lift(X, 8.5, h + 4.5); circle(o.x, o.y, 4.6, INK); circle(o.x, o.y, 3.7, '#f6eedd'); circle(o.x, o.y, 2.5, '#5b3a22'); circle(o.x - .8, o.y - .8, .8, 'rgba(255,255,255,.6)'); }
+  // угловые доски — до окна и ящика: выступающий ящик закрывает их край
+  { const w = .1;   // угловые доски лежат в плоскости стен: за силуэт не выходят и стоят на цоколе
+    gface(fY(x0, x0 + w, Y, FH, h), '#f6eedd', '#ddd1b8', INK, OL);
+    gface(fY(X - w, X, Y, FH, h), '#f6eedd', '#ddd1b8', INK, OL); gface(fX(X, Y, Y - w, FH, h), '#e2d6bd', '#c4b79c', INK, OL);
+    gface(fX(X, y0 + w, y0, FH, h), '#e2d6bd', '#c4b79c', INK, OL); }
+  // дверца для кур — тёмный проём в белой рамке, сверху маленький козырёк
+  gface(fY(6.72, 7.28, Y, FH, 13), '#4a2c1a', '#2e1b10', null, 0);
+  { const f = .07, ft = 2.4;   // цельная рамка: внешний прямоугольник минус проём, одна обводка
+    const O = [lift(6.72 - f, Y, FH), lift(7.28 + f, Y, FH), lift(7.28 + f, Y, 13 + ft), lift(6.72 - f, Y, 13 + ft)], I = [lift(6.72, Y, FH), lift(7.28, Y, FH), lift(7.28, Y, 13), lift(6.72, Y, 13)];
+    ctx.beginPath(); [O, I.slice().reverse()].forEach(P => { P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); });
+    ctx.fillStyle = '#f6eedd'; ctx.fill('evenodd'); ctx.strokeStyle = INK; ctx.lineWidth = OL; ctx.stroke(); }
+  // лесенка с перекладинами
+  gface([lift(6.8, pY, FH), lift(7.2, pY, FH), lift(7.2, Y + .55, 0), lift(6.8, Y + .55, 0)], '#e0aa6e', '#b5864f', INK, OL);
+  for (const f of [.25, .5, .75]) { const yy = pY + (Y + .55 - pY) * f, zz = FH * (1 - f); seg(lift(6.8, yy, zz), lift(7.2, yy, zz), '#8a5a30', 1.3); }
+  // окно с ящиком цветов
+  { const a0 = 6.24, a1 = 6.56, z0 = 11, z1 = 19.5, fw = .03, fz = 1.3, P = (a, z) => lift(a, Y, z);   // окно: тонкая белая рама, много стекла
+    gface(fY(a0, a1, Y, z0, z1), '#f6eedd', '#ddd1b8', INK, OL);
+    const gl = fY(a0 + fw, a1 - fw, Y, z0 + fz, z1 - fz), night = S.night;
+    gface(gl, night ? '#fff3b8' : '#e4f6ff', night ? '#ffb84d' : '#6fb8e6', null, 0);
+    if (!night) { ctx.save(); shape(gl); ctx.clip(); ctx.globalAlpha = .55; shape([P(a0 + .05, z1), P(a0 + .12, z1), P(a0 + .03, z0 + 2), P(a0 - .04, z0 + 2)]); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); }
+    ctx.save(); shape(gl); ctx.clip(); seg(P((a0 + a1) / 2, z0), P((a0 + a1) / 2, z1), '#f6eedd', 1); seg(P(a0, (z0 + z1) / 2), P(a1, (z0 + z1) / 2), '#f6eedd', 1); ctx.restore();   // переплёт — только внутри стекла
+    }
+  { const bx0 = 6.21, bx1 = 6.57, by1 = Y + .16, z0 = 7.5, z1 = 10;
+    gface(fX(bx1, Y, by1, z0, z1), '#7a4a2a', '#5e3820', INK, OL);   // правый бок
+    gface([lift(bx0, Y, z1), lift(bx1, Y, z1), lift(bx1, by1, z1), lift(bx0, by1, z1)], '#5b3a22', '#4a2e1a', INK, OL);   // земля сверху
+    gface(fY(bx0, bx1, by1, z0, z1), '#a86c44', '#84522e', INK, OL); }
+  for (let k = 0; k < 4; k++) { const p = lift(6.26 + k * .095, Y + .08, 11); circle(p.x, p.y + .5, 2.4, '#4f9a3a'); circle(p.x, p.y - .3, 1.6, ['#ff7aa2', '#ffd34d', '#fff6ec', '#ff7aa2'][k]); circle(p.x, p.y - .3, .6, '#e08a20'); }
+  // тень под карнизом — после всех деталей стены, ложится и на угловые доски
+  { const a = lift(x0, Y, h), b = lift(X, Y, h), c = lift(X, y0, h);
+    ctx.save(); shape([a, b, c, { x: c.x, y: c.y + 7 }, { x: b.x, y: b.y + 7 }, { x: a.x, y: a.y + 7 }]); ctx.clip();
+    const g = ctx.createLinearGradient(0, b.y - 2, 0, b.y + 8); g.addColorStop(0, 'rgba(60,15,5,.45)'); g.addColorStop(1, 'rgba(60,15,5,0)'); ctx.fillStyle = g; ctx.fillRect(a.x - 5, c.y - 5, b.x - a.x + 80, 80); ctx.restore(); }
+  // крыша: черепица-чешуйка рядами
+  drawScaleRoof(x0, y0, X, Y, h, rz, .15);
+  // солома у лесенки
+  ctx.strokeStyle = '#e8c56a'; ctx.lineWidth = 1; for (let k = 0; k < 9; k++) { const p = lift(6.7 + (k * 37 % 9) / 13, Y + .55 + (k * 13 % 5) / 18, 0); ctx.beginPath(); ctx.moveTo(p.x - 2.5, p.y + (k % 3 - 1)); ctx.lineTo(p.x + 2.5, p.y - (k % 2)); ctx.stroke(); }
   // гнездо с яйцами на правой стене
-  toonBox(X, 8.15, .32, .7, 9, ['#e8cf86', '#c9a55c'], ['#c9955c', '#a8783f'], ['#f2dc9a', '#e8cf86'], 3, 1.1);
+  // гнездовой ящик у правой стены: на ножках, сверху солома, своя тень на земле
+  ctx.save(); ctx.filter = `blur(${(2.5 * ctx.getTransform().a).toFixed(1)}px)`; poly([lift(X, 8.12, 0), lift(X + .5, 8.12, 0), lift(X + .55, 8.95, 0), lift(X, 8.9, 0)], 'rgba(40,25,10,.4)'); ctx.restore();
+  for (const [lx, ly] of [[X + .23, 8.16], [X + .23, 8.78]]) toonBox(lx, ly, .07, .07, 3.6, ['#a8783f', '#8a5f30'], ['#8a5f30', '#6e4a24'], ['#a8783f', '#a8783f'], 0, OL);   // ножки — бруски с обводкой со всех сторон
+  toonBox(X, 8.15, .32, .7, 8, ['#c9955c', '#a8783f'], ['#b5834c', '#8a5f30'], ['#f2dc9a', '#e8cf86'], 3.5, OL);
+  { const t = [lift(X + .03, 8.18, 11.5), lift(X + .29, 8.18, 11.5), lift(X + .29, 8.82, 11.5), lift(X + .03, 8.82, 11.5)]; poly(t, '#e8c56a');
+    ctx.strokeStyle = 'rgba(160,110,40,.8)'; ctx.lineWidth = .8; for (let k = 0; k < 6; k++) { const a = lift(X + .06 + (k % 3) * .08, 8.25 + k * .1, 11.6); ctx.beginPath(); ctx.moveTo(a.x - 2.5, a.y + .5); ctx.lineTo(a.x + 2.5, a.y - .8); ctx.stroke(); } }
+  for (const f of [.33, .66]) seg(lift(X + .32, 8.15 + .7 * f, 4), lift(X + .32, 8.15 + .7 * f, 11), 'rgba(60,30,10,.35)', 1);
   for (let k = 0; k < Math.min(S.coop.eggs, 4); k++) { const p = lift(X + .16, 8.28 + k * .15, 12); emoji('🥚', p.x, p.y - 2, 8); }
-  // уютные гнёзда вдоль забора: солома, в первом — золотое яйцо, если оно есть
   for (let k = 0; k < (S.up.nests || 0); k++) {
     const c = iso(8.45 + k * .62, 9.32);
     ctx.fillStyle = 'rgba(60,40,10,.25)'; ctx.beginPath(); ctx.ellipse(c.x + 1, c.y + 1.5, 9, 4, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(c.x, c.y, 8.5, 4.2, 0, 0, 7); ctx.fillStyle = '#e8c56a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
     ctx.beginPath(); ctx.ellipse(c.x, c.y - .4, 5.6, 2.4, 0, 0, 7); ctx.fillStyle = '#a8783f'; ctx.fill();
-    ctx.strokeStyle = 'rgba(160,110,40,.8)'; ctx.lineWidth = .8; for (const a of [-.9, -.3, .4, 1]) { ctx.beginPath(); ctx.moveTo(c.x + Math.cos(a) * 8, c.y + Math.sin(a) * 3.6); ctx.lineTo(c.x + Math.cos(a) * 10.5, c.y + Math.sin(a) * 4.8 - 1); ctx.stroke(); }
-    if (k === 0 && S.coop.gold) emoji('🟡', c.x, c.y - 2.5, 9);
-    else if (S.coop.eggs > 4 + k) emoji('🥚', c.x, c.y - 2.5, 8);
+    if (k === 0 && S.coop.gold) emoji('🟡', c.x, c.y - 2.5, 9); else if (S.coop.eggs > 4 + k) emoji('🥚', c.x, c.y - 2.5, 8);
   }
 }
+// двускатная крыша с рядами «чешуйки»: каждый ряд — полоска со скруглённым нижним краем, светлая кромка, тень под рядом
+function shingles(S4, rows, n) {   // S4: [верх-лево, верх-право, низ-право, низ-лево]
+  ctx.save(); shape(S4); ctx.clip();
+  for (let r = 0; r < rows; r++) {
+    const f0 = r / rows, f1 = (r + 1) / rows, a0 = mix(S4[0], S4[3], f0), b0 = mix(S4[1], S4[2], f0), a1 = mix(S4[0], S4[3], f1), b1 = mix(S4[1], S4[2], f1);
+    for (let i = -1; i < n; i++) { const t0 = Math.max(0, (i + (r % 2) * .5) / n), t1 = Math.min(1, (i + 1 + (r % 2) * .5) / n); if (t1 <= t0) continue;
+      const v = ((i * 7 + r * 3 + 5) % 5) / 4; poly([mix(a0, b0, t0), mix(a0, b0, t1), mix(a1, b1, t1), mix(a1, b1, t0)], `rgba(${v > .5 ? '255,245,230' : '20,10,5'},${.05 + Math.abs(v - .5) * .12})`);
+      if (t0 > 0) seg(mix(a0, b0, t0), mix(a1, b1, t0), 'rgba(20,10,5,.32)', 1); }
+    seg({ x: a1.x, y: a1.y + 1.2 }, { x: b1.x, y: b1.y + 1.2 }, 'rgba(20,10,5,.22)', 2.2);
+    seg(a1, b1, 'rgba(20,10,5,.5)', 1.2);
+    seg({ x: a1.x, y: a1.y - 1.3 }, { x: b1.x, y: b1.y - 1.3 }, 'rgba(255,245,230,.35)', 1);
+  }
+  ctx.restore();
+}
+function drawScaleRoof(x0, y0, X, Y, h, rz, o) {
+  const OL = 1.5;
+  const mid = (y0 + Y) / 2, th = 4, light = '#a86a4a', dark = '#7a4532';
+  const back = [lift(x0 - o, y0 - o, h), lift(X + o, y0 - o, h), lift(X + o, mid, rz), lift(x0 - o, mid, rz)];
+  const front = [lift(x0 - o, mid, rz), lift(X + o, mid, rz), lift(X + o, Y + o, h), lift(x0 - o, Y + o, h)];
+  gface(back, darken(dark, .85), darken(dark, .7), INK, OL);
+  shingles([back[3], back[2], back[1], back[0]], 5, 9);   // дальний скат: ряды от конька к карнизу
+  ctx.save(); shape(back); ctx.clip(); poly(back, 'rgba(30,10,0,.18)'); ctx.restore();   // дальний скат в тени
+  // белые доски на торцах обоих скатов (видны справа) и карниз
+  // белые доски по краю фронтона: одна толщина у обоих скатов, в вершине стык «на ус»
+  { const A = lift(X + o, mid, rz), F = lift(X + o, Y + o, h), B = lift(X + o, y0 - o, h), d = 3.2;
+    const nrm = (p, q) => { let nx = -(q.y - p.y), ny = q.x - p.x; const L = Math.hypot(nx, ny); nx /= L; ny /= L; if (ny < 0) { nx = -nx; ny = -ny; } return { x: nx * d, y: ny * d }; };
+    const nF = nrm(A, F), nB = nrm(B, A), off = (p, n) => ({ x: p.x + n.x, y: p.y + n.y });
+    const a1 = off(A, nF), f1 = off(F, nF), b1 = off(B, nB), a2 = off(A, nB);
+    const den = (f1.x - a1.x) * (a2.y - b1.y) - (f1.y - a1.y) * (a2.x - b1.x), t = ((b1.x - a1.x) * (a2.y - b1.y) - (b1.y - a1.y) * (a2.x - b1.x)) / den;
+    const M = { x: a1.x + (f1.x - a1.x) * t, y: a1.y + (f1.y - a1.y) * t };
+    const atX = (p, q, x) => ({ x, y: p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x) });   // торцы досок — вертикальные, заподлицо с карнизом
+    const fE = atX(a1, f1, F.x), bE = atX(b1, a2, B.x);
+    gface([B, A, M, bE], '#f6eedd', '#d8ccb4', INK, OL); gface([A, F, fE, M], '#f6eedd', '#d8ccb4', INK, OL); }
+  gface([front[3], front[2], { x: front[2].x, y: front[2].y + th }, { x: front[3].x, y: front[3].y + th }], '#f6eedd', '#d8ccb4', INK, OL);
+  gface(front, light, dark, INK, 1.5);
+  shingles(front, 5, 9);
+  ctx.save(); shape(front); ctx.clip();
+  const g = ctx.createLinearGradient(front[0].x, front[0].y, front[3].x, front[3].y); g.addColorStop(0, 'rgba(255,230,200,.18)'); g.addColorStop(1, 'rgba(40,10,0,.12)'); poly(front, g);
+  ctx.restore(); shape(front); ctx.strokeStyle = INK; ctx.lineWidth = OL; ctx.stroke();
+  // конёк — толстая скруглённая планка с бликом
+  ctx.lineCap = 'round'; seg(front[0], front[1], INK, 4.6); seg(front[0], front[1], '#8a4f36', 2.8); seg({ x: front[0].x, y: front[0].y - 1 }, { x: front[1].x, y: front[1].y - 1 }, 'rgba(255,225,200,.6)', 1); ctx.lineCap = 'butt';
+}
 
+
+const BARN_C = { wall: ['#c9523f', '#a83f30'], wallS: ['#ad4334', '#8c3326'], roof: ['#7d5a48', '#634536'], roofB: ['#5e4234', '#4c352a'] };   // красный амбар; крыша — тёмный тёс
+function hBoards(P, z0, z1, n, dark) {   // вертикальные доски с нащельниками: тень у стыка, светлая кромка рейки
+  for (let k = 1; k < n; k++) { const u = k / n; seg(P(u, z0 + .5), P(u, z1 - .5), dark ? 'rgba(60,15,8,.35)' : 'rgba(80,20,10,.3)', 1.6); seg(P(u + .006, z0 + .5), P(u + .006, z1 - .5), 'rgba(255,220,200,.18)', .8); }
+}
 function drawBarn() {
   if (!cows()) return;
-  const x0 = 14, y0 = 1, X = 16, Y = 3, h = BLD_H, rz = BLD_H + 20, mid = 2;
-  softShadow(x0, y0, X, Y, .3);
-  gface(fY(x0, X, Y, 0, h), '#d65a43', '#a83c2a'); gface(fX(X, y0, Y, 0, h), '#b8432f', '#8c2e20');
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, mid, rz)], '#b8432f', '#a53b29', INK, 1.4);   // фронтон
-  for (let k = 1; k < 12; k++) seg(lift(x0 + k / 6, Y, 1), lift(x0 + k / 6, Y, h - 1), 'rgba(100,25,15,.3)', 1);
-  for (let k = 1; k < 12; k++) seg(lift(X, y0 + k / 6, 1), lift(X, y0 + k / 6, h - 1), 'rgba(80,20,12,.3)', 1);
-  for (const [x, y] of [[x0, Y], [X, Y], [X, y0]]) { vline(x, y, 0, h, INK, 4.5); vline(x, y, 0, h, '#f6eedd', 3); }
-  // большие ворота на пастбище с белым крестом
-  const d0 = 14.55, d1 = 15.45;
-  gface(fY(d0, d1, Y, 0, 25), '#a8402e', '#7a2e22', INK, 1.4);
-  ctx.lineCap = 'round';
-  for (const [a, b] of [[[d0, 0], [d1, 25]], [[d0, 25], [d1, 0]], [[d0, 0], [d0, 25]], [[d1, 0], [d1, 25]], [[d0, 25], [d1, 25]], [[d0, 12.5], [d1, 12.5]]]) {
-    const p = lift(a[0], Y, a[1]), q = lift(b[0], Y, b[1]); seg(p, q, INK, 4); seg(p, q, '#f6eedd', 2.4);
-  }
-  ctx.lineCap = 'butt';
-  toonWin('x', X, 1.72, 2.28, 38, 49, false, S.night ? null : ['#f2dc9a', '#d9b65a']);   // сеновал
-  gableRoofX(x0, y0, X, Y, h, rz, .15, '#9a6448', '#6e4230', 5);
+  const x0 = 14, y0 = 1, X = 16, Y = 3, h = BLD_H, R = 34, mid = 2, FH = 6, OL = 1.6, o = .18, e = h - 2, d0 = 14.58, d1 = 15.42, dt = 27;
+  softShadow(x0, y0, X, Y, .34);
+  // задний скат
+  { const back = [lift(x0 - o, mid, h + R), lift(X + o, mid, h + R), lift(X + o, y0 - o, e), lift(x0 - o, y0 - o, e)]; gface(back, BARN_C.roofB[0], BARN_C.roofB[1], INK, OL); shingles(back, 5, 7); }
+  // стены из вертикальных досок до самой земли (без каменного цоколя): понизу потемневшие от сырости, у земли — белая нижняя обвязка
+  const FW = fY(x0, X, Y, 0, h), SW = [lift(X, y0, 0), lift(X, Y, 0), lift(X, Y, h), lift(X, mid, h + R - 3), lift(X, y0, h)];
+  gface(FW, BARN_C.wall[0], BARN_C.wall[1], INK, OL); hBoards((u, z) => lift(x0 + (X - x0) * u, Y, z), 0, h, 12, false);
+  gface(SW, BARN_C.wallS[0], BARN_C.wallS[1], INK, OL); ctx.save(); shape(SW); ctx.clip(); hBoards((u, z) => lift(X, y0 + (Y - y0) * u, z), 0, h + R, 12, true); ctx.restore();
+  for (const F of [FW, fX(X, y0, Y, 0, h)]) { ctx.save(); shape(F); ctx.clip(); const q = lift(X, Y, 0), g = ctx.createLinearGradient(0, q.y, 0, q.y - 14); g.addColorStop(0, 'rgba(50,15,5,.35)'); g.addColorStop(1, 'rgba(50,15,5,0)'); ctx.fillStyle = g; ctx.fillRect(q.x - 400, q.y - 200, 800, 400); ctx.restore(); }
+  for (const [a, b] of [[x0, d0], [d1, X]]) gface(fY(a, b, Y, 0, 3), HP.trim[0], HP.trim[1], INK, OL);   // нижняя обвязка; у ворот прерывается
+  gface(fX(X, y0, Y, 0, 3), HP.trimS[0], HP.trimS[1], INK, OL);
+  // угловые доски
+  { const w = .12; gface(fY(x0, x0 + w, Y, 0, h), HP.trim[0], HP.trim[1], INK, OL); gface(fY(X - w, X, Y, 0, h), HP.trim[0], HP.trim[1], INK, OL);
+    gface(fX(X, Y, Y - w, 0, h), HP.trimS[0], HP.trimS[1], INK, OL); gface(fX(X, y0 + w, y0, 0, h), HP.trimS[0], HP.trimS[1], INK, OL); }
+  // большие раздвижные ворота: белая рама, две створки с крестом, направляющая сверху
+  { const L = (x, z) => lift(x, Y, z), dm = (d0 + d1) / 2, f = .05, fz = 2.2;
+    toonBox(d0 - .22, Y, d1 - d0 + .44, .05, 2.6, HP.wood, HP.woodS, ['#d1a06a', '#b98756'], dt + 2.5, OL);   // направляющая
+    for (const [a, b] of [[d0, dm], [dm, d1]]) {
+      gface(fY(a, b, Y, 0, dt), BARN_C.wall[1], darken(BARN_C.wall[1], .85), INK, OL); hBoards((u, z) => L(a + (b - a) * u, z), 0, dt, 4, true);
+      for (const [p1, p2, p3, p4] of [[L(a + f, fz), L(a + f + .09, fz), L(b - f, dt - fz), L(b - f - .09, dt - fz)], [L(b - f, fz), L(b - f - .09, fz), L(a + f, dt - fz), L(a + f + .09, dt - fz)]]) poly([p1, p2, p3, p4], HP.trim[0], INK, OL * OLK);   // крест
+      const O = [L(a, 0), L(b, 0), L(b, dt), L(a, dt)], I = [L(a + f, fz), L(b - f, fz), L(b - f, dt - fz), L(a + f, dt - fz)];
+      ctx.beginPath(); [O, I.slice().reverse()].forEach(P => { P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); }); ctx.fillStyle = HP.trim[0]; ctx.fill('evenodd'); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke(); }
+    for (const x of [dm - .06, dm + .06]) { const q = L(x, dt * .5); circle(q.x, q.y, 1.4, '#3b2416'); } }
+  // сеновал на фронтоне: дверца в белой раме, сено внутри
+  { const ya = 1.76, yb = 2.24, za = h - 2, zb = h + 10, Lx = (y, z) => lift(X, y, z);
+    gface(fX(X, ya - .05, yb + .05, za - 1.6, zb + 1.6), HP.trimS[0], HP.trimS[1], INK, OL);
+    gface(fX(X, ya, yb, za, zb), '#5a3a22', '#4a2e1a', INK, OL * OLK);
+    ctx.save(); shape(fX(X, ya, yb, za, zb)); ctx.clip(); { const pts = [Lx(ya, za)]; for (let j = 0; j <= 12; j++) { const u = j / 12; pts.push(Lx(ya + (yb - ya) * u, za + 4.5 + Math.sin(u * Math.PI) * 4)); } pts.push(Lx(yb, za)); poly(pts, '#e8c76a', INK, OL * OLK); }   // копна сена — целиком в проёме
+    for (let k = 0; k < 7; k++) { const y = ya + .05 + k * .065; seg(Lx(y, za + 1), Lx(y + .03, za + 4 + Math.sin((y - ya) / (yb - ya) * Math.PI) * 3), 'rgba(160,110,30,.6)', .8); } ctx.restore(); }
+  // тень от свеса — сразу под карнизом и под кромками фронтона
+  { const zs = e - o * TH / 2 - 4.5; ctx.save(); shape(FW); ctx.clip(); hShadeLine(lift(x0, Y, zs), lift(X, Y, zs), 9); ctx.restore();
+    const Cq = lift(X + o, mid, h + R), Bq = lift(X + o, Y + o, e), Kq = lift(X + o, y0 - o, e), sh = (p, q, d) => { let nx = -(q.y - p.y), ny = q.x - p.x; const l = Math.hypot(nx, ny); nx /= l; ny /= l; if (ny < 0) { nx = -nx; ny = -ny; } return [{ x: p.x + nx * d, y: p.y + ny * d }, { x: q.x + nx * d, y: q.y + ny * d }]; };
+    ctx.save(); shape(SW); ctx.clip(); gableShade(...sh(Bq, Cq, 2.4), ...sh(Cq, Kq, 2.4)); ctx.restore(); }   // тень — от внутреннего края кромок фронтона; «darken» — под коньком тени не складываются в тёмную полосу
+  if (S.up.butcher) drawButcher(X, 1.5, 2.4);   // пристройка — до крыши коровника: свес и кромки фронтона ложатся поверх
+  // передний скат: белый карниз, тёс, кромки фронтона «на ус», конёк
+  const A = lift(x0 - o, Y + o, e), B = lift(X + o, Y + o, e), C = lift(X + o, mid, h + R), D = lift(x0 - o, mid, h + R), Bk = lift(X + o, y0 - o, e), th = rakeDrop(C, B, 3.4), dn = p => ({ x: p.x, y: p.y + th });
+  gface([A, B, dn(B), dn(A)], HP.trim[0], HP.trim[1], INK, OL);
+  const front = [D, C, B, A]; gface(front, BARN_C.roof[0], BARN_C.roof[1], INK, OL); shingles(front, 5, 7);
+  gableEnd(C, B, Bk, 3.4, HP.trim, HP.trimS);
+  ctx.lineCap = 'round'; seg(D, C, INK, 4.4); seg(D, C, BARN_C.roofB[0], 2.6); ctx.lineCap = 'butt';
   for (let k = 0; k < (S.up.milker || 0); k++) {   // доильный аппарат: блестящие бидоны у стены
-    const c = lift(X + .22, 2.35 + k * .26, 0);
+    const c = lift(X + .2, 2.58 + k * .22, 0);
     ctx.fillStyle = 'rgba(30,40,15,.25)'; ctx.beginPath(); ctx.ellipse(c.x + 1, c.y + 1, 6, 2.6, 0, 0, 7); ctx.fill();
     const g = ctx.createLinearGradient(c.x - 5, 0, c.x + 5, 0); g.addColorStop(0, '#f4f7fa'); g.addColorStop(.5, '#c9d2db'); g.addColorStop(1, '#8e9aa6');
     ctx.beginPath(); ctx.moveTo(c.x - 5, c.y); ctx.lineTo(c.x - 5, c.y - 11); ctx.quadraticCurveTo(c.x - 5, c.y - 14, c.x - 2.6, c.y - 15); ctx.lineTo(c.x - 2.6, c.y - 17); ctx.lineTo(c.x + 2.6, c.y - 17); ctx.lineTo(c.x + 2.6, c.y - 15); ctx.quadraticCurveTo(c.x + 5, c.y - 14, c.x + 5, c.y - 11); ctx.lineTo(c.x + 5, c.y); ctx.closePath();
-    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke();
     seg({ x: c.x - 5, y: c.y - 6 }, { x: c.x + 5, y: c.y - 6 }, 'rgba(90,100,110,.6)', 1);
     seg({ x: c.x - 3, y: c.y - 2 }, { x: c.x - 3, y: c.y - 10 }, 'rgba(255,255,255,.8)', 1.2);
   }
-  if (S.up.butcher) drawButcher(X, 1.08, 1.98);
 }
-function drawButcher(X, ya, yb) {   // мясная лавка: пристройка к боковой стене коровника — прилавок под полосатым навесом
-  const X1 = X + .62, h = 21, hw = 31, he = h + 3;   // he — нижний край навеса над проёмом
-  gface(fY(X, X1, yb, 0, hw), '#f6ecdc', '#e2d2b8'); gface(fX(X1, ya, yb, 0, 9), '#f0e2c8', '#d6c4a4');   // стенка и прилавок
-  gface(fX(X1, ya, yb, 9, 10.5), '#b07a48', '#8a5a30', INK, 1);   // доска прилавка
-  ctx.save(); shape(fX(X1 - .01, ya + .05, yb - .05, 10.5, h)); ctx.clip();
-  gface(fX(X1, ya, yb, 10.5, h), '#6b4b34', '#4e3524', null, 0);   // тёмный проём
-  for (const t of [.25, .5, .75]) { const q = lift(X1, ya + (yb - ya) * t, h - 2); seg(q, { x: q.x, y: q.y + 3 }, '#c9d2db', .9); ctx.beginPath(); ctx.ellipse(q.x, q.y + 6, 2, 3, 0, 0, 7); ctx.fillStyle = '#d9474a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .6; ctx.stroke(); }   // окорока на крючках
+function drawButcher(X, ya, yb) {   // мясная лавка: пристройка-сарайчик к боковой стене коровника — односкатная крыша, окно-прилавок, вывеска на кронштейне
+  const X1 = X + .66, hw = 24, hr = 29, OL = 1.6, T = ['#d1a06a', '#b98756'];
+  const FR = [lift(X, yb, 0), lift(X1, yb, 0), lift(X1, yb, hw), lift(X, yb, hr)], SD = fX(X1, ya, yb, 0, hw);
+  softShadow(X, ya, X1, yb, .26);
+  gface(FR, HP.wall[0], HP.wall[1], INK, OL); ctx.save(); shape(FR); ctx.clip(); hSiding((u, z) => lift(X + (X1 - X) * u, yb, z), 0, hr, false); ctx.restore();
+  gface(SD, HP.wallS[0], HP.wallS[1], INK, OL); hSiding((u, z) => lift(X1, ya + (yb - ya) * u, z), 0, hw, true);
+  { const w = .08; gface(fY(X1 - w, X1, yb, 0, hw), HP.trim[0], HP.trim[1], INK, OL); gface(fX(X1, yb, yb - w, 0, hw), HP.trimS[0], HP.trimS[1], INK, OL); gface(fX(X1, ya + w, ya, 0, hw), HP.trimS[0], HP.trimS[1], INK, OL); }
+  // окно-прилавок: белая рама, тёмный проём с окороками, доска-прилавок на кронштейнах
+  const wa = ya + .16, wb = yb - .16, z0 = 7, z1 = 18;
+  gface(fX(X1, wa - .05, wb + .05, z0 - 1.5, z1 + 1.5), HP.trimS[0], HP.trimS[1], INK, OL);
+  gface(fX(X1, wa, wb, z0, z1), '#5a3d2a', '#3e2a1c', INK, OL * OLK);
+  ctx.save(); shape(fX(X1, wa, wb, z0, z1)); ctx.clip(); seg(lift(X1, wa, z1 - 2.2), lift(X1, wb, z1 - 2.2), '#9aa0a8', 1);
+  for (const t of [.2, .45, .7]) { const q = lift(X1, wa + (wb - wa) * t, z1 - 2.2); seg(q, { x: q.x, y: q.y + 2.5 }, '#9aa0a8', .9); ctx.beginPath(); ctx.ellipse(q.x, q.y + 6, 2.2, 3.4, 0, 0, 7); ctx.fillStyle = '#c0463e'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke(); circle(q.x - .6, q.y + 5, .8, '#f3e3d0'); }
   ctx.restore();
-  for (const t of [.3, .65]) { const q = lift(X1 + .04, ya + (yb - ya) * t, 10.5); ctx.beginPath(); ctx.ellipse(q.x, q.y - 1.4, 3.2, 1.6, 0, 0, 7); ctx.fillStyle = '#ec5a5a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .7; ctx.stroke(); circle(q.x - 1.4, q.y - 1.6, .8, '#fff0e4'); }   // мясо на прилавке
-  vline(X1, yb, 0, h, INK, 3.4); vline(X1, yb, 0, h, '#8a5a30', 2); vline(X1, ya, 9, h, INK, 3.4); vline(X1, ya, 9, h, '#8a5a30', 2);
-  seg(lift(X, yb, 0), lift(X, yb, h), INK, 1.2);
-  // полосатый навес: от стены коровника вниз и вперёд
-  const ov = .1, A = [lift(X, ya - .05, hw), lift(X, yb + ov, hw), lift(X1 + ov, yb + ov, he), lift(X1 + ov, ya - .05, he)];
-  ctx.save(); shape(A); ctx.clip();
-  for (let k = 0; k < 6; k++) { const y0 = ya - .05 + (yb + ov - ya + .05) * k / 6, y1 = ya - .05 + (yb + ov - ya + .05) * (k + 1) / 6;
-    poly([lift(X, y0, hw), lift(X, y1, hw), lift(X1 + ov, y1, he), lift(X1 + ov, y0, he)], k % 2 ? '#fff6ec' : '#d9474a'); }
-  ctx.restore(); poly(A, null, INK, 1.3);
-  const F = [lift(X1 + ov, ya - .05, he), lift(X1 + ov, yb + ov, he), lift(X1 + ov, yb + ov, he - 3), lift(X1 + ov, ya - .05, he - 3)];   // фестоны по краю
-  ctx.save(); shape(F); ctx.clip(); for (let k = 0; k < 6; k++) { const y0 = ya - .05 + (yb + ov - ya + .05) * k / 6, y1 = ya - .05 + (yb + ov - ya + .05) * (k + 1) / 6;
-    poly([lift(X1 + ov, y0, he), lift(X1 + ov, y1, he), lift(X1 + ov, y1, he - 3), lift(X1 + ov, y0, he - 3)], k % 2 ? '#fff6ec' : '#d9474a'); } ctx.restore(); poly(F, null, INK, 1.1);
-  const sg = lift(X + .32, yb + .02, h - 6); rr(sg.x - 8, sg.y - 7, 16, 14, 3, INK); rr(sg.x - 7, sg.y - 6, 14, 12, 2.4, '#fff4dc'); emoji('🥩', sg.x - 5, sg.y, 10);   // вывеска
+  toonBox(X1, wa - .1, .12, wb - wa + .2, 1.8, HP.woodS, HP.wood, ['#e0b47c', '#cf9f66'], z0 - 1.8, OL);   // прилавок
+  for (const t of [.38, .7]) { const q = lift(X1 + .08, wa + (wb - wa) * t, z0); ctx.beginPath(); ctx.ellipse(q.x, q.y - 1.4, 3, 1.5, 0, 0, 7); ctx.fillStyle = '#e65a52'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke(); circle(q.x - .6, q.y - 1.6, .7, '#fff3e6'); }   // стейки на прилавке
+  // вывеска на кронштейне у переднего угла
+  { const a = lift(X1, yb, 21), b = lift(X1, yb + .32, 21); seg(a, b, INK, 2.6); seg(a, b, '#5a3d2a', 1.4);
+    for (const y of [yb + .1, yb + .28]) seg(lift(X1, y, 21), lift(X1, y, 18.5), '#3b2416', .9);
+    gface(fX(X1, yb + .05, yb + .33, 10, 18.5), HP.wood[0], HP.wood[1], INK, OL); const q = lift(X1, yb + .19, 14.2); emoji('🥩', q.x, q.y, 8); }
+  // односкатная крыша: от стены коровника вниз наружу; белые кромки спереди и по нижнему краю
+  const o = .1, R0 = lift(X, ya - o, hr + 1), R1 = lift(X, yb + o, hr + 1), R2 = lift(X1 + o, yb + o, hw - .5), R3 = lift(X1 + o, ya - o, hw - .5), th = 2.6, dn = p => ({ x: p.x, y: p.y + th });
+  gface([R3, R2, dn(R2), dn(R3)], HP.trimS[0], HP.trimS[1], INK, OL);
+  gface([R1, R2, dn(R2), dn(R1)], HP.trim[0], HP.trim[1], INK, OL);
+  const RF = [R0, R1, R2, R3]; gface(RF, BARN_C.roof[0], BARN_C.roof[1], INK, OL); shingles([R0, R1, R2, R3], 3, 3);
 }
 function drawTrough() {
   if (!cows()) return;
@@ -12043,25 +12436,49 @@ function drawChick(h, t) {   // цыплёнок: жёлтый пушистый 
 function drawHen(h, t) {
   const c = iso(h.x, h.y), sleep = S.night && !h.moving;
   const bob = h.moving ? Math.abs(Math.sin(h.phase)) * 1.2 : 0;
-  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 6, 2.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(40,25,10,.25)'; ctx.beginPath(); ctx.ellipse(c.x + .5, c.y + .3, 6.5, 2.6, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(c.x, c.y - bob); if (h.flip) ctx.scale(-1, 1);
-  if (h.rooster) ctx.scale(1.18, 1.18);   // петух крупнее кур
-  const by = sleep ? -4 : -7;
-  if (!sleep) { ctx.strokeStyle = '#e39a35'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-1, -3); ctx.lineTo(-1, 0); ctx.moveTo(2, -3); ctx.lineTo(2, 0); ctx.stroke(); }
-  if (h.rooster) {   // петух: пышный хвост
-    for (const [dx, dy, col] of [[-12, -14, '#2f6b2a'], [-13, -9, '#c0392b'], [-11, -4, '#e08a2a']]) { ctx.beginPath(); ctx.moveTo(-4, by - 1); ctx.quadraticCurveTo(dx, by + dy - 2, dx + 1, by + dy + 4); ctx.quadraticCurveTo(-7, by - 2, -3, by + 1); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); }
-  } else poly([{ x: -5, y: by - 1 }, { x: -9, y: by - 7 }, { x: -3, y: by - 3 }], '#f4f1ea');
-  ctx.fillStyle = h.rooster ? '#f7e1b5' : '#fbfaf5'; ctx.beginPath(); ctx.ellipse(0, by, 7, 5, 0, 0, 7); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
-  ctx.fillStyle = '#e9e3d6'; ctx.beginPath(); ctx.ellipse(-1, by, 4, 2.6, 0, 0, 7); ctx.fill();
-  const pk = !h.moving && !sleep && h.peck ? 3 : 0;   // клюёт зёрнышки
-  circle(5, by - 5 + pk, 4.1, INK); circle(5, by - 5 + pk, 3.2, '#fbfaf5');
-  circle(4.6, by - 8.6 + pk, 1.5, '#e0393e'); circle(6.2, by - 8.2 + pk, 1.3, '#e0393e');
-  if (h.rooster) { circle(3.4, by - 9.4 + pk, 1.8, '#e0393e'); circle(5.2, by - 10 + pk, 1.9, '#e0393e'); circle(6.8, by - 9.2 + pk, 1.5, '#e0393e'); }
-  poly([{ x: 7.8, y: by - 6 + pk }, { x: 10, y: by - 5 + pk }, { x: 7.8, y: by - 4 + pk }], '#f2a43a');
-  circle(6.6, by - 3 + pk, 1, '#e0393e');
+  if (h.rooster) ctx.scale(1.18, 1.18);
+  const by = sleep ? -4 : -7, R = !!h.rooster, body = R ? '#f7e1b5' : '#fbfaf5', shade = R ? '#e6c48e' : '#eeeae1', ink = INK;
+  if (!sleep) {   // лапки с пальчиками
+    ctx.strokeStyle = '#e39a35'; ctx.lineWidth = 1.2; ctx.lineCap = 'round'; ctx.beginPath();
+    for (const lx of [-1, 2]) { ctx.moveTo(lx, by + 3); ctx.lineTo(lx, 0); ctx.moveTo(lx - 1.6, .4); ctx.lineTo(lx + 1.8, .4); ctx.moveTo(lx, 0); ctx.lineTo(lx + 1.2, -1); }
+    ctx.stroke(); ctx.lineCap = 'butt'; }
+  if (R) {   // петух: пышный хвост серпом
+    for (const [ang, len, col] of [[-2.05, 8.5, '#2f6b2a'], [-2.45, 8, '#c0392b'], [-2.85, 6.5, '#e08a2a']]) {   // три широких пера серпом, от дальнего к ближнему
+      ctx.save(); ctx.translate(-4, by - 1); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * .5, -3.4, len + 2, -.8); ctx.quadraticCurveTo(len * .55, 2.2, 0, 0); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
+  } else {   // хвостик из трёх пёрышек
+    for (const [tx, ty, a] of [[-9.5, by - 6, .5], [-9, by - 4, .2], [-8.6, by - 1.8, -.1]]) { ctx.save(); ctx.translate(-5, by - 1); ctx.rotate(Math.atan2(ty - by + 1, tx + 5));
+      ctx.beginPath(); ctx.ellipse(3, 0, 4.2, 1.9, 0, 0, 7); ctx.fillStyle = '#f7f4ec'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = .8; ctx.stroke(); ctx.restore(); }
+  }
+  // тело: объём внутри контура
+  ctx.beginPath(); ctx.ellipse(0, by, 7, 5, 0, 0, 7); ctx.fillStyle = body; ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.beginPath(); ctx.ellipse(1.2, by + 2.6, 7, 3.6, 0, 0, 7); ctx.fillStyle = shade; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-2, by - 2.6, 3.2, 1.4, -.2, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.ellipse(0, by, 7, 5, 0, 0, 7); ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.stroke();
+  // крыло с зубчатым краем пёрышек
+  ctx.beginPath(); ctx.moveTo(-4.5, by - 1.4); ctx.quadraticCurveTo(-.5, by - 3.4, 2.6, by - .8);
+  ctx.quadraticCurveTo(2, by + 1.6, 1, by + 1.2); ctx.quadraticCurveTo(.3, by + 2.6, -1, by + 1.8); ctx.quadraticCurveTo(-2, by + 3, -3.4, by + 1.9); ctx.quadraticCurveTo(-4.8, by + 2.2, -4.5, by - 1.4); ctx.closePath();
+  ctx.fillStyle = R ? '#efcf98' : '#f3efe6'; ctx.fill(); ctx.strokeStyle = 'rgba(90,58,36,.45)'; ctx.lineWidth = .8; ctx.stroke();
+  const pk = !h.moving && !sleep && h.peck ? 3 : 0;
+  // голова
+  circle(5, by - 5 + pk, 4.1, ink); circle(5, by - 5 + pk, 3.2, body);
+  circle(4.2, by - 6.2 + pk, 1.1, 'rgba(255,255,255,.9)');
+  // гребешок из трёх зубцов
+  const comb = R ? [[3.2, -9.4, 1.9], [5, -10.2, 2], [6.7, -9.3, 1.6]] : [[3.8, -8.5, 1.3], [5.2, -9, 1.5], [6.5, -8.3, 1.2]];
+  for (const [x, y, r] of comb) circle(x, by + y + pk, r + .7, ink);
+  for (const [x, y, r] of comb) circle(x, by + y + pk, r, '#e0393e');
+  circle(comb[1][0] - .4, by + comb[1][1] - .5 + pk, .5, 'rgba(255,255,255,.6)');
+  // клюв: верх светлее
+  poly([{ x: 7.8, y: by - 6 + pk }, { x: 10.2, y: by - 5 + pk }, { x: 7.8, y: by - 4 + pk }], '#f2a43a', ink, .6);
+  seg({ x: 7.9, y: by - 5 + pk }, { x: 9.6, y: by - 5 + pk }, '#c97a1a', .5);
+  // бородка
+  ctx.beginPath(); ctx.ellipse(6.9, by - 2.6 + pk, 1, 1.5, 0, 0, 7); ctx.fillStyle = '#e0393e'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = .5; ctx.stroke();
   if (sleep) { ctx.strokeStyle = '#222'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(5.4, by - 5.4); ctx.lineTo(7, by - 5.4); ctx.stroke(); }
-  else circle(6.1, by - 5.6 + pk, .75, '#222');
+  else { circle(6.1, by - 5.6 + pk, .85, '#222'); circle(6.35, by - 5.9 + pk, .3, '#fff'); }
   ctx.restore();
 }
 
@@ -12618,7 +13035,7 @@ function lampGlows() {   // где ночью горит свет: окна, ф�
   if (S.up.resto) glows.push([lift(1, -9, 22), 60], [lift(4, -9, 22), 60], [lift(5, -10.5, 22), 50], [lift(2.5, -6.5, 40), 85, .3]);   // окна ресторана и гирлянда
   if (stationOn()) glows.push(...STL.map(x => [lift(x, STP.y1 - .3, STP.h + 37), 34, .8]), ...STD.filter(o => o.k === 'lamp').map(o => [lift(o.x, o.y, 37), 34, .8]), [lift(45, STB.y1, 26), 45, .5], [lift(48, STB.y1, 26), 45, .5]);   // фонари на перроне и окна вокзала
   if (S.up.house >= 2) glows.push([liftG('home', 4, 2.4, 60), 55], [liftG('home', 2.5, 4, 60), 55]);
-  if (S.up.cozy >= 5) glows.push([liftG('home', 1.7, 4.3, 29), 38, .5], [liftG('home', 3.35, 4.3, 29), 38, .5]);
+  if (S.up.cozy >= 5) glows.push([liftG('home', 2.12, 4.09, 10), 34, .55]);   // настенный фонарь у двери (hLantern)
   return glows;
 }
 // 🎨 Палитры по времени суток — прототип (чит-меню → «🎨 Палитры»; или ?pal=morning в адресе). Цветокоррекция поверх всей сцены,
@@ -14324,11 +14741,20 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
-  { v: '2026-12-14.259', t: 'Рыбалка: сила рыбы', items: [
+  { v: '2026-12-15.260', t: 'Рыбалка: сила рыбы', items: [
     ['🐟', 'Рыба на крючке', 'Пойманная рыба теперь висит на крючке под кончиком удочки, а удочка гнётся под её весом.'],
     ['✋', 'Рывки рыбы', 'Сильная рыба дёргает чаще и резче. Перед рывком появится подсказка «не тяни» — отпусти, и катушка сама даст слабину. Потянешь против рыбы — леска может лопнуть.'],
     ['🎯', 'Всё в одном месте', 'Подсказка, шкала лески и кнопка теперь стоят рядом внизу — не нужно смотреть в разные стороны.'],
     ['🔋', 'Телефон не греется', 'Пока ты рыбачишь, ферма отдыхает и не тратит батарейку.'],
+  ] },
+  { v: '2026-12-15.259', t: 'Ферма похорошела', items: [
+    ['🏡', 'Уютный дом', 'Дом перерисован на всех этапах: черепица, обшивка, ставни, кирпичная труба, ящики с цветами, крыльцо, а на втором этаже — балкон. Пекарня теперь пристроена к дому.'],
+    ['🏮', 'Фонарь у двери', 'У входа появился фонарь — ночью он мягко светится.'],
+    ['🐶', 'Будка, колодец и качели', 'Будка в цветах дома, каменный колодец с воротом и крышей, качели на крепких стойках.'],
+    ['🥕', 'Лавка', 'Лавка на деревянном настиле: прилавок, ящики с овощами, бочка и полосатый навес.'],
+    ['🐄', 'Коровник', 'Красный коровник с раздвижными воротами и сеновалом, рядом — мясная лавка с окошком-прилавком и вывеской.'],
+    ['🧀', 'Сыроварня и молочный дом', 'Новые стены, крыши и окна, а у входа — вывески на кронштейнах.'],
+    ['🌾', 'Кормоцех', 'Дощатый сарай с воротами и новый блестящий силос с лесенкой.'],
   ] },
   { v: '2026-12-14.258', t: 'Новая рыбалка', items: [
     ['🎣', 'Удочка в руках', 'Рыбалка теперь от первого лица: удочка в твоих руках гнётся, когда рыба тянет, а катушка крутится. Замах при забросе, рывок при подсечке — всё видно.'],
