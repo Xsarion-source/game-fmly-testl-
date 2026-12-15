@@ -1823,7 +1823,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-15.260';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-15.261';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -11285,11 +11285,28 @@ const fY = (x0, x1, y, z0, z1) => [lift(x0, y, z0), lift(x1, y, z0), lift(x1, y,
 const fX = (x, y0, y1, z0, z1) => [lift(x, y0, z0), lift(x, y1, z0), lift(x, y1, z1), lift(x, y0, z1)];   // фасад вдоль y
 function seg(a, b, col, lw) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
 const mix = (a, b, f) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
+// размытое пятно (тень, свечение): размывается один раз в отдельную картинку с прозрачным фоном, дальше в кадр вставляется готовая — телефону почти бесплатно.
+// Без ctx.filter (Safari на iPhone его не умеет): в картинку фигура рисуется за краем, на месте остаётся её размытая «тень» (shadowBlur).
+const BLUR_C = new Map();
+function blurPoly(px, pts, col) {   // px — радиус размытия в единицах сцены, pts — точки фигуры, col — цвет с прозрачностью
+  const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1, q = v => Math.round(v * 2) / 2;
+  const d = pts.map(p => ({ x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f }));   // точки на экране, в пикселях
+  const ox = d[0].x, oy = d[0].y, r = d.map(p => ({ x: q(p.x - ox), y: q(p.y - oy) })), sb = Math.round(2 * px * k);
+  const key = col + '|' + sb + '|' + r.map(p => p.x + ',' + p.y).join(';');
+  let c = BLUR_C.get(key);
+  if (!c) {
+    const pad = Math.ceil(sb * 1.6) + 2, xs = r.map(p => p.x), ys = r.map(p => p.y), x0 = Math.floor(Math.min(...xs)) - pad, y0 = Math.floor(Math.min(...ys)) - pad;
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(Math.max(...xs)) + pad - x0); cv.height = Math.max(1, Math.ceil(Math.max(...ys)) + pad - y0);
+    const g = cv.getContext('2d'), D = cv.width + 100;
+    g.shadowColor = col; g.shadowBlur = sb; g.shadowOffsetX = D; g.fillStyle = '#000';
+    g.beginPath(); r.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p.x - x0 - D, p.y - y0)); g.closePath(); g.fill();
+    c = { cv, x0, y0 }; if (BLUR_C.size > 400) BLUR_C.clear(); BLUR_C.set(key, c);
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.cv, ox + c.x0, oy + c.y0); ctx.restore();
+}
+const ellPts = (cx, cy, rx, ry, n = 24) => Array.from({ length: n }, (_, i) => ({ x: cx + rx * Math.cos(i / n * 6.2832), y: cy + ry * Math.sin(i / n * 6.2832) }));
 function softShadow(x0, y0, x1, y1, a = .32) {   // мягкая размытая тень под всем основанием, чуть вправо-вниз
-  const k = Math.abs(ctx.getTransform().a) || 1;
-  ctx.save(); ctx.filter = `blur(${(5 * k).toFixed(1)}px)`;
-  poly([lift(x0 + .05, y0 + .1, 0), lift(x1 + .3, y0 + .1, 0), lift(x1 + .35, y1 + .3, 0), lift(x0 + .15, y1 + .25, 0)], `rgba(40,25,10,${Math.min(.38, a * 1.05)})`);
-  ctx.restore();
+  blurPoly(5, [lift(x0 + .05, y0 + .1, 0), lift(x1 + .3, y0 + .1, 0), lift(x1 + .35, y1 + .3, 0), lift(x0 + .15, y1 + .25, 0)], `rgba(40,25,10,${Math.min(.38, a * 1.05).toFixed(3)})`);
 }
 // труба на скате двускатной крыши (конёк вдоль x на mid, край ската Ye на высоте h — передний Y + o или правый y0 − o): низ идёт по скату, верх — над коньком
 function roofChimney(x, y, w, d, mid, Ye, h, rz, top, cl, cr, cap, lw = 1.2) {
@@ -11423,7 +11440,7 @@ function hLantern(x, Y, z) {   // настенный фонарь: кроншт�
   seg(W, Q, INK, 2.4); seg(W, Q, '#3b2416', 1.2);   // кронштейн
   seg(Q, { x: c.x, y: c.y - 7.5 }, '#3b2416', 1.2);   // подвес
   const gl = S.night ? ['#fff3b8', '#ffc24d'] : ['#fff1c4', '#f4c95d'];
-  if (S.night) { ctx.save(); ctx.filter = `blur(${(3 * ctx.getTransform().a).toFixed(1)}px)`; circle(c.x, c.y - 3, 7, 'rgba(255,210,110,.45)'); ctx.restore(); }
+  if (S.night) { blurPoly(3, ellPts(c.x, c.y - 3, 7, 7), 'rgba(255,210,110,.45)'); }
   poly([{ x: c.x - 2.6, y: c.y - 1 }, { x: c.x + 2.6, y: c.y - 1 }, { x: c.x + 2.6, y: c.y - 5.5 }, { x: c.x - 2.6, y: c.y - 5.5 }], gl[0], INK, 1);   // стекло
   seg({ x: c.x, y: c.y - 1 }, { x: c.x, y: c.y - 5.5 }, '#3b2416', .8);
   poly([{ x: c.x - 3.6, y: c.y - 5.5 }, { x: c.x + 3.6, y: c.y - 5.5 }, { x: c.x, y: c.y - 8.3 }], '#3b2416', INK, 1);   // крышка
@@ -11777,7 +11794,7 @@ function drawDoghouse(d, t) {   // уют 2: будка в палитре дом
   ctx.lineCap = 'round'; seg(D, C, INK, 3.6); seg(D, C, HP.roofB[0], 2); ctx.lineCap = 'butt';
   // миска: объёмная, с кормом — у входа справа
   { const bw = lift(1.45, 5.3, 0), rx = 6, ry = 3, hb = 2.6;
-    ctx.save(); ctx.filter = `blur(${(1.5 * ctx.getTransform().a).toFixed(1)}px)`; ctx.fillStyle = 'rgba(40,25,10,.3)'; ctx.beginPath(); ctx.ellipse(bw.x + 1, bw.y + .5, rx + 1, ry + .6, 0, 0, 7); ctx.fill(); ctx.restore();
+    blurPoly(1.5, ellPts(bw.x + 1, bw.y + .5, rx + 1, ry + .6), 'rgba(40,25,10,.3)');
     ctx.beginPath(); ctx.ellipse(bw.x, bw.y - hb, rx, ry, 0, Math.PI, 0, true); ctx.lineTo(bw.x + rx * .85, bw.y); ctx.ellipse(bw.x, bw.y, rx * .85, ry * .85, 0, 0, Math.PI); ctx.closePath();
     ctx.fillStyle = HP.roof[1]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke();
     ctx.beginPath(); ctx.ellipse(bw.x, bw.y - hb, rx, ry, 0, 0, 7); ctx.fillStyle = HP.roof[0]; ctx.fill(); ctx.stroke();
@@ -11938,7 +11955,7 @@ function drawSwing(d, t) {   // уют 4: качели — А-образные �
   toonBox(1.5, y - .14, 1, .28, 2.2, wd, ws, wt, 10, OL);
   ctx.save(); shape([lift(1.5, y - .14, 12.2), lift(2.5, y - .14, 12.2), lift(2.5, y + .14, 12.2), lift(1.5, y + .14, 12.2)]); ctx.clip(); seg(lift(1.5, y, 12.2), lift(2.5, y, 12.2), 'rgba(110,70,35,.4)', 1); ctx.restore();
   for (const x of [1.6, 2.4]) { rope(x, .14, 9.6); const k = lift(x, y + .14, 9.6); circle(k.x, k.y, 1.4, INK); circle(k.x, k.y, .8, '#b08a5a'); }   // передние верёвки — поверх края сиденья, узел под ним
-  { ctx.save(); ctx.filter = `blur(${(2 * ctx.getTransform().a).toFixed(1)}px)`; poly([lift(1.55, y - .1, 0), lift(2.6, y - .1, 0), lift(2.65, y + .25, 0), lift(1.6, y + .25, 0)], 'rgba(40,25,10,.25)'); ctx.restore(); }
+  { blurPoly(2, [lift(1.55, y - .1, 0), lift(2.6, y - .1, 0), lift(2.65, y + .25, 0), lift(1.6, y + .25, 0)], 'rgba(40,25,10,.25)'); }
   for (const x of [1.15, 2.95]) { brace(x); leg(x, .3); }
   toonBox(1.0, y - .07, 2.1, .14, 3.4, wd, ws, wt, z - 2, OL);   // перекладина лежит на вершинах стоек
 }
@@ -12127,7 +12144,7 @@ function drawCoop() {
   softShadow(x0, y0, X, Y, .42);
   const e = 0, px0 = x0 - e, py0 = y0 - e, pX = X + e, pY = Y + e;
   // мягкая размытая тень под всем зданием, чуть вправо-вниз
-  ctx.save(); ctx.filter = `blur(${(4 * ctx.getTransform().a).toFixed(1)}px)`; poly([lift(x0 - .05, y0 + .05, 0), lift(X + .35, y0 + .05, 0), lift(X + .45, Y + .4, 0), lift(x0 + .1, Y + .38, 0)], 'rgba(40,25,10,.42)'); ctx.restore();
+  blurPoly(4, [lift(x0 - .05, y0 + .05, 0), lift(X + .35, y0 + .05, 0), lift(X + .45, Y + .4, 0), lift(x0 + .1, Y + .38, 0)], 'rgba(40,25,10,.42)');
   // каменный цоколь: короб чуть шире стен, сверху видна полка
   gface(fY(px0, pX, pY, 0, FH), '#b9b2a6', '#958d80', INK, OL); gface(fX(pX, py0, pY, 0, FH), '#9c9488', '#7c7569', INK, OL);
   const stoneRow = (P, L, n, lt, dk) => { for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) { const u0 = (k + (r ? .5 : 0)) / n, u1 = u0 + 1 / n; if (u0 >= 1) continue;
@@ -12188,7 +12205,7 @@ function drawCoop() {
   ctx.strokeStyle = '#e8c56a'; ctx.lineWidth = 1; for (let k = 0; k < 9; k++) { const p = lift(6.7 + (k * 37 % 9) / 13, Y + .55 + (k * 13 % 5) / 18, 0); ctx.beginPath(); ctx.moveTo(p.x - 2.5, p.y + (k % 3 - 1)); ctx.lineTo(p.x + 2.5, p.y - (k % 2)); ctx.stroke(); }
   // гнездо с яйцами на правой стене
   // гнездовой ящик у правой стены: на ножках, сверху солома, своя тень на земле
-  ctx.save(); ctx.filter = `blur(${(2.5 * ctx.getTransform().a).toFixed(1)}px)`; poly([lift(X, 8.12, 0), lift(X + .5, 8.12, 0), lift(X + .55, 8.95, 0), lift(X, 8.9, 0)], 'rgba(40,25,10,.4)'); ctx.restore();
+  blurPoly(2.5, [lift(X, 8.12, 0), lift(X + .5, 8.12, 0), lift(X + .55, 8.95, 0), lift(X, 8.9, 0)], 'rgba(40,25,10,.4)');
   for (const [lx, ly] of [[X + .23, 8.16], [X + .23, 8.78]]) toonBox(lx, ly, .07, .07, 3.6, ['#a8783f', '#8a5f30'], ['#8a5f30', '#6e4a24'], ['#a8783f', '#a8783f'], 0, OL);   // ножки — бруски с обводкой со всех сторон
   toonBox(X, 8.15, .32, .7, 8, ['#c9955c', '#a8783f'], ['#b5834c', '#8a5f30'], ['#f2dc9a', '#e8cf86'], 3.5, OL);
   { const t = [lift(X + .03, 8.18, 11.5), lift(X + .29, 8.18, 11.5), lift(X + .29, 8.82, 11.5), lift(X + .03, 8.82, 11.5)]; poly(t, '#e8c56a');
@@ -14741,6 +14758,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-15.261', t: 'Мягкие тени', items: [
+    ['🏠', 'Мягкие тени построек', 'На iPhone тени под домами, лавками и арками были резкими тёмными прямоугольниками. Теперь они мягкие и размытые, как задумано, — и телефон от них не греется.'],
+  ] },
   { v: '2026-12-15.260', t: 'Рыбалка: сила рыбы', items: [
     ['🐟', 'Рыба на крючке', 'Пойманная рыба теперь висит на крючке под кончиком удочки, а удочка гнётся под её весом.'],
     ['✋', 'Рывки рыбы', 'Сильная рыба дёргает чаще и резче. Перед рывком появится подсказка «не тяни» — отпусти, и катушка сама даст слабину. Потянешь против рыбы — леска может лопнуть.'],
