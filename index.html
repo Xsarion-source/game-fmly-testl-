@@ -1824,7 +1824,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-15.261';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-15.265';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10007,13 +10007,16 @@ const NOOP = (() => {
     measureText: () => ({ width: 0 }), getTransform: () => new DOMMatrix(), getLineDash: () => [], isPointInPath: () => false, isPointInStroke: () => false });
   return o;
 })();
-const SPRITE_ANIM = new Set(['house', 'bakery', 'dairy', 'mill', 'hive']);   // поверх картинки — только дым и крылья мельницы
+const SPRITE_ANIM = new Set(['house', 'bakery', 'dairy', 'mill', 'hive', 'fmill']);   // поверх картинки — только то, что в anim(): дым, крылья мельницы, пчёлы, колосок над кормоцехом
+// Все постройки из списка decor — картинками по умолчанию (ключ SPRITE_STATIC: вид зависит только от ночи и улучшений, их drawSprite и так учитывает).
+// Зависит от чего-то ещё — свой ключ в SPRITE_KEY; двигается целиком (человек, удочка) — в NO_SPRITE. Проверка ключей — tests/tsprite.js.
+const SPRITE_STATIC = () => '', NO_SPRITE = new Set(['matvey']);
 const SPRITE_KEY = {
   farmArch: () => archStage() + '',
-  house: () => '', stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
+  house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
   doghouse: () => '', billboard: () => '', mill: () => (prodQ('mill') > 0) + ',' + S.started,
   tree: () => season().id, flowers: () => '', well: () => '', swing: () => S.up.cozy + '', fence: () => hens() + ',' + cows(), coop: () => S.coop.eggs + ',' + (S.coop.gold || 0) + ',' + hens(), barn: () => cows(),
-  trough: () => cows() + ',' + cowsFedToday(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
+  trough: () => cows() + ',' + (S.night ? cowsFedTomorrow() : cowsFedToday()), reeds: () => season().id, fmill: () => fmPile(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
 };
 const mctx = document.createElement('canvas').getContext('2d');
 function syncState(dst, src) {   // перенести настройки линий и шрифта, которые предметы наследуют от основного холста
@@ -10022,13 +10025,28 @@ function syncState(dst, src) {   // перенести настройки лин
 }
 function measure(fn) {   // границы рисунка в мировых координатах — прогоном через «измеряющий» холст
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  // Учитываем clip(): то, что за обрезкой, не видно — иначе заливка «с запасом» (fillRect на 800) или тень-фигура за кадром (gableShade, сдвиг 4000)
+  // раздувают картинку постройки в десятки раз (память и заливка на телефоне). cb — текущая обрезка, pb — рамка текущего пути.
+  let cb = null, pb = null; const cst = [];
+  const put = (a, b, c, d) => {
+    if (pb) { pb[0] = Math.min(pb[0], a); pb[1] = Math.min(pb[1], c); pb[2] = Math.max(pb[2], b); pb[3] = Math.max(pb[3], d); }
+    if (cb) { a = Math.max(a, cb[0]); c = Math.max(c, cb[1]); b = Math.min(b, cb[2]); d = Math.min(d, cb[3]); if (a > b || c > d) return; }
+    x0 = Math.min(x0, a); x1 = Math.max(x1, b); y0 = Math.min(y0, c); y1 = Math.max(y1, d);
+  };
   const add = (x, y, r = 0) => {
     const M = mctx.getTransform(), p = M.transformPoint({ x, y }), R = r * Math.max(Math.abs(M.a) + Math.abs(M.c), Math.abs(M.b) + Math.abs(M.d));
-    x0 = Math.min(x0, p.x - R); x1 = Math.max(x1, p.x + R); y0 = Math.min(y0, p.y - R); y1 = Math.max(y1, p.y + R);
+    const sx = mctx.shadowOffsetX, sy = mctx.shadowOffsetY, sb = mctx.shadowBlur, sh = !/,\s*0\)$|^transparent$/.test(mctx.shadowColor) && (sx || sy || sb);
+    if (sh) { const B = sb * 1.2; put(p.x - R + sx - B, p.x + R + sx + B, p.y - R + sy - B, p.y + R + sy + B); }   // тень — там, куда сдвинута
+    if (!sh || Math.hypot(sx, sy) < 500) put(p.x - R, p.x + R, p.y - R, p.y + R);   // фигура, спрятанная за кадр ради одной тени, — не в счёт
   };
   const box = (x, y, w, h) => { add(x, y); add(x + w, y); add(x, y + h); add(x + w, y + h); };
-  const text = (t, x, y) => { const w = mctx.measureText(t).width, h = parseFloat(mctx.font) || 12; box(x - w, y - h, w * 2, h * 2); };
+  const text = (t, x, y, mw) => {   // размер шрифта — число перед px ('800 22px' — это 22, а не толщина 800), ширина — не больше maxWidth
+    const w = Math.min(mctx.measureText(t).width, mw ?? Infinity), h = +(/([\d.]+)px/.exec(mctx.font) || [0, 12])[1]; box(x - w, y - h, w * 2, h * 2);
+  };
   const rec = {
+    beginPath: () => { pb = [Infinity, Infinity, -Infinity, -Infinity]; },
+    clip: () => { const q = pb || [0, 0, 0, 0]; cb = cb ? [Math.max(cb[0], q[0]), Math.max(cb[1], q[1]), Math.min(cb[2], q[2]), Math.min(cb[3], q[3])] : q.slice(); },
+    save: () => { cst.push(cb); }, restore: () => { cb = cst.length ? cst.pop() : null; },
     moveTo: add, lineTo: add, quadraticCurveTo: (a, b, x, y) => { add(a, b); add(x, y); },
     bezierCurveTo: (a, b, c, d, x, y) => { add(a, b); add(c, d); add(x, y); },
     arc: (x, y, r) => add(x, y, r), ellipse: (x, y, rx, ry) => add(x, y, Math.max(rx, ry)),
@@ -10056,6 +10074,7 @@ function drawSprite(d, fn, key, now, o, raw) {
   if (!sp || sp.key !== full) {
     const b = measure(fn);
     sp = d._sp = { key: full, k, cv: sp?.cv || document.createElement('canvas'), empty: !b };
+    if (!b) sp.cv.width = sp.cv.height = 1;   // пустой рисунок — не держать холст 300×150
     if (b) {
       sp.ox = Math.floor(b.x0 * k); sp.oy = Math.floor(b.y0 * k);
       sp.cv.width = Math.ceil(b.x1 * k) - sp.ox + 1; sp.cv.height = Math.ceil(b.y1 * k) - sp.oy + 1;
@@ -10100,7 +10119,7 @@ function draw(t) {
   const settled = zoomSettled(t);
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
-    const sk = SPRITE_KEY[d.kind], o = d.g ? isoG(d.g, 0, 0) : null, raw = () => DRAW[d.kind](d, t);
+    const sk = SPRITE_KEY[d.kind] || (NO_SPRITE.has(d.kind) ? null : SPRITE_STATIC), o = d.g ? isoG(d.g, 0, 0) : null, raw = () => DRAW[d.kind](d, t);
     const moved = o ? () => { ctx.save(); ctx.translate(o.x, o.y); try { raw(); } finally { ctx.restore(); } } : raw;
     list.push({ z: d.z, f: sk ? () => drawSprite(d, moved, sk(d), t, o, raw) : moved });
   }
@@ -11084,6 +11103,7 @@ function fmSilo(cx, cy, r, h) {   // силос: бетонное кольцо-�
   cone(); ctx.strokeStyle = INK; ctx.lineWidth = OL; ctx.lineJoin = 'round'; ctx.stroke();
   circle(tip.x, tip.y, 2.8, INK); circle(tip.x, tip.y, 2, '#4f8a45');
 }
+const fmPile = () => Math.min(6, Math.ceil((fmBags('hen') + fmBags('cow') + fmBags('pig')) / 10));
 function drawFeedMill(d, t) {
   if (!S.up.feedmill) return;
   const x0 = FM_CELLS.x0 + .1, y0 = FM_CELLS.y0 + .1, X = FM_CELLS.x1 + .9, Y = FM_CELLS.y1 + .9, my = (y0 + Y) / 2, d0 = FM_SPOT.x + .12, d1 = FM_SPOT.x + .88, dt = DOOR_H, SH = ['#86c776', '#4e8f46', 'rgba(40,80,35,.45)'];
@@ -11106,7 +11126,7 @@ function drawFeedMill(d, t) {
         for (const x of [dm - .05, dm + .05]) { const q = L(x, dt * .48); circle(q.x, q.y, 1.4, '#3b2416'); } }
     } });
   { const sc = lift(X + .9, y0 + .1, 0); fmSilo(sc.x, sc.y, 20, 86); }   // силос восточнее (ближе к зрителю) — после крыши
-  const bags = Math.min(6, Math.ceil((fmBags('hen') + fmBags('cow') + fmBags('pig')) / 10));   // мешки корма у двери: чем больше запас, тем выше горка
+  const bags = fmPile();   // мешки корма у двери: чем больше запас, тем выше горка
   for (let k = 0; k < bags; k++) {
     const r = k < 3 ? 0 : k < 5 ? 1 : 2, i = k < 3 ? k : k < 5 ? k - 3 : 0;
     const c = lift(FM_SPOT.x + 1.38 + i * .2 + r * .1, Y + .22, r * 7);   // у стены справа от двери
@@ -11152,7 +11172,7 @@ function glassPane(pts, back, z0) {   // стекло: голубой отлив
   ctx.save(); shape(pts); ctx.clip();
   const w = x1 - x0, h = y1 - y0;
   for (const [f, lw, a] of back ? [[.2, 5, .3], [.34, 2, .45]] : [[.24, 6, .22], [.38, 2, .35]]) {
-    ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0 + w * f, y1 + 2); ctx.lineTo(x0 + w * f + h * .7, y0 - 2); ctx.stroke(); }
+    ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = lw; ctx.beginPath(); const sx = x0 + w * f, dx = h * .7, t = Math.min(1, (x1 + lw - sx) / dx); ctx.moveTo(sx, y1 + 2); ctx.lineTo(sx + dx * t, y1 + 2 - (h + 4) * t); ctx.stroke(); }
   ctx.restore();
 }
 // планки рамы копятся и рисуются разом: сначала все контуры, потом всё белое — стыки чистые
@@ -11222,7 +11242,7 @@ function drawGhRoof(d) {
   // задние стропила — поверх обвязки, со своим контуром; снизу конец вливается в стойку (стойка белым поверх нижней половины торца)
   { const e = 1.6, dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), nx = dy / L, ny = -dx / L;   // ничего выше верхнего края задней балки
     const p = (q, k) => ({ x: q.x + nx * e - dx * k, y: q.y + ny * e - dy * k });
-    ctx.save(); ctx.beginPath(); const a0 = p(A, 1), b0 = p(B, -1); ctx.moveTo(a0.x, a0.y); ctx.lineTo(b0.x, b0.y); ctx.lineTo(b0.x, b0.y + 999); ctx.lineTo(a0.x, a0.y + 999); ctx.closePath(); ctx.clip();
+    ctx.save(); ctx.beginPath(); const a0 = p(A, 4 / L), b0 = p(B, -4 / L); ctx.moveTo(a0.x, a0.y); ctx.lineTo(b0.x, b0.y); ctx.lineTo(b0.x, b0.y + 60); ctx.lineTo(a0.x - 44, a0.y + 60); ctx.lineTo(a0.x - 44, a0.y - 1); ctx.closePath(); ctx.clip();
     GHB = []; for (const k of [14, 15]) ghBar(lift(k, 8, H), lift(k, 9, R), 1.3); ghBar(A, R1); ghFlush(); ctx.restore(); }
   GHB = []; for (const x of [13, 14, 15]) ghBar(lift(x, 8, H + 1.1), lift(x, 8, H - 6), 2.4, false, true); for (const x of [14, 15]) ghBar(lift(x - .12, 8, H), lift(x + .12, 8, H), 2.4, false, true); ghFlush();   // торец стропила целиком уходит в стойку
   GHB = []; ghBar(A, D, 2.4); ghBar(D, C, 2.4); ghBar(B, C, 2.4); postTops(H); ghBar(lift(13, 8, H + 1.1), lift(13, 8, H - 6), 2.4, false, true); ghBar(A, lift(13.12, 8, H), 2.4, false, true); ghBar(A, lift(13, 8.12, H), 2.4, false, true);   // угол: стойка и обе балки — одним белым
@@ -11404,11 +11424,29 @@ const fY = (x0, x1, y, z0, z1) => [lift(x0, y, z0), lift(x1, y, z0), lift(x1, y,
 const fX = (x, y0, y1, z0, z1) => [lift(x, y0, z0), lift(x, y1, z0), lift(x, y1, z1), lift(x, y0, z1)];   // фасад вдоль y
 function seg(a, b, col, lw) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
 const mix = (a, b, f) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
+// размытое пятно (тень, свечение): размывается один раз в отдельную картинку с прозрачным фоном, дальше в кадр вставляется готовая — телефону почти бесплатно.
+// Без ctx.filter (Safari на iPhone его не умеет): в картинку фигура рисуется за краем, на месте остаётся её размытая «тень» (shadowBlur).
+const BLUR_C = new Map();
+function blurPoly(px, pts, col) {   // px — радиус размытия в единицах сцены, pts — точки фигуры, col — цвет с прозрачностью
+  if (ctx === NOOP) return;   // холостой прогон постройки ради её анимации
+  const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1, q = v => Math.round(v * 2) / 2;
+  const d = pts.map(p => ({ x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f }));   // точки на экране, в пикселях
+  const ox = d[0].x, oy = d[0].y, r = d.map(p => ({ x: q(p.x - ox), y: q(p.y - oy) })), sb = Math.round(2 * px * k);
+  const key = col + '|' + sb + '|' + r.map(p => p.x + ',' + p.y).join(';');
+  let c = BLUR_C.get(key);
+  if (!c) {
+    const pad = Math.ceil(sb * 1.6) + 2, xs = r.map(p => p.x), ys = r.map(p => p.y), x0 = Math.floor(Math.min(...xs)) - pad, y0 = Math.floor(Math.min(...ys)) - pad;
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(Math.max(...xs)) + pad - x0); cv.height = Math.max(1, Math.ceil(Math.max(...ys)) + pad - y0);
+    const g = cv.getContext('2d'), D = cv.width + 100;
+    g.shadowColor = col; g.shadowBlur = sb; g.shadowOffsetX = D; g.fillStyle = '#000';
+    g.beginPath(); r.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p.x - x0 - D, p.y - y0)); g.closePath(); g.fill();
+    c = { cv, x0, y0 }; if (BLUR_C.size > 400) BLUR_C.clear(); BLUR_C.set(key, c);
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.cv, ox + c.x0, oy + c.y0); ctx.restore();
+}
+const ellPts = (cx, cy, rx, ry, n = 24) => Array.from({ length: n }, (_, i) => ({ x: cx + rx * Math.cos(i / n * 6.2832), y: cy + ry * Math.sin(i / n * 6.2832) }));
 function softShadow(x0, y0, x1, y1, a = .32) {   // мягкая размытая тень под всем основанием, чуть вправо-вниз
-  const k = Math.abs(ctx.getTransform().a) || 1;
-  ctx.save(); ctx.filter = `blur(${(5 * k).toFixed(1)}px)`;
-  poly([lift(x0 + .05, y0 + .1, 0), lift(x1 + .3, y0 + .1, 0), lift(x1 + .35, y1 + .3, 0), lift(x0 + .15, y1 + .25, 0)], `rgba(40,25,10,${Math.min(.38, a * 1.05)})`);
-  ctx.restore();
+  blurPoly(5, [lift(x0 + .05, y0 + .1, 0), lift(x1 + .3, y0 + .1, 0), lift(x1 + .35, y1 + .3, 0), lift(x0 + .15, y1 + .25, 0)], `rgba(40,25,10,${Math.min(.38, a * 1.05).toFixed(3)})`);
 }
 // труба на скате двускатной крыши (конёк вдоль x на mid, край ската Ye на высоте h — передний Y + o или правый y0 − o): низ идёт по скату, верх — над коньком
 function roofChimney(x, y, w, d, mid, Ye, h, rz, top, cl, cr, cap, lw = 1.2) {
@@ -11542,7 +11580,7 @@ function hLantern(x, Y, z) {   // настенный фонарь: кроншт�
   seg(W, Q, INK, 2.4); seg(W, Q, '#3b2416', 1.2);   // кронштейн
   seg(Q, { x: c.x, y: c.y - 7.5 }, '#3b2416', 1.2);   // подвес
   const gl = S.night ? ['#fff3b8', '#ffc24d'] : ['#fff1c4', '#f4c95d'];
-  if (S.night) { ctx.save(); ctx.filter = `blur(${(3 * ctx.getTransform().a).toFixed(1)}px)`; circle(c.x, c.y - 3, 7, 'rgba(255,210,110,.45)'); ctx.restore(); }
+  if (S.night) { blurPoly(3, ellPts(c.x, c.y - 3, 7, 7), 'rgba(255,210,110,.45)'); }
   poly([{ x: c.x - 2.6, y: c.y - 1 }, { x: c.x + 2.6, y: c.y - 1 }, { x: c.x + 2.6, y: c.y - 5.5 }, { x: c.x - 2.6, y: c.y - 5.5 }], gl[0], INK, 1);   // стекло
   seg({ x: c.x, y: c.y - 1 }, { x: c.x, y: c.y - 5.5 }, '#3b2416', .8);
   poly([{ x: c.x - 3.6, y: c.y - 5.5 }, { x: c.x + 3.6, y: c.y - 5.5 }, { x: c.x, y: c.y - 8.3 }], '#3b2416', INK, 1);   // крышка
@@ -11896,7 +11934,7 @@ function drawDoghouse(d, t) {   // уют 2: будка в палитре дом
   ctx.lineCap = 'round'; seg(D, C, INK, 3.6); seg(D, C, HP.roofB[0], 2); ctx.lineCap = 'butt';
   // миска: объёмная, с кормом — у входа справа
   { const bw = lift(1.45, 5.3, 0), rx = 6, ry = 3, hb = 2.6;
-    ctx.save(); ctx.filter = `blur(${(1.5 * ctx.getTransform().a).toFixed(1)}px)`; ctx.fillStyle = 'rgba(40,25,10,.3)'; ctx.beginPath(); ctx.ellipse(bw.x + 1, bw.y + .5, rx + 1, ry + .6, 0, 0, 7); ctx.fill(); ctx.restore();
+    blurPoly(1.5, ellPts(bw.x + 1, bw.y + .5, rx + 1, ry + .6), 'rgba(40,25,10,.3)');
     ctx.beginPath(); ctx.ellipse(bw.x, bw.y - hb, rx, ry, 0, Math.PI, 0, true); ctx.lineTo(bw.x + rx * .85, bw.y); ctx.ellipse(bw.x, bw.y, rx * .85, ry * .85, 0, 0, Math.PI); ctx.closePath();
     ctx.fillStyle = HP.roof[1]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = OL * OLK; ctx.stroke();
     ctx.beginPath(); ctx.ellipse(bw.x, bw.y - hb, rx, ry, 0, 0, 7); ctx.fillStyle = HP.roof[0]; ctx.fill(); ctx.stroke();
@@ -12057,7 +12095,7 @@ function drawSwing(d, t) {   // уют 4: качели — А-образные �
   toonBox(1.5, y - .14, 1, .28, 2.2, wd, ws, wt, 10, OL);
   ctx.save(); shape([lift(1.5, y - .14, 12.2), lift(2.5, y - .14, 12.2), lift(2.5, y + .14, 12.2), lift(1.5, y + .14, 12.2)]); ctx.clip(); seg(lift(1.5, y, 12.2), lift(2.5, y, 12.2), 'rgba(110,70,35,.4)', 1); ctx.restore();
   for (const x of [1.6, 2.4]) { rope(x, .14, 9.6); const k = lift(x, y + .14, 9.6); circle(k.x, k.y, 1.4, INK); circle(k.x, k.y, .8, '#b08a5a'); }   // передние верёвки — поверх края сиденья, узел под ним
-  { ctx.save(); ctx.filter = `blur(${(2 * ctx.getTransform().a).toFixed(1)}px)`; poly([lift(1.55, y - .1, 0), lift(2.6, y - .1, 0), lift(2.65, y + .25, 0), lift(1.6, y + .25, 0)], 'rgba(40,25,10,.25)'); ctx.restore(); }
+  { blurPoly(2, [lift(1.55, y - .1, 0), lift(2.6, y - .1, 0), lift(2.65, y + .25, 0), lift(1.6, y + .25, 0)], 'rgba(40,25,10,.25)'); }
   for (const x of [1.15, 2.95]) { brace(x); leg(x, .3); }
   toonBox(1.0, y - .07, 2.1, .14, 3.4, wd, ws, wt, z - 2, OL);   // перекладина лежит на вершинах стоек
 }
@@ -12246,7 +12284,7 @@ function drawCoop() {
   softShadow(x0, y0, X, Y, .42);
   const e = 0, px0 = x0 - e, py0 = y0 - e, pX = X + e, pY = Y + e;
   // мягкая размытая тень под всем зданием, чуть вправо-вниз
-  ctx.save(); ctx.filter = `blur(${(4 * ctx.getTransform().a).toFixed(1)}px)`; poly([lift(x0 - .05, y0 + .05, 0), lift(X + .35, y0 + .05, 0), lift(X + .45, Y + .4, 0), lift(x0 + .1, Y + .38, 0)], 'rgba(40,25,10,.42)'); ctx.restore();
+  blurPoly(4, [lift(x0 - .05, y0 + .05, 0), lift(X + .35, y0 + .05, 0), lift(X + .45, Y + .4, 0), lift(x0 + .1, Y + .38, 0)], 'rgba(40,25,10,.42)');
   // каменный цоколь: короб чуть шире стен, сверху видна полка
   gface(fY(px0, pX, pY, 0, FH), '#b9b2a6', '#958d80', INK, OL); gface(fX(pX, py0, pY, 0, FH), '#9c9488', '#7c7569', INK, OL);
   const stoneRow = (P, L, n, lt, dk) => { for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) { const u0 = (k + (r ? .5 : 0)) / n, u1 = u0 + 1 / n; if (u0 >= 1) continue;
@@ -12307,7 +12345,7 @@ function drawCoop() {
   ctx.strokeStyle = '#e8c56a'; ctx.lineWidth = 1; for (let k = 0; k < 9; k++) { const p = lift(6.7 + (k * 37 % 9) / 13, Y + .55 + (k * 13 % 5) / 18, 0); ctx.beginPath(); ctx.moveTo(p.x - 2.5, p.y + (k % 3 - 1)); ctx.lineTo(p.x + 2.5, p.y - (k % 2)); ctx.stroke(); }
   // гнездо с яйцами на правой стене
   // гнездовой ящик у правой стены: на ножках, сверху солома, своя тень на земле
-  ctx.save(); ctx.filter = `blur(${(2.5 * ctx.getTransform().a).toFixed(1)}px)`; poly([lift(X, 8.12, 0), lift(X + .5, 8.12, 0), lift(X + .55, 8.95, 0), lift(X, 8.9, 0)], 'rgba(40,25,10,.4)'); ctx.restore();
+  blurPoly(2.5, [lift(X, 8.12, 0), lift(X + .5, 8.12, 0), lift(X + .55, 8.95, 0), lift(X, 8.9, 0)], 'rgba(40,25,10,.4)');
   for (const [lx, ly] of [[X + .23, 8.16], [X + .23, 8.78]]) toonBox(lx, ly, .07, .07, 3.6, ['#a8783f', '#8a5f30'], ['#8a5f30', '#6e4a24'], ['#a8783f', '#a8783f'], 0, OL);   // ножки — бруски с обводкой со всех сторон
   toonBox(X, 8.15, .32, .7, 8, ['#c9955c', '#a8783f'], ['#b5834c', '#8a5f30'], ['#f2dc9a', '#e8cf86'], 3.5, OL);
   { const t = [lift(X + .03, 8.18, 11.5), lift(X + .29, 8.18, 11.5), lift(X + .29, 8.82, 11.5), lift(X + .03, 8.82, 11.5)]; poly(t, '#e8c56a');
@@ -13165,9 +13203,8 @@ const PALS = {
   night: { t: '🏮 Ночь с фонарями', mul: ['#2a3a78', .78], sat: .35, lamps: 1, vig: ['rgba(6,10,30,', .55] },
   winter: { t: '❄️ Зима', sat: .45, mul: ['#cfe0ff', .38], soft: ['#c4dbff', .35], mist: ['rgba(235,244,255,', .12], vig: ['rgba(40,60,90,', .28] },
 };
-// palId: '' — сами меняются со временем (по умолчанию), 'off' — прежний свет, иначе — закреплённая палитра (чит-меню, ?pal=…)
-let palId = (() => { try { const q = new URLSearchParams(location.search).get('pal'), v = PALS[q] || q === 'off' ? q : localStorage.getItem('farm-pal'); return PALS[v] || v === 'off' ? v : ''; } catch (e) { return ''; } })();
-function setPal(id) { palId = PALS[id] || id === 'off' ? id : ''; try { localStorage.setItem('farm-pal', palId); } catch (e) {} }
+let palId = (() => { try { const ok = v => PALS[v] || v === 'auto', q = new URLSearchParams(location.search).get('pal'), v = ok(q) ? q : localStorage.getItem('farm-pal'); return ok(v) ? v : ''; } catch (e) { return ''; } })();   // '' — прежний свет (по умолчанию: палитры грели телефоны), 'auto' — сами по времени, иначе — одна палитра
+function setPal(id) { palId = PALS[id] || id === 'auto' ? id : ''; try { localStorage.setItem('farm-pal', palId); } catch (e) {} }
 const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 function palMix() {   // какие палитры и с какой силой сейчас: утро → день → золотой вечер → ночь; зимой — морозный тон днём
   if (PALS[palId]) return [[PALS[palId], 1]];
@@ -13201,7 +13238,7 @@ function drawPalette(Q, k = 1) {   // k — сила палитры 0…1 (дл�
   } finally { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
 }
 function drawLighting() {
-  if (palId !== 'off' && S.started) { for (const [Q, k] of palMix()) drawPalette(Q, k); return; }   // палитры по времени суток и сезону — вместо прежнего света
+  if (palId && S.started) { for (const [Q, k] of palMix()) drawPalette(Q, k); return; }   // палитры по времени суток и сезону — вместо прежнего света
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const frac = S.night ? 1 : S.t / DAY_LEN;
   if (S.night) {
@@ -14832,7 +14869,7 @@ function openCheats() {
     <div style="font-weight:700;margin-bottom:4px">Скорость времени</div><div class="cheats" style="grid-template-columns:repeat(4,1fr)">`;
   for (const x of [1, 3, 10, 30]) h += `<button class="${timeScale === x ? 'on' : 'alt'}" onclick="setSpeed(${x})">×${x}</button>`;
   h += `</div><div style="font-weight:700;margin-bottom:4px">🎨 Палитры</div><div class="cheats">`;
-  for (const [k, P] of [['', { t: '🕒 Сами по времени' }], ['off', { t: '☀️ Прежний свет' }], ...Object.entries(PALS)]) h += `<button class="${palId === k ? 'on' : 'alt'}" onclick="setPal('${k}'); openCheats()">${P.t}</button>`;
+  for (const [k, P] of [['', { t: '☀️ Прежний свет' }], ['auto', { t: '🕒 Сами по времени' }], ...Object.entries(PALS)]) h += `<button class="${palId === k ? 'on' : 'alt'}" onclick="setPal('${k}'); openCheats()">${P.t}</button>`;
   h += `</div><div class="cheats">`;
   for (const [k, [label]] of Object.entries(CHEATS)) h += `<button class="alt" onclick="cheat('${k}')">${label}</button>`;
   h += `</div><div style="font-weight:700;margin-bottom:4px">🧪 Этапы игры (сим-бот)</div><div style="font-size:12px;color:#7a6650;margin-bottom:6px">${WN.test ? 'Сейчас тестовый этап — ничего не сохраняется' : 'Загружаются только в память — своя ферма не тронется'}</div><div class="cheats">`;
@@ -14860,9 +14897,23 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
-  { v: '2026-12-15.261', t: 'Теплица и мельница', items: [
+  { v: '2026-12-15.265', t: 'Теплица и мельница', items: [
     ['🌱', 'Новая теплица', 'Лёгкая белая рама с чистыми стыками, прозрачное стекло с бликами, стеклянная дверь с медной ручкой и лейка у входа.'],
     ['🌾', 'Мельница похорошела', 'Кирпичный цоколь с каменным поясом, башня в досках, окна в белых рамах, зелёная дверь, галерея на подкосах, шапка из дранки и мешки муки у входа.'],
+  ] },
+  { v: '2026-12-15.264', t: 'Телефон греется меньше', items: [
+    ['🔋', 'Меньше памяти', 'Коровник, молочный дом, кормоцех, склад, лавка и ещё пара построек занимали в памяти телефона в десятки раз больше, чем нужно. Исправили — ферма выглядит так же, а телефону намного легче.'],
+  ] },
+  { v: '2026-12-15.263', t: 'Прежний свет', items: [
+    ['☀️', 'Свет как раньше', 'Новые краски утра, вечера и ночи грели телефон, поэтому мы их выключили. Ферма снова выглядит как раньше и работает легче.'],
+  ] },
+  { v: '2026-12-15.262', t: 'Ферма легче для телефона', items: [
+    ['🔋', 'Меньше нагрузки', 'Все неподвижные постройки теперь рисуются один раз и дальше просто показываются — на большой ферме телефону легче, он меньше греется и дольше держит заряд.'],
+    ['🪟', 'Окна вовремя', 'Окна пекарни и маслобойни теперь сразу загораются, когда там работают, и гаснут, когда работа закончена.'],
+    ['🌾', 'Мелочи', 'Горка мешков у кормоцеха растёт вместе с запасом, камыши у озера зимой меняют цвет, а кормушка коров ночью показывает, хватит ли корма на завтра.'],
+  ] },
+  { v: '2026-12-15.261', t: 'Мягкие тени', items: [
+    ['🏠', 'Мягкие тени построек', 'На iPhone тени под домами, лавками и арками были резкими тёмными прямоугольниками. Теперь они мягкие и размытые, как задумано, — и телефон от них не греется.'],
   ] },
   { v: '2026-12-15.260', t: 'Рыбалка: сила рыбы', items: [
     ['🐟', 'Рыба на крючке', 'Пойманная рыба теперь висит на крючке под кончиком удочки, а удочка гнётся под её весом.'],
