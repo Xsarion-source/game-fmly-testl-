@@ -38,6 +38,15 @@ const { chromium } = require('playwright'); const fs = require('fs');
       day(1100);                                 // два с половиной дня: цеха работают, гости в ресторане, поезд, ночь между днями
       S.night = true; frame(); day(5); S.night = false; frame();
       for (let k = 0; k < 6; k++) { S.day += 20; frame(); day(40); }   // сезоны и ярмарки
+      // картинка не должна быть намного больше нарисованного: раздутые границы (заливка «с запасом» под clip, тень-фигура за кадром,
+      // размер шрифта) — лишняя память и заливка на телефоне. Сравниваем холст с рамкой непрозрачных пикселей.
+      const fat = {};
+      for (const d of decor) { const c = d._sp && !d._sp.empty && d._sp.cv; if (!c || c.width * c.height < 6000) continue;
+        const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+        for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (px[(y * c.width + x) * 4 + 3] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        const used = x1 < 0 ? 0 : (x1 - x0 + 13) * (y1 - y0 + 13);
+        if (c.width * c.height > 2.5 * used && !fat[d.kind]) fat[d.kind] = { fat: c.width + 'x' + c.height, used: x1 < 0 ? 'пусто' : (x1 - x0 + 1) + 'x' + (y1 - y0 + 1) }; }
+      for (const [k, v] of Object.entries(fat)) bad[k] = v;
       return { bad, seen };
     });
     for (const [k, v] of Object.entries(r.bad)) bad[k] ??= { lv, ...v };

@@ -1823,7 +1823,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-15.263';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-15.264';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10024,13 +10024,28 @@ function syncState(dst, src) {   // перенести настройки лин
 }
 function measure(fn) {   // границы рисунка в мировых координатах — прогоном через «измеряющий» холст
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  // Учитываем clip(): то, что за обрезкой, не видно — иначе заливка «с запасом» (fillRect на 800) или тень-фигура за кадром (gableShade, сдвиг 4000)
+  // раздувают картинку постройки в десятки раз (память и заливка на телефоне). cb — текущая обрезка, pb — рамка текущего пути.
+  let cb = null, pb = null; const cst = [];
+  const put = (a, b, c, d) => {
+    if (pb) { pb[0] = Math.min(pb[0], a); pb[1] = Math.min(pb[1], c); pb[2] = Math.max(pb[2], b); pb[3] = Math.max(pb[3], d); }
+    if (cb) { a = Math.max(a, cb[0]); c = Math.max(c, cb[1]); b = Math.min(b, cb[2]); d = Math.min(d, cb[3]); if (a > b || c > d) return; }
+    x0 = Math.min(x0, a); x1 = Math.max(x1, b); y0 = Math.min(y0, c); y1 = Math.max(y1, d);
+  };
   const add = (x, y, r = 0) => {
     const M = mctx.getTransform(), p = M.transformPoint({ x, y }), R = r * Math.max(Math.abs(M.a) + Math.abs(M.c), Math.abs(M.b) + Math.abs(M.d));
-    x0 = Math.min(x0, p.x - R); x1 = Math.max(x1, p.x + R); y0 = Math.min(y0, p.y - R); y1 = Math.max(y1, p.y + R);
+    const sx = mctx.shadowOffsetX, sy = mctx.shadowOffsetY, sb = mctx.shadowBlur, sh = !/,\s*0\)$|^transparent$/.test(mctx.shadowColor) && (sx || sy || sb);
+    if (sh) { const B = sb * 1.2; put(p.x - R + sx - B, p.x + R + sx + B, p.y - R + sy - B, p.y + R + sy + B); }   // тень — там, куда сдвинута
+    if (!sh || Math.hypot(sx, sy) < 500) put(p.x - R, p.x + R, p.y - R, p.y + R);   // фигура, спрятанная за кадр ради одной тени, — не в счёт
   };
   const box = (x, y, w, h) => { add(x, y); add(x + w, y); add(x, y + h); add(x + w, y + h); };
-  const text = (t, x, y) => { const w = mctx.measureText(t).width, h = parseFloat(mctx.font) || 12; box(x - w, y - h, w * 2, h * 2); };
+  const text = (t, x, y, mw) => {   // размер шрифта — число перед px ('800 22px' — это 22, а не толщина 800), ширина — не больше maxWidth
+    const w = Math.min(mctx.measureText(t).width, mw ?? Infinity), h = +(/([\d.]+)px/.exec(mctx.font) || [0, 12])[1]; box(x - w, y - h, w * 2, h * 2);
+  };
   const rec = {
+    beginPath: () => { pb = [Infinity, Infinity, -Infinity, -Infinity]; },
+    clip: () => { const q = pb || [0, 0, 0, 0]; cb = cb ? [Math.max(cb[0], q[0]), Math.max(cb[1], q[1]), Math.min(cb[2], q[2]), Math.min(cb[3], q[3])] : q.slice(); },
+    save: () => { cst.push(cb); }, restore: () => { cb = cst.length ? cst.pop() : null; },
     moveTo: add, lineTo: add, quadraticCurveTo: (a, b, x, y) => { add(a, b); add(x, y); },
     bezierCurveTo: (a, b, c, d, x, y) => { add(a, b); add(c, d); add(x, y); },
     arc: (x, y, r) => add(x, y, r), ellipse: (x, y, rx, ry) => add(x, y, Math.max(rx, ry)),
@@ -10058,6 +10073,7 @@ function drawSprite(d, fn, key, now, o, raw) {
   if (!sp || sp.key !== full) {
     const b = measure(fn);
     sp = d._sp = { key: full, k, cv: sp?.cv || document.createElement('canvas'), empty: !b };
+    if (!b) sp.cv.width = sp.cv.height = 1;   // пустой рисунок — не держать холст 300×150
     if (b) {
       sp.ox = Math.floor(b.x0 * k); sp.oy = Math.floor(b.y0 * k);
       sp.cv.width = Math.ceil(b.x1 * k) - sp.ox + 1; sp.cv.height = Math.ceil(b.y1 * k) - sp.oy + 1;
@@ -14762,6 +14778,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-15.264', t: 'Телефон греется меньше', items: [
+    ['🔋', 'Меньше памяти', 'Коровник, молочный дом, кормоцех, склад, лавка и ещё пара построек занимали в памяти телефона в десятки раз больше, чем нужно. Исправили — ферма выглядит так же, а телефону намного легче.'],
+  ] },
   { v: '2026-12-15.263', t: 'Прежний свет', items: [
     ['☀️', 'Свет как раньше', 'Новые краски утра, вечера и ночи грели телефон, поэтому мы их выключили. Ферма снова выглядит как раньше и работает легче.'],
   ] },
