@@ -1823,7 +1823,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-15.262';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-15.263';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -13068,9 +13068,8 @@ const PALS = {
   night: { t: '🏮 Ночь с фонарями', mul: ['#2a3a78', .78], sat: .35, lamps: 1, vig: ['rgba(6,10,30,', .55] },
   winter: { t: '❄️ Зима', sat: .45, mul: ['#cfe0ff', .38], soft: ['#c4dbff', .35], mist: ['rgba(235,244,255,', .12], vig: ['rgba(40,60,90,', .28] },
 };
-// palId: '' — сами меняются со временем (по умолчанию), 'off' — прежний свет, иначе — закреплённая палитра (чит-меню, ?pal=…)
-let palId = (() => { try { const q = new URLSearchParams(location.search).get('pal'), v = PALS[q] || q === 'off' ? q : localStorage.getItem('farm-pal'); return PALS[v] || v === 'off' ? v : ''; } catch (e) { return ''; } })();
-function setPal(id) { palId = PALS[id] || id === 'off' ? id : ''; try { localStorage.setItem('farm-pal', palId); } catch (e) {} }
+let palId = (() => { try { const ok = v => PALS[v] || v === 'auto', q = new URLSearchParams(location.search).get('pal'), v = ok(q) ? q : localStorage.getItem('farm-pal'); return ok(v) ? v : ''; } catch (e) { return ''; } })();   // '' — прежний свет (по умолчанию: палитры грели телефоны), 'auto' — сами по времени, иначе — одна палитра
+function setPal(id) { palId = PALS[id] || id === 'auto' ? id : ''; try { localStorage.setItem('farm-pal', palId); } catch (e) {} }
 const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 function palMix() {   // какие палитры и с какой силой сейчас: утро → день → золотой вечер → ночь; зимой — морозный тон днём
   if (PALS[palId]) return [[PALS[palId], 1]];
@@ -13104,7 +13103,7 @@ function drawPalette(Q, k = 1) {   // k — сила палитры 0…1 (дл�
   } finally { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
 }
 function drawLighting() {
-  if (palId !== 'off' && S.started) { for (const [Q, k] of palMix()) drawPalette(Q, k); return; }   // палитры по времени суток и сезону — вместо прежнего света
+  if (palId && S.started) { for (const [Q, k] of palMix()) drawPalette(Q, k); return; }   // палитры по времени суток и сезону — вместо прежнего света
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const frac = S.night ? 1 : S.t / DAY_LEN;
   if (S.night) {
@@ -14735,7 +14734,7 @@ function openCheats() {
     <div style="font-weight:700;margin-bottom:4px">Скорость времени</div><div class="cheats" style="grid-template-columns:repeat(4,1fr)">`;
   for (const x of [1, 3, 10, 30]) h += `<button class="${timeScale === x ? 'on' : 'alt'}" onclick="setSpeed(${x})">×${x}</button>`;
   h += `</div><div style="font-weight:700;margin-bottom:4px">🎨 Палитры</div><div class="cheats">`;
-  for (const [k, P] of [['', { t: '🕒 Сами по времени' }], ['off', { t: '☀️ Прежний свет' }], ...Object.entries(PALS)]) h += `<button class="${palId === k ? 'on' : 'alt'}" onclick="setPal('${k}'); openCheats()">${P.t}</button>`;
+  for (const [k, P] of [['', { t: '☀️ Прежний свет' }], ['auto', { t: '🕒 Сами по времени' }], ...Object.entries(PALS)]) h += `<button class="${palId === k ? 'on' : 'alt'}" onclick="setPal('${k}'); openCheats()">${P.t}</button>`;
   h += `</div><div class="cheats">`;
   for (const [k, [label]] of Object.entries(CHEATS)) h += `<button class="alt" onclick="cheat('${k}')">${label}</button>`;
   h += `</div><div style="font-weight:700;margin-bottom:4px">🧪 Этапы игры (сим-бот)</div><div style="font-size:12px;color:#7a6650;margin-bottom:6px">${WN.test ? 'Сейчас тестовый этап — ничего не сохраняется' : 'Загружаются только в память — своя ферма не тронется'}</div><div class="cheats">`;
@@ -14763,6 +14762,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-15.263', t: 'Прежний свет', items: [
+    ['☀️', 'Свет как раньше', 'Новые краски утра, вечера и ночи грели телефон, поэтому мы их выключили. Ферма снова выглядит как раньше и работает легче.'],
+  ] },
   { v: '2026-12-15.262', t: 'Ферма легче для телефона', items: [
     ['🔋', 'Меньше нагрузки', 'Все неподвижные постройки теперь рисуются один раз и дальше просто показываются — на большой ферме телефону легче, он меньше греется и дольше держит заряд.'],
     ['🪟', 'Окна вовремя', 'Окна пекарни и маслобойни теперь сразу загораются, когда там работают, и гаснут, когда работа закончена.'],
