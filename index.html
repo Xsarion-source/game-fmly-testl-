@@ -1823,7 +1823,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-15.261';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-15.262';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10006,13 +10006,16 @@ const NOOP = (() => {
     measureText: () => ({ width: 0 }), getTransform: () => new DOMMatrix(), getLineDash: () => [], isPointInPath: () => false, isPointInStroke: () => false });
   return o;
 })();
-const SPRITE_ANIM = new Set(['house', 'bakery', 'dairy', 'mill', 'hive']);   // поверх картинки — только дым и крылья мельницы
+const SPRITE_ANIM = new Set(['house', 'bakery', 'dairy', 'mill', 'hive', 'fmill']);   // поверх картинки — только то, что в anim(): дым, крылья мельницы, пчёлы, колосок над кормоцехом
+// Все постройки из списка decor — картинками по умолчанию (ключ SPRITE_STATIC: вид зависит только от ночи и улучшений, их drawSprite и так учитывает).
+// Зависит от чего-то ещё — свой ключ в SPRITE_KEY; двигается целиком (человек, удочка) — в NO_SPRITE. Проверка ключей — tests/tsprite.js.
+const SPRITE_STATIC = () => '', NO_SPRITE = new Set(['matvey']);
 const SPRITE_KEY = {
   farmArch: () => archStage() + '',
-  house: () => '', stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
+  house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
   doghouse: () => '', billboard: () => '', mill: () => (prodQ('mill') > 0) + ',' + S.started,
   tree: () => season().id, flowers: () => '', well: () => '', swing: () => S.up.cozy + '', fence: () => hens() + ',' + cows(), coop: () => S.coop.eggs + ',' + (S.coop.gold || 0) + ',' + hens(), barn: () => cows(),
-  trough: () => cows() + ',' + cowsFedToday(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
+  trough: () => cows() + ',' + (S.night ? cowsFedTomorrow() : cowsFedToday()), reeds: () => season().id, fmill: () => fmPile(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
 };
 const mctx = document.createElement('canvas').getContext('2d');
 function syncState(dst, src) {   // перенести настройки линий и шрифта, которые предметы наследуют от основного холста
@@ -10099,7 +10102,7 @@ function draw(t) {
   const settled = zoomSettled(t);
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
-    const sk = SPRITE_KEY[d.kind], o = d.g ? isoG(d.g, 0, 0) : null, raw = () => DRAW[d.kind](d, t);
+    const sk = SPRITE_KEY[d.kind] || (NO_SPRITE.has(d.kind) ? null : SPRITE_STATIC), o = d.g ? isoG(d.g, 0, 0) : null, raw = () => DRAW[d.kind](d, t);
     const moved = o ? () => { ctx.save(); ctx.translate(o.x, o.y); try { raw(); } finally { ctx.restore(); } } : raw;
     list.push({ z: d.z, f: sk ? () => drawSprite(d, moved, sk(d), t, o, raw) : moved });
   }
@@ -11037,6 +11040,7 @@ function fmSilo(cx, cy, r, h) {   // силос: бетонное кольцо-�
   cone(); ctx.strokeStyle = INK; ctx.lineWidth = OL; ctx.lineJoin = 'round'; ctx.stroke();
   circle(tip.x, tip.y, 2.8, INK); circle(tip.x, tip.y, 2, '#4f8a45');
 }
+const fmPile = () => Math.min(6, Math.ceil((fmBags('hen') + fmBags('cow') + fmBags('pig')) / 10));
 function drawFeedMill(d, t) {
   if (!S.up.feedmill) return;
   const x0 = FM_CELLS.x0 + .1, y0 = FM_CELLS.y0 + .1, X = FM_CELLS.x1 + .9, Y = FM_CELLS.y1 + .9, my = (y0 + Y) / 2, d0 = FM_SPOT.x + .12, d1 = FM_SPOT.x + .88, dt = DOOR_H, SH = ['#86c776', '#4e8f46', 'rgba(40,80,35,.45)'];
@@ -11059,7 +11063,7 @@ function drawFeedMill(d, t) {
         for (const x of [dm - .05, dm + .05]) { const q = L(x, dt * .48); circle(q.x, q.y, 1.4, '#3b2416'); } }
     } });
   { const sc = lift(X + .9, y0 + .1, 0); fmSilo(sc.x, sc.y, 20, 86); }   // силос восточнее (ближе к зрителю) — после крыши
-  const bags = Math.min(6, Math.ceil((fmBags('hen') + fmBags('cow') + fmBags('pig')) / 10));   // мешки корма у двери: чем больше запас, тем выше горка
+  const bags = fmPile();   // мешки корма у двери: чем больше запас, тем выше горка
   for (let k = 0; k < bags; k++) {
     const r = k < 3 ? 0 : k < 5 ? 1 : 2, i = k < 3 ? k : k < 5 ? k - 3 : 0;
     const c = lift(FM_SPOT.x + 1.38 + i * .2 + r * .1, Y + .22, r * 7);   // у стены справа от двери
@@ -11289,6 +11293,7 @@ const mix = (a, b, f) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }
 // Без ctx.filter (Safari на iPhone его не умеет): в картинку фигура рисуется за краем, на месте остаётся её размытая «тень» (shadowBlur).
 const BLUR_C = new Map();
 function blurPoly(px, pts, col) {   // px — радиус размытия в единицах сцены, pts — точки фигуры, col — цвет с прозрачностью
+  if (ctx === NOOP) return;   // холостой прогон постройки ради её анимации
   const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1, q = v => Math.round(v * 2) / 2;
   const d = pts.map(p => ({ x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f }));   // точки на экране, в пикселях
   const ox = d[0].x, oy = d[0].y, r = d.map(p => ({ x: q(p.x - ox), y: q(p.y - oy) })), sb = Math.round(2 * px * k);
@@ -14758,6 +14763,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-15.262', t: 'Ферма легче для телефона', items: [
+    ['🔋', 'Меньше нагрузки', 'Все неподвижные постройки теперь рисуются один раз и дальше просто показываются — на большой ферме телефону легче, он меньше греется и дольше держит заряд.'],
+    ['🪟', 'Окна вовремя', 'Окна пекарни и маслобойни теперь сразу загораются, когда там работают, и гаснут, когда работа закончена.'],
+    ['🌾', 'Мелочи', 'Горка мешков у кормоцеха растёт вместе с запасом, камыши у озера зимой меняют цвет, а кормушка коров ночью показывает, хватит ли корма на завтра.'],
+  ] },
   { v: '2026-12-15.261', t: 'Мягкие тени', items: [
     ['🏠', 'Мягкие тени построек', 'На iPhone тени под домами, лавками и арками были резкими тёмными прямоугольниками. Теперь они мягкие и размытые, как задумано, — и телефон от них не греется.'],
   ] },
