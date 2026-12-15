@@ -1440,8 +1440,9 @@ const ghOn = (x, y) => S.up.greenhouse > 0 && (ghAt(x, y) < 6 || S.up.greenhouse
 GH_SLOTS.forEach(q => ground[q.y][q.x] = 'h');
 const ghAt = (x, y) => GH_SLOTS.findIndex(q => q.x === x && q.y === y);
 const GH_IDLE = at('gh', 13, 7), GH2_IDLE = at('gh2', 13, 7);   // у входа в каждую теплицу
-for (const [a, b, back] of [[[13,8],[14,8],1],[[14,8],[15,8],1],[[15,8],[16,8],1],[[13,8],[13,9],1],[[13,9],[13,10],1],
-                            [[13,10],[14,10],0],[[14,10],[15,10],0],[[15,10],[16,10],0],[[16,8],[16,9],0],[[16,9],[16,10],0]])
+const GH_WALLS = [[[13,8],[14,8],1],[[14,8],[15,8],1],[[15,8],[16,8],1],[[13,8],[13,9],1],[[13,9],[13,10],1],
+                  [[13,10],[14,10],0],[[14,10],[15,10],0],[[15,10],[16,10],0],[[16,8],[16,9],0],[[16,9],[16,10],0]];
+for (const [a, b, back] of GH_WALLS)
   deco('gh', { kind: 'glass', a, b, back, z: back ? 20.5 : (a[0] + b[0]) / 2 + (a[1] + b[1]) / 2 + 0.4 });   // задние стенки — раньше всех грядок теплицы
 deco('gh', { kind: 'ghroof', z: 26.6 });
 for (const d of decor.filter(d => (d.kind === 'glass' || d.kind === 'ghroof') && d.g === 'gh')) deco('gh2', { ...d, g: undefined, z: d.z - LAYOUT.gh[0] - LAYOUT.gh[1] });   // вторая теплица — такая же
@@ -1823,7 +1824,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-15.260';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-15.261';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10870,49 +10871,83 @@ function drawMill(d, t) { if (S.up.mill) millScaled(() => drawMillBody(d, t)); }
 function drawMillBody(d, t) {
   const { x: cx, y: cy } = MILL_C;
   softShadow(cx - .9, cy - .9, cx + .9, cy + .9, .32);
-  // кирпичный цоколь
-  octaFrustum(0, 14, .84, .8, '#c4673f', (p) => {
-    for (let z = 3.5; z < 14; z += 3.5) seg(mix(p[0], p[3], z / 14), mix(p[1], p[2], z / 14), 'rgba(110,45,20,.35)', 1);
+  const ringAt = (r, z) => Array.from({ length: 8 }, (_, k) => { const a = (k * 45 + 22.5) * Math.PI / 180; return lift(cx + r * Math.cos(a), cy + r * Math.sin(a), z); });
+  const vis = (k, lim = -.01) => { const m = (k * 45 + 45) * Math.PI / 180; return Math.cos(m) + Math.sin(m) >= lim; };
+  // кирпичный цоколь: кладка вперевязку, кирпичи чуть разного тона
+  octaFrustum(0, 12, .84, .81, '#c4673f', (p, k, f) => {
+    const q = (u, v) => mix(mix(p[0], p[1], u), mix(p[3], p[2], u), v), rows = 4;
+    for (let r = 0; r < rows; r++) for (let j = -1; j < 3; j++) {
+      const u0 = Math.max(0, (j + (r % 2) * .5) / 3), u1 = Math.min(1, (j + 1 + (r % 2) * .5) / 3); if (u1 <= u0) continue;
+      const v0 = r / rows, v1 = (r + 1) / rows, h = (k * 7 + r * 3 + j * 5) % 4;
+      if (h) { shape([q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1)]); ctx.fillStyle = h === 1 ? 'rgba(255,200,160,.16)' : h === 2 ? 'rgba(90,30,10,.12)' : 'rgba(255,230,200,.08)'; ctx.fill(); }
+      if (u0 > 0) seg(q(u0, v0), q(u0, v1), 'rgba(250,225,200,.55)', .8);
+    }
+    for (let r = 1; r < rows; r++) seg(q(0, r / rows), q(1, r / rows), 'rgba(250,225,200,.6)', .9);
+    shape(p); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * OLK; ctx.stroke();
   });
-  // нижняя часть башни (под галереей)
+  // каменный пояс-карниз поверх цоколя
+  octaFrustum(12, 14, .83, .83, '#c9c2b6', (p) => { seg(mix(p[0], p[3], .5), mix(p[1], p[2], .5), 'rgba(110,100,90,.25)', .7); });
+  { const top = ringAt(.83, 14); poly(top, '#9d968a', INK, 1.3 * OLK); }
+  // нижняя часть башни (под галереей): доски с нащельниками
   const rz = z => .7 - (z - 14) / 66 * .34;
-  octaFrustum(14, 30, rz(14), rz(30), '#c9a46a', (p) => { for (const f of [.3, .6]) seg(mix(p[0], p[1], f), mix(p[3], p[2], f), 'rgba(120,85,40,.35)', 1); });
-  // дверь на фасаде к тропинке — по росту, сквозь цоколь в башню (рисуется поверх обоих)
+  const boards = n => (p) => { for (let i = 1; i < n; i++) { const f = i / n; seg(mix(p[0], p[1], f), mix(p[3], p[2], f), 'rgba(110,75,35,.38)', 1.1); seg(mix(p[0], p[1], f + .03), mix(p[3], p[2], f + .03), 'rgba(255,240,205,.35)', .7); } };
+  octaFrustum(14, 30, rz(14), rz(30), '#d2ab6e', boards(4));
+  // дверь на фасаде к тропинке — по росту, сквозь цоколь в башню: белая рама, зелёные доски, медная ручка
   const dz = (a, z) => { const r = .845 - z / 26 * .13; return lift(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z); };
-  const a0 = 77 * Math.PI / 180, a1 = 103 * Math.PI / 180, DZ = 26;
-  gface([dz(a0, 0), dz(a1, 0), dz(a1, DZ), dz(a0, DZ)], '#3f6b4a', '#2c4e35', INK, 1.6);
-  seg(dz(90 * Math.PI / 180, 1), dz(90 * Math.PI / 180, DZ - 1), 'rgba(20,40,25,.45)', 1);
-  { const p = [dz(a0 - .03, DZ), dz(a1 + .03, DZ), dz(a1 + .03, DZ + 2), dz(a0 - .03, DZ + 2)]; poly(p, '#7a4a2a', INK, 1); }   // перемычка
-  const hd = dz(97 * Math.PI / 180, 12); circle(hd.x, hd.y, 1.3, '#ffd54a');
-  // галерея: настил и перила
-  const G = 30, gr = .98, ring = (r, z) => Array.from({ length: 8 }, (_, k) => { const a = (k * 45 + 22.5) * Math.PI / 180; return lift(cx + r * Math.cos(a), cy + r * Math.sin(a), z); });
-  const deck = ring(gr, G), under = ring(gr, G - 3);
-  for (let k = 0; k < 8; k++) { const m = (k * 45 + 45) * Math.PI / 180; if (Math.cos(m) + Math.sin(m) < 0) continue;
-    gface([under[k], under[(k + 1) % 8], deck[(k + 1) % 8], deck[k]], '#6b4a30', '#4f3420', INK, 1.1); }
-  gface(deck, '#a87a48', '#8a6036', INK, 1.4);
-  // верхняя часть башни: солома с вертикальной штриховкой и белыми окнами
-  octaFrustum(G, 80, rz(G), rz(80), '#c9a46a', (p, k) => {
-    for (const f of [.2, .4, .6, .8]) seg(mix(p[0], p[1], f), mix(p[3], p[2], f), 'rgba(120,85,40,.3)', 1);
-    if (k === 1 || k === 0) {   // окошко
-      const q = (u, v) => mix(mix(p[0], p[1], u), mix(p[3], p[2], u), v);
-      gface([q(.3, .35), q(.7, .35), q(.7, .6), q(.3, .6)], S.night ? '#fff3b8' : '#dff4ff', S.night ? '#ffb84d' : '#7fbfe6', '#f6f1e6', 2.4);
-      shape([q(.3, .35), q(.7, .35), q(.7, .6), q(.3, .6)]); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke();
+  const a0 = 77 * Math.PI / 180, a1 = 103 * Math.PI / 180, DZ = 26, e = .045;
+  gface([dz(a0 - e, 0), dz(a1 + e, 0), dz(a1 + e, DZ + 2.4), dz(a0 - e, DZ + 2.4)], HP.trim[0], HP.trim[1], INK, 1.5);   // рама
+  gface([dz(a0, 0), dz(a1, 0), dz(a1, DZ), dz(a0, DZ)], '#4a7d56', '#2f553a', INK, 1.4);
+  for (const f of [.25, .5, .75]) { const a = a0 + (a1 - a0) * f; seg(dz(a, .5), dz(a, DZ - .5), 'rgba(20,40,25,.45)', 1); seg(dz(a + .012, .5), dz(a + .012, DZ - .5), 'rgba(170,220,180,.3)', .6); }
+  for (const z of [5, DZ - 5]) { const pts = [dz(a0 + .02, z - 1.3), dz(a1 - .02, z - 1.3), dz(a1 - .02, z + 1.3), dz(a0 + .02, z + 1.3)]; gface(pts, '#5d9468', '#3c6a47', INK, 1); }   // поперечины
+  { const p = [dz(a0 + .03, 6.3), dz(a1 - .03, DZ - 6.3)]; seg(p[0], p[1], INK, 3); seg(p[0], p[1], '#5d9468', 1.8); }   // раскос
+  { const hd = dz(97 * Math.PI / 180, 12); circle(hd.x, hd.y, 1.5, INK); circle(hd.x, hd.y, 1, '#e0b54a'); }
+  // галерея: настил на кронштейнах и перила
+  const G = 30, gr = .98, deck = ringAt(gr, G), under = ringAt(gr, G - 3), inner = ringAt(rz(G), G);
+  for (let k = 0; k < 8; k++) { if (!vis(k)) continue;   // подкосы под настилом
+    for (const v of [k, (k + 1) % 8]) { const a = ringAt(rz(G - 9), G - 9)[v], b = mix(under[v], ringAt(rz(G), G - 3)[v], .25); seg(a, b, INK, 2.6); seg(a, b, '#8a6036', 1.4); } }
+  for (let k = 0; k < 8; k++) { if (!vis(k, 0)) continue; gface([under[k], under[(k + 1) % 8], deck[(k + 1) % 8], deck[k]], '#7a5636', '#553a24', INK, 1.1); }
+  gface(deck, '#b8885a', '#93683c', INK, 1.4);
+  for (let k = 0; k < 8; k++) seg(deck[k], inner[k], 'rgba(90,60,30,.45)', .8);   // стыки досок настила
+  for (let k = 0; k < 8; k++) seg(mix(deck[k], deck[(k + 1) % 8], .5), mix(inner[k], inner[(k + 1) % 8], .5), 'rgba(90,60,30,.3)', .7);
+  // верхняя часть башни: доски и окна в белых рамах с переплётом и подоконником
+  octaFrustum(G, 80, rz(G), rz(80), '#d2ab6e', (p, k, f) => {
+    boards(5)(p);
+    for (const z of [.5]) seg(mix(p[0], p[3], z), mix(p[1], p[2], z), 'rgba(110,75,35,.3)', 1);
+    if (k === 1 || k === 0) {
+      const q = (u, v) => mix(mix(p[0], p[1], u), mix(p[3], p[2], u), v), W = [q(.3, .3), q(.7, .3), q(.7, .58), q(.3, .58)];
+      gface([q(.24, .26), q(.76, .26), q(.76, .62), q(.24, .62)], HP.trim[0], HP.trim[1], INK, 1.3);
+      gface(W, S.night ? '#fff3b8' : '#dff4ff', S.night ? '#ffb84d' : '#7fbfe6', INK, 1);
+      ctx.save(); shape(W); ctx.clip(); seg(q(.36, .3), q(.48, .58), 'rgba(255,255,255,.6)', 2); ctx.restore();
+      seg(q(.5, .3), q(.5, .58), HP.trim[0], 1.6); seg(q(.3, .44), q(.7, .44), HP.trim[0], 1.6);
+      shape(W); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke();
+      gface([q(.2, .22), q(.8, .22), q(.8, .26), q(.2, .26)], HP.trim[0], HP.trimS[1], INK, 1);   // подоконник
     }
   });
   // перила галереи спереди
-  const rail = ring(gr - .04, G + 9), post = ring(gr - .04, G);
-  for (let k = 0; k < 8; k++) { const m = (k * 45 + 45) * Math.PI / 180; if (Math.cos(m) + Math.sin(m) < -.5) continue;
-    const j = (k + 1) % 8; seg(rail[k], rail[j], INK, 3.4); seg(rail[k], rail[j], '#f6f1e6', 1.9);
-    for (const v of [post[k], mix(post[k], post[j], .5)]) { const top = { x: v.x, y: v.y - 9 }; seg(v, top, INK, 2.6); seg(v, top, '#f6f1e6', 1.3); } }
-  // шапка-«лодочка»
+  const rail = ringAt(gr - .04, G + 9), mid = ringAt(gr - .04, G + 4.5), post = ringAt(gr - .04, G);
+  { const L = [];   // сначала все контуры, потом всё белое — стыки чистые
+    for (let k = 0; k < 8; k++) { if (!vis(k, -.5)) continue;
+      const j = (k + 1) % 8;
+      for (const v of [post[k], mix(post[k], post[j], .5)]) L.push([v, { x: v.x, y: v.y - 9 }, 1.3]);
+      L.push([mid[k], mid[j], 1], [rail[k], rail[j], 1.9]); }
+    ctx.lineCap = 'round'; for (const [a, b, w] of L) seg(a, b, INK, w + 1.3); for (const [a, b, w] of L) seg(a, b, '#f6f1e6', w); ctx.lineCap = 'butt'; }
+  // шапка-«лодочка»: дранка рядами, белая кромка, шишечка на маковке
   const capC = lift(cx, cy, 80), rx = 17, ry = 8.5;
-  ctx.beginPath(); ctx.ellipse(capC.x, capC.y, rx, ry, 0, 0, Math.PI); ctx.lineTo(capC.x - rx, capC.y);
-  ctx.ellipse(capC.x, capC.y - 2, rx, ry + 9, 0, Math.PI, 0); ctx.closePath();
-  const cg = ctx.createLinearGradient(capC.x - rx, 0, capC.x + rx, 0); cg.addColorStop(0, '#8a6a50'); cg.addColorStop(.5, '#6b5040'); cg.addColorStop(1, '#4d3a2e');
-  ctx.fillStyle = cg; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
-  for (const f of [-.45, 0, .45]) { ctx.strokeStyle = 'rgba(255,240,220,.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(capC.x + rx * f, capC.y + ry * Math.sqrt(1 - f * f)); ctx.quadraticCurveTo(capC.x + rx * f * .7, capC.y - ry - 5, capC.x, capC.y - ry - 11); ctx.stroke(); }
-  ctx.strokeStyle = '#f6f1e6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(capC.x, capC.y, rx, ry, 0, 0, Math.PI); ctx.stroke();   // белая кромка
-  // крылья: в плоскости фасада, решётка с одной стороны маха
+  const capPath = () => { ctx.beginPath(); ctx.ellipse(capC.x, capC.y, rx, ry, 0, 0, Math.PI); ctx.lineTo(capC.x - rx, capC.y); ctx.ellipse(capC.x, capC.y - 2, rx, ry + 9, 0, Math.PI, 0); ctx.closePath(); };
+  capPath();
+  const cg = ctx.createLinearGradient(capC.x - rx, 0, capC.x + rx, 0); cg.addColorStop(0, '#9a7556'); cg.addColorStop(.5, '#735540'); cg.addColorStop(1, '#4d3a2e');
+  ctx.fillStyle = cg; ctx.fill();
+  ctx.save(); capPath(); ctx.clip();
+  for (let i = 1; i < 6; i++) { const yy = capC.y - 2 - (ry + 9) * (1 - i / 6) * 1.02;   // ряды дранки
+    ctx.strokeStyle = 'rgba(40,25,15,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(capC.x, yy + (ry) * .1, rx * 1.02, ry * .7, 0, 0, Math.PI); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,235,210,.14)'; ctx.beginPath(); ctx.ellipse(capC.x, yy + ry * .1 - 1.2, rx * 1.02, ry * .7, 0, 0, Math.PI); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,240,220,.16)'; ctx.beginPath(); ctx.ellipse(capC.x - rx * .45, capC.y - ry - 3, 3, 8, -.35, 0, 7); ctx.fill();   // блик
+  ctx.restore();
+  capPath(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.strokeStyle = INK; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.ellipse(capC.x, capC.y, rx, ry, 0, 0, Math.PI); ctx.stroke();
+  ctx.strokeStyle = '#f6f1e6'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(capC.x, capC.y, rx, ry, 0, 0, Math.PI); ctx.stroke();   // белая кромка
+  { const tp = { x: capC.x, y: capC.y - 2 - ry - 9 }; seg(tp, { x: tp.x, y: tp.y - 5 }, INK, 2.6); seg(tp, { x: tp.x, y: tp.y - 5 }, '#8a6036', 1.4); circle(tp.x, tp.y - 6, 2.4, INK); circle(tp.x, tp.y - 6, 1.7, '#e0b54a'); circle(tp.x - .6, tp.y - 6.6, .6, '#fff4c8'); }
+  // крылья: в плоскости фасада, решётка с одной стороны маха, холст в рамке
   const hub = lift(cx, cy + .48, 84), spin = S.prod.mill.q && S.started && !S.night ? t * (1.2 * S.up.mill * wxMill()) : 0.35;
   anim(() => (ANIM === 2 ? millScaled : f => f())(() => { for (let k = 0; k < 4; k++) {
     const a = spin + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), L = 1.6, Z = 60;
@@ -10920,13 +10955,25 @@ function drawMillBody(d, t) {
     const side = (p, m) => ({ x: p.x - sa * m * .2 * TW / 2, y: p.y - sa * m * .2 * TH / 2 - ca * m * 9 });
     const s0 = at(.22), s1 = at(1);
     const sail = [s0, s1, side(s1, 1), side(s0, 1)];
-    shape(sail); ctx.fillStyle = 'rgba(252,246,230,.82)'; ctx.fill();
+    shape(sail); ctx.fillStyle = 'rgba(252,246,230,.88)'; ctx.fill();
+    ctx.save(); shape(sail); ctx.clip(); seg(side(s0, .78), side(s1, .78), 'rgba(255,255,255,.7)', 1.6); seg(side(s0, .15), side(s1, .15), 'rgba(170,140,100,.25)', 2); ctx.restore();
     for (let j = 1; j < 7; j++) { const f = j / 7; seg(mix(s0, s1, f), mix(side(s0, 1), side(s1, 1), f), '#7a5634', 1); }
     seg(side(s0, .5), side(s1, .5), '#7a5634', 1);
     shape(sail); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
-    seg(hub, at(1.04), INK, 4); seg(hub, at(1.04), '#a8603f', 2.4);   // махи
+    seg(side(s0, 1), side(s1, 1), INK, 2.6); seg(side(s0, 1), side(s1, 1), '#a8603f', 1.3);   // наружная рейка
+    seg(hub, at(1.04), INK, 4.2); seg(hub, at(1.04), '#a8603f', 2.6); seg(hub, at(1.04), 'rgba(255,210,170,.35)', .8);   // махи
   }
-  circle(hub.x, hub.y, 5, INK); circle(hub.x, hub.y, 3.8, '#a8603f'); circle(hub.x - 1, hub.y - 1, 1.2, '#f0c08a'); }));
+  circle(hub.x, hub.y, 5.2, INK); circle(hub.x, hub.y, 4, '#a8603f'); circle(hub.x, hub.y, 1.6, '#6b3f26'); circle(hub.x - 1.3, hub.y - 1.3, 1.1, '#f0c08a'); }));
+  // мешки муки у двери, справа (ближе к зрителю)
+  for (const [ang, sc] of [[112, 1], [124, .9], [117, .85]]) {
+    const r = .9, A = ang * Math.PI / 180, c = lift(cx + Math.cos(A) * r, cy + Math.sin(A) * r, ang === 117 ? 5 : 0), w = 4 * sc, h = 7 * sc;
+    ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(c.x - w * .8, c.y - h); ctx.lineTo(c.x + w * .8, c.y - h); ctx.quadraticCurveTo(c.x + w * 1.15, c.y - h * .4, c.x + w, c.y); ctx.quadraticCurveTo(c.x, c.y + 1, c.x - w, c.y); ctx.quadraticCurveTo(c.x - w * 1.15, c.y - h * .4, c.x - w * .8, c.y - h); ctx.closePath();
+    const g = ctx.createLinearGradient(0, c.y - h, 0, c.y); g.addColorStop(0, '#fbf6ea'); g.addColorStop(1, '#ddd2bb'); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(90,140,200,.75)'; ctx.fillRect(c.x - w * 1.2, c.y - h * .55, w * 2.4, h * .16); ctx.restore();   // синяя полоса
+    ctx.strokeStyle = INK; ctx.lineWidth = .8; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c.x - w * .55, c.y - h); ctx.lineTo(c.x - w * .7, c.y - h - 2 * sc); ctx.lineTo(c.x, c.y - h - .9 * sc); ctx.lineTo(c.x + w * .7, c.y - h - 2 * sc); ctx.lineTo(c.x + w * .55, c.y - h); ctx.closePath(); ctx.fillStyle = '#f3ecdb'; ctx.fill(); ctx.stroke();
+    seg({ x: c.x - w * .6, y: c.y - h }, { x: c.x + w * .6, y: c.y - h }, '#a0662f', 1);
+  }
 }
 // Сыроварня: кремовый домик с черепичной крышей, трубой и вывеской-сыром
 // бидон: металлическое ведро-цилиндр с крышкой и ручками
@@ -11096,33 +11143,105 @@ function drawDairyHouse(t) {
   if (prodQ('dairy') && S.started && !S.night) anim(() => smoke(lift(17.78, 8.68, BLD_H + 46), t, .9));
 }
 // Теплица: стеклянные стенки (задние — до грядок, передние — после) и прозрачная двускатная крыша
-function glassPane(pts, back) {   // стекло: лёгкий голубой отлив и косые блики
-  shape(pts); ctx.fillStyle = back ? 'rgba(190,230,250,.32)' : 'rgba(210,240,255,.1)'; ctx.fill();
-  ctx.save(); shape(pts); ctx.clip();
+const GH_FR = '#fbfdfa', GH_FH = 0;   // белая рама теплицы; цоколя нет — стекло от земли
+function glassPane(pts, back, z0) {   // стекло: голубой отлив сверху вниз и широкие косые блики (только внутри стекла)
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  ctx.strokeStyle = back ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.28)'; ctx.lineWidth = 2.5;
-  for (const f of back ? [.25, .38] : [.3]) { ctx.beginPath(); ctx.moveTo(x0 + (x1 - x0) * f, y1); ctx.lineTo(x0 + (x1 - x0) * f + 14, y0); ctx.stroke(); }
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, back ? 'rgba(205,240,252,.42)' : 'rgba(225,246,255,.26)'); g.addColorStop(1, back ? 'rgba(160,215,230,.3)' : 'rgba(180,225,240,.08)');
+  shape(pts); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); shape(pts); ctx.clip();
+  const w = x1 - x0, h = y1 - y0;
+  for (const [f, lw, a] of back ? [[.2, 5, .3], [.34, 2, .45]] : [[.24, 6, .22], [.38, 2, .35]]) {
+    ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0 + w * f, y1 + 2); ctx.lineTo(x0 + w * f + h * .7, y0 - 2); ctx.stroke(); }
   ctx.restore();
+}
+// планки рамы копятся и рисуются разом: сначала все контуры, потом всё белое — стыки чистые
+let GHB = null;
+function ghBar(p, q, w = 2, ink = true, butt = false) { if (GHB) GHB.push({ p, q, w, ink, butt }); else { seg(p, q, INK, w + 1.4); seg(p, q, GH_FR, w); } }   // butt — прямой торец: стойки и стропила упираются в балку без бугра
+function ghDot(c, r, col) { GHB.push({ c, r, col }); }
+function ghFlush() {
+  const B = GHB; GHB = null; ctx.lineCap = 'round';
+  for (const b of B) if (b.c) circle(b.c.x, b.c.y, b.r + .7, INK); else if (b.ink) { ctx.lineCap = b.butt ? 'butt' : 'round'; seg(b.p, b.q, INK, b.w + (b.ow || 1.4)); }
+  for (const b of B) if (b.c) circle(b.c.x, b.c.y, b.r, b.col); else { ctx.lineCap = b.butt ? 'butt' : 'round'; seg(b.p, b.q, GH_FR, b.w); }
+  ctx.lineCap = 'butt';
 }
 function drawGlass(d) {
   if (S.up.greenhouse < (d.g === 'gh2' ? 3 : 1)) return;
-  const [ax, ay] = d.a, [bx, by] = d.b;
-  glassPane([lift(ax, ay, 0), lift(bx, by, 0), lift(bx, by, GH_H), lift(ax, ay, GH_H)], d.back);
-  for (const z of [0, GH_H]) { const p = lift(ax, ay, z), q = lift(bx, by, z); seg(p, q, INK, 3.4); seg(p, q, '#f4f8f8', 2); }
-  for (const [x, y] of [[ax, ay], [bx, by]]) { vline(x, y, 0, GH_H, INK, 3.8); vline(x, y, 0, GH_H, '#f4f8f8', 2.4); }
-  if (!d.back && ay === 10 && ax === 14) {   // дверь спереди
-    shape(fY(14.3, 14.7, 10, 0, 22)); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3.4; ctx.stroke();
-    ctx.strokeStyle = '#f4f8f8'; ctx.lineWidth = 2; ctx.stroke();
-    const h = lift(14.62, 10, 11); circle(h.x, h.y, 1.4, '#c9a24a');
+  const [ax, ay] = d.a, [bx, by] = d.b, H = GH_H, FH = GH_FH, alongX = ay === by, back = d.back;
+  const P = (u, z) => lift(ax + (bx - ax) * u, ay + (by - ay) * u, z);
+  const door = !back && ay === 10 && ax === 14, da = .28, db = .72, dt = 23;
+  // стекло: нижний ряд и верхний (над перекладиной)
+  if (door) { for (const [u0, u1] of [[0, da], [db, 1]]) glassPane([P(u0, FH), P(u1, FH), P(u1, H), P(u0, H)], back); glassPane([P(da, dt), P(db, dt), P(db, H), P(da, H)], back); }
+  else glassPane([P(0, FH), P(1, FH), P(1, H), P(0, H)], back);
+  // переплёты
+  GHB = [];
+  if (door) ghBar(P(da, dt), P(db, dt), 1.8);
+  ghBar(P(0, 0), P(1, 0), 2.4);   // нижняя обвязка
+  ghBar(P(0, H), P(1, H), 2.4);                    // верхняя обвязка
+  for (const u of [0, 1]) ghBar(P(u, 0), P(u, H), 2.4, true, true);   // стойки — толщиной с балки, чтобы нигде не выступали
+  for (const [E, O] of [[d.a, d.b], [d.b, d.a]]) for (const [na, nb, nbk] of GH_WALLS) {   // белое продолжается на соседнюю стенку — стык без контура
+    const N = na[0] === E[0] && na[1] === E[1] ? nb : nb[0] === E[0] && nb[1] === E[1] ? na : null; if (!N || (N[0] === O[0] && N[1] === O[1])) continue;
+    const Q = (z) => lift(E[0] + (N[0] - E[0]) * .2, E[1] + (N[1] - E[1]) * .2, z);
+    ghBar(lift(E[0], E[1], 0), Q(0), 2.4, false); ghBar(lift(E[0], E[1], H), Q(H), 2.4, false);
+  }
+  if (!door) ghFlush();
+  if (door) {   // стеклянная дверь в белой раме, медная ручка
+    const D = (u, z) => P(da + (db - da) * u, z);
+    shape([D(0, 0), D(1, 0), D(1, dt), D(0, dt)]); ctx.fillStyle = 'rgba(200,236,248,.22)'; ctx.fill();
+    glassPane([D(.12, 9), D(.88, 9), D(.88, dt - 2.5), D(.12, dt - 2.5)], false);
+    gface([D(.08, 1.2), D(.92, 1.2), D(.92, 8), D(.08, 8)], '#ffffff', '#e3ebe8', INK, 1.4);   // нижняя филёнка
+    ghBar(D(.5, 9), D(.5, dt - 2.5), 1.2);
+    for (const u of [0, 1]) ghBar(D(u, 0), D(u, dt), 2.2, true, true);
+    ghBar(D(0, dt), D(1, dt), 2.2); ghFlush();
+    const h = D(.82, 11.5); circle(h.x, h.y, 1.7, INK); circle(h.x, h.y, 1.1, '#e0b54a');
+  }
+  if (!back && ay === 10 && ax === 13) {   // лейка у стенки, слева от двери
+    const c = lift(13.62, 10.32, 0); ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(c.x + 3, c.y - 6); ctx.lineTo(c.x + 9.5, c.y - 11); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = '#6fb0c8'; ctx.lineWidth = 1.6; ctx.stroke();   // носик
+    poly([{ x: c.x + 8.5, y: c.y - 12.5 }, { x: c.x + 11.5, y: c.y - 11.5 }, { x: c.x + 10, y: c.y - 9 }], '#6fb0c8', INK, .9);
+    ctx.beginPath(); ctx.ellipse(c.x, c.y - 9, 3.6, 2.6, 0, Math.PI, 0); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke(); ctx.strokeStyle = '#5a9ab3'; ctx.lineWidth = 1.3; ctx.stroke();   // ручка
+    const g = ctx.createLinearGradient(c.x - 4, 0, c.x + 4, 0); g.addColorStop(0, '#8ccbe0'); g.addColorStop(1, '#4f8ea8');
+    ctx.beginPath(); ctx.moveTo(c.x - 4, c.y - 8); ctx.lineTo(c.x + 4, c.y - 8); ctx.lineTo(c.x + 4.4, c.y); ctx.quadraticCurveTo(c.x, c.y + 1.6, c.x - 4.4, c.y); ctx.closePath();
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(c.x - 3, c.y - 8, 1.4, 8); ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(c.x, c.y - 8, 4, 1.3, 0, 0, 7); ctx.fillStyle = '#3f7489'; ctx.fill(); ctx.stroke();
   }
 }
 function drawGhRoof(d) {
   if (S.up.greenhouse < (d?.g === 'gh2' ? 3 : 1)) return;
   const H = GH_H, R = H + 14, A = lift(13, 8, H), B = lift(16, 8, H), C = lift(16, 10, H), D = lift(13, 10, H), R1 = lift(13, 9, R), R2 = lift(16, 9, R);
+  const POSTS = [[16, 8], [16, 10], [13, 10], [14, 10], [15, 10], [16, 9], [13, 9]];   // задние (13–15, 8) — в слое 0
+  const postTops = z0 => { for (const [x, y] of POSTS) ghBar(lift(x, y, z0), lift(x, y, H - 6), 2.4, false); };   // верх стоек белым, без контура поперёк
   glassPane([R1, R2, C, D], false); glassPane([B, C, R2], false);
-  const bar = (p, q, w = 2) => { seg(p, q, INK, w + 1.4); seg(p, q, '#f4f8f8', w); };
-  for (const k of [14, 15]) { bar(lift(k, 8, H), lift(k, 9, R), 1.4); bar(lift(k, 9, R), lift(k, 10, H), 1.6); }
-  bar(A, R1); bar(B, R2); bar(R1, R2, 2.4); bar(D, R1); bar(C, R2); bar(D, C); bar(B, C);
+  // слой 1: верхняя обвязка стен, стойки вливаются в неё без черты
+  // слой 0: задняя обвязка, стойки вливаются в неё; под скатом фронтона, чтобы контур между ними доходил до угла
+  GHB = []; ghBar(A, B, 2.4, true, true); ghDot(A, 1.2, GH_FR);   // у правого угла прямой торец — не вылезает за угол
+  for (const x of [13, 14, 15]) ghBar(lift(x, 8, H), lift(x, 8, H - 6), 2.4, false, true);
+  ghFlush();
+  // задние стропила — поверх обвязки, со своим контуром; снизу конец вливается в стойку (стойка белым поверх нижней половины торца)
+  { const e = 1.6, dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), nx = dy / L, ny = -dx / L;   // ничего выше верхнего края задней балки
+    const p = (q, k) => ({ x: q.x + nx * e - dx * k, y: q.y + ny * e - dy * k });
+    ctx.save(); ctx.beginPath(); const a0 = p(A, 1), b0 = p(B, -1); ctx.moveTo(a0.x, a0.y); ctx.lineTo(b0.x, b0.y); ctx.lineTo(b0.x, b0.y + 999); ctx.lineTo(a0.x, a0.y + 999); ctx.closePath(); ctx.clip();
+    GHB = []; for (const k of [14, 15]) ghBar(lift(k, 8, H), lift(k, 9, R), 1.3); ghBar(A, R1); ghFlush(); ctx.restore(); }
+  GHB = []; for (const x of [13, 14, 15]) ghBar(lift(x, 8, H + 1.1), lift(x, 8, H - 6), 2.4, false, true); for (const x of [14, 15]) ghBar(lift(x - .12, 8, H), lift(x + .12, 8, H), 2.4, false, true); ghFlush();   // торец стропила целиком уходит в стойку
+  GHB = []; ghBar(A, D, 2.4); ghBar(D, C, 2.4); ghBar(B, C, 2.4); postTops(H); ghBar(lift(13, 8, H + 1.1), lift(13, 8, H - 6), 2.4, false, true); ghBar(A, lift(13.12, 8, H), 2.4, false, true); ghBar(A, lift(13, 8.12, H), 2.4, false, true);   // угол: стойка и обе балки — одним белым
+  ghBar(lift(16, 9, H), R2, 2.4, true, true);   // фронтон: стойка по центру — продолжает стойку стены; толщиной со стойку — закрывает заднюю стойку за стеклом (стоит на одной линии)
+  ghBar(B, R2); ghBar(C, R2);   // скаты фронтона — одна рама с торцом
+  ghFlush();
+  // слой 2: стропила и конёк — поверх обвязки, со своим контуром
+  GHB = [];
+  for (const k of [14, 15]) ghBar(lift(k, 9, R), lift(k, 10, H), 1.6);
+  ghBar(D, R1);
+  ghBar(R1, R2, 2.6, true, true); ghDot(R1, 1.3, GH_FR);   // конёк: у правого конца упирается в стойку фронтона, левый угол скруглён
+  ghFlush();
+  GHB = [];   // конёк вливается в стойку фронтона
+  ghBar(R2, mix(R2, R1, .05), 2.6, false); ghBar(R2, lift(16, 9, R - 5), 2.4, false);
+  ghFlush();
+  GHB = [];   // передний карниз: стропила вливаются в балку и стойку — без черт внутри стыка
+  for (const x of [14, 15]) { const J = lift(x, 10, H); ghBar(J, mix(J, lift(x, 9, R), .16), 1.6, false); ghBar(lift(x - .14, 10, H), lift(x + .14, 10, H), 2.4, false); ghBar(J, lift(x, 10, H - 6), 2.4, false); }
+  { const J = D; ghBar(J, mix(J, R1, .16), 2, false); ghBar(J, lift(13.14, 10, H), 2.4, false); ghBar(J, lift(13, 9.86, H), 2.4, false); ghBar(J, lift(13, 10, H - 6), 2.4, false); }   // левый передний угол — так же
+  ghFlush();
 }
 function drawProdBubbles() {
   if (S.up.bakery) {   // пекарня: готовое или чего не хватает
@@ -14741,6 +14860,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-15.261', t: 'Теплица и мельница', items: [
+    ['🌱', 'Новая теплица', 'Лёгкая белая рама с чистыми стыками, прозрачное стекло с бликами, стеклянная дверь с медной ручкой и лейка у входа.'],
+    ['🌾', 'Мельница похорошела', 'Кирпичный цоколь с каменным поясом, башня в досках, окна в белых рамах, зелёная дверь, галерея на подкосах, шапка из дранки и мешки муки у входа.'],
+  ] },
   { v: '2026-12-15.260', t: 'Рыбалка: сила рыбы', items: [
     ['🐟', 'Рыба на крючке', 'Пойманная рыба теперь висит на крючке под кончиком удочки, а удочка гнётся под её весом.'],
     ['✋', 'Рывки рыбы', 'Сильная рыба дёргает чаще и резче. Перед рывком появится подсказка «не тяни» — отпусти, и катушка сама даст слабину. Потянешь против рыбы — леска может лопнуть.'],
