@@ -1369,14 +1369,14 @@ const orchardAt = (x, y) => ORCHARD_SLOTS.findIndex(s => s.x === x && s.y === y)
 
 // 🚜 зона «За рекой» (за мостом): большое поле полосами по 2 ряда, межа под ним, гараж трактора, дорожка к главной дороге
 const EAST = { x0: 40, y0: -2, x1: 51, y1: 14 };
-const BF = { x0: 41, x1: 51, y0: 0, head: 8, park: { x: 48.7, y: 13.45 }, lane: 46.5, west: 40.55, east: 51.45 };   // межа — на одном ряду с дорожкой фермы (через мостик)
-const BF_STRIPS = [0, 2, 3, 4], GARAGE = { x: 47.6, y: 10.3 };
+const BF = { x0: 41, x1: 51, y0: 0, head: 8, park: { x: 49.9, y: 14 }, lane: 46.5, west: 40.55, east: 51.45 };   // межа — на одном ряду с дорожкой фермы (через мостик)
+const BF_STRIPS = [0, 2, 3, 4], GARAGE = { x: 48, y: 10 };
 const bfN = () => BF_STRIPS[S.up.east || 0];
 const eastOpen = () => { try { return (S.up.east || 0) > 0; } catch { return false; } };
 const eastIn = (x, y) => x >= EAST.x0 && x <= EAST.x1 && y >= EAST.y0 && y <= EAST.y1;
-const eastPath = (x, y) => (x === 46 && y >= BF.head && y < ROAD) || (y === BF.head && x >= EAST.x0 && x <= EAST.x1) || (y === 13 && x >= 46 && x <= 50) || (y === ROAD && x >= W && x <= 46) || (y === BF.head && x >= W && x < EAST.x0);   // межа, дорожка к дороге, площадка у гаража, дорога через мост, пешеходный мостик к ферме
+const eastPath = (x, y) => (x === 46 && y >= BF.head && y < ROAD) || (y === BF.head && x >= EAST.x0 && x <= EAST.x1) || ((y === 13 || y === 14) && x >= 46 && x <= 50) || (y === ROAD && x >= W && x <= 46) || (y === BF.head && x >= W && x < EAST.x0);   // межа, дорожка к дороге, площадка у гаража (два ряда — трактор стоит посередине, в клетке от стены), дорога через мост, пешеходный мостик к ферме
 const bfCell = (x, y) => x >= BF.x0 && x < BF.x1 && y >= BF.y0 && y < BF.head;
-const garageCell = (x, y) => x >= 47 && x <= 50 && y >= 10 && y <= 12;
+const garageCell = (x, y) => x >= 48 && x <= 50 && y >= 10 && y <= 12;
 // 🧶 Цеховой двор за мельницей: открывается с ткацкой мастерской; проход из фермы — калитка в верхней изгороди
 const WYARD = { x0: 23, y0: -13, x1: 34, y1: -1, front: -6 };   // дальше front — лес остаётся (место под будущие цеха)
 const yardPath = (x, y) => (x === 29 && y >= (S.up?.winery > 0 ? WINE_SPOT.y : -3) && y <= -1) || (S.up?.kitchen > 0 && y === -3 && x >= 30 && x <= 31);   // к ткацкой и к кухне
@@ -1477,7 +1477,7 @@ decor.push({ kind: 'bridgeDeck', x: W, y: ROAD, z: W + ROAD - 1.5 }, { kind: 'br
 deco('mill', { kind: 'mill', z: 17 + 3 + 4 + 3 - 1.01, fp: [[17, 4, 20, 7]], on: () => S.up.mill });
 decor.push({ kind: 'fmill', x: FM_CELLS.x0, y: FM_CELLS.y0, z: FM_CELLS.x1 + 1 + FM_CELLS.y1 + 1 - 1.01, fp: [[FM_CELLS.x0 + .1, FM_CELLS.y0 + .1, FM_CELLS.x1 + .9, FM_CELLS.y1 + .9]], on: () => S.up.feedmill });   // кормоцех между полем и коровником
 deco('dairy', { kind: 'dairy', z: 17 + 2 + 8 + 2 - 1.01, fp: [[17, 8, 19, 10]], on: () => S.up.dairy });
-decor.push({ kind: 'garage', x: GARAGE.x, y: GARAGE.y, z: GARAGE.x + GARAGE.y + 3 + 2 - 1.01, fp: [[GARAGE.x, GARAGE.y, GARAGE.x + 3, GARAGE.y + 2]], on: () => eastOpen() }, { kind: 'bales', x: 51, y: 14, z: 51 + 14 + 1 }, { kind: 'foldB', x: 43, y: 9, z: 43 + 9 + 2 + 2 - 1.01, fp: [[43, 9, 45, 11]], on: () => S.up.fold });
+decor.push({ kind: 'garage', x: GARAGE.x, y: GARAGE.y, z: GARAGE.x + GARAGE.y + 3 + 3 - 1.01, fp: [[GARAGE.x, GARAGE.y, GARAGE.x + 3, GARAGE.y + 3]], on: () => eastOpen() }, { kind: 'bales', x: 51, y: 14, z: 51 + 14 + 1 }, { kind: 'foldB', x: 43, y: 9, z: 43 + 9 + 2 + 2 - 1.01, fp: [[43, 9, 45, 11]], on: () => S.up.fold });
 decor.push({ kind: 'matvey', x: 35.5, y: 27.5, z: 35.5 + 27.5 + .2 },   // дед Матвей на мостках (MATVEY)
    { kind: 'lakePier', x: 34, y: 27, z: 34 + 27 - 2 }, { kind: 'lakeBoat', x: 38, y: 26, z: 38 + 26.5 }, { kind: 'reeds', x: 34, y: 24, z: 34 + 24 - 1 });
 decor.push({ kind: 'footDeck', x: W, y: 8, z: W + 8 - 1.5 }, { kind: 'footFront', x: W + 3, y: 9, z: W + 3.6 + 8.9 });   // пешеходный мостик за реку
@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-16.268';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-16.269';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -4613,13 +4613,16 @@ function bfDrawList(list, t) {
       if (kind === 'stub') st = 0;
       for (let r = 0; r < 2; r++) { const x = BF.x0 + i, y = y0 + r; list.push({ z: x + y + 1, f: () => drawBfTile(x, y, kind, st) }); }
     } });
-  const T = S.bf.tr; if (!(isWinter() && !T.path.length)) list.push({ z: T.x + T.y + .5, f: () => drawTractor(T.x, T.y, T.moving ? T.t : 0, T.dir) });
+  const T = S.bf.tr; if (!(isWinter() && !T.path.length)) list.push({ z: tractorZ(T), f: () => drawTractor(T.x, T.y, T.moving ? T.t : 0, T.dir) });
 }
 
 // тракторист дядя Миша — всегда за рулём, не помощник: седой, в зелёной рубахе и серой кепке
 const TRACTOR_LOOK = { shirt: '#5f9e6e', shirtDark: '#467a53', pants: '#4a5568', skin: '#e0ad84', hair: '#b9b4ac', hat: 'cap', capColor: '#6c7480', overalls: true };
 // открытый трактор. (X, Y) — центр трактора на земле; dir: 0 — едет по +x (к зрителю вправо), 1 — по +y (к зрителю влево),
 // 2 — по −x (от зрителя влево), 3 — по −y (от зрителя вправо). 1 и 3 — зеркала 0 и 2.
+// трактор длинный (больше клетки): перед фасадом гаража — всегда поверх него, даже левее угла (bldZ ловит только тех, кто напротив стены)
+function tractorZ(T) { const z = T.x + T.y + .5, g = decor.find(d => d.kind === 'garage');
+  return g && T.y >= GARAGE.y + 3 - .02 && T.x > GARAGE.x - 2 && T.x < GARAGE.x + 4.5 ? Math.max(z, g.z + .02) : z; }
 function drawTractor(X, Y, t = 0, dir = 0) {
   if (dir === 1 || dir === 3) {   // зеркало экрана меняет местами оси x и y
     const c = iso(X, Y); ctx.save(); ctx.translate(c.x, 0); ctx.scale(-1, 1); ctx.translate(-c.x, 0);
@@ -4689,50 +4692,98 @@ function tractorBody(X, Y, t, dir) {
   for (const k of ORDER) P[k]();
 }
 
-// гараж трактора: деревянный сарай 3×2, широкие ворота на фасаде, серая волнистая крыша; бочка с соляркой, канистра
+// гараж 3×3 по клеткам (48–50, 10–12): дощатые стены, черепичная крыша; ворота на клетках 48–49 над площадкой комбайна,
+// откатная створка уехала вправо на клетку 50; на торце — окно и вывеска «ГАРАЖ»; у торца — стопка шин, бочка солярки, канистра. Слева свободна дорожка трактора (x 46,5)
 function drawGarage(ox, oy) {
-  const x0 = ox, y0 = oy, X = ox + 3, Y = oy + 2, h = BLD_H, rz = BLD_H + 20;
-  softShadow(x0, y0, X + .5, Y + .2, .3);
-  const PL = ['#d6a862', '#b9894a'], PR = ['#c29452', '#a37740'];
-  gface(fY(x0, X, Y, 0, h), PL[0], PL[1]); gface(fX(X, y0, Y, 0, h), PR[0], PR[1]);
-  for (let k = 1; k < 14; k++) { const x = x0 + k * 3 / 14; seg(lift(x, Y, 1), lift(x, Y, h - 1), 'rgba(90,55,25,.3)', 1); }   // доски
-  for (let k = 1; k < 9; k++) { const y = y0 + k * 2 / 9; seg(lift(X, y, 1), lift(X, y, h - 1), 'rgba(90,55,25,.3)', 1); }
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, (y0 + Y) / 2, rz)], PR[0], PR[1], INK, 1.4);   // фронтон
-  for (let k = 1; k < 4; k++) { const y = y0 + k * .5; seg(lift(X, y, h + 1), lift(X, y, h + (rz - h) * (1 - Math.abs(y - (y0 + 1)) )), 'rgba(90,55,25,.3)', 1); }
-  { const q = lift(X, y0 + 1, h + 7); circle(q.x, q.y, 4.2, INK); circle(q.x, q.y, 3.2, '#3a2a1e'); }   // слуховое окошко
-  // широкие ворота: тёмный проём, внутри — полка с инструментом; створка откатилась влево
-  const da = x0 + .55, db = X - .35, dz = 26;
-  gface(fY(da, db, Y, 0, dz), '#3a2a20', '#241a14', INK, 1.4);
-  ctx.save(); shape(fY(da, db, Y, 0, dz)); ctx.clip();
-  gface(fY(da, db, Y - 1.6, 0, dz), '#4a372a', '#32251c', null, 0);   // задняя стенка в глубине
-  seg(lift(da + .3, Y - 1.6, 16), lift(db - .3, Y - 1.6, 16), '#6b4a30', 2);   // полка
-  for (const [t, c] of [[.25, '#c9463c'], [.4, '#5b8fd6'], [.7, '#e0b23a']]) { const q = lift(da + (db - da) * t, Y - 1.6, 19); rr(q.x - 2, q.y - 3, 4, 4, 1, c); }   // банки
-  for (const t of [.55, .62]) seg(lift(da + (db - da) * t, Y - 1.6, 22), lift(da + (db - da) * t, Y - 1.6, 12), '#9aa3ab', 1.4);   // ключи на стене
-  ctx.restore();
-  { const p = [lift(da - .05, Y, dz), lift(db + .05, Y, dz), lift(db + .05, Y, dz + 2.5), lift(da - .05, Y, dz + 2.5)]; poly(p, '#6b4327', INK, 1); }   // притолока
-  { const a = lift(x0 + .05, Y + .01, dz + 4), b = lift(db + .1, Y + .01, dz + 4); seg(a, b, INK, 2.6); seg(a, b, '#8a8f96', 1.4); }   // рельс створки
-  gface(fY(x0 + .02, da + .05, Y + .02, 0, dz + 3), '#c98a4a', '#a86e36', INK, 1.3);   // откатная створка
-  { const a = lift(x0 + .02, Y + .02, 1), b = lift(da + .05, Y + .02, dz + 2); seg(a, b, '#7a4f2a', 2.2); seg(lift(x0 + .02, Y + .02, dz + 2), lift(da + .05, Y + .02, 1), '#7a4f2a', 2.2); }   // косой крест
-  // вывеска над воротами
-  { const c = lift((da + db) / 2, Y, dz + 8); ctx.save(); ctx.translate(c.x, c.y); ctx.transform(1, -.5, 0, 1, 0, 0);
-    rr(-13, -4.5, 26, 9, 3, INK); rr(-12, -3.5, 24, 7, 2.2, '#f2d08a'); ctx.restore();
-    const a = lift((da + db) / 2 - .32, Y, dz + 8), b = lift((da + db) / 2 + .32, Y, dz + 8);   // колосок и шестерёнка — «поле и машина»
-    circle(a.x, a.y, 2.6, '#8a8f96'); circle(a.x, a.y, 1, '#f2d08a');
-    seg({ x: b.x, y: b.y + 3 }, { x: b.x, y: b.y - 3 }, '#b98a2e', 1); for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(b.x + s * 1.2, b.y - 1, .9, 1.8, s * .4, 0, 7); ctx.fillStyle = '#e0a830'; ctx.fill(); } }
-  gableRoofX(x0, y0, X, Y, h, rz, .2, '#c9734a', '#9a4f30', 6, 3.5, true);
-  // бочка с соляркой и канистра у стены справа
-  const bq = lift(X + .35, y0 + .55, 0);
+  const x0 = ox, y0 = oy, X = x0 + 3, Y = y0 + 3, ga = x0 + .12, gb = x0 + 1.88, gt = 27, SH = ['#d97a52', '#a9553a', 'rgba(90,35,15,.45)'];
+  const glow = S.night ? ['#ffd98a', '#f4a63a'] : null, L = (x, z) => lift(x, Y, z);
+  gableBld({ x0, y0, X, Y, R: 28, boards: 18, wall: ['#e2b872', '#c4955a'], wallS: ['#cda061', '#a9804a'], roof: ['#d07a50', '#a3553a'], roofB: ['#a3553a', '#86432c'],
+    corner: HP.trim, cornerS: HP.trimS, sill: HP.trim, sillS: HP.trimS, shadow: [x0, y0, X, Y + .2],
+    walls: (mid) => {
+      toonWin('x', X, mid - .22, mid + .22, 12, DOOR_H - 2, true, glow, SH);   // окно на торце — средняя клетка
+      // проём ворот: внутри полутьма, задняя стена с полкой, инструментом и шиной; слева — освещённая боковая стенка
+      const O = fY(ga, gb, Y, 0, gt), dp = .4;
+      gface(O, '#4a3a2c', '#2e231a', null, 0);
+      ctx.save(); shape(O); ctx.clip();
+      gface(fY(ga, gb, Y - dp, 0, gt + 8), '#8f6c4c', '#6b4f38', null, 0);   // задняя стена
+      gface(fX(ga, Y - dp, Y, 0, gt + 8), '#9a7656', '#6a5039', null, 0);   // левая стенка изнутри
+      gface([lift(ga, Y - dp, 0), lift(gb, Y - dp, 0), lift(gb, Y, 0), lift(ga, Y, 0)], '#7d7870', '#6a655d', null, 0);   // бетонный пол
+      const B = (u, z) => lift(ga + (gb - ga) * u, Y - dp, z);
+      for (let k = 1; k < 9; k++) seg(B(k / 9, 0), B(k / 9, gt + 8), 'rgba(40,25,15,.35)', 1);   // доски задней стены
+      { const P = [B(.05, 6), B(.5, 6), B(.5, 8), B(.05, 8)]; poly(P, '#c99a62', INK, 1); }   // полка
+      for (const [u, c] of [[.12, '#e0553f'], [.25, '#5b8fd6'], [.38, '#f0c040']]) { const q = B(u, 8); rr(q.x - 3, q.y - 6, 6, 6, 1.2, INK); rr(q.x - 2.2, q.y - 5.2, 4.4, 4.4, .8, c); }   // банки краски
+      { const P = [B(.56, 3), B(.8, 3), B(.8, 16), B(.56, 16)]; poly(P, '#a9825a', INK, 1); }   // щит для инструмента
+      for (const [u, z] of [[.61, 14.5], [.68, 13.5], [.75, 14.5]]) { const a2 = B(u, z), b2 = B(u, z - 7); seg(a2, b2, INK, 2.4); seg(a2, b2, '#d4dbe2', 1.2); }   // ключи
+      { const q = B(.9, 3); ctx.beginPath(); ctx.ellipse(q.x, q.y, 4.6, 6.6, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); ctx.beginPath(); ctx.ellipse(q.x, q.y, 3.7, 5.7, 0, 0, 7); ctx.fillStyle = '#34302c'; ctx.fill(); ctx.beginPath(); ctx.ellipse(q.x, q.y, 1.8, 2.8, 0, 0, 7); ctx.fillStyle = '#8a8f96'; ctx.fill(); }   // шина у стены
+      { const g = ctx.createLinearGradient(L(ga, 0).x, 0, L(gb, 0).x, 0); g.addColorStop(0, 'rgba(255,220,150,.06)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); shape(O); ctx.fillStyle = g; ctx.fill(); }   // глубже — темнее
+      ctx.restore();
+      // белая рама проёма
+      { const f = .07, I = [L(ga, 0), L(gb, 0), L(gb, gt), L(ga, gt)], Q = [L(ga - f, 0), L(gb + f, 0), L(gb + f, gt + 2.6), L(ga - f, gt + 2.6)];
+        ctx.beginPath(); [Q, I.slice().reverse()].forEach(P => { P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); }); ctx.fillStyle = HP.trim[0]; ctx.fill('evenodd'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke(); }
+      // направляющая откатной створки — над клетками 48–50
+      { const P = [L(ga - .1, gt + 3.4), L(X - .1, gt + 3.4), L(X - .1, gt + 5.6), L(ga - .1, gt + 5.6)]; gface(P, '#6b6f76', '#4f535a', INK, 1.3); }
+      // створка откатилась вправо — на клетку 50: доски, белая рама и белый раскос
+      { const a = gb + .04, b = X - .12, f = .07, fz = 2.6, S2 = fY(a, b, Y + .02, 0, gt + 2.6), M = (x, z) => lift(x, Y + .02, z);
+        gface(S2, '#c96d4a', '#9f4f34', null, 0); ctx.save(); shape(S2); ctx.clip(); hBoards((u, z) => M(a + (b - a) * u, z), 0, gt + 2.6, 5, true); ctx.restore();
+        const I = [M(a + f, fz), M(b - f, fz), M(b - f, gt - fz + 2.6), M(a + f, gt - fz + 2.6)];
+        ctx.lineCap = 'round'; seg(I[0], I[2], INK, 4.2); seg(I[0], I[2], HP.trim[0], 2.6); ctx.lineCap = 'butt';
+        const Q = [M(a, 0), M(b, 0), M(b, gt + 2.6), M(a, gt + 2.6)];
+        ctx.beginPath(); [Q, I.slice().reverse()].forEach(P => { P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); }); ctx.fillStyle = HP.trim[0]; ctx.fill('evenodd'); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke();
+        const k = M(a + .1, gt * .45); circle(k.x, k.y, 1.5, INK); circle(k.x, k.y, 1, '#e0b54a');   // ручка
+        for (const x of [a + .2, b - .2]) { const q = M(x, gt + 4.5); circle(q.x, q.y, 1.6, INK); circle(q.x, q.y, 1, '#aeb6be'); } }   // ролики
+    },
+    gable: (mid, h) => {   // вывеска «ГАРАЖ» на фронтоне — как «СКЛАД»
+      const w = .5, z0 = h - 4, z1 = h + 6, P = [lift(X, mid - w, z0), lift(X, mid + w, z0), lift(X, mid + w, z1), lift(X, mid - w, z1)];
+      gface(P, '#fffaf0', '#efdcb4', INK, 1.4);
+      const o = lift(X, mid, (z0 + z1) / 2); ctx.save(); ctx.translate(o.x, o.y); ctx.transform(1, -.5, 0, 1, 0, 0);
+      ctx.fillStyle = '#7a2e22'; ctx.font = '800 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ГАРАЖ', 0, .5, w * 2 * 32 - 6); ctx.restore();
+    } });
+  // у торца: стопка из трёх шин на клетке 10 — у каждой видна боковина с протектором, сверху — дырка
+  { const q = lift(X + .42, y0 + .5, 0), rx = 8.5, ry = 4.2, hz = 5.6;
+    for (let k = 0; k < 3; k++) { const yb = q.y - k * hz, yt = yb - hz;
+      ctx.beginPath(); ctx.ellipse(q.x, yt, rx, ry, 0, Math.PI, 0); ctx.lineTo(q.x + rx, yb); ctx.ellipse(q.x, yb, rx, ry, 0, 0, Math.PI); ctx.closePath();
+      const g = ctx.createLinearGradient(q.x - rx, 0, q.x + rx, 0); g.addColorStop(0, '#4a4440'); g.addColorStop(.35, '#2e2a27'); g.addColorStop(1, '#1c1916'); ctx.fillStyle = g; ctx.fill();
+      ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = .9;
+      for (let i = 1; i < 12; i++) { const an = Math.PI * i / 12, x = q.x - Math.cos(an) * rx, dy = Math.sin(an) * ry; ctx.beginPath(); ctx.moveTo(x, yb + dy - 1); ctx.lineTo(x, yt + dy + 1); ctx.stroke(); }   // протектор
+      ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(q.x - rx * .8, yt - ry, 2, hz + ry * 2); ctx.restore();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(q.x, yt, rx, ry, 0, Math.PI, 0); ctx.lineTo(q.x + rx, yb); ctx.ellipse(q.x, yb, rx, ry, 0, 0, Math.PI); ctx.closePath(); ctx.stroke(); }
+    const yt = q.y - 3 * hz;   // верх верхней шины: боковина-кольцо и тёмная дырка
+    ctx.beginPath(); ctx.ellipse(q.x, yt, rx, ry, 0, 0, 7); ctx.fillStyle = '#3d3834'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(q.x, yt, rx * .5, ry * .5, 0, 0, 7); ctx.fillStyle = '#0f0d0b'; ctx.fill(); ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(q.x, yt, rx * .76, ry * .76, 0, Math.PI * 1.1, Math.PI * 1.7); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke(); }
+  const bq = lift(X + .4, y0 + 2.4, 0);
   ctx.save(); ctx.translate(bq.x, bq.y); rr(-6.5, -17, 13, 17, 3, INK); rr(-5.5, -16, 11, 15, 2.4, '#4f7fb8');
-  for (const yy of [-12, -5]) { ctx.fillStyle = '#3a6292'; ctx.fillRect(-5.5, yy, 11, 1.6); } ctx.beginPath(); ctx.ellipse(0, -16.5, 5.5, 2, 0, 0, 7); ctx.fillStyle = '#6a98cc'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-  const cq = lift(X + .45, y0 + 1.15, 0); ctx.save(); ctx.translate(cq.x, cq.y); rr(-4, -9, 8, 9, 1.6, INK); rr(-3.2, -8.2, 6.4, 7.4, 1.2, '#c9463c'); rr(-1, -11, 3, 3, .8, INK); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(-5.5, -16, 11, 15, 2.4); ctx.clip(); for (const yy of [-12, -5]) { ctx.fillStyle = '#3a6292'; ctx.fillRect(-5.5, yy, 11, 1.6); } ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-3.8, -14.5, 1.6, 12); ctx.restore();
+  ctx.beginPath(); ctx.ellipse(0, -16.5, 5.5, 2, 0, 0, 7); ctx.fillStyle = '#6a98cc'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke(); ctx.restore();
+  const cq = lift(X + .55, y0 + 1.75, 0); ctx.save(); ctx.translate(cq.x, cq.y); rr(-4, -9, 8, 9, 1.6, INK); rr(-3.2, -8.2, 6.4, 7.4, 1.2, '#c9463c'); rr(-1, -11, 3, 3, .8, INK); ctx.restore();
 }
 // круглые тюки соломы у гаража
-function drawBales(pts) { for (const [x, y] of pts) { const c = lift(x, y, 0);
-  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(c.x + 3, c.y, 13, 5, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(c.x, c.y - 9); rr(-10, -9, 20, 18, 9, INK); rr(-9, -8, 18, 16, 8, '#e8c25e');
-  ctx.beginPath(); ctx.ellipse(6, 0, 4.6, 8, 0, 0, 7); ctx.fillStyle = '#f2d77e'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
-  ctx.strokeStyle = '#c99a3a'; ctx.lineWidth = .8; for (const r of [1.6, 3.2]) { ctx.beginPath(); ctx.ellipse(6, 0, r, r * 1.7, 0, 0, 7); ctx.stroke(); }
-  for (const yy of [-4, 3]) seg({ x: -8, y: yy }, { x: 2, y: yy }, 'rgba(160,110,30,.5)', .9); ctx.restore(); } }
+function drawBales(pts) {   // рулон лежит на боку, ось — вдоль x: торец смотрит вправо-вниз, видно спираль намотки; по рулону — солома и сетка только на видимой половине (угол от −45° до 135°, иначе рулон кажется прозрачной бочкой)
+  const r = .3, rz = 9.5, len = .52, N = 40;
+  for (const [x, y] of pts) {
+    const ring = (xx, k = 1) => { const P = []; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; P.push(lift(xx, y + Math.cos(a) * r * k, rz + Math.sin(a) * rz * k)); } return P; };
+    const xa = x - len / 2, xb = x + len / 2, A = ring(xa), B = ring(xb);
+    blurPoly(3, [lift(xa - .05, y - r, 0), lift(xb + .35, y - r, 0), lift(xb + .45, y + r + .15, 0), lift(xa + .05, y + r + .15, 0)], 'rgba(40,25,10,.28)');   // тень
+    // тело — оболочка двух торцов
+    const hull = (() => { const pts2 = A.concat(B).map(p => [p.x, p.y]).sort((p, q) => p[0] - q[0] || p[1] - q[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const lo = [], up = []; for (const p of pts2) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (const p of pts2.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      return lo.slice(0, -1).concat(up.slice(0, -1)).map(([x1, y1]) => ({ x: x1, y: y1 })); })();
+    const top = lift(x, y, rz * 2), bot = lift(x, y, 0);
+    shape(hull); { const g = ctx.createLinearGradient(0, top.y, 0, bot.y); g.addColorStop(0, '#f3d47a'); g.addColorStop(.55, '#ddb052'); g.addColorStop(1, '#b98a34'); ctx.fillStyle = g; ctx.fill(); }
+    ctx.save(); shape(hull); ctx.clip();
+    for (let i = 0; i < 14; i++) { const a = -Math.PI / 4 + (i + .5) / 14 * Math.PI, p = lift(xa, y + Math.cos(a) * r, rz + Math.sin(a) * rz), q = lift(xb, y + Math.cos(a) * r, rz + Math.sin(a) * rz);   // соломинки вдоль рулона
+      seg(p, q, i % 2 ? 'rgba(150,100,30,.35)' : 'rgba(255,240,190,.4)', .8); }
+    for (const u of [.25, .5, .75]) { ctx.beginPath(); for (let i = 0; i <= 20; i++) { const a = -Math.PI / 4 + i / 20 * Math.PI, p = lift(xa + len * u, y + Math.cos(a) * r, rz + Math.sin(a) * rz); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.strokeStyle = 'rgba(255,250,225,.3)'; ctx.lineWidth = .7; ctx.stroke(); }   // сетка
+    ctx.restore();
+    poly(hull, null, INK, 1.4);
+    // торец: светлее, спираль намотки
+    poly(B, '#f0cf78', INK, 1.4);
+    const c = lift(xb, y, rz); ctx.save(); shape(B); ctx.clip();
+    { const g = ctx.createRadialGradient(c.x - 2, c.y - 4, 1, c.x, c.y, 14); g.addColorStop(0, 'rgba(255,245,200,.55)'); g.addColorStop(1, 'rgba(170,120,40,.25)'); shape(B); ctx.fillStyle = g; ctx.fill(); }
+    ctx.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * Math.PI * 2 * 3.2, k = .12 + .84 * i / 120, p = lift(xb, y + Math.cos(a) * r * k, rz + Math.sin(a) * rz * k); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+    ctx.strokeStyle = 'rgba(160,105,30,.6)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  } }
 
 // ---------- 🐑 Овчарня за рекой ----------
 // Овцы пасутся в загоне, шерсть отрастает днём (за полдня); отросшую стрижёт фермер или помощник с ролью «Овцы» — по 3 🐑 шерсти с овцы
@@ -10145,7 +10196,7 @@ function draw(t) {
 
   const list = [];
   // вырубленный лес — чистая трава, без пеньков
-  const DRAW = { station: drawStation, stDeco: drawStationDeco, resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), lakePier: drawLakePier, lakeBoat: drawLakeBoat, reeds: drawReeds, matvey: drawMatvey, footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.3, 13.3], [51.6, 14.4], [50.5, 14.6]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), winery: () => S.up.winery && drawWinery(WINE_B.x, WINE_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, coopSh: drawCoopShadow, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
+  const DRAW = { station: drawStation, stDeco: drawStationDeco, resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), lakePier: drawLakePier, lakeBoat: drawLakeBoat, reeds: drawReeds, matvey: drawMatvey, footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.4, 13.35], [51.6, 14.45]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), winery: () => S.up.winery && drawWinery(WINE_B.x, WINE_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, coopSh: drawCoopShadow, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
   const settled = zoomSettled(t);
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
@@ -14932,6 +14983,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-16.269', t: 'Новый гараж', items: [
+    ['🚜', 'Гараж', 'Гараж за рекой перестроен: деревянный, с черепичной крышей и белыми углами, широкие ворота с откатной створкой, а внутри видно полку с красками и гаечные ключи. Сбоку — окно и вывеска «ГАРАЖ», рядом стопка шин и бочка солярки.'],
+    ['🌾', 'Тюки сена', 'Тюки у гаража теперь как настоящие рулоны — лежат на боку, с закрученной соломой на торце.'],
+    ['🅿️', 'Стоянка трактора', 'Площадка перед гаражом стала шире: трактор ездит по ней, не задевая стен и не съезжая на траву, а на ночь встаёт прямо напротив ворот.'],
+  ] },
   { v: '2026-12-16.268', t: 'Новый склад и кухня', items: [
     ['🏬', 'Склад', 'Склад перестроен: красный амбар из досок с белыми углами, большие ворота с белым крестом, бетонный пандус перед ними, окна и вывеска «СКЛАД» на боковой стене. Теперь он ровно стоит на своих клетках.'],
     ['🍲', 'Кухня', 'Кухня обновилась: кирпичный низ, светлая обшивка, дверь в белой раме, окно со ставнями и ящиком трав, круглое окошко под крышей и вывеска с кастрюлькой. Из трубы снова идёт дымок, пока на плите что-то готовится.'],
