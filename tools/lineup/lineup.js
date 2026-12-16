@@ -7,9 +7,9 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const o = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../tests/fixtures/save.json'), 'utf8')); o.tut = { done: 1 }; o.started = true;
   Object.assign(o.up, { kitchen: 1, weave: 1, fold: 1, sty: 1, feedmill: 1, dairy: 1, dhouse: 0, coop: 1, barn: 1, butcher: 0, bakery: 1, press: 1, floral: 1, mill: 1, store: 1, house: 0, fridge: 0, east: 1 });
   await p.evaluate(s => { noSave = true; localStorage.setItem('farm-save-v1', s); }, JSON.stringify(o)); await p.reload(); await p.waitForTimeout(1500);
-  const data = await p.evaluate(([ONLY, PERSON]) => {
+  const data = await p.evaluate(([ONLY, PERSON, KK]) => {
     noSave = true; tick = () => {}; S.night = false;
-    const K = 1.6, list = [];
+    const K = KK || 1.6, list = [];
     const D = k => decor.find(d => d.kind === k);
     const only = ONLY ? ONLY.split(',') : null;
     const one = (name, fn, d) => { if (only && !only.includes(name)) return;
@@ -40,6 +40,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     one('Гараж', () => drawGarage(D('garage').x, D('garage').y), D('garage'));
     one('Соки и варенье', () => drawPress(D('press'), t), D('press'));
     one('Букетная', () => drawFloral(D('floral'), t), D('floral'));
+    set({ hive: 4 }); one('Пасека', () => decor.filter(d => d.kind === 'hive').sort((a, b) => a.z - b.z).forEach(d => drawHive(d, t)), { x: -12.5, y: 11.5 });
     one('Пекарня', () => drawBakery(D('bakery'), t), { x: 5, y: 3, g: D('bakery').g });
     one('Мельница', () => drawMill(D('mill'), t), D('mill'));
     one('Дом фермера', () => drawHouse(D('house'), t), D('house'));
@@ -55,7 +56,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
       for (const it of rw) { const w = it.x1 - it.x0, h = it.y1 - it.y0; r.drawImage(it.c, it.x0, it.y0, w + 1, h + 1, x, base - h, w + 1, h + 1); r.fillText(it.name, x + w / 2, base + 20); x += w + pad;
         if (PERSON) { const sv = ctx; ctx = r; r.save(); r.setTransform(K, 0, 0, K, x + 6, base - 6); drawPerson({ x: 0, y: 0, moving: false, phase: 0 }, { shirt: '#5b8def', shirtDark: '#4a70c0', pants: '#3b4a6b', skin: '#f2c49b', hair: '#6b3e1f' }, true); r.restore(); ctx = sv; r.font = 'bold 15px sans-serif'; r.textAlign = 'center'; r.fillStyle = '#3b2416'; x += 40; } } });
     return { url: R.toDataURL('image/png'), errs: list.filter(x => x.err).map(x => x.name + ': ' + x.err), sz: ok.map(x => x.name + ' ' + (x.x1 - x.x0) + 'x' + (x.y1 - x.y0)) };
-  }, [process.env.ONLY || '', !!process.env.PERSON]);
+  }, [process.env.ONLY || "", !!process.env.PERSON, +process.env.K || 0]);
   fs.writeFileSync(out, Buffer.from(data.url.split(',')[1], 'base64'));
   console.log(out, data.errs, errs, process.env.SZ ? data.sz : ''); await b.close();
 })();
