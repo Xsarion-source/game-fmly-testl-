@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-16.270';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-16.271';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -12691,13 +12691,77 @@ function toonTrunk(cx, cy, w, h) {
   ctx.fillStyle = '#8a5530'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
   shape([{ x: cx + w * .2, y: cy }, { x: cx + w, y: cy }, { x: cx + w * .7, y: cy - h }, { x: cx + w * .1, y: cy - h }]); ctx.fillStyle = '#6b3f22'; ctx.fill();
 }
+// Деревья леса: дуб, берёза, ель — порода, оттенок и размер по клетке (всегда одни и те же). Крона — 1–3 шара с общим контуром,
+// свет слева сверху, тень справа снизу (как стены построек), один блик; тень на земле мягкая (blurPoly), под стволом — пятно темнее травы.
+const TREE_WHITE = [['#c9d6de', '#9fb2bf', '#f4f8fb'], ['#d3dee5', '#a8bac6', '#f7fafc']];   // зимой лиственные белые
+const BIRCH_PAL = {
+  spring: [['#a8dc72', '#7fb84e', '#d4f0a0'], ['#b8e480', '#8cc25a', '#e0f6b4']],
+  summer: [['#8cc95a', '#64a03c', '#b8e488'], ['#7fc04a', '#5a9634', '#b0dc74'], ['#9ad064', '#70a844', '#c4ea94']],
+  autumn: [['#f0cf48', '#c9a028', '#fbe58a'], ['#e8b83a', '#bf8e22', '#f6d878'], ['#f4dc6a', '#cfae3c', '#fff0a8']],
+};
+const SPRUCE_PAL = [['#2f6e4a', '#1f4f35', '#4a9466'], ['#356f3f', '#22522c', '#4f8f58'], ['#2a6450', '#1a4838', '#43866c']];
+const treeWild = d => d.lot == null && (d.x < 0 || d.y < 0 || d.x >= W || d.y >= H) && !zoneIn(d.x, d.y);   // дикий лес: не участок фермы и не её зоны (склад, сад, за рекой, двор, станция…)
+function treeKind(x, y, wild) {   // wild — лес за фермой (не участок фермы): там изредка вместо дерева куст, малина или пень
+  if (wild) { const u = hash(x * 17 + 11, y * 19 + 3); if (u < .02) return 'stump'; if (u < .11) return hash(y * 7 + 2, x * 5 + 9) < .4 ? 'berry' : 'bush'; }
+  const r = hash(x * 13 + 5, y * 3 + 7); return r < .66 ? 'oak' : r < .85 ? 'birch' : 'spruce';
+}
+function treeTrunk(w, h, cols = ['#a06a3e', '#6b3f22'], bark = 'rgba(60,30,12,.45)') {   // ствол в (0,0): свет слева, тень справа, корни у земли
+  const path = () => { ctx.beginPath(); ctx.moveTo(-w * 1.7, 1); ctx.quadraticCurveTo(-w, 0, -w, -h * .18); ctx.lineTo(-w * .72, -h); ctx.lineTo(w * .72, -h); ctx.lineTo(w, -h * .18); ctx.quadraticCurveTo(w, 0, w * 1.7, 1); ctx.closePath(); };
+  const g = ctx.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, cols[0]); g.addColorStop(.45, cols[0]); g.addColorStop(1, cols[1]);
+  path(); ctx.fillStyle = g; ctx.fill();
+  if (bark) { ctx.save(); path(); ctx.clip(); ctx.strokeStyle = bark; ctx.lineWidth = .9;
+    for (let i = 0; i < 4; i++) { const y = -h * (.2 + i * .2), o = (i % 2) * w * .5; ctx.beginPath(); ctx.moveTo(-w * .4 + o, y); ctx.quadraticCurveTo(0, y - 3, -w * .1 + o * .8, y - 6); ctx.stroke(); }
+    ctx.restore(); }
+  path(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
+}
+function treeCrown(bl, [base, shade, light]) {   // шары [x, y, r]: контур снаружи общий, внутри — градиент, тень под верхними шарами, один блик
+  const x0 = Math.min(...bl.map(b => b[0] - b[2])), x1 = Math.max(...bl.map(b => b[0] + b[2])), y0 = Math.min(...bl.map(b => b[1] - b[2])), y1 = Math.max(...bl.map(b => b[1] + b[2]));
+  ctx.fillStyle = INK; for (const [x, y, r] of bl) { ctx.beginPath(); ctx.arc(x, y, r + 1.2, 0, 7); ctx.fill(); }
+  ctx.save(); ctx.beginPath(); for (const [x, y, r] of bl) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); } ctx.clip();
+  const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, light); g.addColorStop(.4, base); g.addColorStop(1, shade); ctx.fillStyle = g; ctx.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4);
+  const srt = [...bl].sort((a, b) => a[1] - b[1]);
+  ctx.fillStyle = shade; ctx.globalAlpha = .45; for (const [x, y, r] of srt.slice(0, -1)) { ctx.beginPath(); ctx.ellipse(x + r * .2, y + r * .95, r * .9, r * .35, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  const [hx, hy, hr] = srt[0]; ctx.fillStyle = 'rgba(255,255,235,.22)'; ctx.beginPath(); ctx.ellipse(hx - hr * .35, hy - hr * .4, hr * .38, hr * .24, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function spruceTiers(c, snow) {   // ель: четыре яруса с зубчатым низом, левая половина светлее; зимой снег на ярусах
+  for (const [dy, w, h] of [[0, 17, 18], [14, 14, 17], [27, 10.5, 16], [38, 7, 15]]) {
+    const by = -6 - dy, path = () => { ctx.beginPath(); ctx.moveTo(0, by - h); ctx.quadraticCurveTo(-w * .45, by - h * .35, -w, by);
+      for (let i = 0; i < 4; i++) { const a = -w + w * i / 2, b = -w + w * (i + 1) / 2; ctx.quadraticCurveTo((a + b) / 2, by + 3, b, by); }
+      ctx.quadraticCurveTo(w * .45, by - h * .35, 0, by - h); ctx.closePath(); };
+    path(); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.save(); path(); ctx.clip();
+    const g = ctx.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, c[2]); g.addColorStop(.48, c[0]); g.addColorStop(.52, c[1]); g.addColorStop(1, c[1]); ctx.fillStyle = g; ctx.fillRect(-w - 2, by - h - 2, w * 2 + 4, h + 8);
+    ctx.globalAlpha = .35; ctx.fillStyle = c[1]; ctx.beginPath(); ctx.ellipse(0, by + 2, w, 3, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    if (snow) { ctx.fillStyle = '#f6fafc'; ctx.beginPath(); ctx.moveTo(0, by - h - 2); ctx.lineTo(-w * .55, by - h * .3); ctx.quadraticCurveTo(0, by - h * .15, w * .4, by - h * .38); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+}
 function drawTree(d) {
   if (d.thin) return;   // прореженный лес у мельницы — дерева нет, клетка остаётся лесом
-  const c = iso(d.x + .5, d.y + .5), s = d.s;
-  ctx.fillStyle = 'rgba(30,50,15,.25)'; ctx.beginPath(); ctx.ellipse(c.x + 3, c.y + 1, 17 * s, 7.5 * s, 0, 0, 7); ctx.fill();
-  toonTrunk(c.x, c.y, 3.6 * s, 24 * s);
-  const cr = look().crowns, k = cr[Math.floor(hash(d.x * 3 + 1, d.y * 5 + 2) * cr.length) % cr.length];
-  toonCrown([[c.x - 10 * s, c.y - 28 * s, 12 * s], [c.x + 10 * s, c.y - 28 * s, 12 * s], [c.x, c.y - 40 * s, 15 * s]], k[0], k[1], k[2]);
+  const c = iso(d.x + .5, d.y + .5), s = d.s, sid = season().id, win = sid === 'winter', kind = treeKind(d.x, d.y, treeWild(d)), pc = hash(d.x * 3 + 1, d.y * 5 + 2);
+  const pick = a => a[Math.floor(pc * a.length) % a.length], q = Math.round(s * 10) / 10;   // тени — по ступеням размера: готовые размытые картинки повторяются
+  const sh = kind === 'spruce' ? [15, 6.5] : kind === 'birch' ? [14, 6] : kind === 'stump' ? [9, 4] : kind === 'oak' ? [20, 8] : [15, 6];
+  blurPoly(2.5, ellPts(c.x, c.y, 13 * q, 5.5 * q), win ? 'rgba(120,150,175,.22)' : 'rgba(60,90,30,.25)');   // пятно у ствола
+  blurPoly(3.5, ellPts(c.x + (sh[0] * .25 + 4) * q, c.y + 1.5 * q, sh[0] * q, sh[1] * q), win ? 'rgba(70,95,125,.28)' : 'rgba(30,45,15,.34)');   // тень вправо-вниз
+  ctx.save(); ctx.translate(c.x, c.y); ctx.scale(s, s);
+  if (kind === 'spruce') { treeTrunk(2.6, 10); spruceTiers(pick(SPRUCE_PAL), win); }
+  else if (kind === 'stump') {   // пень: срез с кольцами, рядом камешек
+    const w = 6, h = 6; ctx.beginPath(); ctx.moveTo(-w * 1.3, 0); ctx.lineTo(-w, -h); ctx.lineTo(w, -h); ctx.lineTo(w * 1.3, 0); ctx.closePath();
+    const g = ctx.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, '#a06a3e'); g.addColorStop(1, '#6b3f22'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -h, w, w * .45, 0, 0, 7); ctx.fillStyle = win ? '#f4f8fb' : '#e8c690'; ctx.fill(); ctx.stroke();
+    if (!win) { ctx.beginPath(); ctx.ellipse(0, -h, w * .55, w * .25, 0, 0, 7); ctx.strokeStyle = 'rgba(140,90,40,.6)'; ctx.lineWidth = .8; ctx.stroke(); }
+    circle(-w * 1.6, -2, 2.4, win ? '#dfe6ea' : '#e8e0c8');
+  } else if (kind === 'bush' || kind === 'berry') {   // куст из трёх шаров; малина — с ягодами (кроме весны)
+    treeCrown([[-8, -8, 8], [8, -8, 8], [0, -14, 9]], pick(win ? TREE_WHITE : look().crowns));
+    if (kind === 'berry' && sid !== 'spring') for (const [a, b] of [[-8, -10], [-2, -17], [6, -12], [9, -6], [-5, -5], [2, -8]]) { circle(a, b, 2.6, INK); circle(a, b, 2, '#d8344a'); circle(a - .6, b - .6, .7, 'rgba(255,255,255,.8)'); }
+  }
+  else if (kind === 'birch') {
+    treeTrunk(2.4, 40, ['#ffffff', '#c9cfd2'], null);
+    ctx.fillStyle = '#2b2522'; for (const [dy, dx, w] of [[8, -1, 3], [15, 1, 2.5], [23, -.5, 3.5], [31, 1, 2]]) ctx.fillRect(dx - w * .5, -dy, w, 1.3);
+    treeCrown([[-7, -37, 9], [7, -40, 9], [0, -50, 10]], pick(win ? TREE_WHITE : BIRCH_PAL[sid] || BIRCH_PAL.summer));
+  } else { treeTrunk(3.6, 26); treeCrown([[-10, -30, 12], [10, -30, 12], [0, -43, 15]], pick(win ? TREE_WHITE : look().crowns)); }
+  ctx.restore();
 }
 const FRUIT_DRAW = {
   apple: (x, y, r) => { circle(x, y, r + 1, INK); circle(x, y, r, '#e0393e'); circle(x - r * .35, y - r * .35, r * .35, 'rgba(255,255,255,.7)'); },
@@ -15068,6 +15132,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-16.271', t: 'Новый лес', items: [
+    ['🌳', 'Дубы, берёзы и ели', 'Лес вокруг фермы стал разным: пышные дубы, белоствольные берёзы и стройные ели. У каждого дерева мягкая тень.'],
+    ['🍂', 'Деревья по сезонам', 'Весной дубы цветут розовым, осенью горят жёлтым, оранжевым и красным, зимой лиственные деревья в снегу, а ели — зелёные под снежными шапками.'],
+    ['🫐', 'Лесные находки', 'Если присмотреться к лесу за фермой, можно найти кусты малины с ягодами и старые пни.'],
+  ] },
   { v: '2026-12-16.270', t: 'Трава за забором', items: [
     ['🌳', 'Новые участки', 'Закрытые участки и лес вокруг фермы тоже покрылись густой мягкой травой — ферма и окрестности теперь как одно целое.'],
   ] },
