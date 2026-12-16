@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-16.269';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-16.270';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10260,6 +10260,7 @@ function drawOutside(V = viewRect()) {
     if (meadowAt(x, y) && !groveAt(x, y)) { meadowCell(x, y, c, h); continue; }
     const sz = outTreeAt(x, y);
     if (ownedCell(x, y)) { zoneGrass(x, y, c, h); if (sz) addTree(x, y, sz); continue; }   // открытая зона (склад и др.) и шов между зонами — трава, как на ферме; деревья шва — на траве
+    grassTex(x, y, [col, col]);   // закрытые участки и лес — тот же ворс в их цвете
     if (sz) addTree(x, y, sz);
     else if (h > .82 && season().id !== 'winter') circle(c.x + (h - .9) * 40, c.y, 2.2, season().id === 'autumn' ? ['#e0892f', '#d8b23a', '#c9542f'][Math.floor(h * 1000) % 3] : ['#ffffff', '#ffd84d', '#ff8fb1'][Math.floor(h * 1000) % 3]);
     else if (!behind && h < .06) { circle(c.x - 5, c.y - 5, 7, look().bush[0]); circle(c.x + 5, c.y - 4, 6, look().bush[1]); }   // кусты
@@ -10752,11 +10753,12 @@ function pebble(x, y, r, col = '#c9bfae') {
 const GR_K = 6, GR_BK = 3, GR_C = 8, GR_CS = .5, GR_PAD = 4;   // GR_PAD — запас по краям картинки пятен
 const grRnd = (x, y, k) => hash(x * 31 + k * 7.3, y * 17 - k * 3.1);
 const grMod = (v, m) => ((v % m) + m) % m;
-let grBlock = null, grBlockKey = '';
+const grBlocks = new Map();   // узоры ворса по цветам
 const grChunks = new Map();
-function grassBlock() {   // узор ворса: прямоугольник GR_K×GR_K клеток, повторяется без швов; ключ — цвета травы сезона
-  const LK = look().g, key = LK.join();
-  if (grBlock && grBlockKey === key) return grBlock;
+function grassBlock(LK = look().g) {   // узор ворса: прямоугольник GR_K×GR_K клеток, повторяется без швов; LK — пара цветов клеток
+  const key = LK.join();
+  let pat = grBlocks.get(key); if (pat) return pat;
+  if (grBlocks.size > 8) grBlocks.clear();
   const ox = GR_K * TW / 2, c = document.createElement('canvas'); c.width = GR_K * TW * GR_BK; c.height = GR_K * TH * GR_BK;
   const main = ctx; ctx = c.getContext('2d');
   try {
@@ -10789,8 +10791,8 @@ function grassBlock() {   // узор ворса: прямоугольник GR_
       ctx.fillStyle = tg; ctx.fill();
     }
   } finally { ctx = main; }
-  const pat = ctx.createPattern(c, 'repeat'); pat.setTransform(new DOMMatrix([1 / GR_BK, 0, 0, 1 / GR_BK, -ox, 0]));
-  grBlock = pat; grBlockKey = key; return pat;
+  pat = ctx.createPattern(c, 'repeat'); pat.setTransform(new DOMMatrix([1 / GR_BK, 0, 0, 1 / GR_BK, -ox, 0]));
+  grBlocks.set(key, pat); return pat;
 }
 function grassChunk(i, j) {   // пятна света и тени на участок GR_C×GR_C клеток (непериодичные — узор ворса под ними не читается)
   const key = i + ',' + j;
@@ -10810,14 +10812,14 @@ function grassChunk(i, j) {   // пятна света и тени на учас
   const pat = ctx.createPattern(c, 'no-repeat'); pat.setTransform(new DOMMatrix([1 / GR_CS, 0, 0, 1 / GR_CS, L, T]));
   grChunks.set(key, pat); return pat;
 }
-function grassTex(x, y) {   // фактура клетки травы: ромб заливается готовыми узорами (ворс, потом пятна)
+function grassTex(x, y, LK) {   // фактура клетки травы: ромб заливается готовыми узорами (ворс, потом пятна); LK — цвета (по умолчанию — трава фермы)
   const P = tilePts(x, y);
   if (season().id === 'winter') {   // снег: лёгкий градиент, у каждой клетки своё направление света
     const k = Math.floor(hash(x * 11 + 3, y * 5 - 7) * 4), A = P[k], B = P[(k + 2) % 4], g = ctx.createLinearGradient(A.x, A.y, B.x, B.y);
     g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(120,150,185,.12)');
     poly(P, g); return;
   }
-  poly(P, grassBlock()); poly(P, grassChunk(Math.floor(x / GR_C), Math.floor(y / GR_C)));
+  poly(P, grassBlock(LK)); poly(P, grassChunk(Math.floor(x / GR_C), Math.floor(y / GR_C)));
 }
 function groundDeco(x, y, c, u, h) {   // трава: ворс; поверх — редкие цветы и камешки (отдельных кочек нет)
   grassTex(x, y);
@@ -15066,6 +15068,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-16.270', t: 'Трава за забором', items: [
+    ['🌳', 'Новые участки', 'Закрытые участки и лес вокруг фермы тоже покрылись густой мягкой травой — ферма и окрестности теперь как одно целое.'],
+  ] },
   { v: '2026-12-16.269', t: 'Новая трава', items: [
     ['🌿', 'Густая трава', 'Трава на ферме стала густой и мягкой, как настоящий газон: мелкие травинки, светлые полянки и тенистые места. Зимой — чистый снег.'],
     ['🛤️', 'Живые края тропинок', 'Трава у тропинок и дорог нависает неровной волной — у каждого края свой рисунок, без повторов.'],
