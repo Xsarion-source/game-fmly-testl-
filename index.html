@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-16.275';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-16.276';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10357,9 +10357,20 @@ function drawRiver() {   // запекается в фон (bgTiles): тёмна
     ctx.fillStyle = ['rgba(170,145,100,.45)', 'rgba(200,180,140,.6)', 'rgba(150,140,125,.4)'][k % 3]; ctx.beginPath(); ctx.ellipse(c.x, c.y, r * 1.4, r, 0, 0, 7); ctx.fill(); }
   ctx.restore();
   const U0 = U(0, 0);
-  fill(U0, P.w[0]);
-  for (let i = 1; i <= 10; i++) { const k = i / 10; fill(path(band(-.06 - k * .62)), ramp(P.w.slice(0, 3), k)); }   // русло: мелко → глубже к середине
-  for (let i = 1; i <= 18; i++) { const k = i / 18; fill(path(lake(-.1 - k * 3.3)), ramp(P.w, k)); }   // озеро: к середине темнее
+  fill(U0, P.w[0]);   // у самой кромки — мелко (и в уголках устья, куда контур не доходит)
+  // глубина — по расстоянию до ближайшего берега: от тёмной середины вода светлеет одинаково к обоим берегам (в русле, в устье и в озере).
+  // Контур воды без внутренних швов: левый берег реки до озера, дуга озера, правый берег назад; потом толстые обводки этого контура —
+  // от широкой (темнее) к узкой (светлее), внутри воды. 56 ступенек: соседние отличаются на 1–2 единицы цвета.
+  const inPoly = (P, q) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > q.y) !== (P[j].y > q.y) && q.x < (P[j].x - P[i].x) * (q.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) c = !c; return c; };
+  const shore = (() => { const LK = lake(0), L = [], R = [];
+    for (let y = -34; y <= MOUTH + 2.01; y += .25) { const l = iso(riverCX(y) - riverHW(y), y), r = iso(riverCX(y) + riverHW(y), y); if (!inPoly(LK, l)) L.push(l); if (!inPoly(LK, r)) R.push(r); }
+    const near = q => LK.reduce((b, p, i) => Math.hypot(p.x - q.x, p.y - q.y) < Math.hypot(LK[b].x - q.x, LK[b].y - q.y) ? i : b, 0);
+    const a = near(L[L.length - 1]), b = near(R[R.length - 1]), n = LK.length, arc = d => { const r = []; for (let i = a; ; i = (i + d + n) % n) { r.push(LK[i]); if (i === b) break; } return r; };
+    const B = band(0), f = arc(1), arcL = f[Math.floor(f.length / 2)] && !inPoly(B, f[Math.floor(f.length / 2)]) ? f : arc(-1);   // дуга озера в обход устья
+    return [...L, ...arcL, ...R.reverse()]; })();
+  ctx.save(); shape(shore); ctx.clip(); ctx.lineJoin = 'round'; ctx.fillStyle = P.w[3]; ctx.fill();   // самое глубокое, дальше 95 от берега
+  for (let i = 56; i >= 1; i--) { const d = i / 56 * 95; ctx.strokeStyle = ramp(P.w, Math.pow(d / 95, .55)); ctx.lineWidth = d * 2; shape(shore); ctx.stroke(); }
+  ctx.restore();
   ctx.save(); ctx.clip(U0); ctx.lineCap = 'round'; ctx.lineWidth = 1.8;
   for (let y = -25; y < MOUTH - .5; y += .9) { const h = hash(7, Math.round(y * 3)), off = (h - .5) * 1.1, a = iso(riverCX(y) + off, y), b = iso(riverCX(y + .55) + off, y + .55);   // струи по течению
     ctx.strokeStyle = h > .5 ? 'rgba(255,255,255,.7)' : 'rgba(30,90,150,.28)'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
@@ -15262,6 +15273,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-16.276', t: 'Глубина реки и озера', items: [
+    ['🏞', 'Вода без швов', 'Река теперь вливается в озеро одной водой: от тёмной середины вода плавно светлеет к обоим берегам, без полос и резких границ.'],
+  ] },
   { v: '2026-12-16.275', t: 'Трава без проплешин', items: [
     ['🛤️', 'Сплошные дорожки', 'Дорожки в саду и дорога вокруг фермы больше не пестрят зелёными квадратами.'],
     ['🌿', 'Трава везде', 'Будущие поля за гаражом, луг у дороги и трава между деревьями сада теперь тоже густые, а трава у дорожек нависает мягкой волной.'],
