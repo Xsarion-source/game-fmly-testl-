@@ -1473,14 +1473,14 @@ deco('flowers', { kind: 'flowers', z: 4 + 6 + .9 });
 deco('dog', { kind: 'doghouse', z: 1 + 4 + 1 });
 deco('well', { kind: 'well', z: 4 + 8 + 1 });
 deco('swing', { kind: 'swing', z: 1 + 2 + 9 + 1 - 1.01, fp: [[1, 9, 3, 10]], on: () => (S.up.cozy || 0) >= 4 });
-decor.push({ kind: 'bridgeDeck', x: W, y: ROAD, z: W + ROAD - 1.5 }, { kind: 'bridge', x: W, y: ROAD + 2, z: W + 1.5 + ROAD + 2.2 });
+decor.push({ kind: 'bridgeDeck', x: W, y: ROAD, z: W + ROAD + .7 }, { kind: 'bridge', x: W, y: ROAD + 2, z: W + 1.5 + ROAD + 2.2 });   // настил — после ограды фермы у моста (её z до W + ROAD + .6), иначе жерди забора ложатся поверх перил
 deco('mill', { kind: 'mill', z: 17 + 3 + 4 + 3 - 1.01, fp: [[17, 4, 20, 7]], on: () => S.up.mill });
 decor.push({ kind: 'fmill', x: FM_CELLS.x0, y: FM_CELLS.y0, z: FM_CELLS.x1 + 1 + FM_CELLS.y1 + 1 - 1.01, fp: [[FM_CELLS.x0 + .1, FM_CELLS.y0 + .1, FM_CELLS.x1 + .9, FM_CELLS.y1 + .9]], on: () => S.up.feedmill });   // кормоцех между полем и коровником
 deco('dairy', { kind: 'dairy', z: 17 + 2 + 8 + 2 - 1.01, fp: [[17, 8, 19, 10]], on: () => S.up.dairy });
 decor.push({ kind: 'garage', x: GARAGE.x, y: GARAGE.y, z: GARAGE.x + GARAGE.y + 3 + 3 - 1.01, fp: [[GARAGE.x, GARAGE.y, GARAGE.x + 3, GARAGE.y + 3]], on: () => eastOpen() }, { kind: 'bales', x: 51, y: 14, z: 51 + 14 + 1 }, { kind: 'foldB', x: 43, y: 9, z: 43 + 9 + 2 + 2 - 1.01, fp: [[43, 9, 45, 11]], on: () => S.up.fold });
 decor.push({ kind: 'matvey', x: 35.5, y: 27.5, z: 35.5 + 27.5 + .2 },   // дед Матвей на мостках (MATVEY)
    { kind: 'lakePier', x: 34, y: 27, z: 34 + 27 - 2 }, { kind: 'lakeBoat', x: 38, y: 26, z: 38 + 26.5 }, { kind: 'reeds', x: 34, y: 24, z: 34 + 24 - 1 });
-decor.push({ kind: 'footDeck', x: W, y: 8, z: W + 8 - 1.5 }, { kind: 'footFront', x: W + 3, y: 9, z: W + 3.6 + 8.9 });   // пешеходный мостик за реку
+decor.push({ kind: 'footDeck', x: W, y: 8, z: W + 8 - .3 }, { kind: 'footFront', x: W + 3, y: 9, z: W + 3.6 + 8.9 });   // настил — после ограды фермы (z до W + 7.6), иначе забор поверх перил; пешеходный мостик за реку
 // свинарник: сарайчик 2×2 у дальнего края поляны за складом, загон 6×6 перед ним, калитка слева; MUD — лужа в загоне
 const STY = { x: 19, y: -12 }, SPEN = { x0: 15, y0: -10, x1: 21, y1: -4 }, STY_SPOT = { x: 14, y: -7 }, MUD = { x: 18.5, y: -6.4, rx: 1.5, ry: 1 };
 decor.push({ kind: 'styB', x: STY.x, y: STY.y, z: STY.x + STY.y + 2 + 2 - 1.01, fp: [[STY.x, STY.y, STY.x + 2, STY.y + 2]], on: () => S.up.sty });   // свинарник
@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-16.272';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-16.273';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10319,20 +10319,57 @@ function drawOutside(V = viewRect()) {
   drawRail(); drawRiver(); drawZoneRopes();
 }
 // Река и озеро — гладкими фигурами поверх клеток; мост — доски поверх дороги
-const WATER = () => season().id === 'winter' ? ['#cfe6f2', '#b4d4e6', '#9cc2da'] : ['#6cc0ea', '#4aa3db', '#2f86c4'];
-function drawRiver() {
-  const W3 = WATER(), bank = season().id === 'winter' ? '#e8eef2' : '#d9c48c';
+const WATER = sid => sid === 'winter' ? { lip: '#c9d6de', sand: '#eef3f6', w: ['#dff0f8', '#c4e2f0', '#a9d1e8', '#93c2e0'] }
+  : { lip: sid === 'autumn' ? '#8a8a3e' : '#5f9a3c', sand: sid === 'autumn' ? '#d6bf86' : '#e6d29a', w: sid === 'autumn' ? ['#8fd0d8', '#5fb2cf', '#3f93bf', '#2f78aa'] : ['#94dcef', '#5cbbe6', '#3d9bd8', '#2b7fc0'] };
+function drawRiver() {   // запекается в фон (bgTiles): тёмная кромка травы, песок с галькой, вода светлеет к берегу плавно — тонкими ступеньками (не blurPoly: русло длинное, картинка вышла бы огромной)
+  const sid = season().id, win = sid === 'winter', P = WATER(sid);
   const side = (s, m) => { const pts = []; for (let y = -26; y <= MOUTH + 2.01; y += .25) pts.push(iso(riverCX(y) + s * (riverHW(y) + m), y)); return pts; };
-  const lake = m => { const pts = []; for (let a = 0; a < 6.29; a += .12) pts.push(iso(LAKE.x + Math.cos(a) * (LAKE.rx + m), LAKE.y + Math.sin(a) * (LAKE.ry + m))); return pts; };
-  const fillP = (pts, col) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+  const lake = m => { const pts = []; for (let a = 0; a < 6.29; a += .1) { const wob = .12 * Math.sin(a * 5 + 1) + .08 * Math.sin(a * 9);   // берег озера чуть волнистый
+    pts.push(iso(LAKE.x + Math.cos(a) * (LAKE.rx + m + wob), LAKE.y + Math.sin(a) * (LAKE.ry + m + wob))); } return pts.reverse(); };   // обход против русла — иначе на стыке дырка
+  const path = (...shapes) => { const p = new Path2D(); for (const s of shapes) { s.forEach((q, i) => i ? p.lineTo(q.x, q.y) : p.moveTo(q.x, q.y)); p.closePath(); } return p; };
   const band = m => [...side(-1, m), ...side(1, m).reverse()];
-  fillP(band(.28), bank); fillP(lake(.45), bank);   // песчаный берег
-  fillP(band(0), W3[1]); fillP(lake(0), W3[1]);
-  fillP(band(-.45), W3[0]); fillP(lake(-.9), W3[0]);   // светлее посередине
-  ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(255,255,255,.55)';
-  for (let y = -24; y < MOUTH; y += 1.7) { const h = hash(7, Math.round(y * 3)), c = iso(riverCX(y) + (h - .5) * .8, y); ctx.beginPath(); ctx.moveTo(c.x - 7, c.y - 3); ctx.quadraticCurveTo(c.x, c.y - 5, c.x + 7, c.y - 3); ctx.stroke(); }
-  for (let k = 0; k < 14; k++) { const a = hash(k, 3) * 6.28, r = Math.sqrt(hash(3, k)) * .8, c = iso(LAKE.x + Math.cos(a) * LAKE.rx * r, LAKE.y + Math.sin(a) * LAKE.ry * r); ctx.beginPath(); ctx.moveTo(c.x - 9, c.y); ctx.quadraticCurveTo(c.x, c.y - 3, c.x + 9, c.y); ctx.stroke(); }
-  for (let k = 0; k < 10; k++) { const a = hash(k, 9) * 6.28, c = iso(LAKE.x + Math.cos(a) * (LAKE.rx + .35), LAKE.y + Math.sin(a) * (LAKE.ry + .35)); circle(c.x, c.y, 2.6, '#a8a49a'); circle(c.x - .8, c.y - .8, 1.1, '#d8d4c8'); }   // камешки
+  const U = (m, lm = m) => path(band(m), lake(lm));
+  const fill = (p, c) => { ctx.fillStyle = c; ctx.fill(p); };
+  const lerp = (c1, c2, k) => { const a = [1, 3, 5].map(i => parseInt(c1.slice(i, i + 2), 16)), b = [1, 3, 5].map(i => parseInt(c2.slice(i, i + 2), 16)); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k))})`; };
+  const ramp = (cols, k) => { const t = k * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(t)); return lerp(cols[i], cols[i + 1], t - i); };
+  const edge = (m, lm) => { const B = path(band(m)), L = path(lake(lm));   // контур общей фигуры: у реки — вне озера, у озера — вне реки
+    for (const [a, b] of [[B, L], [L, B]]) { const out = new Path2D(); out.rect(-1e5, -1e5, 2e5, 2e5); out.addPath(b); ctx.save(); ctx.clip(out, 'evenodd'); ctx.stroke(a); ctx.restore(); } };
+  const cut = new Path2D(); cut.rect(-1e5, -1e5, 2e5, 2e5); [iso(W - 1, ROAD), iso(W + 12, ROAD), iso(W + 12, ROAD + 2), iso(W - 1, ROAD + 2)].forEach((q, i) => i ? cut.lineTo(q.x, q.y) : cut.moveTo(q.x, q.y)); cut.closePath();
+  ctx.save(); ctx.clip(cut, 'evenodd');   // берег — не на дороге: она доходит до воды, концы моста лежат на ней
+  fill(U(.42, .7), P.lip); fill(U(.3, .55), P.sand);
+  if (!win) for (let k = 0; k < 70; k++) { if (hash(k, 13) < .35) continue;   // галька — редко, вразброс по ширине песка
+    const y = -25 + hash(k, 17) * (MOUTH + 26), s = hash(17, k) < .5 ? 1 : -1, m = .06 + hash(k, 21) * .2, c = iso(riverCX(y) + s * (riverHW(y) + m), y + (hash(21, k) - .5) * .3), r = .8 + hash(k, 23) * 1.2;
+    ctx.fillStyle = ['rgba(170,145,100,.45)', 'rgba(200,180,140,.6)', 'rgba(150,140,125,.4)'][k % 3]; ctx.beginPath(); ctx.ellipse(c.x, c.y, r * 1.4, r, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+  const U0 = U(0, 0);
+  fill(U0, P.w[0]);
+  for (let i = 1; i <= 10; i++) { const k = i / 10; fill(path(band(-.06 - k * .62)), ramp(P.w.slice(0, 3), k)); }   // русло: мелко → глубже к середине
+  for (let i = 1; i <= 18; i++) { const k = i / 18; fill(path(lake(-.1 - k * 3.3)), ramp(P.w, k)); }   // озеро: к середине темнее
+  ctx.save(); ctx.clip(U0); ctx.lineCap = 'round'; ctx.lineWidth = 1.8;
+  for (let y = -25; y < MOUTH - .5; y += .9) { const h = hash(7, Math.round(y * 3)), off = (h - .5) * 1.1, a = iso(riverCX(y) + off, y), b = iso(riverCX(y + .55) + off, y + .55);   // струи по течению
+    ctx.strokeStyle = h > .5 ? 'rgba(255,255,255,.7)' : 'rgba(30,90,150,.28)'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  if (!win) { for (let k = 0; k < 9; k++) { const a = hash(k, 3) * 6.28, r = .2 + Math.sqrt(hash(3, k)) * .55, c = iso(LAKE.x + Math.cos(a) * LAKE.rx * r, LAKE.y + Math.sin(a) * LAKE.ry * r), w = 7 + hash(k, 8) * 9;   // рябь
+      ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, w, w * .45, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, w * .6, w * .27, 0, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+    const c = iso(LAKE.x + 1.2, LAKE.y - 1.6); ctx.fillStyle = 'rgba(255,255,255,.16)';   // отражение неба
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, 95, 14, -.12, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(c.x + 30, c.y + 22, 55, 7, -.12, 0, 7); ctx.fill(); }
+  else { ctx.strokeStyle = 'rgba(120,160,190,.55)'; ctx.lineWidth = 1.2;   // лёд: трещины и снежные пятна
+    for (let k = 0; k < 9; k++) { let c = iso(LAKE.x + (hash(k, 1) - .5) * LAKE.rx * 1.3, LAKE.y + (hash(1, k) - .5) * LAKE.ry * 1.3); ctx.beginPath(); ctx.moveTo(c.x, c.y);
+      for (let j = 0; j < 4; j++) { c = { x: c.x + (hash(k, j + 9) - .5) * 40, y: c.y + (hash(j + 9, k) - .5) * 20 }; ctx.lineTo(c.x, c.y); } ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 10; k++) { const c = iso(LAKE.x + (hash(k, 4) - .5) * LAKE.rx * 1.4, LAKE.y + (hash(4, k) - .5) * LAKE.ry * 1.4); ctx.beginPath(); ctx.ellipse(c.x, c.y, 12 + hash(k, 2) * 14, 4 + hash(2, k) * 4, 0, 0, 7); ctx.fill(); } }
+  ctx.restore();
+  ctx.lineJoin = 'round'; ctx.strokeStyle = win ? 'rgba(90,110,130,.55)' : 'rgba(70,60,40,.55)'; ctx.lineWidth = 1.4; edge(0, 0);   // контур кромки
+  if (sid === 'summer' || sid === 'spring') for (let k = 0; k < 7; k++) { const a = .3 + hash(k, 11) * 5.5, r = .68 + hash(11, k) * .15, c = iso(LAKE.x + Math.cos(a) * LAKE.rx * r, LAKE.y + Math.sin(a) * LAKE.ry * r);   // кувшинки
+    if (Math.abs(a - 3.6) < .5) continue;   // не у мостков
+    const pad = (x, y, R) => { const leaf = () => { ctx.beginPath(); ctx.moveTo(x, y); ctx.ellipse(x, y, R, R * .5, 0, .35, 6.0); ctx.closePath(); };
+      leaf(); ctx.fillStyle = '#5ea83f'; ctx.fill(); ctx.save(); ctx.clip(); ctx.beginPath(); ctx.ellipse(x - R * .25, y - R * .12, R * .45, R * .18, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill(); ctx.restore();
+      leaf(); ctx.strokeStyle = '#2f6a2a'; ctx.lineWidth = 1.2; ctx.stroke(); };
+    pad(c.x, c.y, 8); pad(c.x + 11, c.y + 5, 5.5);
+    if (sid === 'summer' && k % 2 === 0) { circle(c.x - 1, c.y - 3, 3.2, '#ff9fc0'); circle(c.x - 1, c.y - 3.6, 1.6, '#ffe27a'); } }
+  for (let k = 0; k < 12; k++) { const a = hash(k, 9) * 6.28, c = iso(LAKE.x + Math.cos(a) * (LAKE.rx + .1), LAKE.y + Math.sin(a) * (LAKE.ry + .1)), r = 3 + hash(9, k) * 3;   // камни на кромке
+    const st = () => { ctx.beginPath(); ctx.ellipse(c.x, c.y + 2, r * 1.3, r * .9, 0, 0, 7); };
+    st(); ctx.fillStyle = win ? '#dfe6ea' : '#a9a69c'; ctx.fill(); ctx.save(); ctx.clip(); circle(c.x - r * .35, c.y + 2 - r * .3, r * .35, 'rgba(255,255,255,.55)'); ctx.restore();
+    st(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke(); }
   drawRailBridge();
 }
 const FIELD_COL = {   // цвет лоскута и бороздок по сезону
@@ -10368,34 +10405,60 @@ function drawRail() {   // шпалы и два рельса через всю �
   const xa = -30, xb = W + 30, cx = riverCX(RAIL_Y + .5);   // как клетки в drawOutside — иначе концы рельсов висят над пустотой
   railTrack(xa, cx - RAIL_BR); railTrack(cx + RAIL_BR, xb);
 }
-// железнодорожный мост — как в первой версии: дощатый настил с тёмным передним боком над водой; верх — вровень с путями, поезд едет ровно
+// железнодорожный мост — как в первой версии: дощатый настил без переднего бока (стенку убрали 16.12); верх — вровень с путями, поезд едет ровно
 function drawRailBridge() {
-  const cx = riverCX(RAIL_Y + .5), x0 = cx - RAIL_BR, x1 = cx + RAIL_BR, Y = RAIL_Y, hz = 6;
-  gface(fY(x0, x1, Y + 1, -hz, 0), '#7a5a3a', '#5a3f26', INK, 1.2);
+  const cx = riverCX(RAIL_Y + .5), x0 = cx - RAIL_BR, x1 = cx + RAIL_BR, Y = RAIL_Y;
   gface([lift(x0, Y, 0), lift(x1, Y, 0), lift(x1, Y + 1, 0), lift(x0, Y + 1, 0)], '#9a7a56', '#7a5a3a', INK, 1.2);
   for (let x = x0 + .1; x < x1; x += .34) seg(lift(x, Y + .02, 0), lift(x, Y + .98, 0), '#5a3f26', 3);
   for (const k of RAIL_K) { seg(lift(x0, Y + k, 0), lift(x1, Y + k, 0), INK, 3); seg(lift(x0, Y + k, 0), lift(x1, Y + k, 0), '#a9b2bb', 1.6); }
 }
-function bridgeRail(y, x0, x1) {   // перила моста: столбики и брус
-  for (let x = x0 + .1; x <= x1; x += (x1 - x0 - .2) / 4) toonPost(x, y, 3, 16, .05);
-  const a = lift(x0 + .1, y, 16), b = lift(x1 - .1, y, 16); seg(a, b, INK, 4.4); seg(a, b, '#b07a48', 2.6);
+// Мосты в стиле построек: настил низкий и ровный (по нему едет машина и идут люди — без подъёма), над водой — сваи; доски разного тона, блик и гвозди внутри, контур после
+const BR_PLANK = [['#d6a46a', '#b9864e'], ['#c9965e', '#ac7a45'], ['#dcae74', '#bf8d55']];
+function waterSpan(y0, y1) { let a = 1e9, b = -1e9; for (let y = y0; y <= y1 + .001; y += .25) { a = Math.min(a, riverCX(y) - riverHW(y)); b = Math.max(b, riverCX(y) + riverHW(y)); } return [a, b]; }
+const deckZ = hz => () => hz;   // настил ровный и низкий: машина и люди идут по нему без подъёма
+const alongX = (x0, x1, f, n = 24) => { const r = []; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; r.push(f(x)); } return r; };
+function plankDeck(x0, x1, y0, y1, zf, step, seed) {
+  const top = [...alongX(x0, x1, x => lift(x, y0, zf(x))), ...alongX(x0, x1, x => lift(x, y1, zf(x))).reverse()];
+  ctx.save(); shape(top); ctx.clip();
+  for (let x = x0, i = 0; x < x1 - .01; x += step, i++) { const xb = Math.min(x1, x + step), c = BR_PLANK[Math.floor(hash(i, seed) * 3)];
+    gface([lift(x, y0, zf(x)), lift(xb, y0, zf(xb)), lift(xb, y1, zf(xb)), lift(x, y1, zf(x))], c[0], c[1], 'rgba(95,58,28,.6)', 1);
+    for (const k of [.12, .88]) { const xm = x + step / 2, p = lift(xm, y0 + (y1 - y0) * k, zf(xm)); circle(p.x, p.y, .8, 'rgba(70,45,25,.45)'); } }   // гвозди
+  shape([...alongX(x0, x1, x => lift(x, y0, zf(x))), ...alongX(x0, x1, x => lift(x, y0 + .18, zf(x))).reverse()]); ctx.fillStyle = 'rgba(255,240,205,.2)'; ctx.fill();   // блик у дальнего края
+  ctx.restore();
+  shape(top); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * OLK; ctx.stroke();
 }
-const BRIDGE = { x0: W + .3, x1: W + 3.45 };   // настил — от берега до берега, концы лежат на дороге
+function deckSide(x0, x1, y0, y1, zf, h) {   // торцы настила, видимые нам: передний бок (вдоль x) и правый конец (вдоль y) — иначе угол пустой
+  gface(fX(x1, y0, y1, Math.max(0, zf(x1) - h), zf(x1)), '#7f5230', '#5e3c22', INK, 1.2);
+  gface([...alongX(x0, x1, x => lift(x, y1, zf(x))), ...alongX(x0, x1, x => lift(x, y1, Math.max(0, zf(x) - h))).reverse()], '#8f5e34', '#6b4426', INK, 1.2); }
+function waterShade(xa, xb, y, d) {   // тень настила на воде — полоса у переднего края
+  shape([iso(xa, y), iso(xb, y), iso(xb, y + d), iso(xa, y + d)]); ctx.fillStyle = 'rgba(20,60,100,.22)'; ctx.fill(); }
+function railRow(y, x0, x1, n, zf, h, out = 1, pw = .06) {   // перила: столбики с шапочкой, верхний брус и средняя жердь; out — с какой стороны столбиков жерди (снаружи моста), pw — толщина столбика
+  const zt = Math.max(...alongX(x0, x1, zf)), ry = y + out * (pw + .02), top = h - 2.5;   // поручни ровные, чуть ниже шапочек; столбики стоят на настиле
+  const posts = () => { for (let k = 0; k <= n; k++) { const x = x0 + .12 + k * (x1 - x0 - .24) / n, cw = pw + .02;
+    toonPost(x, y, zf(x), zt + h + 2, pw); toonBox(x - cw, y - cw, cw * 2, cw * 2, 2, ['#b98650', '#946535'], ['#946535', '#7a5028'], ['#e2b87e', '#c99a62'], zt + h + 2, 1); } };
+  const ra = x0 + .12 - pw - .02, rb = x1 - .12 + pw + .02;   // жердь — полосой с отвесными концами, вровень с краями крайних столбиков
+  const rails = () => { for (const [z, t, c] of [[top, 3.2, ['#d39a5e', '#b07a48']], [top * .55, 2.4, ['#c08550', '#9c6a3c']]]) {
+    gface(fY(ra, rb, ry, zt + z - t / 2, zt + z + t / 2), c[0], c[1], INK, 1.3); seg(lift(ra + .03, ry, zt + z + t / 2 - .7), lift(rb - .03, ry, zt + z + t / 2 - .7), 'rgba(255,235,195,.5)', .8); } };
+  if (out < 0) { rails(); posts(); } else { posts(); rails(); }   // дальние перила: жерди за столбиками, ближние — перед ними
+}
+const BRIDGE = { x0: W + .55, x1: W + 3.7, hz: 2 };   // настил — от берега до берега, концы на дороге; начинается за линией забора фермы (x = W)
+const bridgeZ = () => { const { x0, x1, hz } = BRIDGE; return x => hz * sstep(Math.min(x - x0, x1 - x) / .4); };   // у концов настил плавно сходит в дорогу — без ступеньки (подъём в 2 точки, машину поднимать не нужно)
 function drawBridgeDeck() {   // настил и задние перила — объектом поверх земли фермы, но под людьми
-  const x0 = BRIDGE.x0, x1 = BRIDGE.x1, y0 = ROAD - .05, y1 = ROAD + 2.05, hz = 3;
-  gface(fY(x0, x1, y1, 0, hz), '#8a5a32', '#6b4426', INK, 1.2);
-  gface([lift(x0, y0, hz), lift(x1, y0, hz), lift(x1, y1, hz), lift(x0, y1, hz)], '#c49060', '#a87648', INK, 1.4);
-  for (let x = x0 + .25; x < x1; x += .25) seg(lift(x, y0 + .05, hz), lift(x, y1 - .05, hz), 'rgba(90,55,25,.45)', 1);
-  bridgeRail(y0, x0, x1);
+  const { x0, x1 } = BRIDGE, y0 = ROAD - .05, y1 = ROAD + 2.05, zf = bridgeZ(), [wa, wb] = waterSpan(y1 - .3, y1);
+  waterShade(wa, wb, y1, .28);
+  deckSide(x0, x1, y0, y1, zf, 2);
+  plankDeck(x0, x1, y0, y1, zf, .26, 3);
+  railRow(y0 + .08, x0, x1, 4, zf, 16, -1);
 }
-const FOOTB = { x0: W + .35, x1: W + 3.55, y0: 8.14, y1: 8.86 };   // пешеходный мостик к зоне «За рекой»: по нему фермер ходит напрямую
-function footRail(y) { const { x0, x1 } = FOOTB;
-  for (let k = 0; k <= 3; k++) toonPost(x0 + .1 + k * (x1 - x0 - .2) / 3, y, 3, 13, .04);
-  const a = lift(x0 + .1, y, 13), b = lift(x1 - .1, y, 13); seg(a, b, INK, 3.8); seg(a, b, '#b07a48', 2.2); }
-function drawFootDeck() { const { x0, x1, y0, y1 } = FOOTB, hz = 3;
-  gface(fY(x0, x1, y1, 0, hz), '#8a5a32', '#6b4426', INK, 1.2);
-  gface([lift(x0, y0, hz), lift(x1, y0, hz), lift(x1, y1, hz), lift(x0, y1, hz)], '#c49060', '#a87648', INK, 1.3);
-  for (let x = x0 + .22; x < x1; x += .22) seg(lift(x, y0 + .04, hz), lift(x, y1 - .04, hz), 'rgba(90,55,25,.45)', 1);
+function drawBridgeFront() { railRow(ROAD + 2.05 - .08, BRIDGE.x0, BRIDGE.x1, 4, bridgeZ(), 16, 1); }
+const FOOTB = { x0: W + .03, x1: W + 3.3, y0: 8.02, y1: 8.98, hz: 2 };   // во всю ширину тропинки (ряд y = 8); от забора фермы (x = W) до тропинки за рекой (с клетки W + 3)
+const footZ = () => deckZ(FOOTB.hz);
+function footRail(y) { const { x0, x1, y0 } = FOOTB; railRow(y + (y === y0 ? .08 : -.08), x0, x1, 3, footZ(), 13, y === y0 ? -1 : 1, .042); }   // перила — внутри настила: иначе низ столбика торчит уголком под краем
+function drawFootDeck() { const { x0, x1, y0, y1 } = FOOTB, zf = footZ(), [wa, wb] = waterSpan(8, 9);
+  waterShade(wa, wb, y1, .22);
+  for (const x of [wa + .35, (wa + wb) / 2, wb - .35]) toonPost(x, y1 - .06, -6, zf(x), .07, ['#8a6038', '#6b4426']);   // сваи в воде
+  deckSide(x0, x1, y0, y1, zf, 2);
+  plankDeck(x0, x1, y0, y1, zf, .22, 7);
   footRail(y0); }
 // 🏞 Озеро за дорогой: тропинка с дороги по x = 33 к мосткам, лодка, камыши — с самого начала; удочку дарит дед Матвей (квест), рыбалка — по воскресеньям
 const LK_COL = 33, LK_ROW = 27;
@@ -10435,7 +10498,6 @@ function drawReeds() {   // камыши у берега рядом с мост�
     if (k % 2 === 0) { ctx.fillStyle = win ? '#9a7b52' : '#7a4e2a'; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(b.x + sw, b.y + 3, 1.9, 4, 0, 0, 7); ctx.fill(); ctx.stroke(); }   // рогоз
   }
 }
-function drawBridgeFront() { bridgeRail(ROAD + 2.05, BRIDGE.x0, BRIDGE.x1); }
 // деревья вокруг фермы — после земли фермы, иначе её клетки перекрывают стволы и кроны
 function drawOutsideTrees(baked) {   // в картинку фона — лес и впечённые деревья фермы одним списком по глубине
   const list = baked ? [...outTrees.filter(o => !liftedKeys.has(o.x + ',' + o.y)), ...bakedTrees] : outTrees;
@@ -12728,7 +12790,8 @@ function drawBorder(d) {
   const [[ix, iy], [ox, oy]] = d.io; if (walkable(ix, iy) && walkable(ox, oy)) return;   // проход
   const [ax, ay] = d.a, [bx, by] = d.b, mx = (ax + bx) / 2, my = (ay + by) / 2;
   for (const z of [3.2, 7]) { const p = lift(ax, ay, z), q = lift(bx, by, z); seg(p, q, INK, 2.8); seg(p, q, '#d8a868', 1.6); }
-  for (const [x, y] of [[ax, ay], [mx, my]]) { vline(x, y, 0, 9.5, INK, 3.4); vline(x, y, 0, 9, '#b88550', 2); }
+  const dx = bx - ax, dy = by - ay, end = walkable(ix + dx, iy + dy) && walkable(ox + dx, oy + dy);   // дальше — проход (мост, дорога): ставим и последний столбик
+  for (const [x, y] of [[ax, ay], [mx, my], ...(end ? [[bx, by]] : [])]) { vline(x, y, 0, 9.5, INK, 3.4); vline(x, y, 0, 9, '#b88550', 2); }
 }
 // крона: тёмный контур, основной цвет, тень снизу справа и блики сверху слева
 function toonCrown(blobs, base, shade, light) {
@@ -15183,6 +15246,12 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-16.273', t: 'Река, озеро и мосты', items: [
+    ['🏞', 'Река и озеро', 'Вода стала живее: у берега светлое мелководье, к середине вода плавно темнеет, по реке бегут струйки по течению, а на озере — рябь и отражение неба. Вдоль берега — песок с галькой и тёмная кромка травы.'],
+    ['🪷', 'Кувшинки', 'Весной и летом у берегов озера плавают кувшинки, а летом на них распускаются розовые цветы. По краю воды лежат камни.'],
+    ['❄️', 'Зимнее озеро', 'Зимой озеро покрывается льдом с трещинками и снежными пятнами.'],
+    ['🌉', 'Новые мосты', 'Мост на дороге и пешеходный мостик за реку перестроены: настил из досок, перила со столбиками. Мост на дороге плавно переходит в дорогу, а мостик стоит на сваях и доходит до тропинок с обоих берегов.'],
+  ] },
   { v: '2026-12-16.272', t: 'Новый гараж', items: [
     ['🚜', 'Гараж', 'Гараж за рекой перестроен: деревянный, с черепичной крышей и белыми углами, широкие ворота с откатной створкой, а внутри видно полку с красками и гаечные ключи. Сбоку — окно и вывеска «ГАРАЖ», рядом стопка шин и бочка солярки.'],
     ['🌾', 'Тюки сена', 'Тюки у гаража теперь как настоящие рулоны — лежат на боку, с закрученной соломой на торце.'],
