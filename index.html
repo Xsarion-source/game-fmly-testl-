@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-17.282';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-17.283';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3101,6 +3101,24 @@ function updateTrain(dt) {
   if (T.puff <= 0) { T.puff = v > .3 ? .16 : .9; const hx = T.x - T.dir * (TRAIN_CARS[0].f - 78) / 64; trainPuffs.push({ x: hx, y: RAIL_Y + .5, z: 64, age: 0, r: (v > .3 ? 4 : 2.6) + Math.random() * 2 }); }   // у перрона — редкие облачка
   if ((T.dir > 0 && T.x - trainLen() > TRAIN.x1) || (T.dir < 0 && T.x + trainLen() < TRAIN.x0)) trainRun = null;
 }
+// вагоны — готовыми картинками (раньше каждый кадр рисовались заново из сотен граней): колёса — 16 положений на оборот;
+// у перрона поезд стоит почти весь день, и тогда на вагон нужна одна картинка
+const TRAIN_IMG = { k: 0, m: new Map() }, TRAIN_PH = 16;
+function trainCarImg(kind, s, ph) {
+  const k = dpr * zoom, TAU = Math.PI * 2;
+  if (TRAIN_IMG.k !== k) { TRAIN_IMG.k = k; TRAIN_IMG.m.clear(); }
+  const st = Math.round(((ph % TAU) + TAU) % TAU / TAU * TRAIN_PH) % TRAIN_PH, key = kind + (s > 0 ? '+' : '-') + st;
+  let im = TRAIN_IMG.m.get(key); if (im !== undefined) return im;
+  if (TRAIN_IMG.m.size > 7 * TRAIN_PH) TRAIN_IMG.m.clear();
+  const paint = () => { ctx.save(); ctx.scale(.5, .5); trainCarDraw(ctx, s, kind, st * TAU / TRAIN_PH); ctx.restore(); };
+  const b = measure(paint);
+  if (!b) { TRAIN_IMG.m.set(key, null); return null; }
+  im = document.createElement('canvas'); im.ox = Math.floor(b.x0 * k); im.oy = Math.floor(b.y0 * k);
+  im.width = Math.ceil(b.x1 * k) - im.ox + 1; im.height = Math.ceil(b.y1 * k) - im.oy + 1;
+  const g = im.getContext('2d'), main = ctx; g.setTransform(k, 0, 0, k, -im.ox, -im.oy); ctx = g;
+  try { paint(); } finally { ctx = main; }
+  TRAIN_IMG.m.set(key, im); return im;
+}
 function drawTrain(t) {
   const T = trainRun;
   if (T) {
@@ -3108,8 +3126,11 @@ function drawTrain(t) {
     const V = viewRect(120), p0 = iso(Math.min(...cars.map(c => c.x)) - 2, RAIL_Y), p1 = iso(Math.max(...cars.map(c => c.x)) + 2, RAIL_Y);
     if (p1.x >= V.x0 && p0.x <= V.x1 && p1.y >= V.y0 - 80 && p0.y <= V.y1) {
       cars.sort((a, b) => a.x - b.x);   // дальше от нас — раньше
+      const live = !zoomSettled(t);   // пока зумят пальцами — напрямую
       for (const c of cars) { const q = lift(c.x, RAIL_Y + .5, 0);
-        ctx.save(); ctx.translate(q.x, q.y); ctx.scale(.5, .5); trainCarDraw(ctx, s, c.k, T.ph); ctx.restore(); }
+        if (live) { ctx.save(); ctx.translate(q.x, q.y); ctx.scale(.5, .5); trainCarDraw(ctx, s, c.k, T.ph); ctx.restore(); continue; }
+        const im = trainCarImg(c.k, s, T.ph), k = dpr * zoom, C = camT(); if (!im) continue;
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, Math.round(C.x + q.x * k) + im.ox, Math.round(C.y + q.y * k) + im.oy); setWorld(); }
     }
   }
   for (const p of trainPuffs) { const q = lift(p.x, p.y, p.z), k = p.age / 1.6, r = p.r + p.age * 9;
@@ -3118,10 +3139,26 @@ function drawTrain(t) {
 // поезд — на своём прозрачном слое: из слоя вырезаем деревья леса, что стоят перед рельсами (они впечены в фон и просвечивают сквозь вырез),
 // потом слой кладём на карту. Деревья второй раз не рисуются — иначе копия ложится на впечённую не пиксель в пиксель и видна двойным контуром
 let trainLayer = null;
+const TRAIN_TREES = new Map();   // деревья для выреза — постоянные объекты: у каждого своя готовая картинка (раньше каждый кадр новый объект — картинка рисовалась заново)
+function trainBox() {   // где на карте поезд и дым (мировые координаты, с запасом под трубу и облачка); null — нет ни поезда, ни дыма
+  const xs = trainRun ? trainCarsAt(trainRun).map(c => c.x) : [];
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  if (xs.length) { const a = iso(Math.min(...xs) - 3, RAIL_Y - 1), b = iso(Math.max(...xs) + 3, RAIL_Y + 7);
+    x0 = Math.min(a.x, b.x) - 40; x1 = Math.max(a.x, b.x) + 40; y0 = Math.min(a.y, b.y) - 160; y1 = Math.max(a.y, b.y) + 40; }
+  for (const p of trainPuffs) { const q = lift(p.x, p.y, p.z), r = p.r + p.age * 9 + 4;
+    x0 = Math.min(x0, q.x - r); x1 = Math.max(x1, q.x + r); y0 = Math.min(y0, q.y - r); y1 = Math.max(y1, q.y + r); }
+  return x0 < x1 ? { x0, x1, y0, y1 } : null;
+}
+function trainSeenNow() { const B = trainBox(), V = viewRect(); return !!B && B.x1 >= V.x0 && B.x0 <= V.x1 && B.y1 >= V.y0 && B.y0 <= V.y1; }
 function drawTrainLayer(t) {
-  const main = ctx, L = trainLayer || (trainLayer = document.createElement('canvas'));
+  const B = trainBox(); if (!B) return;
+  const main = ctx, m = main.getTransform();   // слой — только прямоугольник поезда на экране, а не весь экран
+  const sx0 = Math.max(0, Math.floor(B.x0 * m.a + m.e)), sx1 = Math.min(cv.width, Math.ceil(B.x1 * m.a + m.e)),
+        sy0 = Math.max(0, Math.floor(B.y0 * m.d + m.f)), sy1 = Math.min(cv.height, Math.ceil(B.y1 * m.d + m.f));
+  if (sx1 <= sx0 || sy1 <= sy0) return;   // поезд за краем экрана — не рисуем вовсе
+  const L = trainLayer || (trainLayer = document.createElement('canvas'));
   if (L.width !== cv.width || L.height !== cv.height) { L.width = cv.width; L.height = cv.height; }
-  const g = L.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L.width, L.height); g.setTransform(main.getTransform());
+  const g = L.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(sx0, sy0, sx1 - sx0, sy1 - sy0); g.setTransform(m);
   ctx = g;
   try {
     drawTrain(t);
@@ -3129,11 +3166,12 @@ function drawTrainLayer(t) {
     if (xs.length) { g.globalCompositeOperation = 'destination-out';
       const xa = Math.floor(Math.min(...xs)) - 3, xb = Math.ceil(Math.max(...xs)) + 8;
       for (let y = RAIL_Y + 2; y <= RAIL_Y + 6; y++) for (let x = xa; x <= xb; x++) {
-        const D = OUT_TREE.get(x + ',' + y); if (!D) continue;   // деревья, что есть в фоне (поднятые и так рисуются поверх — их вырезать не мешает)
-        const o = { kind: 'tree', x, y, s: D.s }; drawSprite(o, () => drawTree(o), SPRITE_KEY.tree(o), t); }
+        const id = x + ',' + y, D = OUT_TREE.get(id); if (!D) continue;   // деревья, что есть в фоне (поднятые и так рисуются поверх — их вырезать не мешает)
+        let o = TRAIN_TREES.get(id); if (!o || o.s !== D.s) TRAIN_TREES.set(id, o = { kind: 'tree', x, y, s: D.s });
+        drawSprite(o, () => drawTree(o), SPRITE_KEY.tree(o), t); }
       g.globalCompositeOperation = 'source-over'; }
   } finally { g.globalCompositeOperation = 'source-over'; ctx = main; }
-  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(L, 0, 0); main.restore();
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(L, sx0, sy0, sx1 - sx0, sy1 - sy0, sx0, sy0, sx1 - sx0, sy1 - sy0); main.restore();
 }
 // красный амбар склада: 4×2.6 клетки, большие ворота и рампа к дороге
 // 🏬 Склад — 4×4 клетки (x 9–13, y −5…−1, storeBarnCell): амбар 4×3 под серой кровлей и передний ряд — пандус на клетках 10–11 у ворот; ящики у торца;
@@ -7743,7 +7781,7 @@ function motionSig() {   // одно число от всего, что двиг
   add([P], 1.1); add(helpers, 2.3); add(visitors, 3.7); add(hensState, 5.9); add(chicksState, 7.3); add(cowsState, 9.1);
   if (clerkOn()) add([clerk], 11.3);
   if (fairFolk.length) add(fairFolk, 13.1);
-  if (trainRun) s += trainRun.x * 17.9; s += trainPuffs.length * 3.7;
+  if ((trainRun || trainPuffs.length) && trainSeenNow()) { if (trainRun) s += trainRun.x * 17.9; s += trainPuffs.length * 3.7; }   // поезд за краем экрана кадр не торопит
   return s;
 }
 function step(dt) {
@@ -15534,6 +15572,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-17.283', t: 'Телефон не греется', items: [
+    ['🚂', 'Поезд стал лёгким', 'Поезд у вокзала и в пути больше не нагружает телефон: игра идёт плавнее, телефон не греется и батарея садится медленнее. Выглядит всё так же.'],
+  ] },
   { v: '2026-12-17.282', t: 'Новая ярмарка', items: [
     ['🎪', 'Ярмарка в новом наряде', 'Площадь стала ровной утоптанной землёй с травой по краям, а всё на ней стоит аккуратно и по порядку.'],
     ['⛺', 'Новые палатки', 'Дощатая стенка, прилавок с ящичками товара и полосатый навес с фестонами. Наши лотки смотрят в одну сторону, а у каждого соседа — своя: к кому-то подходят сбоку, к кому-то с обратной стороны.'],
