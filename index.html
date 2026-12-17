@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-16.277';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-17.279';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -4553,7 +4553,7 @@ setInterval(() => {
 // рисование: земля полос — поверх кэша фона; растения — картинками по клеткам в общем списке глубины
 function drawBigField() {
   if (!eastOpen() || !S.bf) return;
-  if (S.up.fold) drawFold(FOLD.x, FOLD.y, 'g');
+  if (S.up.fold) drawSprite(FOLD_G, paintFoldGround, season().id, performance.now() / 1000);   // трава загона овчарни — картинкой
   const win = isWinter();
   S.bf.s.forEach((p, j) => { const y = BF.y0 + 2 * j;
     poly([lift(BF.x0, y, 0), lift(BF.x1, y, 0), lift(BF.x1, y + 2, 0), lift(BF.x0, y + 2, 0)], win ? '#d9cdbd' : '#a8774e', 'rgba(60,35,18,.45)', 1.1);
@@ -4813,15 +4813,16 @@ function updateSheep(dt) {
   if (!S.up.fold) { sheepState.length = 0; return; }
   syncSheep();
   if (!S.night && S.started) S.fold.w.forEach((w, i) => { S.fold.w[i] = Math.min(1, w + dt / WOOL_T); });
-  while (sheepState.length < sheepN()) sheepState.push({ x: PEN.x0 + .6 + Math.random() * (PEN.x1 - PEN.x0 - 1.2), y: PEN.y0 + .7 + Math.random() * 2.6, tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 });
+  while (sheepState.length < sheepN()) sheepState.push({ ...penPick('fold', () => ({ x: PEN.x0 + .6 + Math.random() * (PEN.x1 - PEN.x0 - 1.2), y: PEN.y0 + .7 + Math.random() * 2.6 })), tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 });
   sheepState.length = sheepN();
   sheepState.forEach((c, i) => {
     c.wool = S.fold.w[i];
     if (S.night) { const p = { x: PEN.x0 + 2.6 + (i % 3) * .7, y: PEN.y0 + .55 + Math.floor(i / 3) * .6 }, done = stepToward(c, p.x, p.y, .5, dt); c.moving = !done; c.phase += dt * 6; return; }   // ночью — у дверей овчарни
     if (c.wait > 0) { c.wait -= dt; c.moving = false; if ((c.gt = (c.gt || 0) - dt) <= 0) { c.graze = !c.graze; c.gt = 3 + Math.random() * 5; } return; }
     if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v));
-      c.tx = cl(c.x + (Math.random() - .5) * 2, PEN.x0 + .45, PEN.x1 - .45); c.ty = cl(c.y + (Math.random() - .5) * 1.6, PEN.y0 + .45, PEN.y1 - .45); c.moving = true; c.flip = c.tx < c.x; }
-    if (stepToward(c, c.tx, c.ty, .5, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; }
+      const rk = PEN_PROPS[0], eat = Math.random() < .3;   // иногда — к яслям, поесть сена (встаёт перед решёткой и жуёт)
+      const p = eat ? { x: rk.x0 + .15 + Math.random() * (rk.x1 - rk.x0 - .3), y: rk.y1 + .38 } : penPick('fold', () => ({ x: cl(c.x + (Math.random() - .5) * 2, PEN.x0 + .45, PEN.x1 - .45), y: cl(c.y + (Math.random() - .5) * 1.6, PEN.y0 + .45, PEN.y1 - .45) }), c); c.tx = p.x; c.ty = p.y; c.eat = eat; c.moving = true; c.flip = c.tx < c.x; }
+    if (stepToward(c, c.tx, c.ty, .5, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; if (c.eat) { c.wait += 6; c.graze = true; c.gt = c.wait; } }
     c.phase += dt * 8;
   });
 }
@@ -4830,7 +4831,7 @@ function drawFoldBubble() {
   const n = sheepReady(); if (n) drawBubbleAt(lift(FOLD.x + 1, FOLD.y + 1, 62), `✂️${n}`, true);
 }
 
-// овчарня 2×2 с загоном 5×4: каменный цоколь, светлые доски, шиферная крыша; у входа — стул для стрижки и корзина шерсти
+// овчарня 2×2 с загоном 5×4: каменный цоколь, светлые доски, сланцевая крыша; у торца — корзина шерсти
 function penRail(a, b) {   // забор загона — как изгородь фермы: две жерди и столбики на концах и посередине
   for (const z of [3.2, 7]) { const p = lift(a[0], a[1], z), q = lift(b[0], b[1], z); seg(p, q, INK, 2.8); seg(p, q, '#d8a868', 1.6); }
   for (const [x, y] of [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]]) { vline(x, y, 0, 9.5, INK, 3.4); vline(x, y, 0, 9, '#b88550', 2); }
@@ -4841,39 +4842,60 @@ function foldFence(d) {   // правая сторона загона по кл�
   if (y === FOLD_SPOT.y) { penPost(X, y); penPost(X, y + 1); return; }
   penRail([X, y], [X, y + 1]); if (y === PEN.y1 - 1) penPost(X, y + 1);
 }
-function drawFold(ox, oy, part) {   // part: 'g' — трава загона (с землёй), 'b' — овчарня и дальний забор, 'f' — ближний забор
-  const x0 = ox, y0 = oy, X = ox + 2, Y = oy + 2, h = BLD_H, rz = BLD_H + 20, mid = oy + 1;
-  // загон: забор из жердей вокруг (ox-3..ox+2, oy+2..oy+5)
-  const px0 = PEN.x0, px1 = PEN.x1, py0 = PEN.y0, py1 = PEN.y1;   // загон перед овчарней: сзади — стена овчарни и жерди, слева и снизу — изгородь фермы
-  const rail = (a, b) => { for (const z of [5, 10.5]) { const p = lift(a[0], a[1], z), q = lift(b[0], b[1], z); seg(p, q, INK, 3.6); seg(p, q, '#c99a62', 2); } };
-  const backFence = () => { for (let x = px0; x < x0; x++) penRail([x, py0], [x + 1, py0]); };   // дальняя сторона: от изгороди фермы до стены овчарни
-  if (part === 'g') { const win = isWinter(); for (let x = px0; x < px1; x++) for (let y = Math.floor(py0); y < py1; y++) { const c = win ? ((x + y) % 2 ? '#e8eef2' : '#e2e9ee') : (x + y) % 2 ? '#a9cf6a' : '#a2c862'; poly(tilePts(x, y), c, c); } return; }
-  softShadow(x0, y0, X, Y, .3);
-  backFence();
-  // стены: каменный цоколь + доски
-  gface(fY(x0, X, Y, 0, 8), '#c9c2b4', '#a69e90'); gface(fX(X, y0, Y, 0, 8), '#b3ab9d', '#938b7e');
-  for (const [a, b] of [[.25, .6], [.9, 1.3], [1.5, 1.85]]) { const c = lift(x0 + (a + b) / 2, Y, 4); ctx.strokeStyle = 'rgba(90,80,70,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(c.x, c.y, 6, 2.5, .45, 0, 7); ctx.stroke(); }
-  gface(fY(x0, X, Y, 8, h), '#e9d7b2', '#cdb688'); gface(fX(X, y0, Y, 8, h), '#d3be93', '#b49d72');
-  for (let k = 1; k < 8; k++) seg(lift(x0 + k / 4, Y, 9), lift(x0 + k / 4, Y, h - 1), 'rgba(140,110,70,.35)', 1);
-  for (let k = 1; k < 8; k++) seg(lift(X, y0 + k / 4, 9), lift(X, y0 + k / 4, h - 1), 'rgba(120,95,60,.35)', 1);
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, mid, rz)], '#d3be93', '#c2ab80', INK, 1.4);   // фронтон
-  for (const [x, y] of [[x0, Y], [X, Y], [X, y0]]) { vline(x, y, 0, h, INK, 4.5); vline(x, y, 0, h, '#8a5a36', 3); }
-  // дверь-полуворота в загон
-  const d0 = x0 + .6, d1 = x0 + 1.4;
-  gface(fY(d0, d1, Y, 0, DOOR_H), '#a8764a', '#865a32', INK, 1.3);
-  for (const t of [.25, .5, .75]) seg(lift(d0 + (d1 - d0) * t, Y, 1), lift(d0 + (d1 - d0) * t, Y, DOOR_H - 1), 'rgba(90,55,25,.45)', 1);
-  { const a = lift(d0 + .04, Y, 15), b = lift(d1 - .04, Y, 15); seg(a, b, INK, 3); seg(a, b, '#c99a62', 1.6); }
-  { const q = lift(d1 - .12, Y, 13); circle(q.x, q.y, 1.4, INK); circle(q.x, q.y, .8, '#e2c070'); }
-  toonWin('x', X, oy + .7, oy + 1.3, 18, 30, false, S.night ? null : ['#f2dc9a', '#d9b65a']);   // окошко сеновала
-  gableRoofX(x0, y0, X, Y, h, rz, .2, '#7d8ea0', '#56657a', 4, 4, true);   // свес и торец дальнего ската
-  // стул для стрижки и корзина шерсти у загона
-  const st = lift(ox - .6, oy + 2.6, 0);
-  toonBox(ox + 1.5, oy + 2.15, .36, .3, 7, ['#c99a62', '#a87a48'], ['#a87a48', '#8f6538'], ['#e2b878', '#cfa060'], 0, 1);
-  const bk = lift(ox + .25, oy + 2.35, 0), w = 7, hb = 7;
+function drawFold(ox, oy) {   // овчарня и дальний забор загона (трава загона — paintFoldGround)
+  // овчарня 2×2 по клеткам (43–44, 9–10): каменный цоколь, светлые доски, сланцевая крыша; фасад — к загону: дверь-половинка (клетка 43), окно (44); на торце — окна по клеткам, на фронтоне — сеновал
+  const x0 = ox, y0 = oy, X = ox + 2, Y = oy + 2, px0 = PEN.x0, px1 = PEN.x1, py0 = PEN.y0, py1 = PEN.y1;
+  for (let x = px0; x < x0; x++) penRail([x, py0], [x + 1, py0]);   // дальняя сторона загона: от изгороди фермы до стены овчарни
+  const glow = S.night ? ['#ffd98a', '#f4a63a'] : null, SL = ['#7d8ea0', '#56657a'], SH = ['#8a9bb0', '#5e6f86', 'rgba(30,45,65,.45)'];
+  gableBld({ x0, y0, X, Y, R: 28, wall: ['#efe0bf', '#dcc69a'], wallS: ['#dccaa2', '#c4ad82'], roof: ['#8a9bb0', '#5e6f86'], roofB: ['#5e6f86', '#4a596c'],
+    corner: HP.wood, cornerS: HP.woodS, sill: null,   // без нижней планки — доски прямо до земли
+    tex: (P, side, top) => hBoards(P, 0, top, 10, side === 'x'),   // доски до самой земли
+    walls: () => {
+      // дверь-половинка на клетке 43: нижняя створка закрыта, верхняя приоткрыта внутрь — темно, видно сено
+      const da = x0 + .22, db = x0 + .78, dz = 15, L = (x, z) => lift(x, Y, z);
+      hFrameDoor(Y, da, db, 0, DOOR_H, ['#a8764a', '#865a32'], false);
+      gface(fY(da, db, Y, dz, DOOR_H), '#3a2818', '#2a1c10', null, 0);
+      { const pts = [L(da, dz)]; for (let j = 0; j <= 8; j++) { const u = j / 8; pts.push(L(da + (db - da) * u, dz + 3 + Math.sin(u * Math.PI) * 3.5)); } pts.push(L(db, dz)); poly(pts, '#e8c76a', null); }   // сено в глубине
+      gface(fY(db - .14, db, Y, dz, DOOR_H), '#9a6a3c', '#7a5028', INK, 1);   // верхняя створка распахнута внутрь — видна кромкой
+      seg(L(da, dz), L(db, dz), INK, 1.6);
+      for (const t of [.33, .66]) seg(L(da + (db - da) * t, 1), L(da + (db - da) * t, dz - .5), 'rgba(90,55,25,.45)', 1);
+      { const a = L(da + .03, 2), b = L(db - .03, dz - 2); seg(a, b, INK, 3); seg(a, b, '#c99a62', 1.6); }   // раскос
+      { const a = L(da + .03, dz - 1.4), b = L(db - .03, dz - 1.4); seg(a, b, INK, 3); seg(a, b, '#c99a62', 1.6); }
+      { const q = L(db - .1, dz - 4); circle(q.x, q.y, 1.4, INK); circle(q.x, q.y, .8, '#e2c070'); }
+      toonWin('y', Y, x0 + 1.28, x0 + 1.72, 14, DOOR_H, true, glow, SH);   // окно на клетке 44
+      for (const c of [y0, y0 + 1]) toonWin('x', X, c + .3, c + .7, 14, DOOR_H, false, glow, SH);   // окна торца — по клетке
+      // фонарь на стене между дверью и окном: кронштейн, стеклянный фонарик; ночью светится
+      { const fx = x0 + .99, q = lift(fx, Y, 26), a = lift(fx, Y + .08, 26); seg(q, a, INK, 2.4); seg(q, a, '#3b3b3b', 1.2);
+        const c = lift(fx, Y + .08, 20.5), w = 2.6, hh = 4.2; if (S.night) { const g = ctx.createRadialGradient(c.x, c.y, 1, c.x, c.y, 11); g.addColorStop(0, 'rgba(255,220,120,.55)'); g.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = g; ctx.fillRect(c.x - 11, c.y - 11, 22, 22); }
+        seg({ x: a.x, y: a.y }, { x: c.x, y: c.y - hh - 1.2 }, '#3b3b3b', .9);
+        poly([{ x: c.x - w - .8, y: c.y - hh }, { x: c.x + w + .8, y: c.y - hh }, { x: c.x, y: c.y - hh - 2.4 }], '#4a4a4a', INK, .9);
+        rr(c.x - w, c.y - hh, w * 2, hh * 2, .6, INK); rr(c.x - w + .7, c.y - hh + .7, w * 2 - 1.4, hh * 2 - 1.4, .4, S.night ? '#ffd86a' : '#f4e6b8');
+        seg({ x: c.x, y: c.y - hh + .7 }, { x: c.x, y: c.y + hh - .7 }, 'rgba(60,40,20,.5)', .6); rr(c.x - w - .6, c.y + hh - .4, w * 2 + 1.2, 1.4, .4, '#4a4a4a'); }
+      // ножницы для стрижки висят на гвозде за одно кольцо — на торце, между окнами
+      { const n = lift(X, y0 + 1, 29), T = (dx, dy) => ({ x: n.x + dx, y: n.y + dy });   // висят отвесно: гвоздь — в отверстии верхнего кольца, шарнир и кончики — прямо под ним
+        const r1 = T(0, 1.6), r2 = T(3.8, 4.6), pv = T(0, 10), tip = T(0, 21);
+        ctx.lineCap = 'round';
+        for (const [r, rr3] of [[r1, 3], [r2, 2.3]]) { const L = Math.hypot(pv.x - r.x, pv.y - r.y), e = { x: r.x + (pv.x - r.x) / L * rr3, y: r.y + (pv.y - r.y) / L * rr3 }; seg(e, pv, INK, 2.6); seg(e, pv, '#c9473b', 1.3); }   // ручки — от края кольца к шарниру, в отверстие не заходят
+        poly([T(-1.3, 9.4), T(1.3, 9.4), tip], '#e6ecf2', INK, 1);   // сомкнутые лезвия
+        ctx.save(); shape([T(-1.3, 9.4), T(1.3, 9.4), tip]); ctx.clip(); seg(T(.1, 9.6), tip, '#9aa6b4', 1.1); seg(T(-.7, 10.5), T(-.3, 18), 'rgba(255,255,255,.9)', .7); ctx.restore();
+        for (const [r, rx, ry] of [[r1, 2.8, 3], [r2, 2.5, 2.1]]) { ctx.beginPath(); ctx.ellipse(r.x, r.y, rx, ry, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0)'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke(); ctx.strokeStyle = '#d9534f'; ctx.lineWidth = 1.2; ctx.stroke(); }   // кольца
+        circle(pv.x, pv.y, 1.3, INK); circle(pv.x, pv.y, .7, '#c0c6ce');   // винт шарнира
+        circle(n.x, n.y, 1.1, INK); circle(n.x - .25, n.y - .25, .45, '#a8a8a8');   // гвоздь — в отверстии кольца, кольцо висит на нём верхним краем
+        ctx.lineCap = 'butt'; }
+    },
+    gable: (mid, h) => {   // сеновал на фронтоне: дверца в светлой раме, сено внутри
+      const ya = mid - .24, yb = mid + .24, za = h - 1, zb = h + 11, Lx = (y, z) => lift(X, y, z);
+      gface(fX(X, ya - .05, yb + .05, za - 1.6, zb + 1.6), HP.trimS[0], HP.trimS[1], INK, 1.6);
+      gface(fX(X, ya, yb, za, zb), '#5a3a22', '#4a2e1a', INK, 1.6 * OLK);
+      ctx.save(); shape(fX(X, ya, yb, za, zb)); ctx.clip(); { const pts = [Lx(ya, za)]; for (let j = 0; j <= 12; j++) { const u = j / 12; pts.push(Lx(ya + (yb - ya) * u, za + 4.5 + Math.sin(u * Math.PI) * 4)); } pts.push(Lx(yb, za)); poly(pts, '#e8c76a', INK, 1.6 * OLK); }
+      for (let k = 0; k < 7; k++) { const y = ya + .05 + k * .065; seg(Lx(y, za + 1), Lx(y + .03, za + 4 + Math.sin((y - ya) / (yb - ya) * Math.PI) * 3), 'rgba(160,110,30,.6)', .8); } ctx.restore();
+      { const a = lift(X + .02, ya - .1, zb + 3.5), b = lift(X + .3, ya - .1, zb + 3.5); seg(a, b, INK, 2.6); seg(a, b, '#8a5a36', 1.4); }   // балка для блока над дверцей
+    } });
+  // корзина шерсти — у торца, на ближней клетке
+  const bk = lift(X + .26, y0 + 1.5, 0), w = 7, hb = 7;
   gface([{ x: bk.x - w, y: bk.y - hb }, { x: bk.x + w, y: bk.y - hb }, { x: bk.x + w - 1.5, y: bk.y }, { x: bk.x - w + 1.5, y: bk.y }], '#e2b46a', '#b9853f', INK, 1.1);
   for (const [dx, dy] of [[-3, -1], [1, -2], [4, -.5], [-1, 1]]) { circle(bk.x + dx, bk.y - hb + dy - 1, 3.3, INK); circle(bk.x + dx, bk.y - hb + dy - 1, 2.6, '#fbf7ee'); }
 }
-
 // овца: пушистое облачко шерсти, тёмная мордочка и ножки; wool 0..1 — сколько отросло (0 — только что постригли)
 function drawSheep(c, t) {
   const p = iso(c.x, c.y), lie = S.night && !c.moving, w = c.wool ?? 1;
@@ -4985,10 +5007,10 @@ function updatePigs(dt) {
     if (S.night) { const p = { x: STY.x + .4 + (i % 2) * .8, y: SPEN.y0 + .6 + Math.floor(i / 2) * .6 }, done = stepToward(c, p.x, p.y, .45, dt); c.moving = !done; c.mud = false; c.phase += dt * 6; return; }   // ночью — у дверей свинарника
     if (c.wait > 0) { c.wait -= dt; c.moving = false; if ((c.gt = (c.gt || 0) - dt) <= 0) { c.graze = !c.graze; c.gt = 3 + Math.random() * 5; } return; }
     if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mud = Math.random() < .3;   // иногда — поваляться в луже
-      c.tx = mud ? MUD.x + (Math.random() - .5) * 1.4 : cl(c.x + (Math.random() - .5) * 2.4, SPEN.x0 + .5, SPEN.x1 - .5); c.ty = mud ? MUD.y + (Math.random() - .5) * .9 : cl(c.y + (Math.random() - .5) * 2, SPEN.y0 + .6, SPEN.y1 - .5);
-      c.moving = true; c.flip = c.tx < c.x; c.mud = false; }
+      const p = mud ? { x: MUD.x + (Math.random() - .5) * 1.4, y: MUD.y + (Math.random() - .5) * .9 } : penPick('sty', () => ({ x: cl(c.x + (Math.random() - .5) * 2.4, SPEN.x0 + .5, SPEN.x1 - .5), y: cl(c.y + (Math.random() - .5) * 2, SPEN.y0 + .6, SPEN.y1 - .5) }), c); c.tx = p.x; c.ty = p.y;
+      c.moving = true; c.flip = c.tx < c.x; if (c.mud) c.dirty = 1; c.mud = false; }   // из лужи выходит грязной
     if (stepToward(c, c.tx, c.ty, .45, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; c.mud = Math.hypot((c.x - MUD.x) / MUD.rx, (c.y - MUD.y) / MUD.ry) < .9; }
-    c.phase += dt * 9;
+    c.phase += dt * 9; if (c.dirty) c.dirty = Math.max(0, c.dirty - dt / 90);   // грязь подсыхает и осыпается за полторы минуты
   });
   updatePiglets(dt);
 }
@@ -5001,7 +5023,7 @@ function updatePiglets(dt) {   // поросята бегают за мамой-
     const m = pigState[c.m % Math.max(1, pigState.length)];
     if (c.wait > 0) { c.wait -= dt; c.moving = false; return; }
     if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v)), bx = m ? m.x : c.x, by = m ? m.y : c.y;
-      c.tx = cl(bx + (Math.random() - .5) * 1.8, SPEN.x0 + .4, SPEN.x1 - .4); c.ty = cl(by + .3 + (Math.random() - .3) * 1.2, SPEN.y0 + .6, SPEN.y1 - .4);
+      const p = penPick('sty', () => ({ x: cl(bx + (Math.random() - .5) * 1.8, SPEN.x0 + .4, SPEN.x1 - .4), y: cl(by + .3 + (Math.random() - .3) * 1.2, SPEN.y0 + .6, SPEN.y1 - .4) }), c); c.tx = p.x; c.ty = p.y;
       c.moving = true; c.flip = c.tx < c.x; }
     if (stepToward(c, c.tx, c.ty, .6, dt)) { c.moving = false; c.wait = 1.5 + Math.random() * 4; }
     c.phase += dt * 12;
@@ -5015,16 +5037,9 @@ function styFence(d) {   // ближние стороны загона — по 
   if (d.side === 'r') { styRail([SPEN.x1, d.fy], [SPEN.x1, d.fy + 1], d.fy === SPEN.y0); return; }   // верхний пролёт начинается от угловой стойки сарайчика
   const x = d.fx; styRail([x, SPEN.y1], [x + 1, SPEN.y1]); if (x === SPEN.x1 - 1) penPost(x + 1, SPEN.y1);
 }
-function drawStyGround() {   // пол загона и лужа — поверх кэша фона
+function drawStyGround() {   // пол загона, лужа, солома — готовой картинкой (paintStyGround), перерисовка — при смене сезона, ночи, числа трюфелей
   if (!S.up.sty) return;
-  const win = isWinter();
-  for (let x = SPEN.x0; x < SPEN.x1; x++) for (let y = SPEN.y0; y < SPEN.y1; y++) { const c = win ? ((x + y) % 2 ? '#e6e2da' : '#dfdad1') : (x + y) % 2 ? '#c4ad7c' : '#bea675'; poly(tilePts(x, y), c, c);
-    const h = hash(x * 5, y * 3), q = iso(x + .5, y + .5); if (!win && h > .55) grassTuft(q.x + (h - .75) * 30, q.y + 2, .8); if (h < .25) pebble(q.x + (h - .12) * 60, q.y, 1.6, '#a88f62'); }
-  const ell = (m, k) => { const pts = []; for (let a = 0; a < 6.29; a += .2) { const w = 1 + .08 * Math.sin(a * 3 + 1); pts.push(iso(MUD.x + Math.cos(a) * (MUD.rx * w + m), MUD.y + Math.sin(a) * (MUD.ry * w + m))); } return pts; };
-  const fill = (pts, col) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
-  fill(ell(.25), win ? '#cfc6b8' : '#9b7a4c'); fill(ell(0), win ? '#b8c8d2' : '#7a5a36'); fill(ell(-.45), win ? '#d4e2ea' : '#8c6a42');
-  if (!S.night) for (let i = 0; i < Math.min(S.sty.tr || 0, TRUF_SPOTS.length); i++) drawTruffleSpot(...TRUF_SPOTS[i]);
-  if (!win) for (const [dx, dy] of [[-.5, -.2], [.4, .3], [.7, -.4]]) { const p = iso(MUD.x + dx, MUD.y + dy); ctx.strokeStyle = 'rgba(255,240,210,.35)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(p.x, p.y, 5, 2, 0, 0, 7); ctx.stroke(); }
+  drawSprite(STY_G, paintStyGround, season().id + ',' + (S.night ? 0 : Math.min(S.sty.tr || 0, TRUF_SPOTS.length)), performance.now() / 1000);
 }
 const TRUF_SPOTS = [[16.2, -8.6], [19.7, -8.2], [16.4, -5.1], [20.2, -5.2], [17.6, -7.9], [16.4, -6.9]];   // где свиньи нарыли трюфели
 function drawTruffleSpot(x, y) {   // ямка с вырытой землёй и трюфель на краю
@@ -5039,28 +5054,178 @@ function drawTruffleSpot(x, y) {   // ямка с вырытой землёй и
   ctx.beginPath(); ctx.ellipse(tx + 1, ty + 2.6, 4.6, 2, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill(); ctx.restore();
   ctx.beginPath(); f(ctx); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
 }
+// ---------- Загоны: земля картинкой (раз на сезон / ночь / трюфели) и детали ----------
+const hexMix = (a, b, f) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - f) + parseInt(b.substr(i, 2), 16) * f).toString(16).padStart(2, '0')).join('');
+const FOLD_G = { kind: 'foldG' }, STY_G = { kind: 'styG' };
+const FOLD_PATH = [[43.5, 11.1], [43.75, 12.1], [44.35, 12.95], [45.1, 13.5]];   // вытоптанная тропа: от двери овчарни к калитке
+const PEN_PROPS = [   // детали загонов — постройки в decor (по ним идёт глубина), животные обходят их прямоугольники
+  { p: 'rack', pen: 'fold', x0: 41.2, y0: 12.55, x1: 42.3, y1: 12.95 }, { p: 'water', pen: 'fold', x0: 40.35, y0: 13.5, x1: 40.7, y1: 14.6 },
+  { p: 'stump', pen: 'fold', x0: 40.45, y0: 11.3, x1: 40.95, y1: 11.8 },
+  { p: 'log', pen: 'sty', x0: 17.6, y0: -4.75, x1: 19.3, y1: -4.4 }, { p: 'tub', pen: 'sty', x0: 20.15, y0: -7.7, x1: 20.7, y1: -7.15 } ];
+const penFree = (pen, x, y) => !PEN_PROPS.some(r => r.pen === pen && x > r.x0 - .3 && x < r.x1 + .3 && y > r.y0 - .25 && y < r.y1 + .3);
+function penPick(pen, f, c) { for (let k = 0; k < 8; k++) { const p = f(); if (penFree(pen, p.x, p.y) && (!c || [.2, .4, .6, .8].every(t => penFree(pen, c.x + (p.x - c.x) * t, c.y + (p.y - c.y) * t)))) return p; } return { x: c ? c.x : f().x, y: c ? c.y : f().y }; }   // цель прогулки — не внутри детали загона и не сквозь неё; не нашлась — стоим на месте
+function paintFoldGround() {   // трава загона: тот же ворс, что на лугу, но светлее и короче (овцы щиплют); клевер, тропа к калитке, проплешина у яслей
+  const win = isWinter(), LK = look().g.map(c => hexMix(c, '#e6ee9a', .38));
+  for (let x = PEN.x0; x < PEN.x1; x++) for (let y = PEN.y0; y < PEN.y1; y++) { const P = tilePts(x, y); poly(P, win ? ((x + y) % 2 ? '#e8eef2' : '#e2e9ee') : LK[(x + y) % 2]); grassTex(x, y, LK); }
+  const dirt = win ? ['rgba(190,200,210,.55)', 'rgba(175,185,195,.6)'] : ['rgba(186,150,96,.5)', 'rgba(170,132,80,.65)'];
+  const path = (w, col) => { ctx.beginPath(); FOLD_PATH.forEach(([x, y], i) => { const q = iso(x, y); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; };
+  path(17, dirt[0]); path(9, dirt[1]);
+  { const c = iso(41.75, 12.75); ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, 30, 12, 0, 0, 7); ctx.fillStyle = dirt[0]; ctx.fill(); ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, 20, 7.5, 0, 0, 7); ctx.fillStyle = dirt[1]; ctx.fill(); }   // вытоптано у яслей
+  for (let k = 0; k < 8; k++) { const t = hash(k * 3, 7), i = Math.min(2, Math.floor(t * 3)), a = FOLD_PATH[i], b = FOLD_PATH[i + 1], f = t * 3 - i, q = iso(a[0] + (b[0] - a[0]) * f + (hash(k, 2) - .5) * .25, a[1] + (b[1] - a[1]) * f + (hash(2, k) - .5) * .25); pebble(q.x, q.y, 1.2 + hash(k, k) * .8, win ? '#c4ccd4' : '#b8a888'); }
+  if (win) return;
+  for (let x = PEN.x0; x < PEN.x1; x++) for (let y = PEN.y0; y < PEN.y1; y++) { const c0 = iso(x + .5, y + .5);   // клевер и редкие ромашки
+    for (let k = 0; k < 2; k++) { const u = hash(x * 7 + k, y * 3 - k), v = hash(y * 5 + k, x * 11), px = c0.x + (u - .5) * 34, py = c0.y + (v - .5) * 14;
+      if (!penFree('fold', x + .5 + (u - .5) * .9, y + .5 + (v - .5) * .9) || hash(x + k * 9, y * 2) < .35) continue;
+      for (const a of [0, 2.1, 4.2]) circle(px + Math.cos(a) * 2, py + 2 + Math.sin(a) * 1.1, 1.6, '#4f9a3c');
+      if (k === 1 && hash(x, y + 9) > .6) { for (let j = 0; j < 6; j++) circle(px + Math.cos(j) * 1.9, py - 1 + Math.sin(j) * 1, 1.1, '#ffffff'); circle(px, py - 1, 1.1, '#ffd23f'); }
+      else { circle(px, py - 1, 2, k % 2 ? '#f6f1ea' : '#f2a6c4'); circle(px - .6, py - 1.5, .6, 'rgba(255,255,255,.8)'); } } }
+}
+function paintStyGround() {   // земля загона: фактура, комья, следы копытец, трава волной вдоль заборов, лужа с мокрым краем, солома у лаза, огрызки и листья
+  const win = isWinter(), B = win ? ['#e6e2da', '#e1dcd3'] : ['#c4ad7c', '#c0a877'], LK = look().g;
+  for (let x = SPEN.x0; x < SPEN.x1; x++) for (let y = SPEN.y0; y < SPEN.y1; y++) poly(tilePts(x, y), B[(x + y) & 1], B[(x + y) & 1]);
+  const R = (k, s) => hash(k * 13 + s, s * 7 - k * 3);
+  for (let x = SPEN.x0; x < SPEN.x1; x++) for (let y = SPEN.y0; y < SPEN.y1; y++) { const c = iso(x + .5, y + .5);   // пятна темнее/светлее, песчинки, комья
+    for (let k = 0; k < 3; k++) { const h = hash(x * 3 + k, y * 5 - k); ctx.beginPath(); ctx.ellipse(c.x + (hash(x + k, y * 2) - .5) * 34, c.y + (hash(y + k, x * 2) - .5) * 14, 7 + h * 8, 3 + h * 3, 0, 0, 7); ctx.fillStyle = win ? 'rgba(255,255,255,.35)' : k % 2 ? 'rgba(120,90,50,.13)' : 'rgba(255,240,200,.16)'; ctx.fill(); }
+    for (let k = 0; k < 9; k++) circle(c.x + (hash(x * 9 + k, y) - .5) * 40, c.y + (hash(y * 9 + k, x) - .5) * 17, .7, win ? 'rgba(150,160,170,.5)' : k % 3 ? 'rgba(110,80,45,.45)' : 'rgba(255,245,215,.6)');
+    for (let k = 0; k < 2; k++) { const px = c.x + (hash(x + 31 * k, y + 5) - .5) * 32, py = c.y + (hash(y + 31 * k, x + 5) - .5) * 12, r = 1.4 + hash(x, y + k) * 1.2;   // ком земли: тень снизу, свет сверху
+      ctx.beginPath(); ctx.ellipse(px + .6, py + .7, r + .4, r * .6, 0, 0, 7); ctx.fillStyle = win ? 'rgba(140,150,160,.35)' : 'rgba(90,60,30,.35)'; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(px, py, r, r * .65, 0, 0, 7); ctx.fillStyle = win ? '#f2f2ee' : '#b39a68'; ctx.fill(); circle(px - r * .35, py - r * .25, r * .35, win ? '#ffffff' : 'rgba(255,240,200,.6)'); }
+    if (!win && hash(x * 2, y * 3) > .45) { const a = hash(x, y * 7) * 6.28, ax = Math.cos(a), ay = Math.sin(a) * .5;   // следы копытец цепочкой
+      for (let j = 0; j < 3; j++) { const px = c.x + (hash(x * 4, y) - .5) * 20 + ax * j * 7 + (j % 2 ? ay * 3 : -ay * 3), py = c.y + (hash(y * 4, x) - .5) * 8 + ay * j * 7 + (j % 2 ? -ax * 1.5 : ax * 1.5);
+        for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(px + s * .9, py, .8, 1.3, a + 1.57, 0, 7); ctx.fillStyle = 'rgba(95,65,35,.45)'; ctx.fill(); } } } }
+  // трава волной вдоль заборов (внутри загона): у земли — неровная кромка
+  const edge = (ax, ay, bx, by, nx, ny) => { const n = 30, pts = [iso(ax, ay)], d = i => .42 + Math.sin(i * 1.7 + ax * 3 + ay) * .1 + Math.sin(i * .63 + bx) * .08;
+    for (let i = 0; i <= n; i++) { const f = i / n; pts.push(iso(ax + (bx - ax) * f + nx * d(i), ay + (by - ay) * f + ny * d(i))); } pts.push(iso(bx, by));
+    poly(pts, win ? '#eef2f4' : LK[0]); if (!win) { ctx.save(); shape(pts); ctx.clip(); poly(pts, grassBlock(LK)); ctx.restore(); }
+    ctx.beginPath(); pts.slice(1, -1).forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = win ? 'rgba(150,165,180,.6)' : 'rgba(40,90,30,.55)'; ctx.lineWidth = 1.3; ctx.stroke();
+    if (!win) for (let i = 1; i < n; i += 3) { const f = i / n, q = iso(ax + (bx - ax) * f + nx * d(i) * .8, ay + (by - ay) * f + ny * d(i) * .8); grassTuft(q.x, q.y + 1, .55); } };
+  edge(SPEN.x0, SPEN.y1, SPEN.x0, SPEN.y0 + .6, 1, 0);   // левый забор (у корыта — без травы)
+  edge(SPEN.x0, SPEN.y1, SPEN.x1, SPEN.y1, 0, -1);   // ближний
+  edge(SPEN.x1, SPEN.y0 + .1, SPEN.x1, SPEN.y1, -1, 0);   // правый
+  // лужа: мокрый тёмный край, грязь, светлее в середине, блеск и пузыри, брызги вокруг
+  const ell = (m, k = 1) => { const pts = []; for (let a = 0; a < 6.29; a += .15) { const w = 1 + .08 * Math.sin(a * 3 + 1) + .04 * Math.sin(a * 7); pts.push(iso(MUD.x + Math.cos(a) * (MUD.rx * w + m), MUD.y + Math.sin(a) * (MUD.ry * w + m) * k)); } return pts; };
+  if (win) { poly(ell(.25), '#cfc6b8'); poly(ell(0), '#b8c8d2'); poly(ell(-.45), '#d4e2ea'); ctx.save(); shape(ell(0)); ctx.clip(); for (const [dx, dy] of [[-.6, -.3], [.3, .2]]) { const p = iso(MUD.x + dx, MUD.y + dy); seg({ x: p.x - 8, y: p.y + 2 }, { x: p.x + 8, y: p.y - 2 }, 'rgba(255,255,255,.7)', 1.4); } ctx.restore(); }
+  else {
+    poly(ell(.42), 'rgba(120,88,50,.35)'); poly(ell(.22), '#8e6c42');   // влажная земля вокруг
+    poly(ell(0), '#6a4a2a', INK, 1.1); poly(ell(-.22), '#7a5832'); poly(ell(-.6), '#8a6840');
+    ctx.save(); shape(ell(0)); ctx.clip();
+    for (const [dx, dy, w] of [[-.7, -.35, 10], [.35, .25, 7], [.9, -.3, 5]]) { const p = iso(MUD.x + dx, MUD.y + dy); ctx.beginPath(); ctx.ellipse(p.x, p.y, w, w * .3, -.1, 0, 7); ctx.fillStyle = 'rgba(255,240,210,.32)'; ctx.fill(); seg({ x: p.x - w * .6, y: p.y - .4 }, { x: p.x + w * .2, y: p.y - .8 }, 'rgba(255,255,255,.55)', 1); }   // блеск
+    for (const [dx, dy, r] of [[-.2, .1, 1.8], [.1, -.2, 1.2], [.55, .05, 1.5], [-1, .1, 1.1]]) { const p = iso(MUD.x + dx, MUD.y + dy); circle(p.x, p.y, r + .5, 'rgba(60,38,18,.6)'); circle(p.x, p.y, r, '#94744a'); circle(p.x - r * .35, p.y - r * .35, r * .35, 'rgba(255,255,255,.7)'); }   // пузыри
+    ctx.restore();
+    for (let k = 0; k < 14; k++) { const a = k * 2.4 + .3, m = .3 + hash(k, 3) * .35, p = iso(MUD.x + Math.cos(a) * (MUD.rx + m), MUD.y + Math.sin(a) * (MUD.ry + m)); ctx.beginPath(); ctx.ellipse(p.x, p.y, 1.4 + hash(k, 5), .8 + hash(5, k) * .5, 0, 0, 7); ctx.fillStyle = '#7a5832'; ctx.fill(); }   // брызги
+  }
+  // солома у лаза — свиньи на ней спят
+  { const c = iso(19.7, -9.45), N = 46; ctx.beginPath(); ctx.ellipse(c.x, c.y, 26, 10, 0, 0, 7); ctx.fillStyle = win ? '#e8dcb8' : '#e2c46a'; ctx.fill(); ctx.strokeStyle = win ? 'rgba(150,130,90,.4)' : 'rgba(150,105,35,.55)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.lineCap = 'round'; for (let k = 0; k < N; k++) { const a = hash(k, 21) * 6.28, r = Math.sqrt(hash(21, k)), px = c.x + Math.cos(a) * r * 26, py = c.y + Math.sin(a) * r * 10, b = hash(k, k + 4) * 3.14, l = 3 + hash(k, 8) * 3;
+      seg({ x: px - Math.cos(b) * l, y: py - Math.sin(b) * l * .45 }, { x: px + Math.cos(b) * l, y: py + Math.sin(b) * l * .45 }, k % 3 ? '#f2d886' : '#b88a30', 1); } ctx.lineCap = 'butt'; }
+  if (!S.night) for (let i = 0; i < Math.min(S.sty.tr || 0, TRUF_SPOTS.length); i++) drawTruffleSpot(...TRUF_SPOTS[i]);
+  if (win) return;
+  // огрызки яблок и капустные листья — у корыта
+  for (const [x, y, k] of [[15.6, -9.1, 'a'], [16.5, -9.25, 'c'], [17.3, -9.05, 'a'], [15.9, -8.6, 'c'], [17.9, -9.4, 'a']]) { const p = iso(x, y);
+    if (k === 'a') { ctx.beginPath(); ctx.ellipse(p.x, p.y, 2.6, 3, 0, 0, 7); ctx.fillStyle = '#d6483a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .8; ctx.stroke(); ctx.beginPath(); ctx.ellipse(p.x + 1.4, p.y, 1.6, 2, 0, 0, 7); ctx.fillStyle = '#f6efc8'; ctx.fill(); seg({ x: p.x, y: p.y - 3 }, { x: p.x + .5, y: p.y - 4.6 }, '#6b4327', .9); }
+    else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(hash(x * 3, y) * 2 - 1); ctx.beginPath(); ctx.moveTo(-5, 1); ctx.quadraticCurveTo(-3, -4, 1, -3.5); ctx.quadraticCurveTo(5, -2, 5, 1); ctx.quadraticCurveTo(0, 3.5, -5, 1); ctx.fillStyle = '#9ccf68'; ctx.fill(); ctx.strokeStyle = '#4f8a32'; ctx.lineWidth = .9; ctx.stroke();
+      seg({ x: -4, y: .8 }, { x: 4, y: -.5 }, '#e6f4c8', .8); for (const s of [-2, 0, 2]) seg({ x: s, y: .2 }, { x: s + 1.2, y: -2.2 }, 'rgba(230,244,200,.8)', .5); ctx.restore(); } }
+}
+function drawPenProp(d) {   // детали загонов
+  if (!(d.pen === 'fold' ? S.up.fold : S.up.sty)) return;
+  const win = isWinter(), W = win ? ['#e4f0f8', '#b8d0e0'] : ['#7cc0e8', '#4f98c8'], WOOD = [['#c99a62', '#a87a48'], ['#a87a48', '#8f6538'], ['#e2b878', '#cfa060']];
+  const water = (x0, y0, x1, y1, z) => { const P = [lift(x0, y0, z), lift(x1, y0, z), lift(x1, y1, z), lift(x0, y1, z)]; gface(P, W[0], W[1], INK, 1);
+    if (!win) { const a = lift(x0 + (x1 - x0) * .25, y0 + (y1 - y0) * .3, z), b = lift(x0 + (x1 - x0) * .6, y0 + (y1 - y0) * .55, z); seg(a, b, 'rgba(255,255,255,.7)', 1.2); } };
+  const { x0, y0, x1, y1 } = d, w = x1 - x0, dd = y1 - y0;
+  if (d.p === 'rack') {   // ясли: корытце на ножках, над ним решётка из реек, сверху — шапка сена
+    softShadow(x0, y0, x1, y1, .22);
+    for (const [x, y] of [[x0 + .04, y1 - .04], [x1 - .04, y1 - .04], [x1 - .04, y0 + .04], [x0 + .04, y0 + .04]]) toonPost(x, y, 0, 21, .04, WOOD[1]);
+    toonBox(x0, y0, w, dd, 4, WOOD[0], WOOD[1], WOOD[2], 4, 1.2);
+    { const B = []; for (const [v, z0, zb] of [[.28, 10, 0], [.72, 9, 0], [.28, 14.5, 4], [.72, 13, 4]]) for (let k = 0; k < 6; k++) { const u = (k + .5) / 6, b = Math.sin(u * Math.PI); B.push({ c: lift(x0 + .06 + (w - .12) * u, y0 + dd * v, z0 + b * zb), rx: 6.2 + hash(k, v * 9 + z0) * 1.6, ry: 3.6 + b * 1.2 }); }   // сено лежит в корытце (низ — вровень с бортом) и горкой поднимается над ним   // шапка сена: комья в два ряда, горкой к середине — объём, а не плоская стенка
+      const H = win ? ['#f2ecd8', '#ddd2b4'] : ['#f0d47a', '#d9ae4a'];
+      for (const o of B) { ctx.beginPath(); ctx.ellipse(o.c.x, o.c.y, o.rx + 1.1, o.ry + 1.1, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }   // общий контур
+      for (const o of B) { ctx.beginPath(); ctx.ellipse(o.c.x, o.c.y, o.rx, o.ry, 0, 0, 7); const g = ctx.createLinearGradient(0, o.c.y - o.ry, 0, o.c.y + o.ry); g.addColorStop(0, H[0]); g.addColorStop(1, H[1]); ctx.fillStyle = g; ctx.fill(); }
+      if (!win) { ctx.lineCap = 'round'; for (let k = 0; k < 18; k++) { const o = B[k % B.length], a = hash(k, 5) * 3.14, l = 2 + hash(5, k) * 2.5, px = o.c.x + (hash(k, 9) - .5) * o.rx * 1.4, py = o.c.y + (hash(9, k) - .5) * o.ry;
+          seg({ x: px - Math.cos(a) * l, y: py - Math.sin(a) * l * .5 }, { x: px + Math.cos(a) * l, y: py + Math.sin(a) * l * .5 }, k % 3 ? 'rgba(170,120,35,.65)' : 'rgba(255,245,200,.8)', .8); }
+        for (const [k, dx] of [[2, -1], [9, 1], [4, 1]]) { const o = B[k], p = { x: o.c.x + dx * 2, y: o.c.y - o.ry + .5 }; seg(p, { x: p.x + dx * 3, y: p.y - 3 }, '#d9ae4a', .9); }   // торчащие травинки
+        ctx.lineCap = 'butt'; } }
+    for (let k = 0; k <= 8; k++) { const x = x0 + .04 + k * (w - .08) / 8, a = lift(x, y1 - .02, 8), b = lift(x, y1 + .16, 21); seg(a, b, INK, 2.2); seg(a, b, WOOD[0][0], 1.1); }   // рейки решётки — чуть наклонены наружу
+    for (const z of [8, 21]) { const a = lift(x0, y1 + (z > 10 ? .16 : -.02), z), b = lift(x1, y1 + (z > 10 ? .16 : -.02), z); seg(a, b, INK, 3); seg(a, b, WOOD[2][0], 1.7); }
+  } else if (d.p === 'water') {   // поилка вдоль изгороди
+    softShadow(x0, y0, x1, y1, .2);
+    toonBox(x0, y0, w, dd, 6, WOOD[0], WOOD[1], null, 0, 1.2);
+    const e = .06, q = (a, b, c, dd2, z) => [lift(a, b, z), lift(c, b, z), lift(c, dd2, z), lift(a, dd2, z)];
+    gface(q(x0, y0, x1, y1, 6), WOOD[2][0], WOOD[2][1], INK, 1.2); water(x0 + e, y0 + e, x1 - e, y1 - e, 5.6);
+    for (const f of [.33, .66]) { const y = y0 + dd * f; seg(lift(x1, y, .5), lift(x1, y, 5.5), 'rgba(90,55,25,.45)', 1); }
+  } else if (d.p === 'lick') {   // камень-лизунец на столбике
+    toonPost((x0 + x1) / 2, (y0 + y1) / 2, 0, 11, .06, WOOD[1]);
+    toonBox(x0 + .03, y0 + .03, w - .06, dd - .06, 5, ['#f6e6e2', '#dcc2bc'], ['#e2ccc6', '#c4a8a0'], ['#fff4f2', '#f2dcd6'], 11, 1.2);
+    const c = lift(x0 + w / 2, y0 + dd / 2, 16); ctx.beginPath(); ctx.ellipse(c.x, c.y, 3, 1.3, 0, 0, 7); ctx.fillStyle = 'rgba(170,110,100,.35)'; ctx.fill();   // вылизанная ямка
+  } else if (d.p === 'stump') {   // пенёк: кора, корни, кольца на срезе
+    const c = lift((x0 + x1) / 2, (y0 + y1) / 2, 0), r = 8, k = .5, h = 7; softShadow(x0, y0, x1, y1, .2);
+    for (const a of [.6, 2.4, 3.8]) { const p = { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r * k }; ctx.beginPath(); ctx.moveTo(c.x + Math.cos(a - .3) * r * .8, c.y + Math.sin(a - .3) * r * k * .8 - 1); ctx.quadraticCurveTo(p.x, p.y - 2, p.x + Math.cos(a) * 3, p.y + 1); ctx.lineTo(c.x + Math.cos(a + .3) * r * .8, c.y + Math.sin(a + .3) * r * k * .8); ctx.fillStyle = '#8a5a36'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(c.x - r, c.y - h); ctx.lineTo(c.x - r, c.y); ctx.ellipse(c.x, c.y, r, r * k, 0, Math.PI, 0, true); ctx.lineTo(c.x + r, c.y - h); ctx.closePath();
+    const g = ctx.createLinearGradient(c.x - r, 0, c.x + r, 0); g.addColorStop(0, '#9a6a42'); g.addColorStop(1, '#6e4626'); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); for (const dx of [-5, -1.5, 2.5, 6]) seg({ x: c.x + dx, y: c.y - h + 1 }, { x: c.x + dx + .5, y: c.y + 3 }, 'rgba(50,28,12,.45)', .9); ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(c.x, c.y - h, r, r * k, 0, 0, 7); ctx.fillStyle = win ? '#ffffff' : '#e6c08a'; ctx.fill(); ctx.stroke();
+    if (!win) for (const rr2 of [5.5, 3.2, 1.2]) { ctx.beginPath(); ctx.ellipse(c.x + .3, c.y - h, rr2, rr2 * k, 0, 0, 7); ctx.strokeStyle = 'rgba(150,100,50,.6)'; ctx.lineWidth = .7; ctx.stroke(); }
+  } else if (d.p === 'log') {   // бревно вдоль ближнего забора: ось по x, сечение — круг в плоскости y–z; тело — оболочка двух торцов, виден торец x1 со срезом
+    const ym = (y0 + y1) / 2, Rt = (y1 - y0) / 2, r = Rt * 45; softShadow(x0, y0, x1, y1, .22);
+    const ring = (x, k = 1, n = 28) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.2832; return lift(x, ym + Math.cos(a) * Rt * k, r + Math.sin(a) * r * k); });
+    const hull = P => { P = P.slice().sort((a, b) => a.x - b.x || a.y - b.y); const cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), lo = [], up = [];
+      for (const p of P) { while (lo.length > 1 && cr(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); } for (const p of P.slice().reverse()) { while (up.length > 1 && cr(up.at(-2), up.at(-1), p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
+    const body = hull([...ring(x0), ...ring(x1)]), A = lift(x0, ym, r), B = lift(x1, ym, r);
+    shape(body); const g = ctx.createLinearGradient(0, A.y - r, 0, A.y + r); g.addColorStop(0, '#a87a4a'); g.addColorStop(1, '#6e4626'); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); for (let k = 0; k < 7; k++) { const f = (k + .5) / 7, p = { x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f }; seg({ x: p.x - 3, y: p.y - r + 1.5 + (k % 2) }, { x: p.x + 3, y: p.y - r + 3 + (k % 2) }, 'rgba(50,28,12,.45)', .9); seg({ x: p.x - 2, y: p.y + 1 }, { x: p.x + 4, y: p.y + 2.5 }, 'rgba(50,28,12,.35)', .9); }
+      seg({ x: A.x, y: A.y - r + 1.8 }, { x: B.x, y: B.y - r + 1.8 }, win ? '#ffffff' : 'rgba(255,230,190,.35)', win ? 3 : 1.4); ctx.restore();
+    shape(body); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+    poly(ring(x1), '#e6c08a', INK, 1.3);   // срез
+    for (const k of [.66, .33]) poly(ring(x1, k), null, 'rgba(150,100,50,.6)', .7);   // годовые кольца
+  } else if (d.p === 'tub') {   // корытце с водой у правого забора
+    softShadow(x0, y0, x1, y1, .2);
+    toonBox(x0, y0, w, dd, 5, ['#b8bcc2', '#959aa2'], ['#9ca1a8', '#7e838b'], null, 0, 1.2);
+    const e = .05, P = [lift(x0, y0, 5), lift(x1, y0, 5), lift(x1, y1, 5), lift(x0, y1, 5)]; gface(P, '#d0d4da', '#b4b9c0', INK, 1.1); water(x0 + e, y0 + e, x1 - e, y1 - e, 4.6);
+    for (const z of [1.5, 3.8]) seg(lift(x0, y1, z), lift(x1, y1, z), 'rgba(70,75,85,.5)', 1);
+  }
+}
+for (const r of PEN_PROPS) decor.push({ kind: 'penProp', ...r, x: r.x0, y: r.y0, z: r.x1 + r.y1 - 1.01, fp: [[r.x0, r.y0, r.x1, r.y1]], on: () => r.pen === 'fold' ? S.up.fold : S.up.sty });
 // сарайчик: кирпичный цоколь, тёплые доски, черепичная крыша; дверца в загон, окошко, корыто у забора
-function drawSty(d) {
-  const x0 = STY.x, y0 = STY.y, X = x0 + 2, Y = y0 + 2, h = BLD_H, rz = BLD_H + 20, mid = y0 + 1, bz = 9;   // bz — высота кирпичного цоколя
-  softShadow(x0, y0, X, Y, .3);
+function drawSty(d) {   // сарайчик 2×2 по клеткам (19–20, −12…−11): кирпичный низ, медовые доски, черепица; фасад — к загону: лаз для свиней (клетка 19), окно с розовыми ставнями (20); торец — окно на ближней клетке
+  const x0 = STY.x, y0 = STY.y, X = x0 + 2, Y = y0 + 2, bz = 10, glow = S.night ? ['#ffd98a', '#f4a63a'] : null, PK = ['#f6a8b8', '#d97a8c'], PKS = ['#f6a8b8', '#d97a8c', 'rgba(120,40,60,.45)'];
   for (let x = SPEN.x0; x < x0; x++) styRail([x, SPEN.y0], [x + 1, SPEN.y0]);   // дальний забор — от угла загона до стены сарайчика
   penPost(SPEN.x0, SPEN.y0);
-  gface(fY(x0, X, Y, 0, bz), '#c46a4a', '#9e4e34'); gface(fX(X, y0, Y, 0, bz), '#ad5a3e', '#88442c');   // кирпичный цоколь на обеих стенах
-  { const rows = 3, rh = bz / rows, mort = 'rgba(250,220,200,.4)';
-    for (let r = 1; r < rows; r++) { seg(lift(x0, Y, r * rh), lift(X, Y, r * rh), mort, .8); seg(lift(X, y0, r * rh), lift(X, Y, r * rh), mort, .8); }
-    for (let r = 0; r < rows; r++) for (let k = 0; k < 8; k++) { const o = (k + (r % 2) / 2) / 4; if (o <= 0 || o >= 2) continue;
-      seg(lift(x0 + o, Y, r * rh + .3), lift(x0 + o, Y, (r + 1) * rh - .3), mort, .8); seg(lift(X, y0 + o, r * rh + .3), lift(X, y0 + o, (r + 1) * rh - .3), mort, .8); } }
-  gface(fY(x0, X, Y, bz, h), '#f0c894', '#d6a96e'); gface(fX(X, y0, Y, bz, h), '#dcb27c', '#bf935c');
-  for (let k = 1; k < 8; k++) seg(lift(x0 + k / 4, Y, bz + 1), lift(x0 + k / 4, Y, h - 1), 'rgba(150,100,55,.35)', 1);
-  for (let k = 1; k < 8; k++) seg(lift(X, y0 + k / 4, bz + 1), lift(X, y0 + k / 4, h - 1), 'rgba(130,85,45,.35)', 1);
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, mid, rz)], '#dcb27c', '#c9a06a', INK, 1.4);   // фронтон
-  for (const [x, y] of [[x0, Y], [X, Y], [X, y0]]) { vline(x, y, 0, h, INK, 4.5); vline(x, y, 0, h, '#8a5a36', 3); }
-  const d0 = x0 + .55, d1 = x0 + 1.25;   // низкая дверца в загон
-  gface(fY(d0, d1, Y, 0, 20), '#a8764a', '#865a32', INK, 1.3);
-  for (const t of [.33, .66]) seg(lift(d0 + (d1 - d0) * t, Y, 1), lift(d0 + (d1 - d0) * t, Y, 19), 'rgba(90,55,25,.45)', 1);
-  { const a = lift(d0, Y, 2), b = lift(d1, Y, 19); seg(a, b, 'rgba(90,55,25,.5)', 1.4); }
-  toonWin('y', Y, x0 + 1.45, x0 + 1.8, 17, 27, false, S.night ? ['#f2dc9a', '#d9b65a'] : null);
-  gableRoofX(x0, y0, X, Y, h, rz, .2, '#d0674a', '#a84a32', 4, 4, true);   // черепица
+  gableBld({ x0, y0, X, Y, R: 26, wall: ['#f2cc98', '#dcae72'], wallS: ['#dfb47e', '#c4975c'], roof: ['#d8705a', '#b0503c'], roofB: ['#b0503c', '#8e3e2e'],
+    corner: HP.trim, cornerS: HP.trimS, sill: HP.brick, sillS: HP.brickS,
+    tex: (P, side, top) => {   // кирпич до подоконников, выше — доски с нащельниками
+      hBoards(P, bz, top, 10, side === 'x');
+      poly([P(0, 0), P(1, 0), P(1, bz), P(0, bz)], side === 'x' ? HP.brickS[0] : HP.brick[0]);
+      const n = 9;
+      for (let r = 0; r < 3; r++) { const z = 3 + r * 2.4; seg(P(0, z), P(1, z), 'rgba(70,25,12,.4)', .8); for (let k = r % 2 ? .5 : 1; k < n; k++) seg(P(k / n, z), P(k / n, z + 2.4), 'rgba(70,25,12,.35)', .7); }
+      seg(P(0, bz), P(1, bz), INK, 1.2); seg(P(0, bz + .8), P(1, bz + .8), 'rgba(255,240,215,.5)', .8);
+    },
+    walls: () => {
+      // лаз для свиней: низкий арочный проход в дощатой раме, внутри темно и солома, сверху — откинутая заслонка, у порога — дощатый пандус
+      const da = x0 + .3, db = x0 + .74, dt = 13, L = (x, z) => lift(x, Y, z), arc = (a, b, z0, z1, n = 10) => { const p = [L(a, z0)]; for (let j = 0; j <= n; j++) { const u = j / n; p.push(L(a + (b - a) * u, z1 + Math.sin(u * Math.PI) * 4)); } p.push(L(b, z0)); return p; };
+      poly(arc(da - .07, db + .07, 0, dt + 1.6), '#9a6a3c', INK, 1.6 * OLK);   // рама
+      poly(arc(da, db, 0, dt), '#2e1e12', INK, 1.2 * OLK);   // проход
+      ctx.save(); shape(arc(da, db, 0, dt)); ctx.clip(); { const p = [L(da, 0)]; for (let j = 0; j <= 8; j++) { const u = j / 8; p.push(L(da + (db - da) * u, 2.5 + Math.sin(u * Math.PI * 2) * .8 + 1)); } p.push(L(db, 0)); poly(p, '#c9a04e', null); } ctx.restore();   // солома на полу
+      { const z = dt + 7.5, P = [L(da - .04, z), L(db + .04, z), L(db + .04, z - 3), L(da - .04, z - 3)]; gface(P, '#b07a48', '#8a5a32', INK, 1.2); for (const u of [.33, .66]) seg(L(da + (db - da) * u, z - .4), L(da + (db - da) * u, z - 2.6), 'rgba(90,55,25,.5)', .8); }   // поднятая заслонка над лазом
+      toonBox(da - .02, Y, db - da + .04, .26, 1.6, ['#c99a62', '#a87a48'], ['#a87a48', '#8f6538'], ['#d8ad74', '#c99a62'], 0, 1.2);   // пандус-порожек
+      toonWin('y', Y, x0 + 1.3, x0 + 1.7, 14, DOOR_H, true, glow, PKS);   // окно с розовыми ставнями
+      toonWin('x', X, y0 + 1.3, y0 + 1.7, 14, DOOR_H, true, glow, PKS);   // окно торца — на ближней клетке, тоже со ставнями
+    },
+    gable: (mid, h) => roundWin(X, mid, h + 7, PK[1]) });
+  // у торца, на дальней клетке: тюк соломы; ближе к углу — кадка с водой
+  { const bx = X + .06, by = y0 + .1, bw = .4, bd = .78, bh = 10;
+    toonBox(bx, by, bw, bd, bh, ['#ecc868', '#c9a040'], ['#d8b050', '#b08a30'], ['#f6dc8a', '#e8c868'], 0, 1.4);
+    for (const v of [.3, .7]) { seg(lift(bx + bw, by + bd * v, 0), lift(bx + bw, by + bd * v, bh), '#8a5a2a', 1.4); seg(lift(bx, by + bd * v, bh), lift(bx + bw, by + bd * v, bh), '#8a5a2a', 1.4); }   // перевязка
+    for (let k = 0; k < 9; k++) { const q = lift(bx + bw, by + .05 + k * .085, 1.5 + (k * 3) % 7); seg(q, { x: q.x + 1.8, y: q.y - .6 }, 'rgba(150,100,30,.55)', .7); }   // соломинки
+  }
+  { const c = lift(X + .3, y0 + 1.1, 0), r = 6.2, h = 9, k = .5;   // кадка: дощатая, два обруча, вода сверху
+    shape([{ x: c.x - r, y: c.y - h }, { x: c.x - r + .6, y: c.y }, { x: c.x + r - .6, y: c.y }, { x: c.x + r, y: c.y - h }]); ctx.fillStyle = '#a8764a'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, r - .6, (r - .6) * k, 0, 0, Math.PI); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.rect(c.x - r - 1, c.y - h, r * 2 + 2, h + r); ctx.clip(); for (const dx of [-3.5, 0, 3.5]) seg({ x: c.x + dx, y: c.y - h + 2 }, { x: c.x + dx * .95, y: c.y + 2.6 }, 'rgba(70,40,15,.4)', .8); ctx.restore();
+    for (const z of [2.5, 7]) { ctx.beginPath(); ctx.ellipse(c.x, c.y - z, r - .3 + z * .06, (r - .3) * k, 0, 0, Math.PI); ctx.strokeStyle = '#4a4a4a'; ctx.lineWidth = 1.3; ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(c.x - r, c.y - h); ctx.lineTo(c.x - r + .6, c.y); ctx.ellipse(c.x, c.y, r - .6, (r - .6) * k, 0, Math.PI, 0, true); ctx.lineTo(c.x + r, c.y - h); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(c.x, c.y - h, r, r * k, 0, 0, 7); ctx.fillStyle = '#c99a62'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(c.x, c.y - h + .4, r - 1.2, (r - 1.2) * k, 0, 0, 7); ctx.fillStyle = '#6fb0d8'; ctx.fill(); ctx.strokeStyle = 'rgba(60,40,20,.6)'; ctx.lineWidth = .8; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(c.x - 1.5, c.y - h - .4, 2, .7, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill(); }
   // корыто у дальнего забора: доски и корм
   { const tx = SPEN.x0 + .3, ty = SPEN.y0 + .15, TX = tx + 1.3, TY = ty + .42, th = 6, e = .09;   // корыто: наружные стенки, сверху — рамка из четырёх бортов, внутри корм
     toonBox(tx, ty, 1.3, .42, th, ['#b07a48', '#8a5a32'], ['#9a6a3c', '#7a5028'], null, 0, 1.2);
@@ -5084,7 +5249,7 @@ function drawPig(c, t) {
   ctx.save(); ctx.clip();   // тень на пузе, блик и грязь — только внутри контура тела
   ctx.beginPath(); ctx.ellipse(0, by + 5.5, 11, 4, 0, 0, 7); ctx.fillStyle = shade; ctx.globalAlpha = .55; ctx.fill(); ctx.globalAlpha = 1;
   ctx.beginPath(); ctx.ellipse(-2, by - 3, 5, 1.8, 0, 0, 7); ctx.fillStyle = 'rgba(255,235,240,.7)'; ctx.fill();   // блик
-  if (c.mud) for (const [x, y, r] of [[-4, 2, 2.4], [2, 3, 2], [5, 0, 1.6], [-7, -1, 1.4]]) circle(x, by + y, r, 'rgba(122,90,54,.75)');   // пятна грязи
+  { const dk = c.mud ? 1 : Math.ceil((c.dirty || 0) * 3) / 3; if (dk > 0) for (const [x, y, r, k] of [[-4, 2, 2.4, 0], [2, 3, 2, 0], [5, 0, 1.6, .34], [-7, -1, 1.4, .67], [0, -2, 1.5, .34], [7, 3, 1.7, .67], [-2, 5, 2.2, 0]]) if (dk > k) circle(x, by + y, r, `rgba(122,90,54,${.55 + .25 * dk})`); }   // пятна грязи: в луже — все, потом осыпаются
   ctx.restore();
   ctx.beginPath(); ctx.ellipse(0, by, 10, 6.6, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
   const graze = !c.moving && !lie && c.graze ? 3 : 0, hx = 9, hy = by - 2 + graze;
@@ -5209,55 +5374,46 @@ function openWeave() {
   $('overlay').classList.add('show');
 }
 // ткацкая мастерская 2×2: белёные стены с тёмным фахверком, зелёная крыша; в большом окне — ткацкий станок; у входа — сушилка с мотками пряжи и корзина клубков
-function drawWeave(ox, oy) {
-  const x0 = ox, y0 = oy, X = ox + 2, Y = oy + 2, h = BLD_H, rz = BLD_H + 20, mid = oy + 1;
-  softShadow(x0, y0, X + .6, Y + .2, .3);
-  const BEAM = '#6b4327';
-  // стены
-  gface(fY(x0, X, Y, 0, h), '#fbf4e6', '#e6dcc8'); gface(fX(X, y0, Y, 0, h), '#e8decb', '#cfc4ae');
-  gface(fY(x0, X, Y, 0, 4), '#b9b1a3', '#9a9285', null, 0); gface(fX(X, y0, Y, 0, 4), '#a59d90', '#8a8276', null, 0);   // цоколь
-  // фахверк: балки по краям, пояс и раскосы
-  const bm = (a, b, w = 3.4) => { seg(a, b, INK, w + 1.4); seg(a, b, BEAM, w); };
-  bm(lift(x0, Y, 26), lift(X, Y, 26)); bm(lift(X, y0, 26), lift(X, Y, 26));   // пояс
-  bm(lift(x0 + .03, Y, 4), lift(x0 + .03, Y, h)); bm(lift(X, Y, 4), lift(X, Y, h)); bm(lift(X, y0 + .03, 4), lift(X, y0 + .03, h));   // углы
-  bm(lift(x0 + 1.8, Y, 4), lift(x0 + 1.8, Y, h), 2.6); bm(lift(X, mid, 26), lift(X, mid, h), 2.6);   // стойки
-  // фронтон
-  gface([lift(X, y0, h), lift(X, Y, h), lift(X, mid, rz)], '#e8decb', '#d8cdb8', INK, 1.4);
-  bm(lift(X, mid, h), lift(X, mid, rz - 2), 2.6);
-  // большое окно со станком на фасаде
-  const wa = x0 + .3, wb = x0 + 1.6, wz0 = 9, wz1 = DOOR_H;   // верх — вровень с дверью
-  gface(fY(wa, wb, Y, wz0, wz1), '#6b4b34', '#4e3524', INK, 1.3);
-  ctx.save(); shape(fY(wa + .04, wb - .04, Y, wz0 + 1, wz1 - 1)); ctx.clip();
-  gface(fY(wa, wb, Y, wz0, wz1), '#ffe9b0', '#f2cf80', null, 0);   // тёплый свет внутри
-  for (const t of [.2, .8]) { const a = lift(wa + (wb - wa) * t, Y, wz0 + 1), b = lift(wa + (wb - wa) * t, Y, wz1 - 1); seg(a, b, '#8a5a36', 2.2); }   // рама станка
-  const cols = ['#d9534f', '#f0ad4e', '#5bc0de', '#7cb85c', '#9b6fc4'];
-  for (let k = 0; k < 9; k++) { const t = .24 + k * .065, a = lift(wa + (wb - wa) * t, Y, wz0 + 3), b = lift(wa + (wb - wa) * t, Y, wz1 - 2); seg(a, b, cols[k % 5], 1); }   // нити основы
-  { const a = lift(wa + (wb - wa) * .2, Y, wz0 + 4.5), b = lift(wa + (wb - wa) * .8, Y, wz0 + 4.5); seg(a, b, '#8a5a36', 1.8); }   // навой с полотном
-  gface(fY(wa + (wb - wa) * .24, wa + (wb - wa) * .76, Y, wz0 + 1.2, wz0 + 4.2), '#d9534f', '#b8403c', null, 0);
-  ctx.restore();
-  for (const t of [.5]) seg(lift(wa + (wb - wa) * t, Y, wz0), lift(wa + (wb - wa) * t, Y, wz1), '#fbf4e6', 1.6);   // переплёт
-  // дверь сбоку
-  const da = Y - .85, db = Y - .35;
-  gface(fX(X, da, db, 0, DOOR_H), '#8f6b4a', '#6e5036', INK, 1.3);
-  { const p = [lift(X, da, DOOR_H), lift(X, db, DOOR_H), lift(X, db, DOOR_H + 2), lift(X, da, DOOR_H + 2)]; poly(p, BEAM, INK, 1); }   // перемычка над дверью
-  for (const t of [.33, .66]) seg(lift(X, da + (db - da) * t, 1), lift(X, da + (db - da) * t, DOOR_H - .5), 'rgba(50,30,15,.4)', 1);
-  { const q = lift(X, da + .08, 14); circle(q.x, q.y, 1.3, INK); circle(q.x, q.y, .75, '#e2c070'); }
-  // вывеска-веретено у двери
-  { const c = lift(X, da - .36, 24); ctx.save(); ctx.translate(c.x, c.y); ctx.transform(1, -.5, 0, 1, 0, 0);   // слева от двери
-    rr(-9, -5, 18, 10, 3, INK); rr(-8, -4, 16, 8, 2.4, '#f2d08a');
-    ctx.strokeStyle = '#8a5a36'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 2.4, 0, 0, 7); ctx.fillStyle = '#d9534f'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .7; ctx.stroke(); ctx.restore(); }
-  gableRoofX(x0, y0, X, Y, h, rz, .22, '#6fae68', '#4b8547', 4, 4, true);
-  // труба
-  toonBox(x0 + .45, y0 + 1.3, .26, .26, 20, ['#c9705a', '#a85846'], ['#a85846', '#8a4636'], ['#d98a72', '#c27660'], rz - (rz - h) * (1.56 - (mid - oy)) / (Y - mid) - 2, 1.1);
-  // сушилка с мотками пряжи и корзина клубков у двери
+function drawWeave(ox, oy) {   // 2×2 по клеткам (27–28, −4…−3): белая штукатурка в фахверке, зелёная черепица; фасад — окно со станком (клетка 27) и окно с цветами (28); торец — дверь на ближней клетке (к WEAVE_SPOT), на дальней — окно, вывеска-веретено и корзина клубков
+  const x0 = ox, y0 = oy, X = ox + 2, Y = oy + 2, BEAM = ['#7a4e2e', '#5e3a20'], BEAMS = ['#6b4327', '#52331c'], glow = S.night ? ['#ffd98a', '#f4a63a'] : null, SH = ['#86c776', '#4e8f46', 'rgba(40,80,35,.45)'];
+  gableBld({ x0, y0, X, Y, R: 28, wall: ['#fdf8ee', '#eee4d0'], wallS: ['#ece2ce', '#d6cab2'], roof: ['#76b46e', '#4b8547'], roofB: ['#4b8547', '#3b6d38'],
+    corner: BEAM, cornerS: BEAMS, sill: BEAM, sillS: BEAMS, chimney: [x0 + .4, x0 + .7, y0 + .35, y0 + .65, BLD_H + 38], shadow: [x0, y0, X + .5, Y + .3],
+    tex: (P, side, top) => {   // фахверк: пояс под окнами и над ними, стойка на стыке клеток, внизу — косые «крестики»; на фронтоне — бабка со стропилами
+      const bm = (a, b, w = 3) => { seg(a, b, INK, w + (w < 2 ? .8 : 1.4)); seg(a, b, BEAM[side === 'x' ? 1 : 0], w); };   // косые — тоньше
+      for (const [u0, u1] of [[.04, .46], [.54, .96]]) { bm(P(u0, 3), P(u1, 11), 1); bm(P(u1, 3), P(u0, 11), 1); }
+      bm(P(0, 11.5), P(1, 11.5)); bm(P(0, DOOR_H + 3), P(1, DOOR_H + 3)); bm(P(.5, 3), P(.5, top > BLD_H + 4 ? BLD_H : top));
+      if (side === 'x') { bm(P(0, BLD_H), P(1, BLD_H)); bm(P(.5, BLD_H), P(.5, top)); bm(P(.5, BLD_H + 2), P(.24, BLD_H + 13), 1); bm(P(.5, BLD_H + 2), P(.76, BLD_H + 13), 1); }
+    },
+    walls: () => {
+      // большое окно со станком — на клетке 27: тёплый свет, рама станка, цветные нити основы, красное полотно на навое
+      const wa = x0 + .16, wb = x0 + .84, wz0 = 14, wz1 = DOOR_H;
+      toonWin('y', Y, wa, wb, wz0, wz1, false, ['#ffe9b0', '#f2cf80']);
+      const F = (a, b, za, zb) => fY(wa + (wb - wa) * a, wa + (wb - wa) * b, Y, za, zb), Q = (u, z) => lift(wa + (wb - wa) * u, Y, z);
+      ctx.save(); shape(F(.05, .95, wz0 + 1.3, wz1 - 1.3)); ctx.clip();
+      for (const t of [.18, .82]) seg(Q(t, wz0 + 1), Q(t, wz1 - 1), '#8a5a36', 2.2);   // рама станка
+      const cols = ['#d9534f', '#f0ad4e', '#5bc0de', '#7cb85c', '#9b6fc4'];
+      for (let k = 0; k < 9; k++) { const t = .23 + k * .068; seg(Q(t, wz0 + 4.5), Q(t, wz1 - 2), cols[k % 5], 1); }   // нити основы
+      gface(F(.22, .78, wz0 + 1.3, wz0 + 4.5), '#d9534f', '#b8403c', null, 0); seg(Q(.18, wz0 + 4.5), Q(.82, wz0 + 4.5), '#8a5a36', 1.8);   // навой с полотном
+      ctx.restore();
+      toonWin('y', Y, x0 + 1.3, x0 + 1.7, 14, DOOR_H, true, glow, SH, false); hFlowerBox('y', Y, x0 + 1.3, x0 + 1.7, 14);   // окно с цветами — на клетке 28
+      toonWin('x', X, y0 + .34, y0 + .7, 14, DOOR_H, true, glow, SH);   // окно торца — на дальней клетке
+      hFrameDoorX(X, y0 + 1.22, y0 + 1.78, 0, DOOR_H, ['#8f6b4a', '#6e5036'], BEAMS);   // дверь — к WEAVE_SPOT
+    },
+    gable: (mid, h) => roundWin(X, mid, h + 7, BEAM[0]) });
+  // вывеска-веретено у дальнего угла торца, над корзиной клубков
+  { const L = .46, yy = y0 + .06, z = 29, a = lift(X, yy, z), b = lift(X + L, yy, z); seg(a, b, INK, 2.6); seg(a, b, '#5a3d2a', 1.4);
+    for (const x of [X + .1, X + L - .04]) seg(lift(x, yy, z), lift(x, yy, z - 2.5), '#3b2416', .9);
+    gface(fY(X + .06, X + L, yy, z - 14, z - 2.5), '#f2d08a', '#dcb468', INK, 1.6);
+    const c = lift(X + .28, yy, z - 8.3); seg({ x: c.x - 5.5, y: c.y }, { x: c.x + 5.5, y: c.y }, '#8a5a36', 1.2);
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, 3.2, 2.4, 0, 0, 7); ctx.fillStyle = '#d9534f'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .7; ctx.stroke(); }
+  // сушилка с мотками пряжи перед фасадом и корзина клубков под вывеской
   const ry = Y + .55, rx0 = x0 + .15, rx1 = x0 + 1.45;
   toonPost(rx0, ry, 0, 16, .03); toonPost(rx1, ry, 0, 16, .03);
   { const a = lift(rx0, ry, 15), b = lift(rx1, ry, 15); seg(a, b, INK, 2.6); seg(a, b, '#c99a62', 1.4); }
   [['#d9534f', .2], ['#f0ad4e', .4], ['#5bc0de', .6], ['#fbf7ee', .8]].forEach(([c, t]) => { const q = lift(rx0 + (rx1 - rx0) * t, ry, 15);
     ctx.beginPath(); ctx.ellipse(q.x, q.y + 5, 2.6, 5.5, 0, 0, 7); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke();
     seg({ x: q.x - 1.2, y: q.y + 2 }, { x: q.x - 1.2, y: q.y + 8 }, 'rgba(0,0,0,.18)', .8); });
-  const bk = lift(X + .35, oy + .55, 0), w = 7.5, hb = 7;
+  const bk = lift(X + .32, y0 + .55, 0), w = 7.5, hb = 7;
   gface([{ x: bk.x - w, y: bk.y - hb }, { x: bk.x + w, y: bk.y - hb }, { x: bk.x + w - 1.5, y: bk.y }, { x: bk.x - w + 1.5, y: bk.y }], '#e2b46a', '#b9853f', INK, 1.1);
   for (const [dx, dy, c] of [[-3.5, -1, '#d9534f'], [.5, -2.2, '#5bc0de'], [4, -.8, '#f0ad4e'], [-.8, .6, '#7cb85c']]) { circle(bk.x + dx, bk.y - hb + dy - 1, 3.4, INK); circle(bk.x + dx, bk.y - hb + dy - 1, 2.7, c);
     ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = .6; ctx.beginPath(); ctx.arc(bk.x + dx, bk.y - hb + dy - 1, 1.6, .5, 2.6); ctx.stroke(); }
@@ -10111,6 +10267,7 @@ const SPRITE_ANIM = new Set(['station', 'house', 'bakery', 'dairy', 'mill', 'hiv
 const SPRITE_STATIC = () => '', NO_SPRITE = new Set(['matvey']);
 const SPRITE_KEY = {
   station: () => stLit() + '', stDeco: () => stLit() + '',
+  penProp: () => season().id,
   farmArch: () => archStage() + '',
   house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
   doghouse: () => '', billboard: () => '', mill: () => (prodQ('mill') > 0) + ',' + S.started,
@@ -10214,7 +10371,7 @@ function draw(t) {
 
   const list = [];
   // вырубленный лес — чистая трава, без пеньков
-  const DRAW = { station: drawStation, stDeco: drawStationDeco, resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), lakePier: drawLakePier, lakeBoat: drawLakeBoat, reeds: drawReeds, matvey: drawMatvey, footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.4, 13.35], [51.6, 14.45]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), winery: () => S.up.winery && drawWinery(WINE_B.x, WINE_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, coopSh: drawCoopShadow, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
+  const DRAW = { penProp: drawPenProp, station: drawStation, stDeco: drawStationDeco, resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), lakePier: drawLakePier, lakeBoat: drawLakeBoat, reeds: drawReeds, matvey: drawMatvey, footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.4, 13.35], [51.6, 14.45]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), winery: () => S.up.winery && drawWinery(WINE_B.x, WINE_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, coopSh: drawCoopShadow, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
   const settled = zoomSettled(t);
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
@@ -10248,7 +10405,7 @@ function draw(t) {
   if (trainRun || trainPuffs.length) list.push({ z: -1e9, f: () => drawTrainLayer(t) });   // поезд — за всем, что перед рельсами; деревья перед ним — вырезом в его слое
   bfDrawList(list, t);
   for (const c of pigletState) list.push({ z: bldZ(c, c.x + c.y), f: () => { const key = animKey(c, 'p'); drawCachedAt(c, key, 48, 44, 24, 34, o => drawPig({ ...o, phase: phaseOf(key) }, 0)); } });
-  for (const c of pigState) list.push({ z: bldZ(c, c.x + c.y), f: () => { const key = animKey(c, (c.graze ? 'g' : '') + (c.mud ? 'm' : '')); drawCachedAt(c, key, 48, 44, 24, 34, o => drawPig({ ...o, mud: c.mud, phase: phaseOf(key) }, 0)); } });
+  for (const c of pigState) list.push({ z: bldZ(c, c.x + c.y), f: () => { const dq = Math.ceil((c.dirty || 0) * 3), key = animKey(c, (c.graze ? 'g' : '') + (c.mud ? 'm' : '') + dq); drawCachedAt(c, key, 48, 44, 24, 34, o => drawPig({ ...o, mud: c.mud, dirty: dq / 3, phase: phaseOf(key) }, 0)); } });
   for (const c of sheepState) list.push({ z: bldZ(c, c.x + c.y), f: () => { const wq = c.wool < .15 ? 0 : c.wool < .5 ? 1 : c.wool < 1 ? 2 : 3, key = animKey(c, (c.graze ? 'g' : '') + wq); drawCachedAt(c, key, 48, 46, 24, 36, o => drawSheep({ ...o, wool: [0, .35, .7, 1][wq], phase: phaseOf(key) }, 0)); } });
   list.sort((a, b) => a.z - b.z).forEach(o => o.f());
 
@@ -11362,7 +11519,7 @@ function gableBld(c) {
   const FW = fY(x0, X, Y, 0, h + 6), SW = [lift(X, y0, 0), lift(X, Y, 0), lift(X, Y, zF(Y)), lift(X, mid - o, zK(mid - o)), lift(X, y0, zK(y0))];
   gface(FW, c.wall[0], c.wall[1], INK, OL); ctx.save(); shape(FW); ctx.clip(); c.tex ? c.tex((u, z) => lift(x0 + (X - x0) * u, Y, z), 'y', h) : c.boards ? hBoards((u, z) => lift(x0 + (X - x0) * u, Y, z), 0, h, c.boards, false) : hSiding((u, z) => lift(x0 + (X - x0) * u, Y, z), 3, h, false); ctx.restore();
   gface(SW, c.wallS[0], c.wallS[1], INK, OL); ctx.save(); shape(SW); ctx.clip(); c.tex ? c.tex((u, z) => lift(X, y0 + (Y - y0) * u, z), 'x', h + R) : c.boards ? hBoards((u, z) => lift(X, y0 + (Y - y0) * u, z), 0, h + R, Math.round(c.boards * (Y - y0) / (X - x0)), true) : hSiding((u, z) => lift(X, y0 + (Y - y0) * u, z), 3, h + R, true); ctx.restore();
-  gface(fY(x0, X, Y, 0, 3), c.sill[0], c.sill[1], INK, OL); gface(fX(X, y0, Y, 0, 3), c.sillS[0], c.sillS[1], INK, OL);   // нижняя обвязка
+  if (c.sill) { gface(fY(x0, X, Y, 0, 3), c.sill[0], c.sill[1], INK, OL); gface(fX(X, y0, Y, 0, 3), c.sillS[0], c.sillS[1], INK, OL); }   // нижняя обвязка (sill: null — без неё)
   { const w = .12, hc = h + 6; gface(fY(x0, x0 + w, Y, 0, hc), c.corner[0], c.corner[1], INK, OL); gface(fY(X - w, X, Y, 0, hc), c.corner[0], c.corner[1], INK, OL);   // передние угловые — до самого карниза (верх прячется под свес)
     gface(fX(X, Y, Y - w, 0, hc), c.cornerS[0], c.cornerS[1], INK, OL); gface([lift(X, y0 + w, 0), lift(X, y0, 0), lift(X, y0, zK(y0)), lift(X, y0 + w, zK(y0 + w))], c.cornerS[0], c.cornerS[1], INK, OL); }   // задняя угловая — до кромки фронтона
   c.walls(mid, h);
@@ -15308,6 +15465,15 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-17.279', t: 'Новый вокзал', items: [
+    ['🚉', 'Вокзал «Солнечная»', 'Вокзал перестроен: тёплые дощатые стены с зелёными углами, черепичная крыша, высокие арочные окна и двойная зелёная дверь. На перроне — каменная стенка.'],
+    ['🕰️', 'Башенка с часами', 'Над входом выросла тонкая башенка со шпилем и флажком. Часы на ней идут по времени дня, а фонари у вокзала загораются к вечеру.']] },
+  { v: '2026-12-17.278', t: 'Овчарня, свинарник и ткацкая', items: [
+    ['🐑', 'Овчарня', 'Новая овчарня из светлых досок под сланцевой крышей: дверь-половинка, через которую видно сено, фонарь у входа, сеновал под крышей и ножницы для стрижки на гвозде.'],
+    ['🐖', 'Свинарник', 'Сарайчик с кирпичным низом и розовыми ставнями, у входа — низкий лаз для свинок. Сбоку — тюк соломы и кадка с водой.'],
+    ['🧶', 'Ткацкая мастерская', 'Белый домик с тёмными балками и зелёной крышей: в окне виден ткацкий станок, у двери — вывеска-веретено и корзина клубков.'],
+    ['🌿', 'Загон для овец', 'Мягкая трава с клевером и ромашками, тропинка к калитке, ясли с сеном, поилка и пенёк. Овцы подходят к яслям и подолгу жуют сено.'],
+    ['💦', 'Загон для свиней', 'Земля со следами копытец, трава вдоль заборов, настоящая грязная лужа, солома у лаза, бревно и корытце с водой. Из лужи свиньи выходят грязными и понемногу отчищаются.'] ] },
   { v: '2026-12-16.277', t: 'Новые домики в саду', items: [
     ['🧃', 'Домик соков и варенья', 'Перестроен из брёвен и по-прежнему смотрит на дорожку сада. На боку — окошко с баночками под полосатым навесом, вывеска на кронштейне и телега, полная яблок.'],
     ['💐', 'Букетная мастерская', 'Розовые стены и мятная крыша, витрина с букетами под фестончатым тентом, вывеска и вёдра с цветами у стены.'],
