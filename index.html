@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-17.283';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-17.284';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -5101,6 +5101,29 @@ const PEN_PROPS = [   // детали загонов — постройки в d
   { p: 'log', pen: 'sty', x0: 17.6, y0: -4.75, x1: 19.3, y1: -4.4 }, { p: 'tub', pen: 'sty', x0: 20.15, y0: -7.7, x1: 20.7, y1: -7.15 } ];
 const penFree = (pen, x, y) => !PEN_PROPS.some(r => r.pen === pen && x > r.x0 - .3 && x < r.x1 + .3 && y > r.y0 - .25 && y < r.y1 + .3);
 function penPick(pen, f, c) { for (let k = 0; k < 8; k++) { const p = f(); if (penFree(pen, p.x, p.y) && (!c || [.2, .4, .6, .8].every(t => penFree(pen, c.x + (p.x - c.x) * t, c.y + (p.y - c.y) * t)))) return p; } return { x: c ? c.x : f().x, y: c ? c.y : f().y }; }   // цель прогулки — не внутри детали загона и не сквозь неё; не нашлась — стоим на месте
+const BARN_G = { kind: 'barnG' };
+function drawBarnGround() {   // трава двора коровника — картинкой, как у загона овец
+  if (!cows()) return;
+  drawSprite(BARN_G, paintBarnGround, season().id + ',' + (S.up.pasture || 0) + ',' + (S.up.clover || 0), performance.now() / 1000);
+}
+function paintBarnGround() {   // двор коровника: тот же ворс, что на лугу, чуть сочнее; тропа от ворот коровника к яслям, вытоптано у яслей и корыта, редкий клевер
+  const win = isWinter(), P = PASTURE, dx = BX, dy = BY, LK = look().g.map(c => hexMix(c, '#b8e07a', .3));
+  for (let x = P.x0; x < P.x1; x++) for (let y = P.y0; y < P.y1; y++) { poly(tilePts(x, y), win ? ((x + y) % 2 ? '#e8eef2' : '#e2e9ee') : LK[(x + y) % 2]); grassTex(x, y, LK); }
+  const dirt = win ? ['rgba(190,200,210,.55)', 'rgba(175,185,195,.6)'] : ['rgba(186,150,96,.5)', 'rgba(170,132,80,.65)'];
+  const PATH = [[15 + dx, 3.15 + dy], [14.95 + dx, 4.3 + dy], [14.75 + dx, 5.3 + dy], [14.7 + dx, 6.05 + dy]];
+  const path = (w, col) => { ctx.beginPath(); PATH.forEach(([x, y], i) => { const q = iso(x, y); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; };
+  path(18, dirt[0]); path(9, dirt[1]);
+  { const c = iso(15.05 + dx, 6.2 + dy); ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, 40, 13, 0, 0, 7); ctx.fillStyle = dirt[0]; ctx.fill(); ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, 26, 8, 0, 0, 7); ctx.fillStyle = dirt[1]; ctx.fill(); }   // вытоптано у яслей и корыта
+  for (let k = 0; k < 9; k++) { const t = hash(k * 3, 11), i = Math.min(2, Math.floor(t * 3)), a = PATH[i], b = PATH[i + 1], f = t * 3 - i, q = iso(a[0] + (b[0] - a[0]) * f + (hash(k, 4) - .5) * .3, a[1] + (b[1] - a[1]) * f + (hash(4, k) - .5) * .3); pebble(q.x, q.y, 1.2 + hash(k, k) * .8, win ? '#c4ccd4' : '#b8a888'); }
+  if (win) return;
+  const n = 1 + Math.min(2, S.up.clover || 0);   // с клевером цветов чуть больше, но всё равно редко
+  for (let x = P.x0; x < P.x1; x++) for (let y = P.y0; y < P.y1; y++) { const c0 = iso(x + .5, y + .5);
+    for (let k = 0; k < n; k++) { const u = hash(x * 7 + k, y * 3 - k), v = hash(y * 5 + k, x * 11), px = c0.x + (u - .5) * 34, py = c0.y + (v - .5) * 14, gx = x + .5 + (u - .5) * .9, gy = y + .5 + (v - .5) * .9;
+      if (hash(x + k * 9, y * 2) < .4 || Math.abs(gx - 14.9 - dx) < .45 || (gy > 5.7 + dy && gx > 13.6 + dx && gx < 16.3 + dx)) continue;   // не на тропе и не у яслей
+      for (const a of [0, 2.1, 4.2]) circle(px + Math.cos(a) * 2, py + 2 + Math.sin(a) * 1.1, 1.6, '#4f9a3c');
+      if (k === 1 && hash(x, y + 9) > .6) { for (let j = 0; j < 6; j++) circle(px + Math.cos(j) * 1.9, py - 1 + Math.sin(j) * 1, 1.1, '#ffffff'); circle(px, py - 1, 1.1, '#ffd23f'); }
+      else { circle(px, py - 1, 2, k % 2 ? '#f6f1ea' : '#f2a6c4'); circle(px - .6, py - 1.5, .6, 'rgba(255,255,255,.8)'); } } }
+}
 function paintFoldGround() {   // трава загона: тот же ворс, что на лугу, но светлее и короче (овцы щиплют); клевер, тропа к калитке, проплешина у яслей
   const win = isWinter(), LK = look().g.map(c => hexMix(c, '#e6ee9a', .38));
   for (let x = PEN.x0; x < PEN.x1; x++) for (let y = PEN.y0; y < PEN.y1; y++) { const P = tilePts(x, y); poly(P, win ? ((x + y) % 2 ? '#e8eef2' : '#e2e9ee') : LK[(x + y) % 2]); grassTex(x, y, LK); }
@@ -5164,7 +5187,7 @@ function paintStyGround() {   // земля загона: фактура, ком
       seg({ x: -4, y: .8 }, { x: 4, y: -.5 }, '#e6f4c8', .8); for (const s of [-2, 0, 2]) seg({ x: s, y: .2 }, { x: s + 1.2, y: -2.2 }, 'rgba(230,244,200,.8)', .5); ctx.restore(); } }
 }
 function drawPenProp(d) {   // детали загонов
-  if (!(d.pen === 'fold' ? S.up.fold : S.up.sty)) return;
+  if (d.pen !== 'barn' && !(d.pen === 'fold' ? S.up.fold : S.up.sty)) return;   // barn — зовёт drawTrough сам
   const win = isWinter(), W = win ? ['#e4f0f8', '#b8d0e0'] : ['#7cc0e8', '#4f98c8'], WOOD = [['#c99a62', '#a87a48'], ['#a87a48', '#8f6538'], ['#e2b878', '#cfa060']];
   const water = (x0, y0, x1, y1, z) => { const P = [lift(x0, y0, z), lift(x1, y0, z), lift(x1, y1, z), lift(x0, y1, z)]; gface(P, W[0], W[1], INK, 1);
     if (!win) { const a = lift(x0 + (x1 - x0) * .25, y0 + (y1 - y0) * .3, z), b = lift(x0 + (x1 - x0) * .6, y0 + (y1 - y0) * .55, z); seg(a, b, 'rgba(255,255,255,.7)', 1.2); } };
@@ -5173,7 +5196,7 @@ function drawPenProp(d) {   // детали загонов
     softShadow(x0, y0, x1, y1, .22);
     for (const [x, y] of [[x0 + .04, y1 - .04], [x1 - .04, y1 - .04], [x1 - .04, y0 + .04], [x0 + .04, y0 + .04]]) toonPost(x, y, 0, 21, .04, WOOD[1]);
     toonBox(x0, y0, w, dd, 4, WOOD[0], WOOD[1], WOOD[2], 4, 1.2);
-    { const B = []; for (const [v, z0, zb] of [[.28, 10, 0], [.72, 9, 0], [.28, 14.5, 4], [.72, 13, 4]]) for (let k = 0; k < 6; k++) { const u = (k + .5) / 6, b = Math.sin(u * Math.PI); B.push({ c: lift(x0 + .06 + (w - .12) * u, y0 + dd * v, z0 + b * zb), rx: 6.2 + hash(k, v * 9 + z0) * 1.6, ry: 3.6 + b * 1.2 }); }   // сено лежит в корытце (низ — вровень с бортом) и горкой поднимается над ним   // шапка сена: комья в два ряда, горкой к середине — объём, а не плоская стенка
+    if (!d.empty) { const B = []; for (const [v, z0, zb] of [[.28, 10, 0], [.72, 9, 0], [.28, 14.5, 4], [.72, 13, 4]]) for (let k = 0; k < 6; k++) { const u = (k + .5) / 6, b = Math.sin(u * Math.PI); B.push({ c: lift(x0 + .06 + (w - .12) * u, y0 + dd * v, z0 + b * zb), rx: 6.2 + hash(k, v * 9 + z0) * 1.6, ry: 3.6 + b * 1.2 }); }   // сено лежит в корытце (низ — вровень с бортом) и горкой поднимается над ним   // шапка сена: комья в два ряда, горкой к середине — объём, а не плоская стенка
       const H = win ? ['#f2ecd8', '#ddd2b4'] : ['#f0d47a', '#d9ae4a'];
       for (const o of B) { ctx.beginPath(); ctx.ellipse(o.c.x, o.c.y, o.rx + 1.1, o.ry + 1.1, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }   // общий контур
       for (const o of B) { ctx.beginPath(); ctx.ellipse(o.c.x, o.c.y, o.rx, o.ry, 0, 0, 7); const g = ctx.createLinearGradient(0, o.c.y - o.ry, 0, o.c.y + o.ry); g.addColorStop(0, H[0]); g.addColorStop(1, H[1]); ctx.fillStyle = g; ctx.fill(); }
@@ -10300,7 +10323,7 @@ const SPRITE_KEY = {
   house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
   doghouse: () => '', billboard: () => '', mill: () => (prodQ('mill') > 0) + ',' + S.started,
   tree: () => season().id, flowers: () => '', well: () => '', swing: () => S.up.cozy + '', fence: () => hens() + ',' + cows(), coop: () => S.coop.eggs + ',' + (S.coop.gold || 0) + ',' + hens(), barn: () => cows(),
-  trough: () => cows() + ',' + (S.night ? cowsFedTomorrow() : cowsFedToday()), reeds: () => season().id, fmill: () => fmPile(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
+  trough: () => cows() + ',' + (S.night ? cowsFedTomorrow() : cowsFedToday()) + season().id, reeds: () => season().id, fmill: () => fmPile(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
 };
 const mctx = document.createElement('canvas').getContext('2d');
 function syncState(dst, src) {   // перенести настройки линий и шрифта, которые предметы наследуют от основного холста
@@ -10390,7 +10413,7 @@ function draw(t) {
   if (!zoomSettled(t) || !bg.r || !inside(viewRect(), bg.r)) { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // фон и так закроет весь экран
   setWorld();
   drawBackdrop(t);
-  drawBigField(); drawStyGround(); drawRestoGround();
+  drawBigField(); drawStyGround(); drawRestoGround(); drawBarnGround();
   drawGroundGlow(t);
   drawZones();
   drawReserved();
@@ -13096,17 +13119,18 @@ function drawButcher(X, ya, yb) {   // мясная лавка: пристрой
   gface([R1, R2, dn(R2), dn(R1)], HP.trim[0], HP.trim[1], INK, OL);
   const RF = [R0, R1, R2, R3]; gface(RF, BARN_C.roof[0], BARN_C.roof[1], INK, OL); shingles([R0, R1, R2, R3], 3, 3);
 }
-function drawTrough() {
+function drawTrough() {   // двор коровника: ясли с сеном (пустые, если коровы не накормлены) и корыто с водой — как в загонах овец и свиней
   if (!cows()) return;
   const full = S.night ? cowsFedTomorrow() > 0 : cowsFedToday() > 0;
-  toonBox(14.1, 6.5, .8, .32, 7, ['#c9955c', '#a8783f'], ['#a8783f', '#8a5f30'], full ? ['#f2dc9a', '#e8cf86'] : ['#5b3a22', '#4a2e1a'], 0, 1.2);
-  if (full) for (let k = 0; k < 3; k++) { const p = lift(14.3 + k * .22, 6.66, 9); emoji(k % 2 ? '🌾' : '🌻', p.x, p.y, 7); }
+  drawPenProp({ p: 'rack', pen: 'barn', x0: 14.05, y0: 6.25, x1: 15.15, y1: 6.65, empty: !full });
+  drawPenProp({ p: 'water', pen: 'barn', x0: 15.3, y0: 6.3, x1: 15.95, y1: 6.75 });
 }
 
 function drawFence(d) {
   if (!(d.pen === 'barn' ? cows() : hens())) return;
   if (d.yv != null && d.yv !== Math.min(2, S.up.yard || 0)) return;   // забор вольера — только текущего размера
   if (d.pv != null && d.pv !== Math.min(3, S.up.pasture || 0)) return;
+  if (d.pen === 'barn') { penRail(d.a, d.b); penPost(d.b[0], d.b[1]); return; }   // двор коровника — та же изгородь, что у загонов овец и свиней
   const [ax, ay] = d.a, [bx, by] = d.b;
   for (const z of [4, 9]) { const p = lift(ax, ay, z), q = lift(bx, by, z); seg(p, q, INK, 3.4); seg(p, q, '#e0b277', 2); }
   for (const [x, y] of [[ax, ay], [bx, by]]) { vline(x, y, 0, 12.5, INK, 4.2); vline(x, y, 0, 12, '#b88550', 2.6); vline(x - .015, y, 1, 11.5, 'rgba(255,230,190,.55)', .9); }
@@ -13227,30 +13251,45 @@ function drawOrchardTree(i, t) {
 }
 
 
-function drawCow(c, t) {
-  const p = iso(c.x, c.y), lie = S.night && !c.moving;
+function drawCow(c, t) {   // корова: объём внутри контура (тень снизу, блик сверху, пятна по клипу), белые ноги с копытцами, хвост с кисточкой, рожки, ушки, розовый нос с ноздрями
+  const p = iso(c.x, c.y), lie = S.night && !c.moving, OL = 1.3, W = '#fbfaf5', WS = '#e4ddd0', BK = '#2f2824', PK = '#f2b0bc';
   const bob = c.moving ? Math.abs(Math.sin(c.phase)) * 1 : 0;
-  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 15, 5, 0, 0, 7); ctx.fill();
+  { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(30,40,15,.3)'); g.addColorStop(1, 'rgba(30,40,15,0)'); ctx.save(); ctx.translate(p.x + 1, p.y); ctx.scale(17, 5.5); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fillStyle = g; ctx.fill(); ctx.restore(); }
   ctx.save(); ctx.translate(p.x, p.y - bob); if (c.flip) ctx.scale(-1, 1);
-  const by = lie ? -7 : -14, sw = c.moving ? Math.sin(c.phase) * 2 : 0;
-  if (!lie) {   // ноги
-    ctx.strokeStyle = '#3a2a22'; ctx.lineWidth = 2.6;
-    for (const [x, k] of [[-8, 1], [-4, -1], [5, 1], [9, -1]]) { ctx.beginPath(); ctx.moveTo(x, by + 3); ctx.lineTo(x + sw * k, -1); ctx.stroke(); }
-  }
-  ctx.strokeStyle = '#3a2a22'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-12, by - 2); ctx.quadraticCurveTo(-16, by + 2, -15, by + 7); ctx.stroke();   // хвост
-  ctx.fillStyle = '#fbfaf5'; ctx.beginPath(); ctx.ellipse(0, by, 13, 7.5, 0, 0, 7); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
-  ctx.fillStyle = '#2b2522';   // пятна
-  for (const [x, y, rx, ry] of [[-5, -2, 4, 3], [4, 2, 3.5, 2.5], [-8, 3, 2.5, 2]]) { ctx.beginPath(); ctx.ellipse(x, by + y, rx, ry, .3, 0, 7); ctx.fill(); }
-  if (!lie) { ctx.fillStyle = '#f2a7b5'; ctx.beginPath(); ctx.ellipse(1, by + 7, 3, 2, 0, 0, 7); ctx.fill(); }   // вымя
-  const graze = !c.moving && !lie && c.graze ? 6 : 0;   // щиплет травку
-  const hx = 13, hy = by - 5 + graze;
-  ctx.fillStyle = '#fbfaf5'; ctx.beginPath(); ctx.ellipse(hx, hy, 5.5, 5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
-  ctx.fillStyle = '#f2b8c2'; ctx.beginPath(); ctx.ellipse(hx + 3.5, hy + 2.5, 3.2, 2.6, 0, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#e6d6a0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx - 2, hy - 4); ctx.lineTo(hx - 4, hy - 8); ctx.moveTo(hx + 1, hy - 4.5); ctx.lineTo(hx + 1.5, hy - 9); ctx.stroke();
-  ctx.fillStyle = '#2b2522'; ctx.beginPath(); ctx.ellipse(hx - 5, hy - 2, 2.5, 1.4, -.4, 0, 7); ctx.fill();   // ухо
-  if (lie) { ctx.strokeStyle = '#222'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(hx + .5, hy - 1); ctx.lineTo(hx + 2.5, hy - 1); ctx.stroke(); }
-  else circle(hx + 1.5, hy - 1.2, .9, '#222');
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const by = lie ? -7 : -15, sw = c.moving ? Math.sin(c.phase) * 2 : 0;
+  const leg = (x, k, near) => { const x1 = x + sw * k; shape([{ x: x - 1.7, y: by + 4 }, { x: x + 1.7, y: by + 4 }, { x: x1 + 1.6, y: -.6 }, { x: x1 - 1.6, y: -.6 }]); ctx.fillStyle = near ? W : WS; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+    shape([{ x: x1 - 1.6, y: -2.6 }, { x: x1 + 1.6, y: -2.6 }, { x: x1 + 1.7, y: -.4 }, { x: x1 - 1.7, y: -.4 }]); ctx.fillStyle = '#4a3a30'; ctx.fill(); ctx.stroke(); };   // копытце
+  if (!lie) { leg(-4.5, -1, 0); leg(9.5, 1, 0); leg(-8, 1, 1); leg(6, -1, 1); }   // ноги — из-под живота: дальние в тени, ближние светлее
+  // хвост с кисточкой
+  { const a = { x: -12.5, y: by - 3 }, m = { x: -16.5, y: by + 1 }, e = { x: -15.5, y: by + 7 + (lie ? -3 : 0) };
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(m.x, m.y, e.x, e.y); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke(); ctx.strokeStyle = W; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 1.4, 1.7, 2.4, .2, 0, 7); ctx.fillStyle = BK; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke(); }
+  if (!lie) { // вымя с соском — под животом
+    ctx.beginPath(); ctx.ellipse(1.5, by + 6.6, 3.6, 2.4, 0, 0, 7); ctx.fillStyle = PK; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke();
+    for (const x of [0, 3]) { ctx.beginPath(); ctx.ellipse(x, by + 9, .8, 1.2, 0, 0, 7); ctx.fillStyle = PK; ctx.fill(); ctx.stroke(); } }
+  // тело
+  const body = () => { ctx.beginPath(); ctx.ellipse(0, by, 13.5, 7.8, 0, 0, 7); };
+  body(); ctx.fillStyle = W; ctx.fill(); ctx.save(); body(); ctx.clip();
+  ctx.beginPath(); ctx.ellipse(3, by - 5, 5, 1.6, -.08, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();   // блик на белом
+  ctx.fillStyle = BK; for (const blob of [[[-6, -3, 4.2], [-3, -4.5, 3], [-7.5, 1, 2.6]], [[5, 1.5, 3.4], [7.5, -1, 2.4]], [[-10.5, 4.5, 2.4]], ]) { ctx.beginPath(); for (const [x, y, r] of blob) { ctx.moveTo(x + r, by + y); ctx.arc(x, by + y, r, 0, 7); } ctx.fill(); }   // пятна
+  ctx.beginPath(); ctx.ellipse(1, by + 6.5, 15, 4.8, 0, 0, 7); ctx.fillStyle = 'rgba(120,95,70,.22)'; ctx.fill();   // тень снизу
+  ctx.restore(); body(); ctx.strokeStyle = INK; ctx.lineWidth = OL; ctx.stroke();
+  // голова
+  const graze = !c.moving && !lie && c.graze ? 6 : 0, hx = 13.5, hy = by - 5 + graze;
+  for (const [dx, a] of [[-1.6, -.5], [2.2, .35]]) { const b = { x: hx + dx, y: hy - 4.2 }, e = { x: hx + dx + Math.sin(a) * 3.6, y: hy - 8.4 }; seg(b, e, INK, 2.8); seg(b, e, '#f1e2b8', 1.4); }   // рожки
+  ctx.beginPath(); ctx.ellipse(hx - 5.2, hy - 2.2, 3, 1.6, -.45, 0, 7); ctx.fillStyle = BK; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke();   // ухо
+  ctx.beginPath(); ctx.ellipse(hx - 5, hy - 2.1, 1.7, .7, -.45, 0, 7); ctx.fillStyle = '#e59aa8'; ctx.fill();
+  const head = () => { ctx.beginPath(); ctx.ellipse(hx, hy, 5.4, 5.6, .15, 0, 7); };
+  head(); ctx.fillStyle = W; ctx.fill(); ctx.save(); head(); ctx.clip();
+  ctx.beginPath(); ctx.ellipse(hx - 3.2, hy - 2.6, 3.8, 3.6, 0, 0, 7); ctx.fillStyle = BK; ctx.fill();   // пятно у уха
+  ctx.beginPath(); ctx.ellipse(hx - 1, hy + 4.2, 6, 2.4, 0, 0, 7); ctx.fillStyle = 'rgba(120,95,70,.2)'; ctx.fill();
+  ctx.restore(); head(); ctx.strokeStyle = INK; ctx.lineWidth = OL; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(hx + 3.4, hy + 2.6, 3.4, 2.7, .1, 0, 7); ctx.fillStyle = PK; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();   // нос
+  for (const dx of [2.3, 4.6]) { ctx.beginPath(); ctx.ellipse(hx + dx, hy + 2.6, .55, .8, 0, 0, 7); ctx.fillStyle = '#b8606e'; ctx.fill(); }   // ноздри
+  if (lie) { ctx.strokeStyle = '#222'; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(hx + .3, hy - 1.4); ctx.quadraticCurveTo(hx + 1.6, hy - .6, hx + 2.8, hy - 1.4); ctx.stroke(); }
+  else { circle(hx + 1.6, hy - 1.4, 1.05, '#222'); circle(hx + 1.95, hy - 1.75, .35, '#fff'); }
+  ctx.lineCap = 'butt';
   ctx.restore();
 }
 
@@ -15572,6 +15611,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-17.284', t: 'Коровы и их двор', items: [
+    ['🐄', 'Новые коровы', 'Коровы стали объёмнее и милее: рожки, ушки, розовый нос, копытца и хвост с кисточкой.'],
+    ['🌾', 'Ясли и поилка', 'Во дворе коровника появились ясли — сено в них, когда коровы накормлены, — и корыто с водой.'],
+    ['🌱', 'Трава во дворе', 'Сочная трава, тропинка от коровника к яслям и редкий клевер. Зимой двор под снегом.'],
+  ] },
   { v: '2026-12-17.283', t: 'Телефон не греется', items: [
     ['🚂', 'Поезд стал лёгким', 'Поезд у вокзала и в пути больше не нагружает телефон: игра идёт плавнее, телефон не греется и батарея садится медленнее. Выглядит всё так же.'],
   ] },
