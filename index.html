@@ -11191,6 +11191,7 @@ function ghFlush() {
   ctx.lineCap = 'butt';
 }
 function drawGlass(d) {
+  if (d.a[0] === 13 && d.a[1] === 8 && d.b[0] === 14 && d.b[1] === 8) softShadow(13, 8, 16, 10, .2);   // тень теплицы — с первой задней стенкой, раньше грядок; стекло — тень светлее
   if (S.up.greenhouse < (d.g === 'gh2' ? 3 : 1)) return;
   const [ax, ay] = d.a, [bx, by] = d.b, H = GH_H, FH = GH_FH, alongX = ay === by, back = d.back;
   const P = (u, z) => lift(ax + (bx - ax) * u, ay + (by - ay) * u, z);
@@ -11245,9 +11246,11 @@ function drawGhRoof(d) {
   for (const x of [13, 14, 15]) ghBar(lift(x, 8, H), lift(x, 8, H - 6), 2.4, false, true);
   ghFlush();
   // задние стропила — поверх обвязки, со своим контуром; снизу конец вливается в стойку (стойка белым поверх нижней половины торца)
-  { const e = 1.6, dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), nx = dy / L, ny = -dx / L;   // ничего выше верхнего края задней балки
+  const backClip = () => { const e = 1.6, dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), nx = dy / L, ny = -dx / L;   // ничего выше верхнего края задней балки
     const p = (q, k) => ({ x: q.x + nx * e - dx * k, y: q.y + ny * e - dy * k });
-    ctx.save(); ctx.beginPath(); const a0 = p(A, 4 / L), b0 = p(B, -4 / L); ctx.moveTo(a0.x, a0.y); ctx.lineTo(b0.x, b0.y); ctx.lineTo(b0.x, b0.y + 60); ctx.lineTo(a0.x - 44, a0.y + 60); ctx.lineTo(a0.x - 44, a0.y - 1); ctx.closePath(); ctx.clip();
+    ctx.beginPath(); const a0 = p(A, 4 / L), b0 = p(B, -4 / L); ctx.moveTo(a0.x, a0.y); ctx.lineTo(b0.x, b0.y); ctx.lineTo(b0.x, b0.y + 60); ctx.lineTo(a0.x - 44, a0.y + 60); ctx.lineTo(a0.x - 44, a0.y - 1); ctx.closePath(); ctx.clip(); };
+  {
+    ctx.save(); backClip();
     GHB = []; for (const k of [14, 15]) ghBar(lift(k, 8, H), lift(k, 9, R), 1.3); ghBar(A, R1); ghFlush(); ctx.restore(); }
   GHB = []; for (const x of [13, 14, 15]) ghBar(lift(x, 8, H + 1.1), lift(x, 8, H - 6), 2.4, false, true); for (const x of [14, 15]) ghBar(lift(x - .12, 8, H), lift(x + .12, 8, H), 2.4, false, true); ghFlush();   // торец стропила целиком уходит в стойку
   GHB = []; ghBar(A, D, 2.4); ghBar(D, C, 2.4); ghBar(B, C, 2.4); postTops(H); ghBar(lift(13, 8, H + 1.1), lift(13, 8, H - 6), 2.4, false, true); ghBar(A, lift(13.12, 8, H), 2.4, false, true); ghBar(A, lift(13, 8.12, H), 2.4, false, true);   // угол: стойка и обе балки — одним белым
@@ -11261,7 +11264,11 @@ function drawGhRoof(d) {
   ghBar(R1, R2, 2.6, true, true); ghDot(R1, 1.3, GH_FR);   // конёк: у правого конца упирается в стойку фронтона, левый угол скруглён
   ghFlush();
   GHB = [];   // конёк вливается в стойку фронтона
-  ghBar(R2, mix(R2, R1, .05), 2.6, false); ghBar(R2, lift(16, 9, R - 5), 2.4, false);
+  ghBar(R2, mix(R2, R1, .05), 2.6, false); ghBar(R2, lift(16, 9, R - 5), 2.4, false); ghFlush();
+  ctx.save(); backClip(); GHB = []; ghBar(A, mix(A, R1, .35), 2, false);
+  { const u = (q) => { const l = Math.hypot(q.x - A.x, q.y - A.y); return { x: (q.x - A.x) / l, y: (q.y - A.y) / l }; }, a = u(R1), b = u(D), m = Math.hypot(a.x + b.x, a.y + b.y);
+    ghBar(A, { x: A.x + (a.x + b.x) / m * 7, y: A.y + (a.y + b.y) / m * 7 }, 1.6, false); }   // кончик клина между стропилом и балкой A–D — белым
+  ghFlush(); ctx.restore(); GHB = [];   // у угла A стропило вливается в балку A–D: без черты в белом
   ghFlush();
   GHB = [];   // передний карниз: стропила вливаются в балку и стойку — без черт внутри стыка
   for (const x of [14, 15]) { const J = lift(x, 10, H); ghBar(J, mix(J, lift(x, 9, R), .16), 1.6, false); ghBar(lift(x - .14, 10, H), lift(x + .14, 10, H), 2.4, false); ghBar(J, lift(x, 10, H - 6), 2.4, false); }
