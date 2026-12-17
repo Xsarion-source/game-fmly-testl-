@@ -435,6 +435,11 @@
 .fg-btn.hot { background: linear-gradient(#ff8a6e, #e8453a); border-color: #b8322a; box-shadow: 0 5px 0 #8f241e, 0 8px 16px rgba(0,0,0,.25); color: #fff; animation: fgPulse .35s ease-in-out infinite alternate; }
 .fg-btn.calm { background: linear-gradient(#f3ead6, #e2d2b0); border-color: #c9b48c; box-shadow: 0 5px 0 #b09a70; color: #8a7458; }
 @keyframes fgPulse { to { transform: translateX(-50%) scale(1.08); } }
+#fgLure { position: absolute; left: 0; right: 0; bottom: calc(86px + env(safe-area-inset-bottom)); display: flex; gap: 8px; justify-content: center; pointer-events: none; }
+#fgLure button { pointer-events: auto; height: 40px; padding: 0 12px; border-radius: 20px; font: 800 15px system-ui, sans-serif; color: #5a3a24; background: #fffaf0; border: 2.5px solid #5a3a24; box-shadow: 0 3px 0 rgba(90,58,36,.35); }
+#fgLure button.on { background: linear-gradient(#ffe27a, #f4a92b); border-color: #c98f1c; }
+#fgLure button:disabled { opacity: .45; }
+#fgLure small { font-size: 11px; font-weight: 700; color: #7a6650; margin-left: 3px; }
 #fishRes { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
 .fg-card { pointer-events: auto; position: relative; background: #fffaf0; border: 3px solid #5a3a24; border-radius: 20px; padding: 14px 18px 16px; text-align: center; min-width: 250px; max-width: 86%; box-shadow: 0 6px 0 rgba(90,58,36,.35); animation: fgPop .28s ease-out; }
 .fg-card b { display: block; font-size: 21px; color: #4a2e18; } .fg-card small { display: block; color: #7a6650; margin: 4px 0 12px; font-size: 13px; }
@@ -866,7 +871,7 @@
 </div>
 
 <div id="overlay"><div id="sheetTitle"></div><div id="sheet"></div></div>
-<div id="fishUI"><canvas id="fishCv" onpointerdown="fgTap(event)"></canvas><button id="fishX" onclick="closeFishing()">✕</button><button id="fgBtn" class="fg-btn" onpointerdown="fgTap(event)"></button><div id="fishRes"></div></div>
+<div id="fishUI"><canvas id="fishCv" onpointerdown="fgTap(event)"></canvas><button id="fishX" onclick="closeFishing()">✕</button><button id="fgBtn" class="fg-btn" onpointerdown="fgTap(event)"></button><div id="fgLure"></div><div id="fishRes"></div></div>
 <div id="toast"></div>
 <div id="lvlUp" onclick="if (event.target === this) closeLvl()"><div class="lu-card">
   <div class="lu-burst" id="luBurst">🎉</div><div class="lu-star" id="luStar">⭐</div><div class="lu-n" id="luN">2</div>
@@ -1209,6 +1214,7 @@ const UPGRADES = {
   sty: { name: 'Свинарник', ico: '🐖', desc: l => l === 0 ? 'Сарайчик с загоном и лужей справа от склада и 2 свиньи. Ночью корми их кормом из кормоцеха (из 🥕 и 🫜) или овощами — днём каждая сытая свинья даёт 2 🥓 бекона' : `+1 свинья и +1 место в загоне (свиней ${pigN()}, мест ${styCap()}). Сытые свиньи приносят поросят 🐷 — они подрастают в свиней`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.store >= 1, needText: 'Откроется, когда построишь склад 📦' },
   station: { name: 'Ж/Д станция', ico: '🚉', desc: () => 'Станция «Солнечная» за рекой, у самых путей: перрон, вокзал с часами и навес. Каждое утро, кроме воскресенья, поезд встаёт у перрона и стоит до вечера', cost: () => 80000, max: 1 },
   winery: { name: 'Винодельня', ico: '🍷', desc: l => l === 0 ? 'Каменная винодельня в глубине Цехового двора: виноград 🍇 из особого вагона выдерживают в бочках — получается красное 🍷 и игристое 🥂 вино. Глинтвейн — на следующем уровне' : `${l + 1} уровень: ${recipesAt('winery', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5][l + 1]} раза быстрее`, cost: l => [30000, 45000][l], max: 2, need: () => (S.up.station || 0) > 0 && yardOpen(), needText: 'Откроется, когда будут станция 🚉 и Цеховой двор (ткацкая или кухня)' },
+  tackle: { name: 'Снасти для рыбалки', ico: '🎣', desc: l => l === 0 ? 'Крепкая удочка: леска лучше держит рывки рыбы. Новая наживка — кукуруза 🌽 со склада: на неё клюёт лещ' : 'Длинные мостки и спиннинг: заброс дальше, леска ещё крепче. Новая наживка — мясо 🥩: на него берут щука и сом', cost: l => [4000, 15000][l], max: 2, need: () => fishOn(), needText: 'Откроется, когда дед Матвей подарит удочку 🎣' },
   truffle: { name: 'Трюфели', ico: '🍄', desc: () => `Свиньи учатся искать трюфели: каждая сытая свинья иногда находит в загоне 🍄 — несколько штук в неделю. Трюфель дорогой — ${GOODS.truffle.price}💰. С маслопрессом из трюфеля и масла делается трюфельное масло`, cost: () => 40000, max: 1, need: () => S.up.sty >= 1, needText: 'Откроется, когда построишь свинарник 🐖' },
   fold: { name: 'Овчарня', ico: '🐑', desc: l => l === 0 ? 'Овчарня с загоном за рекой и 2 овцы. Шерсть 🐑 отрастает за полдня — стриги у калитки загона или назначь помощнику роль «Овцы»' : `+2 овцы (сейчас ${sheepN()})`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.east >= 1, needText: 'Откроется, когда откроешь зону «За рекой» 🚜' },
   press: { name: 'Соки и варенье', ico: '🧃🍎', desc: l => l === 0 ? 'Домик в саду: пресс давит яблочный сок 🧃, котёл варит яблочное варенье с сахаром — по 2 банки за раз. Другие соки и варенья — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('press', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Пресс и котёл работают в ${[1, 1.5, 2][l]} раза быстрее`, cost: l => [60000, 70000, 100000][l], max: 3, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
@@ -1228,9 +1234,9 @@ const UPGRADES = {
 };
 
 // с какого уровня фермы ⭐ открывается улучшение (уже купленное не закрывается никогда)
-const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, station: 30, truffle: 31, winery: 32 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
+const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 2, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, station: 30, truffle: 31, winery: 32, tackle: 16 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
 // уровень фермы для следующего уровня здания: [для 1-го, 2-го, …] (у остальных улучшений — только для первой покупки)
-const UP_LVLS = { resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32], winery: [32, 34] };
+const UP_LVLS = { tackle: [16, 25], resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32], winery: [32, 34] };
 // в строке улучшения — уровень, который покупаешь (на максимуме — «макс.»); у разовых улучшений уровня нет
 const upTag = (l, max) => max <= 1 ? '' : ` <small>ур. ${Math.min(l + 1, max)}${l >= max ? ' · макс.' : ''}</small>`;
 const upLvl = key => UP_LVLS[key] ? (UP_LVLS[key][S.up[key]] ?? 0) : S.up[key] ? 0 : UP_LVL[key] || 1;
@@ -1479,7 +1485,7 @@ decor.push({ kind: 'fmill', x: FM_CELLS.x0, y: FM_CELLS.y0, z: FM_CELLS.x1 + 1 +
 deco('dairy', { kind: 'dairy', z: 17 + 2 + 8 + 2 - 1.01, fp: [[17, 8, 19, 10]], on: () => S.up.dairy });
 decor.push({ kind: 'garage', x: GARAGE.x, y: GARAGE.y, z: GARAGE.x + GARAGE.y + 3 + 3 - 1.01, fp: [[GARAGE.x, GARAGE.y, GARAGE.x + 3, GARAGE.y + 3]], on: () => eastOpen() }, { kind: 'bales', x: 51, y: 14, z: 51 + 14 + 1 }, { kind: 'foldB', x: 43, y: 9, z: 43 + 9 + 2 + 2 - 1.01, fp: [[43, 9, 45, 11]], on: () => S.up.fold });
 decor.push({ kind: 'matvey', x: 35.5, y: 27.5, z: 35.5 + 27.5 + .2 },   // дед Матвей на мостках (MATVEY)
-   { kind: 'lakePier', x: 34, y: 27, z: 34 + 27 - 2 }, { kind: 'lakeBoat', x: 38, y: 26, z: 38 + 26.5 }, { kind: 'reeds', x: 34, y: 24, z: 34 + 24 - 1 });
+   { kind: 'lakePier', x: 34, y: 27, z: 34 + 27 - 2 }, { kind: 'lakeBoat', x: 38, y: 26, z: 34 + 26 - 3 }, { kind: 'reeds', x: 34, y: 24, z: 34 + 24 - 1 });
 decor.push({ kind: 'footDeck', x: W, y: 8, z: W + 8 - .3 }, { kind: 'footFront', x: W + 3, y: 9, z: W + 3.6 + 8.9 });   // настил — после ограды фермы (z до W + 7.6), иначе забор поверх перил; пешеходный мостик за реку
 // свинарник: сарайчик 2×2 у дальнего края поляны за складом, загон 6×6 перед ним, калитка слева; MUD — лужа в загоне
 const STY = { x: 19, y: -12 }, SPEN = { x0: 15, y0: -10, x1: 21, y1: -4 }, STY_SPOT = { x: 14, y: -7 }, MUD = { x: 18.5, y: -6.4, rx: 1.5, ry: 1 };
@@ -1808,7 +1814,7 @@ S.up.milker ??= 0; S.up.clover ??= 0; S.up.pasture ??= 0; S.up.tank ??= 0;
 S.up.feedmill ??= 0; S.fm ??= { hen: { q: 0, t: 0, out: 0 }, cow: { q: 0, t: 0, out: 0 } };
 S.fm.pig ??= { q: 0, t: 0, out: 0 }; S.up.sty ??= 0; S.sty ??= { fedDay: 0, fed: 0, b: 0, t: 0, day: 0 };   // свинарник
 S.up.resto ??= 0; S.resto ??= { m: {}, cash: 0, t: 0, off: 0, wk: null, day: 0, e: 0, ey: 0 }; S.resto.st ??= 0; S.resto.fd ??= 0; S.resto.ft ??= 0; S.resto.bqN ??= 0;   // ресторан: меню по разделам, касса, выручка сегодня/вчера
-S.sty.extra ??= 0; S.sty.lets ??= []; S.sty.tr ??= 0; S.up.truffle ??= 0; S.fish ??= { d: 0, bait: 0, n: 0, got: {}, rod: 0 }; S.fish.rod ??= 0; S.quests ??= {}; S.up.station ??= 0; S.st ??= { day: 0, got: {} }; S.st.fx ??= { bed: 0, tree: 0 }; S.st.sh ??= {};   // выросшие из поросят, поросята (день рождения), найденные трюфели
+S.sty.extra ??= 0; S.sty.lets ??= []; S.sty.tr ??= 0; S.up.truffle ??= 0; S.fish ??= { d: 0, bait: 0, n: 0, got: {}, rod: 0 }; S.fish.rod ??= 0; S.up.tackle ??= 0; S.fish.lure ??= 'worm'; S.quests ??= {}; S.up.station ??= 0; S.st ??= { day: 0, got: {} }; S.st.fx ??= { bed: 0, tree: 0 }; S.st.sh ??= {};   // выросшие из поросят, поросята (день рождения), найденные трюфели
 if (!S.mig.ads4) { S.mig.ads4 = 1; S.up.ads = [0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4][Math.min(10, S.up.ads || 0)]; }   // реклама: было 10 уровней по +0,5 покупателя, стало 4 — покупателей не меньше
 if (!S.mig.fm) {   // кормоцех: у кого уже есть куры или коровы — получают его в подарок с запасом корма; сеновал убран — деньги за него вернули
   S.mig.fm = 1;
@@ -1874,7 +1880,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-18.289';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-18.291';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -4138,6 +4144,7 @@ const LETTERS = {
   b_kitchen: () => ({ text: [grannyHi(), 'Своя кухня! Зимой, когда поле спит, из огурцов и салата теплицы получаются отличные салаты и соленья. А летом вари супы и рагу.'] }),
   b_winery: () => ({ text: [grannyHi(), 'Своя винодельня! Виноград привозит особый вагон — бери ящиками, пока он у перрона. Вину нужно время в бочке, не торопи его. А зимой свари глинтвейн с апельсином и корицей — согреет всех.'] }),
   b_weave: () => ({ text: [grannyHi(), 'Ткацкая мастерская! Тёплые носки и пледы зимой разбирают первыми — вот увидишь. А пряжу сначала спряди, без неё не повяжешь.'] }),
+  b_tackle: () => ({ text: [grannyHi(), 'Дед Матвей заходил — хвалит тебя: говорит, с крепкой удочкой и леща вытащишь. Лещ любит кукурузу, а сидит подальше от берега — закидывай дальше!'] }),
   b_truffle: () => ({ text: [grannyHi(), 'Трюфели! Свинья их носом под землёй чует — ни одна собака так не умеет. Гриб невзрачный, а стоит как целый мешок бекона. Береги своих хрюшек!'] }),
   b_sty: () => ({ text: [grannyHi(), 'Свинки! Они только с виду неряхи — в луже валяются, чтобы не жарко было. Корми их морковкой да свёклой, и бекон будет каждый день.'] }),
   b_fold: () => ({ text: [grannyHi(), 'Овечки! Я в молодости сама пряла — шерсть у них отрастает быстро, только успевай стричь. Будет из чего вязать долгими зимними вечерами.'] }),
@@ -7104,6 +7111,7 @@ function buyUpgrade(key) {
     syncHens();
   }
   if (key === 'barn') syncCows();
+  if (key === 'tackle') { pierSync(); NEAR = null; }
   if (key === 'pasture') applyPasture();
   applyLots();
   if (blocked[Math.floor(P.y)]?.[Math.floor(P.x)]) { P.x = HOME.x + .5; P.y = HOME.y + .5; }
@@ -7113,6 +7121,7 @@ function buyUpgrade(key) {
     east: ['', '🚜 За рекой открыто! Дядя Миша уже заводит трактор — тапни на поле, чтобы выбрать, что сеять', '🌾 Третья полоса вспахана', '🌻 Четвёртая полоса вспахана'][S.up.east], motor: '⚙️ Трактор с новым мотором ездит быстрее', far: S.up.far === 1 ? '🌾 Дальнее поле вспахано! Выбери семена в «Засеять» и тапни по грядкам за складом' : '🌾 На дальнем поле ещё 6 грядок', winery: S.up.winery === 1 ? '🍷 Винодельня готова! Тапни на неё — заложи виноград в бочки' : '🍷 Винодельня 2 ур.: глинтвейн, и бочки работают быстрее', weave: S.up.weave === 1 ? '🧶 Ткацкая мастерская готова! Тапни на неё — спряди пряжу из шерсти' : `🧶 Ткацкая мастерская ${S.up.weave} ур.: новые вещи`, fold: S.up.fold === 1 ? '🐑 Овчарня готова! Когда шерсть отрастёт — тапни на загон, фермер острижёт овец' : '🐑 В загоне новые овцы', combine: '🌾 Комбайн прицеплен — урожая с полосы больше',
     grove: ['', '🌸 Сад и цветы открыт! Тапни на лунку — посадишь вишню, а цветы сажай через «Засеять»', '🍐 Ряд груш и новые грядки готовы', '🍑 Ряд персиков и новые грядки готовы'][S.up.grove],
     station: '🚉 Станция «Солнечная» готова! Завтра утром поезд остановится у перрона',
+    tackle: S.up.tackle >= 2 ? '🎣 Мостки стали длиннее, а в руках — спиннинг! Наживка из мяса 🥩 — для щуки и сома' : '🎣 Крепкая удочка готова! В воскресенье выбери наживку: на кукурузу 🌽 клюёт лещ',
     truffle: '🍄 Свиньи учатся искать трюфели! Корми их ночью — днём в загоне будут находки',
     oilpress: '🫗🌻 Маслопресс готов! Ночью засыпай 🌻 на мельнице — утром будет подсолнечное масло',
     land: '🚜 Новые грядки готовы', orchard: '🌳 Сад готов — тапни на место, чтобы посадить яблоню',
@@ -7160,7 +7169,7 @@ function buyUpgrade(key) {
 function upSpot(key) {
   const l = S.up[key];
   return {
-    far: PLOT_SLOTS[Math.min(MAX_PLOTS + 6 * (S.up.far || 0), PLOT_SLOTS.length - 1)], weave: { x: 28, y: -3 }, winery: { x: 29, y: -8 }, kitchen: { x: 31, y: -3 }, fridge: { x: 33, y: -3 }, resto: { x: 2, y: -3 }, station: { x: 46, y: -10 }, fold: { x: 43, y: 11 }, sty: { x: STY_SPOT.x, y: STY_SPOT.y }, truffle: { x: STY_SPOT.x, y: STY_SPOT.y }, east: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
+    far: PLOT_SLOTS[Math.min(MAX_PLOTS + 6 * (S.up.far || 0), PLOT_SLOTS.length - 1)], weave: { x: 28, y: -3 }, winery: { x: 29, y: -8 }, kitchen: { x: 31, y: -3 }, fridge: { x: 33, y: -3 }, resto: { x: 2, y: -3 }, station: { x: 46, y: -10 }, fold: { x: 43, y: 11 }, sty: { x: STY_SPOT.x, y: STY_SPOT.y }, truffle: { x: STY_SPOT.x, y: STY_SPOT.y }, tackle: { x: 36, y: LK_ROW }, east: { x: 49, y: 11 }, grove: { x: -7, y: 9 }, press: { x: -2, y: 4 }, hive: { x: -12, y: 11 }, floral: { x: -2, y: 12 }, giftwrap: { x: -2, y: 12 }, store: { x: 12, y: -1 }, land: PLOT_SLOTS[Math.min(S.plots.length, MAX_PLOTS - 1)], orchard: ORCHARD_SLOTS[Math.min((S.up.orchard || 0) * 2, 3)],
     coop: at('coop', 8, 10), nests: at('coop', 8.6, 9), rooster: at('coop', 6.6, 10.2), yard: at('coop', 9.4, 11), barn: at('barn', 14, 5), milker: at('barn', 16.4, 2.6), clover: at('barn', 15, 4), feedmill: { x: 16, y: 0.5 }, tank: at('barn', 16.4, 2.6), butcher: at('barn', 16.4, 2.6), pasture: at('barn', 12.5, 6), clear: S.up.clear ? at('dairy', 18, 9) : at('mill', 18, 5), mill: at('mill', 18, 5), dairy: at('dairy', 17, 9), millBin: at('mill', 18, 5), stones: at('mill', 18, 5), oilpress: at('mill', 18, 5), dairyBin: at('dairy', 17, 9), dhouse: at('dairy', 17, 9), churn: at('dairy', 17, 9), greenhouse: at('gh', 14, S.up.greenhouse ? 9 : 8), helper: at('home', 3, 3),
     house: at('home', 2, 2), bakery: at('home', 4, 3), trays: at('home', 4, 2), cozy: COZY_SPOTS[Math.min(l, 4)], ads: at('ads', 12, 10),
     fert: at('fert', 9, 1), sign: at('stall', 4, 10), slots: at('stall', 3, 10), stall2: at('stall', 0, 10), seasonstand: at('stall', 2, 10), fairstall: { x: 21 + 2 * Math.min(l, 1), y: 23 }, fairbake: { x: 16, y: 28 }, bench: BENCHES[Math.min(l, BENCHES.length - 1)],
@@ -10244,6 +10253,7 @@ const bg = { cv: document.createElement('canvas'), key: '', r: null, ox: 0, oy: 
 // за ними никто не ходит, перекрывать некого, а рисовать их по одному каждый кадр дорого
 let bakedTrees = null, bakedFor = -1, liftedKeys = new Set(), liftedOut = [];
 // дерево леса за краем фермы (то же правило, что в drawOutside): размер или 0
+const LAKE_TREES = { '31,23': 1.05, '30,25': .85, '32,29': .95, '30,31': 1.1, '35,21': .9, '37,20': 1.15, '34,31': .8, '36,33': 1.05, '32,26': .8, '28,27': 1, '29,29': .9, '27,23': 1.1, '33,32': .9, '38,34': 1, '31,33': 1.15 };   // клетки вокруг озера (не на тропинке и мостках)
 function outTreeAt(x, y) {
   if (S.up?.store > 0 && ((x === -2 && y === 0) || (x === -1 && y === 1))) return x === -1 ? 0.8 + hash(0, -2) * 0.45 : 0;   // дерево у поворота грузовика — на клетку вглубь угла, чтобы кузов его не задевал
   if (x >= 0 && y >= 0 && x < W && y < H) return 0;
@@ -10258,6 +10268,7 @@ function outTreeAt(x, y) {
   if (S.up?.sty > 0 && x === SPEN.x1 + 1 && y >= STY.y - 1 && y <= 0) return 0;   // у загона свиней лес отступает — кроны не закрывают свинок
   if (eastOpen() && ((x >= EAST.x0 - 1 && x <= EAST.x1 + 2 && y >= EAST.y0 && y < ROAD) || (x >= W && y >= 7 && y <= 9))) return 0;   // за рекой лес отступает от поля и дорожки
   if (S.up?.grove && x >= GROVE.x0 - 1 && x <= GROVE.x1 + 2 && y >= GROVE.y0 - 1 && y <= GROVE.y1 + 3) return 0;   // вокруг открытого сада лес отступает — грядки не прячутся за кронами   // открытая зона — расчищена   // река, берег, насыпь, просека вокруг будущей зоны
+  if (LAKE_TREES[x + ',' + y]) return LAKE_TREES[x + ',' + y];   // у озера — несколько деревьев, чтобы берег не был лысым
   if (meadowAt(x, y)) return groveAt(x, y) ? 0.75 + hash(y, x) * 0.4 : 0;
   return behind && !edgeTree(x, y) && hash(x, y) > (x < -2 || y < -2 || x > W + 4 ? 0.45 : 0.55) ? 0.8 + hash(y, x) * 0.45 : 0;
 }
@@ -10468,7 +10479,7 @@ const SPRITE_KEY = {
   house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
   doghouse: () => '', billboard: () => '', mill: () => (prodQ('mill') > 0) + ',' + S.started,
   tree: () => season().id, flowers: () => '', well: () => '', swing: () => S.up.cozy + '', fence: () => hens() + ',' + cows(), coop: () => S.coop.eggs + ',' + (S.coop.gold || 0) + ',' + hens(), barn: () => cows(),
-  trough: () => cows() + ',' + (S.night ? cowsFedTomorrow() : cowsFedToday()) + season().id, reeds: () => season().id, fmill: () => fmPile(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
+  trough: () => cows() + ',' + (S.night ? cowsFedTomorrow() : cowsFedToday()) + season().id, reeds: () => season().id, lakeBoat: () => season().id, lakePier: () => S.up.tackle >= 2 ? 'long' : '', fmill: () => fmPile(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
 };
 const mctx = document.createElement('canvas').getContext('2d');
 function syncState(dst, src) {   // перенести настройки линий и шрифта, которые предметы наследуют от основного холста
@@ -10776,10 +10787,16 @@ function drawRiver() {   // запекается в фон (bgTiles): тёмна
       leaf(); ctx.strokeStyle = '#2f6a2a'; ctx.lineWidth = 1.2; ctx.stroke(); };
     pad(c.x, c.y, 8); pad(c.x + 11, c.y + 5, 5.5);
     if (sid === 'summer' && k % 2 === 0) { circle(c.x - 1, c.y - 3, 3.2, '#ff9fc0'); circle(c.x - 1, c.y - 3.6, 1.6, '#ffe27a'); } }
-  for (let k = 0; k < 12; k++) { const a = hash(k, 9) * 6.28, c = iso(LAKE.x + Math.cos(a) * (LAKE.rx + .1), LAKE.y + Math.sin(a) * (LAKE.ry + .1)), r = 3 + hash(9, k) * 3;   // камни на кромке
-    const st = () => { ctx.beginPath(); ctx.ellipse(c.x, c.y + 2, r * 1.3, r * .9, 0, 0, 7); };
-    st(); ctx.fillStyle = win ? '#dfe6ea' : '#a9a69c'; ctx.fill(); ctx.save(); ctx.clip(); circle(c.x - r * .35, c.y + 2 - r * .3, r * .35, 'rgba(255,255,255,.55)'); ctx.restore();
-    st(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke(); }
+  const rock = (x, y, r, sd) => {   // камень на кромке: бугристый, светлый верх и тень снизу — внутри контура, обводка после
+    const P = []; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, k = .82 + hash(sd, i) * .3; P.push({ x: x + Math.cos(a) * r * 1.35 * k, y: y + Math.sin(a) * r * (a > 3.14 ? 1.05 : .62) * k }); }
+    ctx.fillStyle = win ? 'rgba(90,120,150,.25)' : 'rgba(30,50,40,.25)'; ctx.beginPath(); ctx.ellipse(x + 1, y + r * .55, r * 1.45, r * .45, 0, 0, 7); ctx.fill();
+    shape(P); ctx.fillStyle = win ? '#dfe6ea' : '#a9a69c'; ctx.fill(); ctx.save(); ctx.clip();
+    ctx.beginPath(); ctx.ellipse(x, y + r * .55, r * 1.6, r * .6, 0, 0, 7); ctx.fillStyle = win ? '#c2ccd4' : '#8a877d'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - r * .35, y - r * .5, r * .55, r * .28, -.2, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill();
+    if (!win && hash(sd, 7) < .4) { ctx.beginPath(); ctx.ellipse(x + r * .4, y - r * .6, r * .6, r * .25, 0, 0, 7); ctx.fillStyle = 'rgba(110,160,70,.6)'; ctx.fill(); }   // мох
+    ctx.restore(); shape(P); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke(); };
+  for (let k = 0; k < 12; k++) { const a = hash(k, 9) * 6.28, c = iso(LAKE.x + Math.cos(a) * (LAKE.rx + .1), LAKE.y + Math.sin(a) * (LAKE.ry + .1)), r = 3.5 + hash(9, k) * 3.5;   // камни на кромке — по два-три
+    rock(c.x, c.y, r, k); if (hash(k, 31) < .6) rock(c.x + r * 1.6, c.y + r * .5, r * .6, k + 40); if (hash(k, 33) < .35) rock(c.x - r * 1.3, c.y + r * .6, r * .45, k + 80); }
   drawRailBridge();
 }
 const FIELD_COL = {   // цвет лоскута и бороздок по сезону
@@ -10873,41 +10890,84 @@ function drawFootDeck() { const { x0, x1, y0, y1 } = FOOTB, zf = footZ(), [wa, w
   footRail(y0); }
 // 🏞 Озеро за дорогой: тропинка с дороги по x = 33 к мосткам, лодка, камыши — с самого начала; удочку дарит дед Матвей (квест), рыбалка — по воскресеньям
 const LK_COL = 33, LK_ROW = 27;
-const PIER = { x0: 33.85, x1: 38.6, y0: LK_ROW + .14, y1: LK_ROW + .86, hz: 4 }, LAKE_SPOT = { x: 37, y: LK_ROW }, MATVEY = { x: 35.5, y: LK_ROW + .5 };   // фермер с удочкой — на конце мостков, дед — поближе к берегу
+const PIER = { x0: 33.85, x1: 38.6, y0: LK_ROW + .14, y1: LK_ROW + .86, hz: 4 }, LAKE_SPOT = { x: 37, y: LK_ROW }, MATVEY = { x: 35.5, y: LK_ROW + .5 };
+function pierSync() { const L = (S.up?.tackle || 0) >= 2; PIER.x1 = L ? 40.6 : 38.6; LAKE_SPOT.x = L ? 39 : 37; }   // со вторыми снастями мостки длиннее на 2 клетки — фермер рыбачит с конца   // фермер с удочкой — на конце мостков, дед — поближе к берегу
 const lakePath = (x, y) => x === LK_COL && y >= H && y <= LK_ROW;
-const lakeArea = (x, y) => y >= H && y <= LK_ROW + 1 && x >= LK_COL && x <= 38;
+const lakeArea = (x, y) => y >= H && y <= LK_ROW + 1 && x >= LK_COL && x <= LAKE_SPOT.x + 1;
 const lakeLane = tx => { const r = []; for (let y = H; y <= LK_ROW; y++) r.push([LK_COL, y]); for (let x = LK_COL + 1; x <= tx; x++) r.push([x, LK_ROW]); return r; };
-function drawLakePier() { const { x0, x1, y0, y1, hz } = PIER;
-  for (const x of [x0 + 1.2, x0 + 2.6, x1 - .15]) for (const y of [y0 + .02, y1 - .02]) toonPost(x, y, -3, hz, .05, ['#8a6038', '#6b4426']);   // сваи в воде
-  gface(fY(x0, x1, y1, 0, hz), '#8a5a32', '#6b4426', INK, 1.2);
-  gface(fX(x1, y0, y1, 0, hz), '#7a4e2a', '#5e3a1e', INK, 1.2);
-  gface([lift(x0, y0, hz), lift(x1, y0, hz), lift(x1, y1, hz), lift(x0, y1, hz)], '#c99a64', '#ab7c4c', INK, 1.4);
-  for (let x = x0 + .24; x < x1; x += .24) seg(lift(x, y0 + .04, hz), lift(x, y1 - .04, hz), 'rgba(90,55,25,.45)', 1);
-  toonPost(x1 - .12, y0 + .1, hz, 15, .06); toonPost(x0 + 1.2, y0 + .06, hz, 12, .05);   // столбики для чалки
-  const a = lift(x1 - .12, y0 + .1, 13), b = lift(x1 + .6, y0 - .9, 2);   // верёвка к лодке
-  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, Math.max(a.y, b.y) + 6, b.x, b.y); ctx.strokeStyle = '#e8d6a8'; ctx.lineWidth = 1.4; ctx.stroke();
+function drawLakePier() {   // мостки в стиле мостов: сваи в воде, торец и бок настила, доски разного тона с гвоздями, тумбы для чалки
+  pierSync(); const { x0, x1, y0, y1, hz } = PIER, zf = deckZ(hz), wa = LAKE.x - LAKE.rx - .1;
+  waterShade(wa, x1 + .05, y1, .3);   // тень мостков на воде
+  const piles = [x0 + 1.25]; while (piles[piles.length - 1] < x1 - 1.5) piles.push(piles[piles.length - 1] + 1.3); piles.push(x1 - .14);
+  for (const x of piles) toonPost(x, y0 + .08, -4, hz - 1, .06, ['#8a6038', '#6b4426']);   // дальний ряд свай — под настилом
+  for (const x of piles) toonPost(x, y1 - .08, -4, hz - 1, .06, ['#8a6038', '#6b4426']);
+  deckSide(x0, x1, y0, y1, zf, 2.5);
+  plankDeck(x0, x1, y0, y1, zf, .24, 11);
+  const bol = (x, y, h) => { toonPost(x, y, hz, hz + h, .065, ['#b98650', '#8a5e34']); toonBox(x - .085, y - .085, .17, .17, 2, ['#d6a46a', '#a87648'], ['#a87648', '#86592f'], ['#e8c088', '#d6a46a'], hz + h, 1.1); };   // тумба с шапочкой
+  bol(x1 - .14, y0 + .1, 11); bol(x0 + 1.25, y0 + .09, 8);
+  const a = lift(x1 - .14, y0 + .1, hz + 9), b = lift(BOAT.x + BOAT.L * .9, BOAT.y + .02, 18);   // верёвка к носу лодки
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, Math.max(a.y, b.y) + 7, b.x, b.y); ctx.lineCap = 'round';
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke(); ctx.strokeStyle = '#ead9ad'; ctx.lineWidth = 1.3; ctx.stroke();
+  const r = lift(x1 - .14, y0 + .1, hz + 9); ctx.beginPath(); ctx.ellipse(r.x, r.y, 4, 1.8, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke(); ctx.strokeStyle = '#ead9ad'; ctx.lineWidth = 1.2; ctx.stroke();   // петля на тумбе
 }
-function drawLakeBoat() {   // вёсельная лодка у мостков: борт, днище внутри, скамейка
-  const cx = 38.2, cy = LK_ROW - .9, L = 1.25, B = .5;
-  const N = 28, top = [], bot = [];
-  for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2, w = Math.pow(Math.abs(Math.sin(t)), .6) * Math.sign(Math.sin(t)) || 0;
-    top.push(lift(cx + Math.cos(t) * L, cy + w * B, 7)); bot.push(lift(cx + Math.cos(t) * L * .82, cy + w * B * .7, 0)); }
-  const side = [...bot.slice(0, N / 2 + 1), ...top.slice(0, N / 2 + 1).reverse()];   // ближний к нам борт
-  gface(side, '#4f8fc2', '#2f6c9e', INK, 1.4);
-  gface(top, '#7a4e2a', '#7a4e2a', INK, 1.6);   // верх борта
-  const inn = []; for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2, w = Math.pow(Math.abs(Math.sin(t)), .6) * Math.sign(Math.sin(t)) || 0; inn.push(lift(cx + Math.cos(t) * L * .86, cy + w * B * .74, 6.6)); }
-  gface(inn, '#c99a64', '#a87648', null); shape(inn); ctx.strokeStyle = 'rgba(70,40,20,.6)'; ctx.lineWidth = 1; ctx.stroke();
-  gface([lift(cx - .12, cy - B * .72, 6.8), lift(cx + .12, cy - B * .72, 6.8), lift(cx + .12, cy + B * .72, 6.8), lift(cx - .12, cy + B * .72, 6.8)], '#e0b47c', '#c99a64', INK, 1);   // скамейка
-  seg(lift(cx - .4, cy + .1, 7.2), lift(cx + 1.05, cy + .55, 7.2), INK, 3.4); seg(lift(cx - .4, cy + .1, 7.2), lift(cx + 1.05, cy + .55, 7.2), '#d8b07a', 1.8);   // весло
+// вёсельная лодка — объёмный корпус: корма-транец слева, нос справа, борт выше к носу; внутри днище, две банки и весло
+const BOAT = { x: 38.15, y: LK_ROW - .95, L: 1.2, B: .46 };
+function drawLakeBoat() {
+  const { x: cx, y: cy, L, B } = BOAT, win = season().id === 'winter', N = 24;
+  const w = u => B * Math.sqrt(Math.max(0, 1 - ((u + .25) / 1.25) ** 2)), zg = u => 14 + 6 * Math.max(0, u) ** 2;   // полуширина и высота борта по длине
+  const U = []; for (let i = 0; i <= N; i++) U.push(-1 + 2 * i / N);
+  const G = (u, sd, dz = 0, k = 1) => lift(cx + u * L, cy + sd * w(u) * k, zg(u) + dz), Wl = (u, sd, m = 1) => lift(cx + u * L * .96, cy + sd * w(u) * .72, m * 7 * u * u);   // днище: к носу и корме поднимается над водой — лодка лежит на воде, а не сидит в ней
+  // тень и вода вокруг: тёмное пятно под корпусом и светлая кромка ряби (зимой — лодка во льду)
+  const mir = [...U.map(u => Wl(u, 1)), ...U.slice().reverse().map(u => Wl(u, 1, -1).y > Wl(u, 1).y ? lift(cx + u * L * .96, cy + w(u) * .72, -(zg(u) - 7 * u * u) * .7) : Wl(u, 1))];   // отражение борта в воде — бледное, вниз
+  ctx.fillStyle = win ? 'rgba(120,150,180,.25)' : 'rgba(40,95,150,.3)'; shape(mir); ctx.fill();
+  // проём лодки: тёмное нутро, светлое днище из досок
+  const open = [...U.map(u => G(u, 1)), ...U.slice().reverse().map(u => G(u, -1))];
+  gface(open, '#6b4426', '#8a5a32', null);
+  ctx.save(); shape(open); ctx.clip();
+  const fl = [...U.map(u => lift(cx + u * L * .86, cy + w(u) * .62, 6)), ...U.slice().reverse().map(u => lift(cx + u * L * .86, cy - w(u) * .62, 6))];
+  gface(fl, '#c99a62', '#a87648', null);
+  for (const k of [-.3, 0, .3]) { ctx.beginPath(); U.forEach((u, i) => { const q = lift(cx + u * L * .84, cy + k * w(u) * .62 * 1.6, 6); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.strokeStyle = 'rgba(90,55,25,.45)'; ctx.lineWidth = 1; ctx.stroke(); }
+  for (const [u0, u1] of [[-.48, -.34], [.22, .36]]) {   // банки — доски поперёк, с торцом
+    const za = Math.min(zg(u0), zg(u1)) - 2.6, P = (u, sd) => lift(cx + u * L, cy + sd * w(u) * .98, za);
+    gface([P(u0, -1), P(u1, -1), P(u1, 1), P(u0, 1)], '#e2b47a', '#c99a62', INK, 1.4);
+    gface([P(u1, -1), P(u1, 1), lift(cx + u1 * L, cy + w(u1) * .98, za - 1.4), lift(cx + u1 * L, cy - w(u1) * .98, za - 1.4)], '#a87648', '#86592f', INK, 1.2); }
+  const oa = lift(cx - .55 * L, cy - .12, 8), ob = lift(cx + .62 * L, cy + .14, 11);   // весло на днище
+  seg(oa, ob, INK, 4); seg(oa, ob, '#e0b47c', 2.2);
+  const bl = ob; ctx.save(); ctx.translate(bl.x, bl.y); ctx.rotate(Math.atan2(ob.y - oa.y, ob.x - oa.x)); ctx.beginPath(); ctx.ellipse(4, 0, 7, 3, 0, 0, 7); ctx.fillStyle = '#e0b47c'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke(); ctx.restore();
+  ctx.restore();
+  // ближний борт: краска с белой полосой поверху и швами досок; блик и швы — внутри контура
+  const side = [...U.map(u => G(u, 1)), ...U.slice().reverse().map(u => Wl(u, 1))];
+  gface(side, '#5aa2d6', '#2f6c9e', null);
+  ctx.save(); shape(side); ctx.clip();
+  shape([...U.map(u => G(u, 1)), ...U.slice().reverse().map(u => G(u, 1, -3.5))]); ctx.fillStyle = '#f4efe2'; ctx.fill();   // белая полоса
+  ctx.lineWidth = 1.1;
+  for (const k of [.45, .72]) { ctx.beginPath(); U.forEach((u, i) => { const a = G(u, 1), b = Wl(u, 1), q = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.strokeStyle = 'rgba(25,60,100,.45)'; ctx.stroke(); }   // швы досок
+  ctx.beginPath(); U.forEach((u, i) => { const q = G(u, 1, -5); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.6; ctx.stroke();   // блик под полосой
+  ctx.restore();
+  shape(side); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  // планширь — толстый деревянный край по всему проёму
+  shape(open); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#c99a62'; ctx.lineWidth = 2.8; ctx.stroke();
+  ctx.beginPath(); U.forEach((u, i) => { const q = G(u, -1); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.strokeStyle = 'rgba(255,236,200,.55)'; ctx.lineWidth = 1; ctx.stroke();
+  for (const u of [-.42, .3]) { const q = G(u, 1, .5); circle(q.x, q.y, 2.2, INK); circle(q.x, q.y, 1.2, '#a9b2bb'); }   // уключины
+  if (!win) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';   // рябь у ватерлинии
+    for (const [u, d] of [[-.7, 4], [.1, 6], [.75, 3]]) { const q = Wl(u, 1, 0); ctx.beginPath(); ctx.moveTo(q.x - d - 4, q.y + 4); ctx.quadraticCurveTo(q.x, q.y + 7, q.x + d + 4, q.y + 3); ctx.stroke(); } }
 }
-function drawReeds() {   // камыши у берега рядом с мостками; зимой — сухие
-  const win = season().id === 'winter';
-  for (const [ang, n] of [[2.45, 5], [2.75, 4], [3.6, 5], [3.95, 4], [2.1, 3]]) for (let k = 0; k < n; k++) { const x = LAKE.x + Math.cos(ang) * (LAKE.rx + .1), y = LAKE.y + Math.sin(ang) * (LAKE.ry + .1);   // по кромке воды слева, по обе стороны от мостков
-    const h = hash(Math.round(x * 10) + k, Math.round(y * 10)), bx = x + (h - .5) * .5, by = y + (hash(k, Math.round(x * 7)) - .5) * .4, hh = 13 + h * 9;
-    const a = lift(bx, by, 0), b = lift(bx, by, hh), sw = (h - .5) * 5;
-    seg(a, { x: b.x + sw, y: b.y }, INK, 3); seg(a, { x: b.x + sw, y: b.y }, win ? '#c9b58a' : '#6aa84f', 1.6);
-    if (k % 2 === 0) { ctx.fillStyle = win ? '#9a7b52' : '#7a4e2a'; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(b.x + sw, b.y + 3, 1.9, 4, 0, 0, 7); ctx.fill(); ctx.stroke(); }   // рогоз
-  }
+function drawReeds() {   // камыши кустиками у кромки, по обе стороны от мостков: листья-ленты с обводкой, рогоз; зимой — сухие
+  const win = season().id === 'winter', aut = season().id === 'autumn';
+  const leaf = (a, h, sw, wd, col) => { const t = { x: a.x + sw, y: a.y - h }, m = { x: a.x + sw * .35, y: a.y - h * .55 };
+    ctx.beginPath(); ctx.moveTo(a.x - wd, a.y); ctx.quadraticCurveTo(m.x - wd * .6, m.y, t.x, t.y); ctx.quadraticCurveTo(m.x + wd * .6, m.y, a.x + wd, a.y); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke(); };
+  for (const [ang, n] of [[2.45, 6], [2.75, 5], [3.6, 6], [3.95, 5], [2.1, 4]]) { const x = LAKE.x + Math.cos(ang) * (LAKE.rx + .05), y = LAKE.y + Math.sin(ang) * (LAKE.ry + .05);
+    const base = lift(x, y, 0); ctx.fillStyle = win ? 'rgba(120,140,160,.3)' : 'rgba(30,70,40,.3)'; ctx.beginPath(); ctx.ellipse(base.x, base.y + 2, 15, 5, 0, 0, 7); ctx.fill();
+    const st = []; for (let k = 0; k < n; k++) { const h = hash(Math.round(x * 10) + k, Math.round(y * 10)); st.push({ h, bx: x + (h - .5) * .55, by: y + (hash(k, Math.round(x * 7)) - .5) * .35 }); }
+    st.sort((p, q) => (p.bx + p.by) - (q.bx + q.by)).forEach((o, k) => { const a = lift(o.bx, o.by, 0), hh = 15 + o.h * 11, sw = (o.h - .5) * 9;
+      const cols = win ? ['#d8c79c', '#c9b58a'] : aut ? ['#b9b25a', '#9a9a44'] : ['#7cc35a', '#5aa043'];
+      leaf(a, hh * .7, -sw - 4, 1.8, cols[1]); leaf(a, hh, sw, 2, cols[0]);
+      if (k % 2 === 0) { const t = { x: a.x + sw * .9, y: a.y - hh - 2 };   // рогоз: стебель и бархатная шишка
+        seg(a, { x: t.x, y: t.y - 10 }, INK, 2.6); seg(a, { x: t.x, y: t.y - 10 }, cols[1], 1.2);
+        ctx.beginPath(); ctx.ellipse(t.x, t.y - 3, 2.4, 5.2, sw * .03, 0, 7); ctx.fillStyle = win ? '#a88a5e' : '#7a4e2a'; ctx.fill();
+        ctx.save(); ctx.clip(); ctx.beginPath(); ctx.ellipse(t.x - 1, t.y - 4.5, .9, 3, 0, 0, 7); ctx.fillStyle = 'rgba(255,220,170,.4)'; ctx.fill(); ctx.restore();
+        ctx.beginPath(); ctx.ellipse(t.x, t.y - 3, 2.4, 5.2, sw * .03, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke(); } }); }
 }
 // деревья вокруг фермы — после земли фермы, иначе её клетки перекрывают стволы и кроны
 function drawOutsideTrees(baked) {   // в картинку фона — лес и впечённые деревья фермы одним списком по глубине
@@ -11952,8 +12012,8 @@ function ghFlush() {
   ctx.lineCap = 'butt';
 }
 function drawGlass(d) {
-  if (d.a[0] === 13 && d.a[1] === 8 && d.b[0] === 14 && d.b[1] === 8) softShadow(13, 8, 16, 10, .2);   // тень теплицы — с первой задней стенкой, раньше грядок; стекло — тень светлее
   if (S.up.greenhouse < (d.g === 'gh2' ? 3 : 1)) return;
+  if (d.a[0] === 13 && d.a[1] === 8 && d.b[0] === 14 && d.b[1] === 8) softShadow(13, 8, 16, 10, .2);   // тень теплицы — с первой задней стенкой, раньше грядок; стекло — тень светлее; только у построенной
   const [ax, ay] = d.a, [bx, by] = d.b, H = GH_H, FH = GH_FH, alongX = ay === by, back = d.back;
   const P = (u, z) => lift(ax + (bx - ax) * u, ay + (by - ay) * u, z);
   const door = !back && ay === 10 && ax === 14, da = .28, db = .72, dt = 23;
@@ -14913,19 +14973,28 @@ function pierTap() {   // тап по мосткам: задание деда, �
 // поклёвка: подсечь, пока поплавок под водой → вываживание: тапать, держать натяжение лески в зелёной зоне; сильно — леска рвётся, слабо — рыба срывается; рыба устаёт
 const FISH_BAIT = 8;
 const FISH = {   // rod — с какой удочки ловится (1 — дедова, дальше — улучшения пирса и снастей), str — сила рывков, sta — запас сил (секунды под натяжением), bite — секунды на подсечку, far — любит дальний заброс, r — размер тени
-  karas: { rod: 1, str: .22, sta: 3, bite: 1.0, far: 0, r: .8 },
-  perch: { rod: 1, str: .32, sta: 4, bite: .85, far: .3, r: .85 },
-  bream: { rod: 2, str: .42, sta: 5.5, bite: .9, far: .55, r: 1.1 },
-  pike: { rod: 3, str: .6, sta: 6.5, bite: .65, far: .75, r: 1.3 },
-  catfish: { rod: 3, str: .78, sta: 9, bite: .75, far: 1, r: 1.5 },
+  karas: { rod: 1, str: .22, sta: 4.5, bite: 1.0, far: 0, r: .8 },
+  perch: { rod: 1, str: .32, sta: 6, bite: .85, far: .3, r: .85 },
+  bream: { rod: 2, str: .42, sta: 8, bite: .9, far: .55, r: 1.1 },
+  pike: { rod: 3, str: .6, sta: 9.5, bite: .65, far: .75, r: 1.3 },
+  catfish: { rod: 3, str: .78, sta: 13, bite: .75, far: 1, r: 1.5 },
 };
 const FISH_SEASON = { spring: { karas: 5, perch: 3, pike: 2 }, summer: { karas: 5, perch: 3, bream: 3, catfish: .7 }, autumn: { perch: 4, karas: 2, bream: 3, pike: 3 }, winter: { perch: 4, karas: 1, pike: 2.5 } };
 const fishOn = () => (S.fish?.rod || 0) > 0;
-const fishPool = () => Object.entries(FISH_SEASON[season().id]).filter(([k]) => FISH[k].rod <= S.fish.rod);
+const rodLv = () => S.fish?.rod ? 1 + (S.up?.tackle || 0) : 0;   // 1 — дедова удочка, 2 — крепкая (⭐16), 3 — спиннинг и длинные мостки (⭐25)
+const LINE = [1, 1, .72, .56];   // во сколько раз слабее рывок рыбы бьёт по леске: крепкая леска держит больше
+const LURE = {   // наживка: червяк — бесплатно (8 на воскресенье), кукуруза и мясо — ещё по штуке со склада за заброс; w — кого приманивает
+  worm: { e: '🪱', name: 'Червяк', rod: 1, w: { karas: 1.4, perch: 1.4, bream: .5, pike: .4, catfish: .3 } },
+  corn: { e: '🌽', name: 'Кукуруза', g: 'corn', rod: 2, w: { karas: 1.1, perch: .3, bream: 2.8, pike: .2, catfish: .6 } },
+  meat: { e: '🥩', name: 'Мясо', g: 'beef', rod: 3, w: { karas: .2, perch: .7, bream: .3, pike: 2.4, catfish: 2.8 } },
+};
+const lureOk = k => LURE[k].rod <= rodLv() && (!LURE[k].g || (S.inv[LURE[k].g] || 0) > 0);
+const lureNow = () => { const k = S.fish.lure || 'worm'; return LURE[k] && lureOk(k) ? k : 'worm'; };
+const fishPool = () => Object.entries(FISH_SEASON[season().id]).filter(([k]) => FISH[k].rod <= rodLv());
 const fishNow = () => fishPool().map(([k]) => k);
 function fishBait() { if (S.fish.d !== S.day) { S.fish.d = S.day; S.fish.bait = FISH_BAIT; } return S.fish.bait; }
 function pickFish(dist) {   // дальний заброс — больше шансов на крупную рыбу
-  const w = fishPool().map(([k, v]) => [k, v * (1 + (FISH[k].far * 2.2 - .6) * (dist - .5) * 2)]).map(([k, v]) => [k, Math.max(.15, v)]);
+  const lw = LURE[lureNow()].w, w = fishPool().map(([k, v]) => [k, v * lw[k] * (1 + (FISH[k].far * 2.2 - .6) * (Math.min(1, dist) - .5) * 2) * (dist > 1 ? 1 + FISH[k].far * (dist - 1) * 6 : 1)]).map(([k, v]) => [k, Math.max(.15, v)]);
   let r = Math.random() * w.reduce((a, [, v]) => a + v, 0); for (const [k, v] of w) if ((r -= v) <= 0) return k; return w[0][0];
 }
 function fishTile() {   // плитка в окне «Выходной»: удочка есть — рыбалка, нет — дед Матвей с заданием
@@ -14934,7 +15003,7 @@ function fishTile() {   // плитка в окне «Выходной»: удо
   return `<div class="up" data-why="🪱 Наживка кончилась — до следующего воскресенья"><div class="ico">🎣</div><div class="txt"><b>Рыбалка на озере</b><small>${b ? `Наживки: 🪱 ${b} из ${FISH_BAIT}. Сейчас клюют: ${fishNow().map(k => GOODS[k].e).join(' ')}` : 'Наживка кончилась — до следующего воскресенья'}</small></div><button ${b ? '' : 'disabled'} onclick="goFishing()">${b ? 'Пойти' : '✔'}</button></div>`;
 }
 function goFishing() {
-  if (!fishOn()) return;
+  if (!fishOn()) return; pierSync();
   if (!isRest() || S.night) { toast('🎣 Рыбалка — по воскресеньям, в выходной'); return; }
   if (!fishBait()) { toast('🪱 Наживка кончилась — до следующего воскресенья'); return; }
   closeNight(); beginClock();
@@ -14943,16 +15012,33 @@ function goFishing() {
 }
 let FG = null, fgLast = 0;
 const FISH_KG = { karas: [.15, .7], perch: [.12, .6], bream: [.6, 2.8], pike: [1.2, 6], catfish: [3, 16] };   // вес улова, кг: мелкой больше, крупной меньше
+const FG_REEL = .016;   // сколько подтягивает один тап (1 — вся дистанция): меньше — дольше вываживать
+const FG_TIPS = { weak: ['Слабо! Тапай чаще — уйдёт', '#4f8fc2'], ok: ['Так держать — рыба устаёт…', '#4f9a3c'], tired: ['Рыба устала — тяни к мосткам!', '#4f9a3c'], tight: ['Туго! Тапай реже', '#d08a1c'], red: ['Стоп! Леска сейчас лопнет', '#e8453a'],
+  warn: ['✋ Сейчас дёрнет — не тяни!', '#d08a1c'], pull: ['✋ Рыба рвётся — не тяни!', '#e8453a'] };
+function fgTip(G, dt) {   // подсказка под шкалой: срочные (рывок, красная зона) — сразу; остальные держатся не меньше 0,9 с и меняются с запасом у границы зоны — успеваешь прочитать
+  const t = G.tenS, cur = G.tip || 'ok', m = .04, tired = G.sta <= 0;
+  const zone = t > .88 ? 'red' : t > (cur === 'tight' ? .65 - m : .65 + m) ? 'tight' : t < (cur === 'weak' ? .3 + m : .3 - m) ? 'weak' : tired ? 'tired' : 'ok';
+  const want = G.pull > 0 ? 'pull' : G.warn ? 'warn' : zone, urgent = want === 'pull' || want === 'warn' || want === 'red' || cur === 'pull' || cur === 'warn';   // рывок кончился — сразу снова «тяни», как и кнопка
+  G.tipT = (G.tipT || 0) + dt;
+  if (want !== cur && (urgent || G.tipT > .9)) { G.tip = want; G.tipT = 0; }
+}
 const kgTxt = w => (w < 1 ? w.toFixed(2) : w.toFixed(1)).replace('.', ',') + ' кг';
 function openFishing() {
   if (!fishOn() || !isRest() || S.night) return;
   fishBait(); S.fish.big ??= {};
   FG = { st: 'aim', t: 0, clock: 0, pw: 0, side: 0, tenS: 0, fz: 0, fu: 0, win: season().id === 'winter', rod: { a: -1.95, v: 0, b: .05, bv: 0 }, reelA: 0, reelV: 0, fx: [], got: [] };
-  $('fishRes').innerHTML = ''; $('fishUI').classList.add('show'); fgButton();
+  $('fishRes').innerHTML = ''; $('fishUI').classList.add('show'); fgButton(); fgLure();
   fgLast = performance.now(); requestAnimationFrame(fgLoop);
 }
-function closeFishing() { FG = null; $('fishUI').classList.remove('show'); save(); renderUI(); }
-function fgSet(st) { FG.st = st; FG.t = 0; fgButton(); }
+function closeFishing() { FG = null; fgLure(); $('fishUI').classList.remove('show'); save(); renderUI(); }
+function fgSet(st) { FG.st = st; FG.t = 0; fgButton(); fgLure(); }
+function fgLure() {   // выбор наживки — только перед забросом и только когда есть из чего выбрать (крепкая удочка)
+  const el = $('fgLure'); if (!el) return;
+  if (!FG || FG.st !== 'aim' || rodLv() < 2 || S.fish.bait <= 0) { el.innerHTML = ''; return; }
+  const cur = lureNow(), who = k => Object.entries(LURE[k].w).filter(([f, v]) => v >= 2 && FISH[f].rod <= rodLv()).map(([f]) => GOODS[f].name.toLowerCase()).join(', ');
+  el.innerHTML = Object.keys(LURE).filter(k => LURE[k].rod <= rodLv()).map(k => { const L = LURE[k], n = L.g ? S.inv[L.g] || 0 : S.fish.bait;
+    return `<button class="${k === cur ? 'on' : ''}" ${lureOk(k) ? '' : 'disabled'} onpointerdown="event.stopPropagation(); S.fish.lure = '${k}'; fgLure()">${L.e} ${n}${k === cur && who(k) ? `<small>${who(k)}</small>` : ''}</button>`; }).join('');
+}
 function fgButton() {   // большая кнопка снизу: что сейчас делать
   const G = FG, b = $('fgBtn'); if (!G || !b) return;
   const L = { aim: S.fish.bait > 0 ? '🎣 Забросить' : '', wait: '〰️ Подёргать', nibble: '⏳ Ждём…', bite: '❗ Подсечь!', fight: G.warn || G.pull > 0 ? '✋ Не тяни — ждём' : '🌀 Тянуть!' }[G.st] || '';
@@ -14966,8 +15052,9 @@ function fgTap(e) {
   const G = FG, R = G.rod;
   if (G.st === 'aim') {
     if (S.fish.bait <= 0) return fgEnd('nobait');
-    S.fish.bait--; save();
-    G.dist = .25 + G.pw * .75; G.kind = pickFish(G.dist); G.F = FISH[G.kind]; R.v -= 4.5; R.bv += 3; G.reelV = 40; fgSet('fly');   // хлёст вперёд
+    const lu = LURE[lureNow()]; S.fish.bait--;   // с длинных мостков (спиннинг) заброс дальше
+    if (lu.g) S.inv[lu.g]--; G.lure = lureNow(); save(); fgLure();
+    G.dist = .25 + G.pw * .75 + (rodLv() >= 3 ? G.pw * .2 : 0); G.kind = pickFish(G.dist); G.F = FISH[G.kind]; R.v -= 4.5; R.bv += 3; G.reelV = 40; fgSet('fly');   // хлёст вперёд
   } else if (G.st === 'wait') {
     R.v += 4.5; R.bv -= 2; G.reelV = -6; G.jig = .35; fgRing(G.fu, G.fz, .5);   // тычок кончиком
     const sh = G.sh, now = G.clock;
@@ -14978,9 +15065,9 @@ function fgTap(e) {
     }
     G.lastTw = now;
   } else if (G.st === 'nibble') { G.sh && (G.sh.flee = 1); G.int = 0; R.v += 4; G.msg = 'Рано! Рыба испугалась'; G.msgT = 1.6; fgSet('wait'); }
-  else if (G.st === 'bite') { R.v += 12; R.bv += 5; fgSet('fight'); G.ten = .45; G.tenS = .45; G.d = 1; G.sta = G.F.sta; G.slack = 0; G.jerk = 1.5; G.warn = 0; G.pull = 0; G.lastTap = -9; G.fu0 = G.fu; G.side = 0; fgPuff(...fgXY(G.fu, G.fz), 14); fgRing(G.fu, G.fz, 1.4); }   // подсечка — рывок вверх
+  else if (G.st === 'bite') { R.v += 12; R.bv += 5; fgSet('fight'); G.ten = .45; G.tenS = .45; G.d = 1; G.sta = G.F.sta; G.slack = 0; G.jerk = 1.5; G.warn = 0; G.pull = 0; G.lastTap = -9; G.tip = 'ok'; G.tipT = 0; G.fu0 = G.fu; G.side = 0; fgPuff(...fgXY(G.fu, G.fz), 14); fgRing(G.fu, G.fz, 1.4); }   // подсечка — рывок вверх
   else if (G.st === 'fight') { const tired = 1 - G.sta / G.F.sta; G.ten += G.pull > 0 ? .2 : .1; G.lastTap = G.clock;   // тянуть против рывка — вдвое туже
-    G.d -= .028 * (1 + tired * 1.6); G.sta = Math.max(0, G.sta - .06); G.reel = .15; G.reelV = 26; R.v += 1.2; }
+    G.d -= FG_REEL * (1 + tired * 1.4); G.sta = Math.max(0, G.sta - .04); G.reel = .15; G.reelV = 26; R.v += 1.2; }
 }
 function fgEnd(r) {   // итог заброса: caught / ate / break / lost / nobait
   const G = FG; G.res = r;
@@ -15034,13 +15121,13 @@ function fgStep(dt) {
     const tired = 1 - G.sta / G.F.sta;
     G.ten -= .4 * dt; G.reel = Math.max(0, (G.reel || 0) - dt);
     if (!G.warn && G.jerk - dt <= .5 && G.jerk > 0) G.warn = .5;   // за полсекунды до рывка — предупреждение: кончик дрожит, «не тяни!»
-    if (G.warn) G.warn = Math.max(0, G.warn - dt);
-    if ((G.jerk -= dt) <= 0) { G.jerk = (1.1 + Math.random() * 1.3) * (1 + tired * .8); G.warn = 0; G.pull = .45; G.pf = G.F.str * (1 - .6 * tired); G.side = Math.random() < .5 ? -1 : 1; R.bv += 6 * G.pf; G.reelV = -18 * G.pf; G.flash = .35; }   // рывок рыбы: в сторону, катушка отдаёт леску
+    if (G.warn) G.warn = Math.max(.01, G.warn - dt);   // держится до самого рывка — без пустого кадра между «сейчас дёрнет» и «рвётся»
+    if ((G.jerk -= dt) <= 0) { G.jerk = (1.1 + Math.random() * 1.3) * (1 + tired * .8); G.warn = 0; G.pull = .45; G.pf = G.F.str * (1 - .6 * tired) * LINE[rodLv()]; G.side = Math.random() < .5 ? -1 : 1; R.bv += 6 * G.pf; G.reelV = -18 * G.pf; G.flash = .35; }   // рывок рыбы: в сторону, катушка отдаёт леску
     if (G.pull > 0) { const drag = G.clock - (G.lastTap ?? -9) > .25; G.pull -= dt; G.ten += G.pf * 3.6 * (drag ? .4 : 1.5) * dt; G.d += G.pf * (drag ? .6 : .2) * dt; }   // рывок: не тянешь — катушка отдаёт леску (натяжение чуть, рыба уходит дальше); тянешь против — карась ≈ +0,35, окунь ≈ +0,5, щука и сом — почти вся шкала
     G.d = Math.min(1.1, G.d + G.F.str * .03 * (1 - tired) * dt);
     if (G.ten > .3 && G.ten < .88) G.sta = Math.max(0, G.sta - dt);
     G.ten = Math.max(0, G.ten); G.slack = G.ten < .06 ? G.slack + dt : 0; G.tenS += (G.ten - G.tenS) * Math.min(1, dt * 12);
-    G.flash = Math.max(0, (G.flash || 0) - dt);
+    G.flash = Math.max(0, (G.flash || 0) - dt); fgTip(G, dt);
     G.fu += ((G.fu0 + G.side * .07 * (1 - tired * .7)) - G.fu) * dt * 2.2; G.side *= Math.pow(.4, dt);   // рыба водит леску из стороны в сторону
     if (Math.random() < dt * (3 + G.F.str * 6) * (1 - tired * .6)) fgPuff(...fgXY(G.fu, G.fz * Math.max(.05, G.d)), 2);
     if (G.ten >= 1) fgEnd('break'); else if (G.slack > 1.2) fgEnd('lost'); else if (G.d <= 0) fgEnd('caught');
@@ -15205,8 +15292,7 @@ function fgDrawHud(c, G, W, H, t, F) {   // панель сверху, шкал�
     c.save(); c.translate(bx - 30, by + 17); c.scale(.9, .9); c.beginPath(); c.ellipse(0, 0, 13, 6, 0, 0, 7); c.moveTo(11, 0); c.lineTo(19, -6); c.lineTo(19, 6); c.closePath(); c.fillStyle = '#9cc7e0'; c.fill(); c.restore();
     pill(bx, by + 9, bw, 16, 'rgba(255,255,255,.2)'); const k = G.sta / G.F.sta; pill(bx, by + 9, Math.max(16, bw * k), 16, k < .3 ? '#9be07a' : '#f4a92b');
     c.font = '800 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fffaf0'; c.fillText(k <= 0 ? 'устала — тянется легко!' : 'силы рыбы', bx + bw / 2, by + 17.5);
-    const zone = G.tenS < .3 ? 0 : G.tenS > .88 ? 2 : G.tenS > .65 ? 3 : 1; let tip2 = zone === 0 ? ['Слабо! Тапай чаще — уйдёт', '#4f8fc2'] : zone === 2 ? ['Стоп! Леска сейчас лопнет', '#e8453a'] : zone === 3 ? ['Туго! На рывке может порваться', '#d08a1c'] : k <= 0 ? ['Рыба устала — тяни к мосткам!', '#4f9a3c'] : ['Так держать — рыба устаёт…', '#4f9a3c'];   // что сейчас происходит и что делать
-    if (G.pull > 0) tip2 = ['✋ Рыба рвётся — не тяни!', '#e8453a']; else if (G.warn) tip2 = ['✋ Сейчас дёрнет — не тяни!', '#d08a1c'];   // рывок важнее всего
+    const tip2 = FG_TIPS[G.tip || 'ok'];   // подсказку выбирает fgStep: с задержкой, чтобы не мигала
     // натяжение лески — круглый прибор над кнопкой: слева провис, посередине зелёное, справа красное
     if (G.btW !== W) { G.btW = W; const e = $('fgBtn'); G.bt = e && e.offsetHeight ? e.getBoundingClientRect().top : H - 72; }
     const R = Math.min(70, W * .18), cx = W / 2, cy = G.bt - 10, a0 = Math.PI, a1 = Math.PI * 2, A = v => a0 + (a1 - a0) * Math.min(1, v);
@@ -15892,8 +15978,17 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
-  { v: '2026-12-18.289', t: 'Карта катится', items: [
+  { v: '2026-12-18.291', t: 'Карта катится', items: [
     ['👆', 'Плавные свайпы', 'Если быстро смахнуть карту и отпустить палец, она проедет ещё немного и мягко остановится. Коснитесь экрана — и карта сразу замрёт.'],
+  ] },
+  { v: '2026-12-18.290', t: 'Чистая земля', items: [
+    ['🌱', 'Без лишних пятен', 'На месте будущих теплиц больше нет тёмных пятен — тень появляется только у построенной теплицы.'],
+  ] },
+  { v: '2026-12-18.289', t: 'Озеро и снасти', items: [
+    ['🛶', 'Берег озера', 'Мостки, лодка и камыши нарисованы заново: доски на сваях, настоящая лодка со скамейками и веслом, пушистый рогоз, камни со мхом. Вокруг озера выросли деревья.'],
+    ['🎣', 'Снасти для рыбалки', 'Новое улучшение. Крепкая удочка — леска лучше держит рывки, а на кукурузу 🌽 клюёт лещ. Дальше — длинные мостки и спиннинг: заброс дальше, а на мясо 🥩 берут щука и сом!'],
+    ['🪱', 'Выбор наживки', 'Перед забросом выбери, на что ловить: червяк, кукуруза или мясо. Кукуруза и мясо берутся со склада.'],
+    ['⏳', 'Рыба сопротивляется дольше', 'Вытащить рыбу теперь не так просто — крупная борется по-настоящему. А подсказки под шкалой не мигают и успевают за стрелкой.'],
   ] },
   { v: '2026-12-18.288', t: 'Чёткий зум', items: [
     ['🔍', 'Зум без размытия', 'Приближать и отдалять ферму теперь можно без мутной картинки: всё остаётся чётким прямо во время зума. Когда отпускаете пальцы, масштаб плавно встаёт на ближайшую ступеньку — так ферма рисуется легче, и телефон меньше греется.'],

@@ -55,5 +55,14 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await p.waitForTimeout(300); q = await scr(36, 27.5, 4); await p.mouse.click(q.x, q.y); await p.waitForTimeout(300);
   if (!(await p.evaluate(() => FG?.win))) errs.push('зимой мостки не открыли рыбалку');
   else { if (await p.evaluate(() => S.fish.bait) !== 8) errs.push('новое воскресенье — наживка не обновилась'); await p.mouse.click(195, 400); await p.waitForTimeout(1500); await p.screenshot({ path: OUT + 'fish-winter.png' }); }
+  // снасти: ⭐16 — кукуруза (лещ), ⭐25 — длинные мостки и мясо; выбор наживки — настоящим нажатием, заброс тратит кукурузу
+  await p.evaluate(() => { closeFishing(); S.up.tackle = 2; S.inv.corn = 5; S.inv.beef = 2; S.fish.lure = 'worm'; S.fish.d = 0; let d = S.day + 1; while (!isRest(d)) d++; S.day = d; S.night = false; P.x = LK_COL + .5; P.y = LK_ROW + .5; path = []; tasks = []; goFishing(); });
+  if (await p.evaluate(() => PIER.x1 < 40 || LAKE_SPOT.x !== 39)) errs.push('мостки не стали длиннее');
+  for (let i = 0; i < 80 && !(await p.evaluate(() => !!FG)); i++) await p.waitForTimeout(250);
+  if (!(await p.evaluate(() => !!FG))) errs.push('фермер не дошёл до конца длинных мостков: ' + await p.evaluate(() => [P.x.toFixed(1), P.y.toFixed(1), path.length, tasks.length, $('toast').textContent]));
+  else { const chips = await p.$$('#fgLure button'); if (chips.length !== 3) errs.push('наживок не три: ' + chips.length);
+    else { await chips[1].click(); await p.waitForTimeout(150); const bb = await p.locator('#fgBtn').boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(150);
+      const r = await p.evaluate(() => [S.inv.corn, FG.lure, FG.st]); if (r[0] !== 4 || r[1] !== 'corn' || r[2] !== 'fly') errs.push('заброс на кукурузу: ' + r); }
+    await p.evaluate(() => closeFishing()); }
   console.log('tfish', errs); await b.close(); process.exit(errs.length ? 1 : 0);
 })();
