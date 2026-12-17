@@ -5728,7 +5728,7 @@ const RESTO_LAYOUT = {   // столики по длине зала: b — кв�
 };
 const restoTableList = () => RESTO_LAYOUT[restoAnnex() ? 'a' : restoLen()];
 const restoTablePos = i => { const t = restoTableList()[i]; return t ? [t.x, t.y] : [RHALL.x0, RHALL.y0]; };
-decor.push({ kind: 'station', x: 44, y: -13, z: 44 - 11 });
+decor.push({ kind: 'station', x: 44, y: -13, z: 44 - 11, fp: [[44, -13, 49, -11]], on: () => stationOn() });
 for (let i = 0; i < 6; i++) decor.push({ kind: 'stDeco', i, get x() { return STD[this.i].x; }, get y() { return STD[this.i].y; }, get z() { const o = STD[this.i]; return (o.x1 ?? o.x) + (o.y1 ?? o.y); } });   // фонари, лавочки и клумбы у тропинки   // станция: перрон, навес и вокзал одним рисунком — поезд всегда под ними
 decor.push({ kind: 'resto', x: RHALL.x0, y: RHALL.y0, z: RHALL.x0 + RHALL.y1 - .6 });   // зал — раньше столиков на веранде
 for (let i = 0; i < 3; i++) decor.push({ kind: 'restoP', i, get x() { return restoPots()[this.i][0]; }, get y() { return restoPots()[this.i][1]; }, get z() { return this.x + this.y; } });
@@ -6224,7 +6224,7 @@ function drawRestoBubble() {   // над рестораном — сколько
 const stationOn = () => { try { return (S.up.station || 0) > 0; } catch { return false; } };
 // всё по клеткам: нижние края (фасад y1, бок x1) — на линиях сетки
 const STP = { x0: 41, x1: 51, y0: -15, y1: -13, h: 10 };   // перрон: от края шпал до вокзала
-const STB = { x0: 44, x1: 49, y0: -13, y1: -11, h: 56, rz: 98, o: .14 };   // вокзал
+const STB = { x0: 44, x1: 49, y0: -13, y1: -11, h: 62 };   // вокзал
 const STL = [41.6, 50.4];   // фонари на перроне (x), вдоль дальнего края от путей; за вокзалом их не видно — только по краям
 const STZ = { x0: 44, x1: 49, y0: -11, y1: -8 };   // мощёная площадка перед фасадом
 const stationPlaza = (x, y) => stationOn() && x >= STZ.x0 && x < STZ.x1 && y >= STZ.y0 && y < STZ.y1;
@@ -6239,92 +6239,107 @@ function stationPave(x, y) {   // клетка площадки: четыре п
 }
 const ST_TREES = { '40,-12': 1.05, '42,-11': .9, '51,-11': 1, '50,-10': .92 };   // пара деревьев в пустых углах слева и справа от вокзала (не перед стеной с часами)
 const stationPath = (x, y) => stationOn() && ((x === 46 && y >= STB.y1 && y <= -1) || (y === -1 && x >= 46 && x <= 51 && eastOpen()) || (x === 51 && y >= -1 && y <= BF.head && eastOpen()));   // от двери вокзала — к межe поля за рекой
-function stationClock(P, r) {   // круглые часы на торце (плоскость yz): стрелки — по времени дня
+function stationClockFace(P, r, pl = 'x') {   // круглые часы на башенке (pl 'x' — на боку, 'y' — на фасаде): циферблат — в картинке постройки, стрелки — stationClockHands в anim
+  ctx.save(); ctx.translate(P.x, P.y); ctx.transform(1, pl === 'x' ? -.5 : .5, 0, 1, 0, 0);
+  ctx.beginPath(); ctx.arc(0, 0, r + 2.2, 0, 7); ctx.fillStyle = '#e2b54a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6 * OLK; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * OLK; ctx.stroke();
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, q = r - (k % 3 ? 1.6 : 2.4); ctx.beginPath(); ctx.moveTo(Math.sin(a) * q, -Math.cos(a) * q); ctx.lineTo(Math.sin(a) * (r - .6), -Math.cos(a) * (r - .6)); ctx.strokeStyle = INK; ctx.lineWidth = k % 3 ? .6 : 1; ctx.stroke(); }
+  ctx.restore();
+}
+function stationClockHands(P, r, pl = 'x') {   // стрелки — по времени дня
   const fr = S.t / DAY_LEN, hr = 6 + fr * 16, a1 = (hr % 12) / 12 * Math.PI * 2, a2 = (hr % 1) * Math.PI * 2;
-  ctx.save(); ctx.translate(P.x, P.y); ctx.transform(1, -.5, 0, 1, 0, 0);
-  ctx.beginPath(); ctx.arc(0, 0, r + 2.2, 0, 7); ctx.fillStyle = '#d9a93a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = 'rgba(90,58,36,.5)'; ctx.lineWidth = .8; ctx.stroke();
-  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, q = r - (k % 3 ? 1.6 : 2.4); ctx.beginPath(); ctx.moveTo(Math.sin(a) * q, -Math.cos(a) * q); ctx.lineTo(Math.sin(a) * (r - .6), -Math.cos(a) * (r - .6)); ctx.strokeStyle = INK; ctx.lineWidth = k % 3 ? .7 : 1.2; ctx.stroke(); }
-  ctx.lineCap = 'round'; ctx.strokeStyle = INK;
+  ctx.save(); ctx.translate(P.x, P.y); ctx.transform(1, pl === 'x' ? -.5 : .5, 0, 1, 0, 0); ctx.lineCap = 'round'; ctx.strokeStyle = INK;
   ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a1) * r * .5, -Math.cos(a1) * r * .5); ctx.stroke();
   ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a2) * r * .78, -Math.cos(a2) * r * .78); ctx.stroke();
   ctx.beginPath(); ctx.arc(0, 0, 1.1, 0, 7); ctx.fillStyle = '#c4473a'; ctx.fill(); ctx.restore();
 }
-function stationPlatform() {
-  const { x0, x1, y0, y1, h } = STP, T = (x, y) => lift(x, y, h);
-  gface([T(x0, y1), T(x1, y1), lift(x1, y1, 0), lift(x0, y1, 0)], '#b8ab94', '#9a8c74', INK, 1.2);   // передняя стенка
-  ctx.save(); shape([T(x0, y1), T(x1, y1), lift(x1, y1, 0), lift(x0, y1, 0)]); ctx.clip();
-  for (let x = x0 + .5, k = 0; x < x1; x += .5, k++) seg(lift(x, y1, 0), lift(x, y1, h), 'rgba(80,60,40,.3)', 1);   // кладка
-  seg(lift(x0, y1, h / 2), lift(x1, y1, h / 2), 'rgba(80,60,40,.25)', 1); ctx.restore();
-  gface([T(x1, y0), T(x1, y1), lift(x1, y1, 0), lift(x1, y0, 0)], '#a39680', '#887a64', INK, 1.2);   // торец
+const stLit = () => S.night || S.t / DAY_LEN > .7;   // фонари станции горят вечером и ночью (ключ картинки — SPRITE_KEY)
+function stationPlatform() {   // перрон: каменная стенка рядами, светлые плиты, жёлтая кромка у путей
+  const { x0, x1, y0, y1, h } = STP, T = (x, y) => lift(x, y, h), OL = 1.6 * OLK;
+  const FW = [T(x0, y1), T(x1, y1), lift(x1, y1, 0), lift(x0, y1, 0)], SW = [T(x1, y0), T(x1, y1), lift(x1, y1, 0), lift(x1, y0, 0)];
+  gface(FW, ...HP.stone, null, 0); ctx.save(); shape(FW); ctx.clip(); hStones((u, z) => lift(x0 + (x1 - x0) * u, y1, z), 22, h, '#cfc8bc', '#b3ab9e'); ctx.restore(); poly(FW, null, INK, OL);
+  gface(SW, ...HP.stoneS, null, 0); ctx.save(); shape(SW); ctx.clip(); hStones((u, z) => lift(x1, y0 + (y1 - y0) * u, z), 4, h, '#b3ab9e', '#9c9487'); ctx.restore(); poly(SW, null, INK, OL);
   const top = [T(x0, y0), T(x1, y0), T(x1, y1), T(x0, y1)];
-  gface(top, '#ddd3bf', '#cfc4ae', null, 0);
+  gface(top, '#e8e0cf', '#d6cdb9', null, 0);
   ctx.save(); shape(top); ctx.clip();
-  for (let x = x0 + .5; x < x1; x += .5) seg(T(x, y0 + .2), T(x, y1), 'rgba(110,90,60,.28)', 1);   // плиты
-  seg(T(x0, (y0 + y1) / 2 + .1), T(x1, (y0 + y1) / 2 + .1), 'rgba(110,90,60,.22)', 1);
+  for (let x = x0 + .5; x < x1; x += .5) seg(T(x, y0 + .2), T(x, y1), 'rgba(110,90,60,.25)', 1);   // плиты
+  seg(T(x0, (y0 + y1) / 2 + .1), T(x1, (y0 + y1) / 2 + .1), 'rgba(110,90,60,.2)', 1);
   shape([T(x0, y0), T(x1, y0), T(x1, y0 + .16), T(x0, y0 + .16)]); ctx.fillStyle = '#f2d34a'; ctx.fill();   // жёлтая кромка у путей
   seg(T(x0, y0 + .16), T(x1, y0 + .16), 'rgba(140,100,20,.5)', 1);
-  ctx.restore(); shape(top); ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.restore(); poly(top, null, INK, OL);
 }
 function stationLamps() { for (const x of STL) stationLamp(x, STP.y1 - .3, STP.h); }   // фонари на перроне
-function stationBuilding() {
-  const { x0, x1, y0, y1, h, rz, o } = STB, mid = (y0 + y1) / 2, lit = restoLit();
-  const wall = [['#ffe9b8', '#f2d08c'], ['#efd39a', '#ddb978']], low = [['#b8553f', '#9a4433'], ['#a24a37', '#86392b']];
-  const glass = lit ? ['#ffe6a0', '#f7c35e'] : ['#cfe6ef', '#9cc6d8'];
-  softShadow(x0, y0, x1 + .4, y1 + .2, .3);
-  const he = h - o * (rz - h) / (mid - y0), X = x1 + o, th = 4, RL = '#c4473a', RD = '#97352b';   // крыша: карниз со свесом ниже верха стены — скаты продолжают края фронтона
-  const back = [lift(x0 - o, y0 - o, he), lift(X, y0 - o, he), lift(X, mid, rz), lift(x0 - o, mid, rz)];
-  const front = [lift(x0 - o, mid, rz), lift(X, mid, rz), lift(X, y1 + o, he), lift(x0 - o, y1 + o, he)];
-  const dn = p => ({ x: p.x, y: p.y + th });
-  gface(back, darken(RD, .9), darken(RD, .75), INK, 1.4);   // дальний скат — за всем домом: первым
-  const side = [lift(x1, y0, 0), lift(x1, y1, 0), lift(x1, y1, h), lift(x1, mid, rz), lift(x1, y0, h)];   // торец со фронтоном — одной стеной, без шва
-  gface(fY(x0, x1, y1, 0, h), ...wall[0]); gface(side, ...wall[1]);
-  gface(fY(x0, x1, y1, 0, 11), ...low[0], null, 0); gface(fX(x1, y0, y1, 0, 11), ...low[1], null, 0);   // кирпичный цоколь
-  ctx.save(); shape(fY(x0, x1, y1, 0, 11)); ctx.clip(); for (let z = 3.7; z < 11; z += 3.7) seg(lift(x0, y1, z), lift(x1, y1, z), 'rgba(60,20,10,.35)', .8); ctx.restore();
-  ctx.save(); shape(fX(x1, y0, y1, 0, 11)); ctx.clip(); for (let z = 3.7; z < 11; z += 3.7) seg(lift(x1, y0, z), lift(x1, y1, z), 'rgba(60,20,10,.35)', .8); ctx.restore();
-  seg(lift(x0, y1, 11), lift(x1, y1, 11), INK, 1.3); seg(lift(x1, y0, 11), lift(x1, y1, 11), INK, 1.3);
-    { const zb = h - 9;   // фронтон: выше пояса — вертикальные доски; пояс ниже кровли — оба конца видны на углах стены
-    ctx.save(); shape(side); ctx.clip();
-    gface([lift(x1, y0, zb), lift(x1, y1, zb), lift(x1, y1, rz), lift(x1, y0, rz)], '#f6dfa8', '#e9c98a', null, 0);
-    for (let y = y0 + .16; y < y1; y += .16) seg(lift(x1, y, zb), lift(x1, y, rz), 'rgba(120,85,40,.35)', 1);
-    ctx.restore();
-    gface(fX(x1, y0, y1, zb - 3, zb), '#a8643c', '#8a4f2e', INK, 1.2);   // пояс-планка
-    seg(lift(x1, y0, zb - .6), lift(x1, y1, zb - .6), 'rgba(255,220,180,.45)', .9); }
-restoEdge(fY(x0, x1, y1, 0, h), 1.5); restoEdge(side, 1.5);
-  stationClock(lift(x1 + .01, mid, h + 13), 6.2);
-  const win = (a, b, face, pl) => {   // высокое окно с полукруглым верхом — как на старых вокзалах
-    const P = face === 'y' ? (u, z) => lift(u, pl, z) : (u, z) => lift(pl, u, z), z0 = 17, z1 = 34, m = (a + b) / 2, r = (b - a) / 2;
-    const arc = (k, d = 0) => { const pts = []; for (let i = 0; i <= 8; i++) { const t = Math.PI * i / 8; pts.push(P(m - Math.cos(t) * (r - d), z1 + Math.sin(t) * (r - d) * 24 - d)); } return pts; };
-    gface([P(a, z0), P(a, z1), ...arc(0).slice(1, -1), P(b, z1), P(b, z0)], '#2f5f42', '#27503a', INK, 1.2);
-    gface([P(a + .06, z0 + 1), P(a + .06, z1), ...arc(.06).slice(1, -1), P(b - .06, z1), P(b - .06, z0 + 1)], ...glass, null, 0);
-    seg(P(m, z0 + 1), P(m, z1 + r * 22), '#fff4dc', 1.3); seg(P(a + .06, z1), P(b - .06, z1), '#fff4dc', 1.2);
-    poly([P(a - .06, z0 - 2), P(b + .06, z0 - 2), P(b + .06, z0), P(a - .06, z0)], '#fff4dc', INK, .9);   // подоконник
+const STT = { x0: 46.15, x1: 46.85, y0: -12.35, y1: -11.65, top: 134, R: 4.4 };   // башенка на коньке над дверью: вывеска и часы на фасаде, часы на боку, шатёр со шпилем
+const ST_CLOCKS = () => { const { x0, x1, y0, y1, top } = STT; return [[lift((x0 + x1) / 2, y1 + .01, top - 12), 'y'], [lift(x1 + .01, (y0 + y1) / 2, top - 12), 'x']]; };
+function stationTower(zr) {   // zr(y) — высота крыши вокзала над линией y (передний скат и задний)
+  const { x0, x1, y0, y1, top, R } = STT, OL = 1.6 * OLK, mid = (y0 + y1) / 2, G = ['#3f8a5e', '#2f6c48'], GS = ['#367a52', '#285c3d'];
+  const zf = zr(y1), ridge = zr(-12), FW = [lift(x0, y1, zf), lift(x1, y1, zf), lift(x1, y1, top), lift(x0, y1, top)];
+  const SW = [lift(x1, y0, zr(y0)), lift(x1, -12, ridge), lift(x1, y1, zf), lift(x1, y1, top), lift(x1, y0, top)];
+  gface(FW, '#ffe6ae', '#f2cd86', null, 0); ctx.save(); shape(FW); ctx.clip(); hSiding((u, z) => lift(x0 + (x1 - x0) * u, y1, z), zf, top, false); ctx.restore(); poly(FW, null, INK, OL);
+  gface(SW, '#f0d496', '#dbb574', null, 0); ctx.save(); shape(SW); ctx.clip(); hSiding((u, z) => lift(x1, y0 + (y1 - y0) * u, z), zf - 12, top, true); ctx.restore(); poly(SW, null, INK, OL);
+  const w = .1; gface(fY(x0, x0 + w, y1, zf, top), ...G, INK, OL); gface(fY(x1 - w, x1, y1, zf, top), ...G, INK, OL);   // зелёные угловые
+  gface([lift(x1, y1 - w, zf), lift(x1, y1, zf), lift(x1, y1, top), lift(x1, y1 - w, top)], ...GS, INK, OL); gface([lift(x1, y0, zr(y0)), lift(x1, y0 + w, zr(y0 + w)), lift(x1, y0 + w, top), lift(x1, y0, top)], ...GS, INK, OL);
+  for (const [P, pl] of ST_CLOCKS()) stationClockFace(P, R, pl);
+  toonBox(x0 - .08, y0 - .08, x1 - x0 + .16, y1 - y0 + .16, 3.5, HP.trim, HP.trimS, ['#fffaf0', '#f6eedd'], top, 1.5);   // карниз
+  { const o = .1, z = top + 3.5, A = lift(x0 - o, y0 - o, z), B = lift(x1 + o, y0 - o, z), C = lift(x1 + o, y1 + o, z), D = lift(x0 - o, y1 + o, z), ap = lift((x0 + x1) / 2, mid, z + 24);   // шатёр
+    gface([D, C, ap], ...HP.roof, INK, OL); gface([C, B, ap], ...HP.roofB, INK, OL);
+    for (let k = 1; k < 4; k++) { const f = k / 4; seg(mix(D, ap, f), mix(C, ap, f), 'rgba(110,30,22,.4)', 1.2); seg(mix(C, ap, f), mix(B, ap, f), 'rgba(90,25,18,.4)', 1.2); }
+    seg(C, ap, 'rgba(255,225,205,.5)', 1.4);
+    const sp = lift((x0 + x1) / 2, mid, z + 38); seg(ap, sp, INK, 2.6); seg(ap, sp, '#e2b54a', 1.4); circle(ap.x, ap.y - 2, 2.4, INK); circle(ap.x, ap.y - 2, 1.7, '#e2b54a');
+    poly([sp, { x: sp.x + 9, y: sp.y + 2.5 }, { x: sp.x, y: sp.y + 5.5 }], '#d8344a', INK, 1); }   // шпиль с флажком
+}
+let ST_SIGN = 'door';   // где название станции: door — над дверью, gable — на торце под фронтоном, post — табличка на столбах на перроне
+function stationSign(k, u, v, w) {
+  const G = ['#3f8a5e', '#2f6c48'], OL = 1.6 * OLK, txt = (c, sk, px) => { ctx.save(); ctx.translate(c.x, c.y); ctx.transform(1, sk, 0, 1, 0, 0);
+    ctx.fillStyle = '#ffe08a'; ctx.font = `900 ${px}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('СОЛНЕЧНАЯ', 0, .5); ctx.restore(); };
+  if (k === 'door') { const dm = u, Y = v, a = dm - 1.1, b = dm + 1.1, z0 = w + 4.5, z1 = w + 13.5;
+    gface(fY(a, b, Y + .02, z0, z1), ...G, INK, OL); poly(fY(a + .05, b - .05, Y + .02, z0 + 1.2, z1 - 1.2), null, '#e8c66a', 1.1); txt(lift(dm, Y + .02, (z0 + z1) / 2), .5, 7.5); return; }
+  if (k === 'gable') { const X = u + .02, m = v, h = w, a = m - .76, b = m + .76, z0 = h - 12, z1 = h - 3, B = [lift(X, a, z0), lift(X, b, z0), lift(X, b, z1), lift(X, a, z1)];
+    gface(B, ...G, INK, OL); poly([lift(X, a + .05, z0 + 1.2), lift(X, b - .05, z0 + 1.2), lift(X, b - .05, z1 - 1.2), lift(X, a + .05, z1 - 1.2)], null, '#e8c66a', 1.1); txt(lift(X, m, (z0 + z1) / 2), -.5, 7); return; }
+  const y = STP.y1 - .55, a = 49.4, b = 50.9, z = STP.h, z0 = z + 22, z1 = z + 32;   // табличка на двух столбах на перроне, справа от вокзала
+  for (const x of [a + .12, b - .12]) toonPost(x, y, z, z0 + 1, .04, ['#2e3a44', '#222b33']);
+  gface(fY(a, b, y, z0, z1), ...G, INK, OL); poly(fY(a + .05, b - .05, y, z0 + 1.2, z1 - 1.2), null, '#e8c66a', 1.1); txt(lift((a + b) / 2, y, (z0 + z1) / 2), .5, 7.2);
+}
+function stationBuilding() {   // вокзал 5×2 по клеткам, в стиле молочного дома (gableBld): тёплая обшивка, зелёные углы, черепица; фасад — к площадке, фронтон с часами — вправо
+  const { x0, x1: X, y0, y1: Y, h } = STB, R = 30, lit = stLit();
+  const G = ['#3f8a5e', '#2f6c48'], GS = ['#367a52', '#285c3d'], glass = S.night || lit ? ['#fff3b8', '#ffb84d'] : ['#e4f6ff', '#6fb8e6'];
+  const arch = (side, c, a, b, z0, z1) => {   // высокое окно с полукруглым верхом в светлой раме — как на старых вокзалах
+    const P = side === 'y' ? (u, z) => lift(u, c, z) : (u, z) => lift(c, u, z), m = (a + b) / 2;
+    const shp = (d) => { const r = (b - a) / 2 - d, pts = [P(a + d, z0 + d * 20)]; for (let i = 0; i <= 10; i++) { const t = Math.PI * i / 10; pts.push(P(m - Math.cos(t) * r, z1 + Math.sin(t) * r * 26)); } pts.push(P(b - d, z0 + d * 20)); return pts; };
+    const F = shp(0), I = shp(.045);
+    gface(F, ...HP.trim, INK, 1.5 * OLK); gface(I, ...glass, null, 0);
+    ctx.save(); shape(I); ctx.clip();
+    if (!S.night && !lit) { ctx.globalAlpha = .55; shape([P(a + (b - a) * .15, z1 + 8), P(a + (b - a) * .42, z1 + 8), P(a + (b - a) * .1, z0), P(a - (b - a) * .17, z0)]); ctx.fillStyle = '#fff'; ctx.fill(); ctx.globalAlpha = 1; }
+    seg(P(m, z0), P(m, z1 + 12), HP.trim[0], 1.1); seg(P(a, z1), P(b, z1), HP.trim[0], 1.1); seg(P(a, (z0 + z1) / 2), P(b, (z0 + z1) / 2), HP.trim[0], 1);
+    ctx.restore(); poly(I, null, INK, 1.1 * OLK);
+    if (side === 'y') toonBox(a - .05, c, b - a + .1, .1, 2.2, HP.trim, HP.trimS, ['#fffaf0', '#f6eedd'], z0 - 2.2, 1.5);
+    else toonBox(c, a - .05, .1, b - a + .1, 2.2, HP.trimS, HP.trim, ['#fffaf0', '#f6eedd'], z0 - 2.2, 1.5);
   };
-  const dm = (x0 + x1) / 2, da = dm - .32, db = dm + .32, dh = 36;   // дверь посередине фасада
-  gface(fY(da - .07, db + .07, y1, 0, dh + 3), '#2f5f42', '#27503a', INK, 1.2);
-  gface(fY(da, db, y1, 0, dh), '#8a5a3a', '#6e4630', INK, 1.1); seg(lift(dm, y1, 0), lift(dm, y1, dh), INK, 1.1);
-  for (const [p, q] of [[da, dm], [dm, db]]) gface(fY(p + .06, q - .06, y1, 18, dh - 3), ...glass, null, 0);
-  for (const c of [x0 + .6, x0 + 1.6, x1 - 1.6, x1 - .6]) win(c - .24, c + .24, 'y', y1);   // окна — по середине клеток, между ними и дверью — простенки
-  for (const c of [y0 + .5, y1 - .5]) win(c - .22, c + .22, 'x', x1);
-  {
-    gface([back[1], back[2], dn(back[2]), dn(back[1])], darken(RD, .62), darken(RD, .52), INK, 1.2);   // торцы скатов — перед фронтоном
-    gface([front[1], front[2], dn(front[2]), dn(front[1])], darken(RD, .7), darken(RD, .6), INK, 1.2);
-    gface([front[3], front[2], dn(front[2]), dn(front[3])], darken(RD, .75), darken(RD, .6), INK, 1.2);   // карниз
-    gface(front, RL, RD, INK, 1.5);
-    for (let k = 1; k < 4; k++) { const f = k / 4, a = mix(front[0], front[3], f), b = mix(front[1], front[2], f); seg(a, b, 'rgba(70,25,15,.35)', 1.3); seg({ x: a.x, y: a.y + 1.5 }, { x: b.x, y: b.y + 1.5 }, 'rgba(255,220,200,.2)', 1); }
-    seg(front[0], front[1], 'rgba(255,230,210,.55)', 1.8); }   // блик на коньке
-  { const a = dm - 1.05, b = dm + 1.05, z0 = dh + 4, z1 = dh + 13;   // вывеска над дверью
-    gface(fY(a, b, y1 + .02, z0, z1), '#2f5f42', '#27503a', '#e8c66a', 1.3); restoEdge(fY(a, b, y1 + .02, z0, z1), 1.2);
-    const c = lift(dm, y1 + .02, (z0 + z1) / 2); ctx.save(); ctx.translate(c.x, c.y); ctx.transform(1, .5, 0, 1, 0, 0);
-    ctx.fillStyle = '#ffe08a'; ctx.font = '900 7.5px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('СОЛНЕЧНАЯ', 0, .5); ctx.restore(); }
-  roofChimney(x0 + .6, mid + .3, .3, .3, mid, y1 + o, he, rz, rz + 8, ['#c9705a', '#a85846'], ['#a85846', '#8a4636'], false, 1.1);   // труба на переднем скате
+  const dm = (x0 + X) / 2, da = dm - .3, db = dm + .3, dh = 34;   // двойная дверь — клетка 46, к тропинке
+  gableBld({ x0, y0, X, Y, h, R, wall: ['#ffe6ae', '#f2cd86'], wallS: ['#f0d496', '#dbb574'], roof: HP.roof, roofB: HP.roofB,
+    corner: G, cornerS: GS, sill: HP.brick, sillS: HP.brickS,
+    walls: () => {
+      for (const c of [x0 + .5, x0 + 1.5, X - 1.5, X - .5]) arch('y', Y, c - .22, c + .22, 12, 31);   // окна — по середине клеток, дверь — в средней
+      for (const c of [y0 + .5, Y - .5]) arch('x', X, c - .22, c + .22, 12, 31);
+      gface(fY(da - .08, db + .08, Y, 0, dh + 2.6), ...HP.trim, INK, 1.5 * OLK);   // рама двери
+      gface(fY(da, db, Y, 0, dh), ...G, INK, 1.2 * OLK); seg(lift(dm, Y, 0), lift(dm, Y, dh), INK, 1.1);
+      for (const [p, q] of [[da, dm], [dm, db]]) { const W = fY(p + .06, q - .06, Y, 17, dh - 3); gface(W, ...glass, INK, .9 * OLK); poly(fY(p + .06, q - .06, Y, 4, 14), 'rgba(255,255,255,.12)', 'rgba(20,50,30,.5)', .8); }
+      for (const x of [dm - .07, dm + .07]) { const k = lift(x, Y, 16); circle(k.x, k.y, 1.5, '#ffd54a'); circle(k.x - .4, k.y - .4, .55, '#fff6c8'); }
+      if (ST_SIGN === 'door') stationSign('door', dm, Y, dh);
+      toonBox(da - .14, Y, db - da + .28, .22, 1.6, HP.stone, HP.stoneS, ['#d6d0c4', '#c2bbb0'], 0, 1.4);   // ступенька
+    },
+    gable: (m, hh) => ST_SIGN === 'gable' ? stationSign('gable', X, m, hh) : roundWin(X, m, hh + 8, HP.trim[0]) });
+  if (ST_SIGN === 'post') stationSign('post');
+  const e = h - 2, o = .16, zr = y => y >= -12 ? h + R - (h + R - e) * (y + 12) / (Y + o + 12) : h + R - (h + R - e) * (-12 - y) / (-12 - (y0 - o));
+  stationTower(zr);
+  anim(() => { for (const [P, pl] of ST_CLOCKS()) stationClockHands(P, STT.R, pl); });
 }
 // подход к вокзалу: вдоль тропинки (клетки x 46) — фонари, лавочки, у фасада — клумбы
 const STD = [{ k: 'bed', x: 44.3, x1: 45.75, y: -10.8, y1: -10.25 }, { k: 'bed', x: 47.25, x1: 48.7, y: -10.8, y1: -10.25 },
   { k: 'lamp', x: 45.82, y: -9.6 }, { k: 'lamp', x: 47.18, y: -9.6 },
   { k: 'bench', x: 45.62, y: -8.5, s: -1 }, { k: 'bench', x: 47.38, y: -8.5, s: 1 }];   // всё — на площадке
 function stationLamp(x, y, z = 0) {   // фонарь на столбе: вечером и ночью горит
-  const lit = S.night || S.t / DAY_LEN > .7, b = lift(x, y, z);
+  const lit = stLit(), b = lift(x, y, z);
   circle(b.x, b.y, 3, INK); circle(b.x, b.y, 2, '#2e3a44');
   vline(x, y, z, z + 34, INK, 3.4); vline(x, y, z, z + 34, '#2e3a44', 2);
   const q = lift(x, y, z + 37);
@@ -6343,8 +6358,9 @@ function stationBench(x, y, sd) {   // лавочка вдоль тропинк�
 function stationBed(x0, x1, y0, y1) {   // клумба в кирпичном бортике; зимой — под снегом
   const win = season().id === 'winter';
   gface([lift(x0, y0, 3), lift(x1, y0, 3), lift(x1, y1, 3), lift(x0, y1, 3)], win ? '#f2f5f7' : '#7a5234', win ? '#dfe6ea' : '#5e3d26', null);
-  gface(fY(x0, x1, y1, 0, 3.5), '#c86a4e', '#a5503a', INK, 1); gface(fX(x1, y0, y1, 0, 3.5), '#b55e44', '#8f4632', INK, 1);
-  ctx.save(); shape(fY(x0, x1, y1, 0, 3.5)); ctx.clip(); for (let x = x0 + .2; x < x1; x += .2) seg(lift(x, y1, 0), lift(x, y1, 3.5), 'rgba(60,20,10,.4)', .8); ctx.restore();
+  gface(fY(x0, x1, y1, 0, 3.5), ...HP.brick, null, 0); gface(fX(x1, y0, y1, 0, 3.5), ...HP.brickS, null, 0);
+  ctx.save(); shape(fY(x0, x1, y1, 0, 3.5)); ctx.clip(); for (let x = x0 + .2; x < x1; x += .2) seg(lift(x, y1, 0), lift(x, y1, 3.5), 'rgba(70,25,12,.45)', .8); ctx.restore();
+  poly(fY(x0, x1, y1, 0, 3.5), null, INK, 1.5 * OLK); poly(fX(x1, y0, y1, 0, 3.5), null, INK, 1.5 * OLK);
   if (win) return;
   const cols = season().id === 'autumn' ? ['#e0892f', '#c9542f', '#f2c632'] : ['#ff7fb6', '#ffd84d', '#ffffff', '#b98cf0'];
   for (let k = 0, n = Math.round((x1 - x0) * 7); k < n; k++) {
@@ -6481,9 +6497,10 @@ function wagonBuy(id, k) {
 function stationTap(wx, wy) {   // по картинке: вокзал (стены и крыша) и площадка — окно станции; стоящий поезд — вагон
   if (!stationOn()) return false;
   const inPoly = (pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a.y > wy) !== (b.y > wy) && wx < (b.x - a.x) * (wy - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
-  const { x0, x1, y0, y1, rz } = STB;
-  const house = [lift(x0, y1, 0), lift(x1, y1, 0), lift(x1, y0, 0), lift(x1, y0, 60), lift(x1, (y0 + y1) / 2, rz), lift(x0, (y0 + y1) / 2, rz), lift(x0, y1, 60)];
-  if (inPoly(house)) { openStation(); return true; }
+  const { x0, x1, y0, y1, h } = STB, rz = h + 30;
+  const house = [lift(x0, y1, 0), lift(x1, y1, 0), lift(x1, y0, 0), lift(x1, y0, h), lift(x1, (y0 + y1) / 2, rz), lift(x0, (y0 + y1) / 2, rz), lift(x0, y1, h)];
+  const tw = [lift(STT.x0, STT.y1, 60), lift(STT.x1, STT.y1, 60), lift(STT.x1, STT.y0, 60), lift(STT.x1, STT.y0, STT.top + 40), lift(STT.x0, STT.y1, STT.top + 40)];
+  if (inPoly(house) || inPoly(tw)) { openStation(); return true; }
   if (trainHere()) { const cs = trainCarsAt(trainRun), a = Math.min(...cs.map(c => c.x)) - 1.3, b = Math.max(...cs.map(c => c.x)) + 1.3;
     const sp = cs.find(c => c.k === 'spc');   // особый вагон — своё окно
     if (sp && inPoly([lift(sp.x - 1.3, -15.2, 0), lift(sp.x + 1.3, -15.2, 0), lift(sp.x + 1.3, -15.8, 62), lift(sp.x - 1.3, -15.8, 62)])) { openSpecial(); return true; }
@@ -10088,11 +10105,12 @@ const NOOP = (() => {
     measureText: () => ({ width: 0 }), getTransform: () => new DOMMatrix(), getLineDash: () => [], isPointInPath: () => false, isPointInStroke: () => false });
   return o;
 })();
-const SPRITE_ANIM = new Set(['house', 'bakery', 'dairy', 'mill', 'hive', 'fmill', 'kitchen']);   // поверх картинки — только то, что в anim(): дым (и над кухней), крылья мельницы, пчёлы, колосок над кормоцехом
+const SPRITE_ANIM = new Set(['station', 'house', 'bakery', 'dairy', 'mill', 'hive', 'fmill', 'kitchen']);   // поверх картинки — только то, что в anim(): дым (и над кухней), крылья мельницы, пчёлы, колосок над кормоцехом
 // Все постройки из списка decor — картинками по умолчанию (ключ SPRITE_STATIC: вид зависит только от ночи и улучшений, их drawSprite и так учитывает).
 // Зависит от чего-то ещё — свой ключ в SPRITE_KEY; двигается целиком (человек, удочка) — в NO_SPRITE. Проверка ключей — tests/tsprite.js.
 const SPRITE_STATIC = () => '', NO_SPRITE = new Set(['matvey']);
 const SPRITE_KEY = {
+  station: () => stLit() + '', stDeco: () => stLit() + '',
   farmArch: () => archStage() + '',
   house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
   doghouse: () => '', billboard: () => '', mill: () => (prodQ('mill') > 0) + ',' + S.started,
