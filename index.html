@@ -1874,7 +1874,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-18.288';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-18.289';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -7970,8 +7970,17 @@ function clampCam() {
   cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y));
 }
 let camTarget = null, camFree = false;   // camFree — игрок коснулся экрана: камера не ведёт фермера до новой задачи
-function focusOn(x, y) { const p = iso(x, y); camTarget = { x: p.x, y: p.y - 20 }; }
+function focusOn(x, y) { const p = iso(x, y); camTarget = { x: p.x, y: p.y - 20 }; camVel = null; }
+let camVel = null;   // инерция после свайпа: скорость камеры (мир/сек), гаснет сама
 function updateCam(dt) {
+  if (camVel && !down) {
+    const ox = cam.x, oy = cam.y;
+    cam.x += camVel.x * dt; cam.y += camVel.y * dt; clampCam();
+    if (Math.abs(cam.x - ox - camVel.x * dt) > .01) camVel.x = 0;   // упёрлись в край — по этой оси стоп
+    if (Math.abs(cam.y - oy - camVel.y * dt) > .01) camVel.y = 0;
+    const f = Math.exp(-dt * 4.5); camVel.x *= f; camVel.y *= f;
+    if (Math.hypot(camVel.x, camVel.y) * zoom < 12) camVel = null;
+  }
   if (zoomTo !== null && pointers.size < 2) {   // плавно к ступени
     zoom *= Math.pow(zoomTo / zoom, Math.min(1, dt * 12));
     if (Math.abs(zoom / zoomTo - 1) < .004) { zoom = zoomTo; zoomTo = null; }
@@ -8001,9 +8010,9 @@ function setZoom(z) { zoom = Math.max(0.45, Math.min(1.6, z)); userZoom = true; 
 cv.addEventListener('pointerdown', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   cv.setPointerCapture(e.pointerId);
-  camTarget = null; camFree = true;   // коснулся экрана — камера больше не ведёт фермера (до новой задачи)
+  camTarget = null; camFree = true; camVel = null;   // коснулся экрана — камера больше не ведёт фермера (до новой задачи)
   if (pointers.size === 2) { pinch = { d: pdist(), z: zoom }; if (down) down.moved = true; return; }
-  down = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+  down = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, t: performance.now(), vx: 0, vy: 0, lx: e.clientX, ly: e.clientY };
 });
 let wheelT = 0;
 cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.0015)); clearTimeout(wheelT); wheelT = setTimeout(snapZoom, 200); }, { passive: false });
@@ -8013,12 +8022,21 @@ cv.addEventListener('pointermove', e => {
   if (!down || pinch) return;
   const dx = e.clientX - down.x, dy = e.clientY - down.y;
   if (!down.moved && Math.hypot(dx, dy) > 8) down.moved = true;
-  if (down.moved) { camFree = true; cam.x = down.cx - dx / zoom; cam.y = down.cy - dy / zoom; clampCam(); }
+  if (down.moved) {
+    camFree = true; cam.x = down.cx - dx / zoom; cam.y = down.cy - dy / zoom; clampCam();
+    const now = performance.now(), ddt = Math.max(1, now - down.t) / 1000, k = Math.min(1, ddt / .05);   // скорость пальца, сглаженная за ~50 мс
+    down.vx += ((e.clientX - down.lx) / ddt - down.vx) * k; down.vy += ((e.clientY - down.ly) / ddt - down.vy) * k;
+    down.t = now; down.lx = e.clientX; down.ly = e.clientY;
+  }
 });
 cv.addEventListener('pointerup', e => {
   pointers.delete(e.pointerId);
   if (pinch) { snapZoom(); if (pointers.size === 0) { pinch = null; down = null; } return; }
   if (down && !down.moved) { const r = cv.getBoundingClientRect(); onTap(e.clientX - r.left, e.clientY - r.top); }
+  else if (down && performance.now() - down.t < 90 && Math.hypot(down.vx, down.vy) > 150) {   // отпустил на ходу — карта катится дальше
+    const sp = Math.min(1, 4000 / Math.hypot(down.vx, down.vy));
+    camVel = { x: -down.vx * sp / zoom, y: -down.vy * sp / zoom };
+  }
   down = null;
 });
 cv.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); if (pinch) snapZoom(); pinch = null; down = null; });
@@ -15874,6 +15892,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-18.289', t: 'Карта катится', items: [
+    ['👆', 'Плавные свайпы', 'Если быстро смахнуть карту и отпустить палец, она проедет ещё немного и мягко остановится. Коснитесь экрана — и карта сразу замрёт.'],
+  ] },
   { v: '2026-12-18.288', t: 'Чёткий зум', items: [
     ['🔍', 'Зум без размытия', 'Приближать и отдалять ферму теперь можно без мутной картинки: всё остаётся чётким прямо во время зума. Когда отпускаете пальцы, масштаб плавно встаёт на ближайшую ступеньку — так ферма рисуется легче, и телефон меньше греется.'],
   ] },
