@@ -1215,7 +1215,7 @@ const UPGRADES = {
   bakery: { name: 'Пекарня',           ico: '🏤', desc: l => l === 0 ? 'Пристройка к дому. Печёт 🍞 хлеб из 🍚 муки и 🥚 яиц. Новые рецепты — на следующих уровнях пекарни' : `${l + 1} уровень: новые рецепты — ${recipesAt('bakery', l + 1).map(r => GOODS[r].e + ' ' + GOODS[r].name.toLowerCase()).join(', ')}. Печь работает в ${String(BAKE_SPEED[l]).replace('.', ',')} раза быстрее`, cost: l => [6000, 15000, 30000, 50000, 80000][l], max: 5, need: () => S.up.mill >= 1, needText: 'Откроется после новой постройки в лесу 🪓' },
   cozy:   { name: 'Уют',               ico: '🌷', desc: l => `${COZY[l]}. На уютной ферме покупатели ждут дольше и чаще оставляют чаевые`, cost: l => [600, 1200, 2000, 3200, 5000][l],
             get max() { return Math.max(S.up.cozy || 0, S.up.house ? 5 : 4); } },   // фонарики висят на веранде — последний уровень после «Дома фермера»
-  ads:    { name: 'Реклама',           ico: '📣', desc: l => `Больше покупателей в лавке: каждые 2 уровня рекламы — +1 покупатель в день (а ещё больше людей приводит уровень фермы ⭐)`, cost: l => [80, 160, 280, 450, 650, 900, 1200, 1600, 2100, 2700][l], max: 10 },
+  ads:    { name: 'Реклама',           ico: '📣', desc: l => `${ADS_STAGE[l]}. Больше покупателей в лавке: +${ADS_GUESTS[l]} → +${ADS_GUESTS[l + 1]} в день (а ещё больше людей приводит уровень фермы ⭐)`, cost: l => [200, 900, 3000, 6800][l], max: 4 },
   fert:   { name: 'Удобрения',         ico: '🧪', desc: l => `Рост быстрее (+${l*20}% → +${(l+1)*20}%)`, cost: l => 50 + l*60, max: 5 },
   slots:  { name: 'Место на прилавке',  ico: '🧺', desc: l => `Ещё одно место для товара на прилавке: ${3 + l} → ${4 + l}`, cost: l => [150, 450, 1000][l], max: 3 },
   stall2: { name: 'Вторая лавка',      ico: '🏪', desc: l => 'Ещё одна лавка слева от первой: 6 мест под товар и своя очередь. Торгуют фермер и помощники со станцией «Лавка»', cost: l => [10000][l], max: 1, need: () => S.up.slots >= 3, needText: 'Откроется, когда на прилавке будет 6 мест 🧺' },
@@ -1467,7 +1467,7 @@ const clearKey = () => (S.up.clear || 0) + (S.up.dhouse ? 10 : 0);
 const prodAt = (x, y) => Object.keys(FOOT).find(k => x >= FOOT[k].x0 && x <= FOOT[k].x1 && y >= FOOT[k].y0 && y <= FOOT[k].y1) || null;
 deco('mail', { kind: 'mailbox', z: 4 + 5 + 1 }); blocked[MAIL.y][MAIL.x] = true;
 const TROPHY = at('pond', 19, 12);   // доска почёта с кубками — у дороги, между прудом и рекламным щитом
-decor.push({ kind: 'trophies', x: TROPHY.x, y: TROPHY.y, z: TROPHY.x + TROPHY.y + 2 }); blocked[TROPHY.y][TROPHY.x] = blocked[TROPHY.y][TROPHY.x + 1] = true;   // доска 2 клетки в ширину
+decor.push({ kind: 'trophies', x: TROPHY.x, y: TROPHY.y, z: TROPHY.x + TROPHY.y + 2, fp: [[TROPHY.x, TROPHY.y + .45, TROPHY.x + 2, TROPHY.y + .65]] }); blocked[TROPHY.y][TROPHY.x] = blocked[TROPHY.y][TROPHY.x + 1] = true;   // доска 2 клетки в ширину
 deco('home', { kind: 'bakery', z: 4 + 2 + 2 + 2 - 1.01 });   // пристройка справа от дома (клетки 4–5 × 2–3)
 deco('flowers', { kind: 'flowers', z: 4 + 6 + .9 });
 deco('dog', { kind: 'doghouse', z: 1 + 4 + 1 });
@@ -1555,62 +1555,98 @@ const riverAt = (x, y, m = 0) => (y < MOUTH + 2 && Math.abs(x + .5 - riverCX(y +
 const ARCH_LVL = [1, 8, 15, 25, 35];
 const goldCups = () => S.trophies.filter(t => t.p === 1).length;
 const archStage = (L = farmLevel()) => L >= 35 && goldCups() >= 3 ? 5 : L >= 25 ? 4 : L >= 15 ? 3 : L >= 8 ? 2 : 1;
-function drawFarmArch(d) {
-  const st = archStage(), Y = d.y;
-  const x0 = 6.3, x1 = 8.7, xm = (x0 + x1) / 2;
-  const wood = [['#c99a62', '#a87648'], ['#a87648', '#8a5a32'], ['#dcae74', '#c99a62']];
-  const dark = [['#8a5a36', '#6b4327'], ['#6b4327', '#553419'], ['#a06c42', '#8a5a36']];
-  const white = [['#fbf8f1', '#e4ddd0'], ['#e4ddd0', '#cbc3b4'], ['#ffffff', '#f1ece2']];
-  const brick = [['#c8674a', '#a8503a'], ['#a8503a', '#8a3f2e'], ['#d9806a', '#c8674a']];
-  const stone = [['#c9c6bd', '#a9a59a'], ['#a9a59a', '#8c887e'], ['#e2dfd6', '#c9c6bd']];
-  const H = [0, 60, 66, 70, 72, 74][st];   // выше человечка (~55): никто не задевает головой
-  const arc = (z0, rise, a = x0 + .05, b = x1 - .05, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const f = i / n; return { x: a + (b - a) * f, z: z0 + Math.sin(f * Math.PI) * rise }; });
+function drawFarmArch(d) {   // ворота фермы на дорожке (клетка 7): столбы в клетках 6 и 8, внешние края — на линиях сетки 6 и 9
+  const st = archStage(), Y = 13, x0 = 6, x1 = 9, xm = (x0 + x1) / 2, Wd = FS_WOOD;
+  const DARK = { f: ['#a87648', '#7e5530'], s: ['#8a5e38', '#684626'], t: ['#b8834d', '#a87648'] };
+  const WHITE = { f: ['#fbf8f1', '#e4ddd0'], s: ['#e4ddd0', '#cbc3b4'], t: ['#ffffff', '#f1ece2'] };
+  const STONE = ['#d6d0c4', '#bdb6a9'], BRICK = ['#d0735a', '#b85a44'];
+  const H = [0, 58, 62, 64, 66, 68][st];   // выше человечка (~55)
+  const pw = st >= 4 ? .42 : st === 3 ? .32 : .26, pa = x0 + pw / 2, pb = x1 - pw / 2;   // ширина и центры столбов
+  const arc = (z0, rise, a = pa, b = pb, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const f = i / n; return { x: a + (b - a) * f, z: z0 + Math.sin(f * Math.PI) * rise }; });
   const P = q => lift(q.x, Y, q.z);
-  const beam = (pts, w, c1, c2) => { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.map(P).forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = INK; ctx.lineWidth = w + 3; ctx.stroke(); ctx.strokeStyle = c1; ctx.lineWidth = w; ctx.stroke(); ctx.globalAlpha = .55; ctx.strokeStyle = c2; ctx.lineWidth = Math.max(1, w * .3); ctx.stroke(); ctx.globalAlpha = 1; };
-  const post = (x, w, h, col, z0 = 0) => toonBox(x - w / 2, Y - w / 2, w, w, h, ...col, z0, 1.3);
-  const lantern = (x, z0, len) => { const a = lift(x, Y + .02, z0), b = lift(x, Y + .02, z0 - len); seg(a, b, INK, 1.2); rr(b.x - 4.5, b.y - 1, 9, 11, 2.5, '#3a3a3a'); rr(b.x - 3, b.y + 1, 6, 7, 1.5, '#ffe58a'); ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.moveTo(b.x - 5.5, b.y); ctx.lineTo(b.x, b.y - 4); ctx.lineTo(b.x + 5.5, b.y); ctx.fill(); };
-  const leaf = (x, y, a, s, c) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -s * .5, s * .45, s * .8, 0, 0, 7); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = '#2e5d22'; ctx.lineWidth = .8; ctx.stroke(); ctx.restore(); };
-  const vine = (pts, flowers) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = '#3f7a2c'; ctx.lineWidth = 1.6; ctx.stroke();
-    pts.forEach((p, i) => { leaf(p.x, p.y, (i % 2 ? .9 : -.9), 5.5, i % 3 ? '#5aa83f' : '#4f9a3c'); if (flowers && i % 3 === 1) { circle(p.x + 2, p.y - 2, 2.4, flowers[i % flowers.length]); circle(p.x + 2, p.y - 2, .9, '#fff3a0'); } }); };
-  const climb = (x, top, wob = 3) => Array.from({ length: 9 }, (_, i) => { const c = lift(x, Y + .17, 3 + (top - 3) * i / 8); return { x: c.x + Math.sin(i * 1.7) * wob, y: c.y }; });
-  softShadow(x0 - .25, Y - .25, x1 + .25, Y + .35, .22);
-  if (st === 1) {   // простые ворота: два столба и перекладины
-    for (const x of [x0 + .1, x1 - .1]) post(x, .26, H, wood);
-    beam(arc(H - 5, 0), 6, '#c99a62', '#f0cf96'); beam(arc(H - 16, 0), 4, '#a87648', '#d9ad74');
-  }
-  if (st === 2) {   // деревянная дуга и вывеска-подсолнух прямо под ней
-    for (const x of [x0 + .1, x1 - .1]) post(x, .28, H, wood);
-    beam(arc(H - 4, 0), 6, '#a87648', '#d9ad74'); beam(arc(H - 2, 9), 7, '#c99a62', '#f0cf96');
-    gface(fY(xm - .4, xm + .4, Y + .01, H + 7, H + 19), '#f0cf96', '#d9ad74', INK, 1.4);   // табличка стоит на дуге, а не свисает
-    const c = lift(xm, Y + .02, H + 13); emoji('🌻', c.x, c.y, 10);
-  }
-  if (st === 3) {   // бревенчатые ворота, увитые плющом, с двумя фонарями
-    for (const x of [x0 + .12, x1 - .12]) { post(x, .32, H, dark); post(x, .42, 3, dark, H); }
-    beam(arc(H - 4, 0), 7, '#8a5a36', '#b88454'); beam(arc(H - 1, 10), 8, '#8a5a36', '#b88454');
-    for (const x of [x0 + .55, x0 + .95, x1 - .95, x1 - .55]) { const q = arc(H - 4, 0); const z = H - 1 + Math.sin(((x - x0 - .05) / (x1 - x0 - .1)) * Math.PI) * 10; seg(lift(x, Y, H - 4), lift(x, Y, z), INK, 3.4); seg(lift(x, Y, H - 4), lift(x, Y, z), '#a87648', 1.8); }   // стойки между брусьями
-    vine(climb(x0 + .12, H - 4), null); vine(climb(x1 - .12, H - 4), null);
-    vine(arc(H + 1, 10, x0 + .1, xm - .1, 6).map(P), null);
-    lantern(x0 + .45, H - 5, 10); lantern(x1 - .45, H - 5, 10);
-  }
-  if (st >= 4) {   // каменные столбы; деревянная (или белая) арка стоит на капителях, держится на кронштейнах
-    const col = st >= 5 ? white : wood, c1 = st >= 5 ? '#fbf8f1' : '#a87648', c2 = st >= 5 ? '#ffffff' : '#d9ad74';
-    for (const x of [x0 + .12, x1 - .12]) {
-      const sc = st >= 5 ? brick : stone, ln = st >= 5 ? 'rgba(255,235,220,.45)' : 'rgba(90,85,75,.45)';
-      post(x, .46, H - 18, sc);
-      for (let z = st >= 5 ? 5 : 7; z < H - 22; z += st >= 5 ? 5 : 9) { const a = lift(x - .23, Y + .23, z), b = lift(x + .23, Y + .23, z); seg(a, b, ln, 1); const a2 = lift(x + .23, Y - .23, z + 2.5), b2 = lift(x + .23, Y + .23, z + 2.5); seg(a2, b2, ln, 1); }
-      post(x, .56, 4, st >= 5 ? white : stone, H - 18);   // капитель
-      post(x, .3, 14, col, H - 14);     // деревянная стойка на камне
+  const curve = (pts, w, c1, c2) => {   // изогнутый брус: тонкий контур (как у граней), блик по верху
+    const line = () => { ctx.beginPath(); pts.map(P).forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    line(); ctx.strokeStyle = INK; ctx.lineWidth = w + 3 * OLK; ctx.stroke();
+    line(); ctx.strokeStyle = c1; ctx.lineWidth = w; ctx.stroke();
+    ctx.save(); ctx.translate(0, -w * .25); line(); ctx.strokeStyle = c2; ctx.lineWidth = w * .35; ctx.stroke(); ctx.restore();
+  };
+  const bar = (z, h, C, o = .1, d = pw) => {   // брус, лежащий на столбах (с выносом за столбы), той же толщины, что столб
+    toonBox(x0 - o, Y - d / 2, x1 - x0 + 2 * o, d, h, C.f, C.s, C.t, z, 1.2);
+    hShadeLine(lift(pa + pw / 2, Y + d / 2, z), lift(pb - pw / 2, Y + d / 2, z), 3);
+  };
+  const rail = (z, h, C) => toonBox(pa + pw / 2, Y - pw * .3, pb - pa - pw, pw * .6, h, C.f, C.s, C.t, z, 1.2);   // перекладина, врезанная между столбами
+  const shine = F => { ctx.save(); shape(F); ctx.clip(); shape([F[0], mix(F[0], F[1], .3), mix(F[3], F[2], .3), F[3]]); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill(); ctx.restore(); };
+  const post = (x, w, z0, z1, C, kind) => {   // столб: дерево с прожилками / кладка из камня или кирпича
+    toonBox(x - w / 2, Y - w / 2, w, w, z1 - z0, C.f || C, C.s || C, C.t || C, z0, 1.3);
+    const F = fY(x - w / 2, x + w / 2, Y + w / 2, z0, z1), S2 = fX(x + w / 2, Y - w / 2, Y + w / 2, z0, z1);
+    if (kind === 'wood') { ctx.save(); shape(F); ctx.clip(); for (const u of [.35, .7]) seg(lift(x - w / 2 + w * u, Y + w / 2, z0 + 2), lift(x - w / 2 + w * u, Y + w / 2, z1 - 2), 'rgba(90,55,25,.22)', .8); ctx.restore(); }
+    if (kind === 'stone' || kind === 'brick') {
+      const rh = kind === 'brick' ? 4 : 7, lt = kind === 'brick' ? BRICK[0] : STONE[0], dk = kind === 'brick' ? BRICK[1] : STONE[1];
+      for (const [Fc, Pq, n] of [[F, (u, z) => lift(x - w / 2 + w * u, Y + w / 2, z), kind === 'brick' ? 3 : 2], [S2, (u, z) => lift(x + w / 2, Y - w / 2 + w * u, z), kind === 'brick' ? 3 : 2]]) {
+        ctx.save(); shape(Fc); ctx.clip();
+        for (let r = 0, z = z0; z < z1; r++, z += rh) for (let k = -1; k < n; k++) { const a = (k + (r % 2 ? .5 : 0)) / n, b = a + 1 / n;
+          shape([Pq(a + .02, z + .4), Pq(b - .02, z + .4), Pq(b - .02, z + rh - .4), Pq(a + .02, z + rh - .4)]); ctx.fillStyle = (k + r + 3) % 3 ? lt : dk; ctx.fill(); ctx.strokeStyle = 'rgba(70,55,45,.4)'; ctx.lineWidth = .7; ctx.stroke(); }
+        ctx.restore(); }
     }
-    beam(arc(H - 2, 0), 8, c1, c2);   // перемычка
-    beam(arc(H + 1, 11), 8, c1, c2);  // дуга
-    for (const x of [x0 + .5, xm, x1 - .5]) { const z = H + 1 + Math.sin(((x - x0 - .05) / (x1 - x0 - .1)) * Math.PI) * 11; seg(lift(x, Y, H - 2), lift(x, Y, z), INK, 3.4); seg(lift(x, Y, H - 2), lift(x, Y, z), c1, 1.8); }
-    for (const [x, s] of [[x0 + .12, 1], [x1 - .12, -1]]) { const a = lift(x + s * .02, Y, H - 12), b = lift(x + s * .42, Y, H - 2); seg(a, b, INK, 4.4); seg(a, b, c1, 2.6); }   // кронштейны
-    if (st === 4) { vine(climb(x0 + .12, H - 18, 4), ['#ff8fb1', '#ffd84d']); vine(arc(H + 2, 11, x0 + .1, x1 - .1, 9).map(P), ['#ff8fb1', '#ffffff', '#ffd84d']); }
-    else { vine(arc(H + 2, 11, x0 + .1, x1 - .1, 11).map(P), ['#ff6b9a', '#ffffff', '#ff8fb1']); for (const x of [x0 + .12, x1 - .12]) { const c = lift(x, Y, H + 3); circle(c.x, c.y - 2, 3.6, INK); circle(c.x, c.y - 2, 2.6, '#e0b23a'); } }
-    lantern(x0 + .55, H - 3, 9); lantern(x1 - .55, H - 3, 9);
-    if (st >= 5) for (const x of [x0 - .4, x1 + .05]) { toonBox(x, Y + .2, .35, .35, 9, ['#d9704a', '#b8553a'], ['#b8553a', '#944230'], ['#7a4a2a', '#5a3420'], 0, 1.1); const c = lift(x + .17, Y + .37, 12); for (const [dx, dy, r, cc] of [[-4, 0, 4, '#4f9a3c'], [3, -1, 4, '#5aa83f'], [-1, -4, 2.5, '#ff6b9a'], [3, -4, 2.3, '#ffffff'], [-4, -3, 2.2, '#ff8fb1']]) circle(c.x + dx, c.y + dy, r, cc); }
+    shine(F);
+    if (kind) { ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * OLK; for (const Fc of [F, S2]) { shape(Fc); ctx.stroke(); } }   // контур — после кладки и прожилок
+  };
+  const lantern = (x, z0, len) => {   // фонарь на цепочке под брусом
+    const a = lift(x, Y + .07, z0), c = lift(x, Y + .07, z0 - len); seg(a, { x: c.x, y: c.y - 8 }, '#3b2416', 1);
+    const gl = S.night ? ['#fff3b8', '#ffc24d'] : ['#fff1c4', '#f4c95d'];
+    poly([{ x: c.x - 3, y: c.y }, { x: c.x + 3, y: c.y }, { x: c.x + 3, y: c.y - 6 }, { x: c.x - 3, y: c.y - 6 }], gl[0], INK, 1.5 * OLK);
+    seg({ x: c.x, y: c.y }, { x: c.x, y: c.y - 6 }, '#3b2416', .7);
+    poly([{ x: c.x - 4, y: c.y - 6 }, { x: c.x + 4, y: c.y - 6 }, { x: c.x, y: c.y - 9 }], '#3b3a36', INK, 1.5 * OLK);   // крышечка
+    poly([{ x: c.x - 3.5, y: c.y }, { x: c.x + 3.5, y: c.y }, { x: c.x + 3, y: c.y + 1.5 }, { x: c.x - 3, y: c.y + 1.5 }], '#3b3a36', INK, 1.5 * OLK);   // донце
+  };
+  const leaf = (x, y, a, s, c) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -s * .5, s * .42, s * .75, 0, 0, 7); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = '#2e5d22'; ctx.lineWidth = 1.2 * OLK; ctx.stroke(); ctx.restore(); };
+  const vine = (pts, flowers) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = '#3f7a2c'; ctx.lineWidth = 1.3; ctx.stroke();
+    pts.forEach((p, i) => { leaf(p.x, p.y, (i % 2 ? .9 : -.9), 5, i % 3 ? '#6ab84c' : '#58a43f'); if (flowers && i % 3 === 1) { circle(p.x + 2, p.y - 2, 2.6, INK); circle(p.x + 2, p.y - 2, 2.1, flowers[i % flowers.length]); circle(p.x + 2, p.y - 2, .8, '#fff3a0'); } }); };
+  const climb = (x, top, wob = 2.5) => Array.from({ length: 9 }, (_, i) => { const c = lift(x - pw / 2 + .04, Y + pw / 2 + .02, 3 + (top - 3) * i / 8); return { x: c.x + Math.sin(i * 1.7) * wob, y: c.y }; });
+  for (const px of [pa, pb]) blurPoly(2.5, [lift(px - pw / 2, Y - pw / 2, 0), lift(px + pw / 2 + .15, Y - pw / 2, 0), lift(px + pw / 2 + .2, Y + pw / 2 + .15, 0), lift(px - pw / 2 + .05, Y + pw / 2 + .12, 0)], 'rgba(40,25,10,.3)');   // тень у каждого столба
+  if (st === 1) {   // простые ворота: два столба и две перекладины
+    post(pa, pw, 0, H, Wd, 'wood'); rail(H - 17, 3.5, Wd); post(pb, pw, 0, H, Wd, 'wood');
+    bar(H, 4, Wd);
   }
-
+  if (st === 2) {   // перекладина, над ней дуга и табличка с подсолнухом
+    for (const x of [pa, pb]) post(x, pw, 0, H, Wd, 'wood');
+    bar(H, 4, Wd);
+    for (const x of [xm - .55, xm + .55]) { const z = H + 4 + Math.sin(((x - pa) / (pb - pa)) * Math.PI) * 9; toonPost(x, Y, H + 4, z, .035, Wd.s); }   // стойки между брусом и дугой — до дуги
+    curve(arc(H + 4, 9), 5, Wd.f[0], Wd.t[0]);
+    const S3 = fY(xm - .36, xm + .36, Y + .02, H + 12, H + 23);   // табличка стоит на дуге
+    gface(S3, Wd.t[0], Wd.f[1], INK, 1.4); ctx.save(); shape(S3); ctx.clip(); hSiding((u, z) => lift(xm - .36 + .72 * u, Y + .02, z), H + 12, H + 23, false); ctx.restore(); shine(S3);
+    const c = lift(xm, Y + .03, H + 17.5); emoji('🌻', c.x, c.y, 10);
+  }
+  if (st === 3) {   // тёмные бревенчатые ворота, увитые плющом, с двумя фонарями
+    for (const x of [pa, pb]) post(x, pw, 0, H, DARK, 'wood');
+    lantern(pa + .5, H, 14); lantern(pb - .5, H, 14);   // до бруса: цепочка уходит под него
+    bar(H, 4.5, DARK, .12);
+    for (const x of [pa + .55, pa + .95, pb - .95, pb - .55]) { const z = H + 4.5 + Math.sin(((x - pa) / (pb - pa)) * Math.PI) * 10; toonPost(x, Y, H + 4.5, z, .035, DARK.s); }   // стойки — до дуги
+    curve(arc(H + 4.5, 10), 6, DARK.f[1], DARK.t[0]);
+    vine(climb(pa, H - 4), null); vine(climb(pb, H - 4), null);
+    vine(arc(H + 5.5, 10, pa, xm - .1, 6).map(P), null);
+  }
+  if (st >= 4) {   // каменные (кирпичные) столбы, капитель, деревянная (белая) дуга на кронштейнах
+    const C = st >= 5 ? WHITE : Wd, kind = st >= 5 ? 'brick' : 'stone';
+    const column = x => {
+      post(x, pw, 0, H - 18, st >= 5 ? { f: BRICK, s: [BRICK[1], '#9a4636'], t: BRICK } : { f: STONE, s: [STONE[1], '#a39c90'], t: STONE }, kind);
+      post(x, pw + .1, H - 18, H - 14, st >= 5 ? WHITE : { f: STONE, s: [STONE[1], '#a39c90'], t: ['#e6e1d7', STONE[0]] });   // капитель
+      post(x, .26, H - 14, H - 4, C, st >= 5 ? null : 'wood');   // деревянная стойка на камне
+    };
+    const brace = (x, s) => { const a = lift(x + s * .13, Y + .06, H - 13), b = lift(x + s * .55, Y + .06, H - 4); seg(a, b, INK, 3.4 + 1.5 * OLK); seg(a, b, C.f[1], 3.4); seg({ x: a.x, y: a.y - 1 }, { x: b.x, y: b.y - 1 }, C.t[0], 1); };   // кронштейн из стойки под брус
+    column(pa); brace(pa, 1); brace(pb, -1); column(pb);   // правая стойка закрывает корень своего кронштейна
+    lantern(pa + .6, H - 4, 15); lantern(pb - .6, H - 4, 15);   // фонари — до бруса: цепочка уходит под него
+    bar(H - 4, 4.5, C, .14, .26);
+    for (const x of [pa + .5, xm, pb - .5]) { const z = H + .5 + Math.sin(((x - pa) / (pb - pa)) * Math.PI) * 15; toonPost(x, Y, H + .5, z, .035, C.s); }   // стойки — до дуги
+    curve(arc(H + .5, 15), 6, C.f[1], C.t[0]);
+    if (st === 4) { vine(climb(pa, H - 18, 3), ['#ff8fb1', '#ffd84d']); vine(arc(H + 1.5, 15, pa, pb, 9).map(P), ['#ff8fb1', '#ffffff', '#ffd84d']); }
+    else { vine(arc(H + 1.5, 15, pa, pb, 11).map(P), ['#ff6b9a', '#ffffff', '#ff8fb1']); for (const x of [pa, pb]) { const c = lift(x, Y, H + 2); circle(c.x, c.y - 2, 3.6, INK); circle(c.x, c.y - 2, 2.9, '#e0b23a'); circle(c.x - 1, c.y - 3, 1, 'rgba(255,255,255,.8)'); } }   // золотые шары на столбах
+    if (st >= 5) for (const x of [x0 + .02, x1 - .4]) {   // горшки с цветами перед столбами
+      toonBox(x, Y + .3, .38, .38, 9, ['#d9704a', '#b8553a'], ['#b8553a', '#944230'], ['#7a4a2a', '#5a3420'], 0, 1.1);
+      boxLeaves(lift(x, Y + .68, 9), lift(x + .38, Y + .68, 9), 3); boxLeaves(lift(x + .38, Y + .3, 9), lift(x + .38, Y + .68, 9), 2); const c = lift(x + .19, Y + .49, 12); for (const [dx, dy, col] of [[-3, 0, '#ff6b9a'], [3, -1, '#ffffff'], [0, -4, '#ffd84d'], [-1, 2, '#ff8fb1']]) { circle(c.x + dx, c.y + dy, 2.8, INK); circle(c.x + dx, c.y + dy, 2.2, col); circle(c.x + dx, c.y + dy, .8, '#fff3a0'); }
+    }
+  }
 }
 // Будущие зоны: в лесу вокруг каждой — просека с колышками и верёвкой, у края — табличка с замком
 const FUTURE = [
@@ -1653,12 +1689,22 @@ function drawZoneRopes() {   // верёвка на колышках по кра
         const b = iso(ax + (bx - ax) * j / n, ay + (by - ay) * j / n); ctx.fillStyle = INK; ctx.fillRect(b.x - 1.6, b.y - 10, 3.2, 10); ctx.fillStyle = '#b07a48'; ctx.fillRect(b.x - .8, b.y - 9.5, 1.6, 9); } }
   }
 }
-function drawZoneSign(d) {   // табличка у края закрытой зоны
+function drawZoneSign(d) {   // табличка у края закрытой зоны: доски на столбике, замок — кодом
   if (zoneOpen(d.Z)) return;
-  const { x, y } = d;
-  toonPost(x + .5, y + .5, 0, 30, .06);
-  gface(fY(x + .05, x + .95, y + .5, 22, 42), '#fffaf0', '#f0dfb8', '#7a4a2a', 1.6);   // табличка с замочком — что будет в зоне, не подписываем
-  const p = lift(x + .5, y + .5, 32); emoji('🔒', p.x, p.y, 13);
+  const { x, y } = d, Y = y + .5, Wd = FS_WOOD;
+  blurPoly(2, [lift(x + .42, Y - .08, 0), lift(x + .65, Y - .08, 0), lift(x + .7, Y + .12, 0), lift(x + .45, Y + .1, 0)], 'rgba(40,25,10,.3)');
+  toonPost(x + .5, Y - .06, 0, 40, .055, Wd.s);
+  const B = fY(x + .1, x + .9, Y, 22, 42);
+  toonBox(x + .1, Y - .04, .8, .04, 20, Wd.f, Wd.s, Wd.t, 22, 1.3);
+  gface(B, Wd.t[0], Wd.f[1], null);
+  ctx.save(); shape(B); ctx.clip(); hSiding((u, z) => lift(x + .1 + .8 * u, Y, z), 22, 42, false); shape([B[3], B[2], mix(B[2], B[1], .3), mix(B[3], B[0], .3)]); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill(); ctx.restore();
+  shape(B); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * OLK; ctx.stroke();
+  const p = lift(x + .5, Y + .01, 31);   // замок: дужка, корпус с бликом, скважина
+  ctx.beginPath(); ctx.arc(p.x, p.y - 3.5, 3.2, Math.PI, 0); ctx.strokeStyle = INK; ctx.lineWidth = 2.8; ctx.stroke(); ctx.strokeStyle = '#b8bcc4'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(p.x - 4.8, p.y - 3.8, 9.6, 8, 1.8); const g = ctx.createLinearGradient(0, p.y - 4, 0, p.y + 4); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#e0a91a'); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(p.x - 4.8, p.y - 3.8, 9.6, 2.6); ctx.restore();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * OLK; ctx.stroke();
+  circle(p.x, p.y - .3, 1.2, '#5a3a24'); seg({ x: p.x, y: p.y }, { x: p.x, y: p.y + 2.2 }, '#5a3a24', 1);
 }
 // Луга вместо дальнего леса: слева от фермы, слева от ярмарки и за железной дорогой — поля, перелески, кусты, копны
 const RAIL_Y = -16;   // железная дорога идёт вдоль всей карты, параллельно главной дороге
@@ -1763,6 +1809,7 @@ S.up.feedmill ??= 0; S.fm ??= { hen: { q: 0, t: 0, out: 0 }, cow: { q: 0, t: 0, 
 S.fm.pig ??= { q: 0, t: 0, out: 0 }; S.up.sty ??= 0; S.sty ??= { fedDay: 0, fed: 0, b: 0, t: 0, day: 0 };   // свинарник
 S.up.resto ??= 0; S.resto ??= { m: {}, cash: 0, t: 0, off: 0, wk: null, day: 0, e: 0, ey: 0 }; S.resto.st ??= 0; S.resto.fd ??= 0; S.resto.ft ??= 0; S.resto.bqN ??= 0;   // ресторан: меню по разделам, касса, выручка сегодня/вчера
 S.sty.extra ??= 0; S.sty.lets ??= []; S.sty.tr ??= 0; S.up.truffle ??= 0; S.fish ??= { d: 0, bait: 0, n: 0, got: {}, rod: 0 }; S.fish.rod ??= 0; S.quests ??= {}; S.up.station ??= 0; S.st ??= { day: 0, got: {} }; S.st.fx ??= { bed: 0, tree: 0 }; S.st.sh ??= {};   // выросшие из поросят, поросята (день рождения), найденные трюфели
+if (!S.mig.ads4) { S.mig.ads4 = 1; S.up.ads = [0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4][Math.min(10, S.up.ads || 0)]; }   // реклама: было 10 уровней по +0,5 покупателя, стало 4 — покупателей не меньше
 if (!S.mig.fm) {   // кормоцех: у кого уже есть куры или коровы — получают его в подарок с запасом корма; сеновал убран — деньги за него вернули
   S.mig.fm = 1;
   if (S.up.coop || S.up.barn) { S.up.feedmill ||= 1; S.fm.hen.out += S.up.coop ? 10 : 0; S.fm.cow.out += S.up.barn ? 10 : 0; S.mig.fmGift = 1; }
@@ -2214,7 +2261,8 @@ function drawDecor(id) {
 const DECOR_OBJ = Object.fromEntries(Object.keys(DECOR_SPOT).map(id => [id, { id }]));
 // покупателей в день растёт с уровнем, но не бесконечно; зато корзинка у каждого больше
 // Спрос — сколько «покупок» в день; людей меньше, зато каждый берёт больше (на дороге спокойнее, выручка та же)
-const demandAt = L => Math.min(32, 8 + Math.min(14, L) + (S.up.ads || 0) * .5 + prestigeGuests());
+const ADS_GUESTS = [0, 1, 2, 3.5, 5], ADS_STAGE = ['Табличка-стрелка к лавке', 'Большой щит с картинкой', 'Лампы и цветы у щита', 'Нарядный золотой щит'];   // реклама: 4 стадии
+const demandAt = L => Math.min(32, 8 + Math.min(14, L) + ADS_GUESTS[Math.min(4, S.up.ads || 0)] + prestigeGuests());
 const peopleFor = D => Math.round(Math.min(19, 5 + D * .5));
 const visitorsBase = () => peopleFor(demandAt(farmLevel())) + truckGuests();   // + покупатели от поставок грузовику
 const basketMul = () => { const D = demandAt(farmLevel()); return Math.max(1, D / (peopleFor(D) * 1.3)) * (1 + (S.up.sign || 0) * .05); };   // нарядная лавка — берут больше   // во сколько раз больше штук берёт каждый
@@ -6484,37 +6532,62 @@ function stationBuilding() {   // вокзал 5×2 по клеткам, в ст
 const STD = [{ k: 'bed', x: 44.3, x1: 45.75, y: -10.8, y1: -10.25 }, { k: 'bed', x: 47.25, x1: 48.7, y: -10.8, y1: -10.25 },
   { k: 'lamp', x: 45.82, y: -9.6 }, { k: 'lamp', x: 47.18, y: -9.6 },
   { k: 'bench', x: 45.62, y: -8.5, s: -1 }, { k: 'bench', x: 47.38, y: -8.5, s: 1 }];   // всё — на площадке
-function stationLamp(x, y, z = 0) {   // фонарь на столбе: вечером и ночью горит
-  const lit = stLit(), b = lift(x, y, z);
-  circle(b.x, b.y, 3, INK); circle(b.x, b.y, 2, '#2e3a44');
-  vline(x, y, z, z + 34, INK, 3.4); vline(x, y, z, z + 34, '#2e3a44', 2);
-  const q = lift(x, y, z + 37);
-  if (lit) { const g = ctx.createRadialGradient(q.x, q.y, 1, q.x, q.y, 16); g.addColorStop(0, 'rgba(255,231,166,.7)'); g.addColorStop(1, 'rgba(255,231,166,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, 16, 0, 7); ctx.fill(); }
-  rr(q.x - 3.6, q.y - 4.5, 7.2, 8, 1.6, INK); rr(q.x - 2.7, q.y - 3.6, 5.4, 6.2, 1.1, lit ? '#fff2c0' : '#e9eef2');
-  poly([{ x: q.x - 4.6, y: q.y - 4.5 }, { x: q.x + 4.6, y: q.y - 4.5 }, { x: q.x, y: q.y - 8.5 }], '#2e3a44', INK, 1);
+const ST_IRON = ['#4a6470', '#2c3f48'];   // чугун фонарей и ножек лавочек у вокзала
+function stationLamp(x, y, z = 0) {   // чугунный фонарь: тумба, столб с кольцом, стеклянный фонарь под шатром с шариком; вечером и ночью горит
+  const lit = stLit(), I = ST_IRON, Id = [darken(I[0], .8), darken(I[1], .8)], It = ['#5f7d8a', I[0]];
+  { const b = lift(x, y, z); blurPoly(2, ellPts(b.x + 3, b.y + 1, 7, 3.5), 'rgba(40,25,10,.25)'); }
+  toonBox(x - .07, y - .07, .14, .14, 4, I, Id, It, z, 1);   // тумба
+  toonBox(x - .05, y - .05, .1, .1, 1.6, I, Id, It, z + 4, 1);
+  toonPost(x, y, z + 5.6, z + 33, .022, I);   // столб
+  toonBox(x - .04, y - .04, .08, .08, 1.6, I, Id, It, z + 19, 1);   // кольцо
+  toonBox(x - .055, y - .055, .11, .11, 1.8, I, Id, It, z + 33, 1);   // подставка фонаря
+  const q = lift(x, y, z + 39);
+  if (lit) { const g = ctx.createRadialGradient(q.x, q.y, 1, q.x, q.y, 18); g.addColorStop(0, 'rgba(255,231,166,.7)'); g.addColorStop(1, 'rgba(255,231,166,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, 18, 0, 7); ctx.fill(); }
+  const e = .06, z0 = z + 34.8, z1 = z + 42, gl = lit ? ['#fff6c8', '#ffd36a'] : ['#e8f2f6', '#b9cfd8'];
+  for (const F of [fY(x - e, x + e, y + e, z0, z1), fX(x + e, y - e, y + e, z0, z1)]) {   // стёкла: блик внутри, переплёт, контур после
+    gface(F, gl[0], gl[1], null, 0);
+    ctx.save(); shape(F); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(F[0].x + 1, F[3].y - 2, 1.4, 14); ctx.restore();
+    seg({ x: (F[0].x + F[1].x) / 2, y: (F[0].y + F[1].y) / 2 }, { x: (F[2].x + F[3].x) / 2, y: (F[2].y + F[3].y) / 2 }, I[1], 1);
+    ctx.save(); ctx.lineJoin = 'round'; poly(F, null, INK, 1.3 * OLK); ctx.restore();
+  }
+  const r = .085, top = lift(x, y, z + 47.5), C = [lift(x - r, y + r, z1), lift(x + r, y + r, z1), lift(x + r, y - r, z1)];
+  gface([C[0], C[1], top], I[0], I[1], INK, 1.2); gface([C[1], C[2], top], Id[0], Id[1], INK, 1.2);   // шатёр
+  circle(top.x, top.y - 1.2, 1.8, INK); circle(top.x, top.y - 1.2, 1.2, I[0]); circle(top.x - .4, top.y - 1.6, .45, 'rgba(255,255,255,.6)');   // шарик
 }
-function stationBench(x, y, sd) {   // лавочка вдоль тропинки, лицом к ней; sd — с какой стороны спинка (−1 — дальше от нас, +1 — ближе)
-  const ya = y - .42, yb = y + .42, W = ['#c99a62', '#a87a48'], Wd = ['#a87a48', '#8f6538'], top = ['#f0c98e', '#dcae70'], leg = ['#3a3f45', '#2a2e33'];
-  const back = () => toonBox(x + sd * .16 - .04, ya, .08, yb - ya, 10, W, Wd, ['#e2b679', '#c99a5e'], 8, 1.1);
-  for (const yy of [ya + .06, yb - .06]) toonPost(x, yy, 0, 7, .035, leg);
-  if (sd < 0) back();
-  toonBox(x - .16, ya, .32, yb - ya, 2, W, Wd, top, 6, 1.1);   // сиденье
-  if (sd > 0) back();
+function stationBench(x, y, sd) {   // лавочка вдоль тропинки, как скамейка на ферме: чугунные боковины, рейки вровень с ними; sd — с какой стороны спинка (−1 — дальше от нас, +1 — ближе)
+  const ya = y - .42, yb = y + .42, Wd = FS_WOOD, I = ST_IRON, Id = [darken(I[0], .85), darken(I[1], .85)], w = .03, xf = x - sd * .17, xr = x + sd * .17;
+  { blurPoly(2, [lift(x - .22, ya, 0), lift(x + .26, ya, 0), lift(x + .28, yb + .05, 0), lift(x - .2, yb + .05, 0)], 'rgba(40,25,10,.26)'); }
+  const ends = [ya + w, yb - w];
+  const back = () => { for (const yy of ends) toonPost(xr, yy, 0, 19, w, I); for (const z of [15.5, 11]) toonBox(xr - sd * .05 - .02, ya, .04, yb - ya, 3.5, Wd.f, Wd.s, Wd.t, z, 1); };   // ножки до верха спинки, рейки к ним со стороны сиденья
+  const seat = () => {
+    for (const yy of ends) toonPost(xf, yy, 0, 5, w, I);   // передние ножки
+    for (const yy of ends) toonBox(x - .17, yy - w, .34, 2 * w, 1.5, I, Id, [I[0], I[0]], 5, 1);   // брусок под сиденьем
+    for (const [a, b] of [[-.2, -.09], [-.07, .04], [.06, .17]]) { const [p, q] = sd < 0 ? [-b, -a] : [a, b]; toonBox(x + p, ya, q - p, yb - ya, 1.8, Wd.f, Wd.s, Wd.t, 6.5, 1); }   // рейки сиденья
+  };
+  if (sd < 0) { back(); seat(); } else { seat(); back(); }
 }
-function stationBed(x0, x1, y0, y1) {   // клумба в кирпичном бортике; зимой — под снегом
-  const win = season().id === 'winter';
-  gface([lift(x0, y0, 3), lift(x1, y0, 3), lift(x1, y1, 3), lift(x0, y1, 3)], win ? '#f2f5f7' : '#7a5234', win ? '#dfe6ea' : '#5e3d26', null);
-  gface(fY(x0, x1, y1, 0, 3.5), ...HP.brick, null, 0); gface(fX(x1, y0, y1, 0, 3.5), ...HP.brickS, null, 0);
-  ctx.save(); shape(fY(x0, x1, y1, 0, 3.5)); ctx.clip(); for (let x = x0 + .2; x < x1; x += .2) seg(lift(x, y1, 0), lift(x, y1, 3.5), 'rgba(70,25,12,.45)', .8); ctx.restore();
-  poly(fY(x0, x1, y1, 0, 3.5), null, INK, 1.5 * OLK); poly(fX(x1, y0, y1, 0, 3.5), null, INK, 1.5 * OLK);
-  if (win) return;
-  const cols = season().id === 'autumn' ? ['#e0892f', '#c9542f', '#f2c632'] : ['#ff7fb6', '#ffd84d', '#ffffff', '#b98cf0'];
-  for (let k = 0, n = Math.round((x1 - x0) * 7); k < n; k++) {
-    const x = x0 + .1 + (x1 - x0 - .2) * (k + .5) / n, y = y0 + .14 + (hash(k, x * 7) * (y1 - y0 - .28)), c = lift(x, y, 3);
-    circle(c.x, c.y - 1, 4, '#4f9e45'); circle(c.x - 1.5, c.y - 2.5, 2, '#6dbb5a');
-    const f = lift(x, y, 8), col = cols[k % cols.length];
-    for (let a = 0; a < 5; a++) circle(f.x + Math.cos(a * 1.26) * 1.8, f.y + Math.sin(a * 1.26) * 1.1, 1.5, col);
-    circle(f.x, f.y, 1, '#e8a23a'); }
+function stationBed(x0, x1, y0, y1) {   // ящик с цветами: кирпичный бортик с каменной кромкой, рыхлая земля, цветы кодом; зимой — под снегом
+  const win = season().id === 'winter', h = 3.5, r = .07;
+  blurPoly(2, [lift(x0, y0, 0), lift(x1 + .1, y0, 0), lift(x1 + .12, y1 + .1, 0), lift(x0 + .02, y1 + .1, 0)], 'rgba(40,25,10,.22)');
+  for (const [F, c] of [[fY(x0, x1, y1, 0, h), HP.brick], [fX(x1, y0, y1, 0, h), HP.brickS]]) {
+    gface(F, ...c, null, 0);
+    ctx.save(); shape(F); ctx.clip();
+    const A = F[0], B = F[1], L = Math.hypot(B.x - A.x, B.y - A.y), n = Math.max(2, Math.round(L / 7));
+    for (let row = 0; row < 2; row++) { const zz = h * (row + 1) / 2 - .1; seg({ x: A.x, y: A.y - zz }, { x: B.x, y: B.y - zz }, 'rgba(70,25,12,.45)', .8);   // кладка: швы рядов
+      for (let k = 0; k <= n; k++) { const t = (k + (row % 2 ? .5 : 0)) / n; if (t <= 0 || t >= 1) continue; const p = { x: A.x + (B.x - A.x) * t, y: A.y + (B.y - A.y) * t }; seg({ x: p.x, y: p.y - h * row / 2 }, { x: p.x, y: p.y - h * (row + 1) / 2 }, 'rgba(70,25,12,.45)', .8); } }
+    ctx.restore(); ctx.save(); ctx.lineJoin = 'round'; poly(F, null, INK, 1.4 * OLK); ctx.restore();
+  }
+  const rim = [lift(x0, y0, h), lift(x1, y0, h), lift(x1, y1, h), lift(x0, y1, h)];
+  gface(rim, '#e6dccb', '#cdbfa6', INK, 1.2);   // каменная кромка
+  const soil = [lift(x0 + r, y0 + r, h), lift(x1 - r, y0 + r, h), lift(x1 - r, y1 - r, h), lift(x0 + r, y1 - r, h)];
+  gface(soil, win ? '#f7fafc' : '#7a5234', win ? '#dbe6ef' : '#5e3d26', INK, 1);
+  if (win) { ctx.save(); shape(soil); ctx.clip(); for (let k = 0; k < 5; k++) { const p = lift(x0 + .2 + (x1 - x0 - .4) * k / 4, (y0 + y1) / 2, h); ctx.beginPath(); ctx.ellipse(p.x, p.y, 4, 2, -.46, 0, 7); ctx.fillStyle = 'rgba(140,165,195,.16)'; ctx.fill(); } ctx.restore(); return; }
+  ctx.save(); shape(soil); ctx.clip(); for (let k = 0; k < 10; k++) { const p = lift(x0 + .15 + (x1 - x0 - .3) * ((k * .37) % 1), y0 + .14 + (y1 - y0 - .28) * ((k * .61) % 1), h); circle(p.x, p.y, .8, 'rgba(40,25,15,.35)'); } ctx.restore();
+  const aut = season().id === 'autumn', n = Math.round((x1 - x0) * 4.2), kinds = aut ? [['cosmos', '#e0892f'], ['tulip', ['#f6c04a', '#d9822b']], ['cosmos', '#c9542f']] : [['tulip', ['#ff8a9a', '#e0455a']], ['daisy'], ['cosmos', '#ff9ad5'], ['tulip', ['#ffe27a', '#f4a92b']], ['cosmos', '#c99cff']];
+  for (const row of [0, 1]) for (let k = 0; k < n; k++) {   // два ряда, задний — раньше
+    const u = (k + .5 + (row ? .5 : 0)) / (n + .5), v = row ? .68 : .32, [kd, col] = kinds[(k * 2 + row) % kinds.length];
+    FLW[kd](lift(x0 + .08 + (x1 - x0 - .16) * u, y0 + (y1 - y0) * v, h), col);
+  }
 }
 function drawStationDeco(d) {
   if (!stationOn()) return;
@@ -7911,8 +7984,8 @@ function onTap(sx, sy) {
   if (hens() && hit('coop', 6, 8, 8, 9, 44)) { S.night ? openUpPlace('coop') : tapCoop(); return; }   // ночью здание — это его улучшения
   if (S.up.feedmill && wx > iso(FM_CELLS.x0, FM_CELLS.y1 + 1).x + 6 && wx < iso(FM_CELLS.x1 + 1, FM_CELLS.y0).x - 6 && wy > iso(FM_CELLS.x0, FM_CELLS.y0).y - 64 && wy < iso(FM_CELLS.x1 + 1, FM_CELLS.y1 + 1).y) { tapFeedMill(); return; }
   if (cows() && hit('barn', 14, 1, 16, 3, 62)) { S.night ? openUpPlace('barn') : tapBarn(); return; }
-  if (S.up.ads && hit('ads', 12, 10, 13.1, 11, S.up.ads >= 3 ? 64 : 40)) { S.night ? openUpgrade('ads') : toast(`📣 Реклама ур. ${S.up.ads} — приводит покупателей. Улучшить можно ночью`); return; }   // щит — по всей картинке
-  if (hit('pond', 19, 12, 21, 13, 62)) { fairLockedToast() || openTrophies(); return; }   // доска почёта — по всей картинке
+  if (S.up.ads && hit('ads', 12, 10, 13.1, 11, S.up.ads >= 2 ? 64 : 40)) { S.night ? openUpgrade('ads') : toast(`📣 Реклама ур. ${S.up.ads} — приводит покупателей. Улучшить можно ночью`); return; }   // щит — по всей картинке
+  if (hit('pond', 19, 12, 21, 13, 62)) { fairLockedToast() || openTrophies(); return; }   // доска достижений — по всей картинке
   if (S.up.dairy && hit('dairy', 17, 8, dhBig ? 19 : 18, dhBig ? 10 : 9, 72)) { openProd('dairy'); return; }   // по картинке здания, вместе с крышей
   if (S.up.mill && hit('mill', 17, 4, 19, 6, 150)) { openProd('mill'); return; }
   if (!S.night && hit('stall', 3, 9, 5, 11, 70)) { tapStall(); return; }   // лавка — по всей картинке: прилавок, ящики, вывеска
@@ -10139,13 +10212,33 @@ function plotImg(wet, k, snow, fl) {   // snow — зимняя грядка п�
     gface(fX(X, y + e, Y, 0, hz), wet ? '#4e3019' : '#6b4227', wet ? '#3e2512' : '#57351e', INK, 1);
     if (snow) {   // снег лежит на грядке: белый верх, бороздки — мягкие голубые ложбинки, контур поверх
       gface(top, '#f7fafc', '#dbe6ef', null, 0);
-      for (const q of [.3, .55, .8]) { const a = lift(x + q, y + .16, hz), b = lift(x + q, y + .84, hz);
-        seg(a, b, 'rgba(120,150,180,.35)', 2.2); seg({ x: a.x - 1.4, y: a.y - .7 }, { x: b.x - 1.4, y: b.y - .7 }, 'rgba(255,255,255,.9)', 1.2); }
-      poly(top, null, INK, 1.2);
+      ctx.save(); poly(top); ctx.clip();
+      for (const [n, q] of [.26, .5, .74].entries()) {   // под снегом — мягкие бугры валиков
+        const pts = []; for (let v = .12; v <= .885; v += .055) { const w = 1 + .15 * Math.sin(v * 37 + n * 2.1); pts.push([lift(x + q, y + v, hz), w]); }
+        for (const [p, w] of pts) { ctx.beginPath(); ctx.ellipse(p.x + 1.6, p.y + 1.4, 3.4 * w, 2 * w, -.46, 0, 7); ctx.fillStyle = 'rgba(140,165,195,.16)'; ctx.fill(); }
+        for (const [p, w] of pts) { ctx.beginPath(); ctx.ellipse(p.x - .5, p.y - .5, 2.6 * w, 1.5 * w, -.46, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); }
+      }
+      ctx.restore();
+      poly(top, null, INK, 1.2 * OLK);
     } else {
-    gface(top, wet ? '#7a4c2c' : '#a06c42', wet ? '#5e3a20' : '#85552f', INK, 1.2);
-    for (const q of [.3, .55, .8]) { const a = lift(x + q, y + .14, hz), b = lift(x + q, y + .86, hz);
-      seg(a, b, 'rgba(40,20,8,.4)', 1.6); seg({ x: a.x - 1.2, y: a.y - .6 }, { x: b.x - 1.2, y: b.y - .6 }, 'rgba(255,220,180,.22)', 1); }
+    // рыхлая земля: три валика с ложбинками, комочки и камешки; всё внутри контура верха, контур — после
+    const P = wet ? { t: ['#7a4c2c', '#5e3a20'], r: '#6a4024', rl: '#8a5a36', hi: 'rgba(255,210,170,.22)', cl: ['#4a2c18', '#9a6a44'] }
+                  : { t: ['#a06c42', '#85552f'], r: '#8a5632', rl: '#b07a4c', hi: 'rgba(255,225,185,.35)', cl: ['#6b4227', '#c08a5a'] };
+    gface(top, P.t[0], P.t[1], null, 0);
+    ctx.save(); poly(top); ctx.clip();
+    ctx.lineCap = 'round';
+    for (const [n, q] of [.26, .5, .74].entries()) {   // валик — цепочка комков разной ширины: тень справа-снизу, тело, светлая макушка
+      const pts = []; for (let v = .12; v <= .885; v += .055) { const w = 1 + .22 * Math.sin(v * 37 + n * 2.1) + .12 * Math.sin(v * 83 + n); pts.push([lift(x + q, y + v, hz), w]); }
+      for (const [p, w] of pts) { ctx.beginPath(); ctx.ellipse(p.x + 1.6, p.y + 1.4, 3.4 * w, 2 * w, -.46, 0, 7); ctx.fillStyle = 'rgba(40,20,8,.3)'; ctx.fill(); }
+      for (const [p, w] of pts) { ctx.beginPath(); ctx.ellipse(p.x, p.y, 3.2 * w, 1.9 * w, -.46, 0, 7); ctx.fillStyle = P.r; ctx.fill(); }
+      for (const [p, w] of pts) { ctx.beginPath(); ctx.ellipse(p.x - .7, p.y - .7, 2.1 * w, 1.2 * w, -.46, 0, 7); ctx.fillStyle = P.rl; ctx.fill(); }
+      for (const [p, w] of pts.filter((_, k) => k % 3 === 1)) { ctx.beginPath(); ctx.ellipse(p.x - 1.1, p.y - 1, .9 * w, .45 * w, -.46, 0, 7); ctx.fillStyle = P.hi; ctx.fill(); }
+    }
+    for (const [u, v, r, k] of [[.14, .3, .9, 0], [.38, .62, .8, 1], [.62, .22, 1, 0], [.86, .7, .8, 1], [.38, .12, .7, 0], [.62, .84, .8, 1], [.86, .34, .9, 0]]) {   // комочки
+      const p = lift(x + u, y + v, hz); ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.3, r * .8, 0, 0, 7); ctx.fillStyle = P.cl[k]; ctx.fill(); }
+    for (const [u, v] of [[.15, .75], [.87, .15]]) { const p = lift(x + u, y + v, hz); ctx.beginPath(); ctx.ellipse(p.x, p.y, 1.3, .8, 0, 0, 7); ctx.fillStyle = '#cfc3b0'; ctx.fill(); ctx.beginPath(); ctx.ellipse(p.x - .3, p.y - .3, .6, .3, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fill(); }   // камешки
+    ctx.restore();
+    poly(top, null, INK, 1.2 * OLK);
     }
   } catch (er) { if (er !== 0) throw er; } finally { ctx = main; }
   c.ax = ax; c.ay = ay; return PLOT_IMG[id] = c;
@@ -10256,7 +10349,7 @@ const SPRITE_ANIM = new Set(['station', 'house', 'bakery', 'dairy', 'mill', 'hiv
 // Зависит от чего-то ещё — свой ключ в SPRITE_KEY; двигается целиком (человек, удочка) — в NO_SPRITE. Проверка ключей — tests/tsprite.js.
 const SPRITE_STATIC = () => '', NO_SPRITE = new Set(['matvey']);
 const SPRITE_KEY = {
-  station: () => stLit() + '', stDeco: () => stLit() + '',
+  station: () => stLit() + '', stDeco: () => stLit() + season().id,
   penProp: () => season().id,
   farmArch: () => archStage() + '',
   house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
@@ -11083,7 +11176,7 @@ function openFairResult(r) {
     <div class="fr-money">${r.money}💰</div>${diff == null || diff === 0 ? '' : `<span class="fr-chip${diff > 0 ? ' grow' : ''}">${diff > 0 ? `▲ на ${diff}💰 больше` : `▼ на ${-diff}💰 меньше`}, чем на прошлой</span>`}</div></div>
     <div class="fr-stats"><span>🙂 покупателей <b>${r.served}</b></span><span>⭐ опыта <b>+${r.xp || 0}</b></span></div>`;
   const tr = S.trophies.find(t => t.d === r.d), ck = tr ? tr.k : contestOf(r.d);
-  if (tr || S.contestDay === r.d) h += `<div class="fr-contest"><span class="fr-cupe">${tr ? MEDAL[tr.p].e : '🎗️'}</span><div><small>Конкурс «${SPECIAL[ck].name}»</small><b>${tr ? `${tr.p}-е место — кубок на доске почёта 🏆` : 'Без кубка — в следующий раз повезёт'}</b></div></div>`;
+  if (tr || S.contestDay === r.d) h += `<div class="fr-contest"><span class="fr-cupe">${tr ? MEDAL[tr.p].e : '🎗️'}</span><div><small>Конкурс «${SPECIAL[ck].name}»</small><b>${tr ? `${tr.p}-е место — награда на доске достижений 🏆` : 'Без кубка — в следующий раз повезёт'}</b></div></div>`;
   if (sold.length) {
     const [g, q] = sold[0];
     h += `<div class="fr-best"><span class="rc-e">${GOODS[g].e}</span><div><small>Лучший товар дня</small><b>${GOODS[g].name}</b><span>продано ${q.n} шт на ${q.m}💰</span></div></div>`;
@@ -12415,29 +12508,47 @@ function drawHive(d, t) {   // улей на клетке: подставка н
 function toonPost(x, y, z0, z1, w = .07, c = ['#c99a62', '#9e7140']) {   // тонкий брус
   toonBox(x - w, y - w, w * 2, w * 2, z1 - z0, c, [darken(c[0], .85), darken(c[1], .85)], [c[0], c[0]], z0, 1.1);
 }
-function drawTrophies(d) {   // доска почёта: две клетки в ширину, две полки по 5 кубков
-  const x = d.x, y = d.y, W = 2;
-  softShadow(x + .1, y + .2, x + W - .1, y + .8, .25);
-  for (const px of [.15, W / 2, W - .15]) toonPost(x + px, y + .5, 0, 56);
-  gface(fY(x + .05, x + W - .05, y + .5, 24, 58), '#c99a62', '#9e7140', INK, 1.4);   // задник
-  gface(fY(x + .4, x + W - .4, y + .5, 49, 58.5), '#2f6b2a', '#24561f', INK, 1.2);   // табличка
-  textOnX(x + .4, y + .5, 53.8, W - .8, 'ДОСКА ПОЧЁТА', '#ffe9a8', 7.5);
-  for (const z of [24, 36]) toonBox(x + .05, y + .5, W - .1, .24, 2.4, ['#e0b47a', '#b8834d'], ['#b8834d', '#8f5b2b'], ['#f0c98e', '#dcae70'], z, 1);
-  const cups = S.trophies.slice(-10);
-  if (!cups.length) { const p = lift(x + W / 2, y + .62, 30); ctx.globalAlpha = .45; emoji('🏆', p.x, p.y - 3, 14); ctx.globalAlpha = 1; return; }
-  cups.forEach((t, k) => {
-    const row = k < 5 ? 1 : 0, col = k % 5, p = lift(x + .25 + col * .375, y + .62, row ? 38.4 : 26.4), M = MEDAL[t.p], s = (t.p === 1 ? 1.15 : 1) * 1.25;
-    ctx.fillStyle = INK; ctx.fillRect(p.x - 3 * s, p.y - 2, 6 * s, 2.5);   // подставка
-    ctx.beginPath(); ctx.moveTo(p.x - 4.2 * s, p.y - 9 * s); ctx.quadraticCurveTo(p.x - 4 * s, p.y - 3 * s, p.x, p.y - 3 * s); ctx.quadraticCurveTo(p.x + 4 * s, p.y - 3 * s, p.x + 4.2 * s, p.y - 9 * s); ctx.closePath();
-    const g = ctx.createLinearGradient(p.x - 4, 0, p.x + 4, 0); g.addColorStop(0, M.col[0]); g.addColorStop(1, M.col[1]);
-    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .9; ctx.stroke();
-    seg({ x: p.x, y: p.y - 3 * s }, { x: p.x, y: p.y - 1 }, M.col[1], 1.6);
-    circle(p.x - 1.6 * s, p.y - 7.5 * s, .9, 'rgba(255,255,255,.8)');
+function drawTrophies(d) {   // доска почёта: щит из досок на двух столбах, на нём розетки за призовые места (цвет — медаль, в середине — тема конкурса)
+  const x = d.x, X = d.x + 2, Y = d.y + .6, Wd = FS_WOOD, zb = 12, zt = 54;
+  blurPoly(4, [lift(x + .1, Y - .05, 0), lift(X + .3, Y - .05, 0), lift(X + .35, Y + .22, 0), lift(x + .15, Y + .2, 0)], 'rgba(40,25,10,.22)');
+  for (const px of [x + .2, X - .2]) toonPost(px, Y - .08, 0, zt + 4, .07, Wd.s);
+  toonBox(x + .04, Y - .05, 2 - .08, .05, zt - zb, Wd.f, Wd.s, Wd.t, zb, 1.2);   // щит — торец и верх
+  const B = fY(x + .04, X - .04, Y, zb, zt);
+  gface(B, Wd.t[0], Wd.f[1], null);
+  ctx.save(); shape(B); ctx.clip();
+  hSiding((u, z) => lift(x + .04 + 1.92 * u, Y, z), zb, zt, true);   // доски внахлёст, как обшивка построек
+  for (const [px, pz] of [[.4, 20], [1.3, 33], [1.7, 17], [.8, 41]]) { const p = lift(x + px, Y, pz); ctx.beginPath(); ctx.ellipse(p.x, p.y, 3, 1.2, .46, 0, 7); ctx.strokeStyle = 'rgba(120,80,40,.25)'; ctx.lineWidth = .8; ctx.stroke(); }   // сучки
+  shape([B[3], B[2], mix(B[2], B[1], .25), mix(B[3], B[0], .25)]); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
+  shape(B); ctx.strokeStyle = Wd.s[0]; ctx.lineWidth = 6; ctx.stroke(); hShadeLine(lift(x, Y, zt - 1.5), lift(X, Y, zt - 1.5), 5); shape(fY(x + .13, X - .13, Y, zb + 3, zt - 3)); ctx.strokeStyle = 'rgba(90,55,25,.35)'; ctx.lineWidth = 1; ctx.stroke();   // рамка по краю — внутри щита
+  ctx.restore();
+  shape(B); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * OLK; ctx.stroke();
+  const rosette = (c, M, e, k = .78) => {   // розетка: две ленточки, гофрированный круг, середина с иконкой темы
+    for (const sd of [-1, 1]) { const a = { x: c.x + sd * 1.5 * k, y: c.y + 2 * k }, b = { x: c.x + sd * 3.8 * k, y: c.y + 11 * k };
+      const T = [{ x: a.x - 1.6 * k, y: a.y }, { x: a.x + 1.6 * k, y: a.y }, { x: b.x + 1.8 * k, y: b.y }, { x: b.x, y: b.y - 1.8 * k }, { x: b.x - 1.8 * k, y: b.y }];
+      gface(T, M.col[1], darken(M.col[1], .8), null); shape(T); ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * OLK; ctx.stroke(); }
+    ctx.beginPath(); for (let i = 0; i <= 32; i++) { const a = i / 32 * 6.2832, r = (i % 2 ? 6.2 : 7) * k; const px = c.x + Math.cos(a) * r, py = c.y + Math.sin(a) * r; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath();
+    const g = ctx.createLinearGradient(0, c.y - 7 * k, 0, c.y + 7 * k); g.addColorStop(0, M.col[0]); g.addColorStop(1, M.col[1]); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); circle(c.x - 2.4 * k, c.y - 2.8 * k, 2.2 * k, 'rgba(255,255,255,.45)'); ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * OLK; ctx.stroke();
+    circle(c.x, c.y, 4.3 * k, INK); circle(c.x, c.y, 3.7 * k, '#fffaf0');
+    if (e) emoji(e, c.x, c.y, 6.2 * k);
+  };
+  const list = S.trophies.slice(-10);
+  if (!list.length) { ctx.globalAlpha = .35; rosette(lift(x + 1, Y + .01, (zb + zt) / 2 + 2), MEDAL[1], '🏆'); ctx.globalAlpha = 1; }
+  list.forEach((t, k) => {
+    const row = k < 5 ? 0 : 1, col = k % 5, c = lift(x + .3 + col * .35, Y + .01, row ? 24 : 44);
+    rosette(c, MEDAL[t.p] || MEDAL[3], SPECIAL[t.k]?.e || '🏆');
   });
+  // вывеска над щитом
+  const H = fY(x - .04, X + .04, Y + .02, zt + 1, zt + 10);
+  toonBox(x - .04, Y - .03, 2.08, .05, 9, ['#3f8a38', '#2a6326'], ['#2a6326', '#1f4d1c'], ['#4f9a48', '#3f8a38'], zt + 1, 1.1);
+  ctx.save(); shape(H); ctx.clip(); shape([H[3], H[2], mix(H[2], H[1], .35), mix(H[3], H[0], .35)]); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill(); ctx.restore();
+  textOnX(x, Y + .02, zt + 5.3, 2, 'ДОСТИЖЕНИЯ', '#ffe27a', 7.5);
 }
 function drawMailbox() {
-  softShadow(4.3, 5.3, 4.7, 5.7, .25);
-  toonPost(4.5, 5.5, 0, 17);
+  blurPoly(2.5, [lift(4.3, 5.3, 0), lift(4.8, 5.3, 0), lift(4.85, 5.75, 0), lift(4.35, 5.7, 0)], 'rgba(40,25,10,.28)');
+  toonPost(4.5, 5.5, 0, 17, .06, FS_WOOD.s);
+  for (const [dx, dy, c] of [[-.16, .14, '#ff8fb1'], [.12, .18, '#ffd84d'], [-.02, .22, '#ffffff']]) { const q = lift(4.5 + dx, 5.5 + dy, 0); boxLeaves({ x: q.x - 3, y: q.y }, { x: q.x + 3, y: q.y }, 1, false); circle(q.x, q.y - 4, 2.2, INK); circle(q.x, q.y - 4, 1.7, c); circle(q.x, q.y - 4, .6, '#fff3a0'); }   // цветочки у столбика
   const x0 = 4.28, y0 = 5.26, w = .44, d = .48, H = 25, r = 5, X = x0 + w, Y = y0 + d, N = 8;
   toonBox(x0, y0, w, d, H - 17, ['#7fa9f0', '#4f7fd6'], ['#5a87dc', '#3a62b8'], null, 17, 1.3);
   const arc = k => { const a = Math.PI * k / N; return { y: y0 + (1 - Math.cos(a)) / 2 * d, z: H + Math.sin(a) * r }; };
@@ -12447,7 +12558,8 @@ function drawMailbox() {
     shape([lift(x0, p.y, p.z), lift(X, p.y, p.z), lift(X, q.y, q.z), lift(x0, q.y, q.z)]); ctx.fillStyle = col; ctx.fill();
   }
   const cap = []; for (let k = 0; k <= N; k++) { const p = arc(k); cap.push(lift(X, p.y, p.z)); }
-  gface([lift(X, Y, H), lift(X, y0, H), ...cap], '#6f99e4', '#4a74c8', INK, 1.3);   // торец-дверца
+  gface([lift(X, Y, H), lift(X, y0, H), ...cap], '#6f99e4', '#4a74c8', null);   // торец-дверца
+  { const D = [lift(X, Y, H), lift(X, y0, H), ...cap]; ctx.save(); shape(D); ctx.clip(); const q = lift(X, y0 + d * .3, H + 2); circle(q.x, q.y, 4, 'rgba(255,255,255,.22)'); ctx.restore(); shape(D); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * OLK; ctx.stroke(); }   // блик внутри, контур после
   const top = []; for (let k = 0; k <= N; k++) { const p = arc(k); top.push(lift(x0, p.y, p.z)); }
   { const P = [...top, ...cap].sort((a, b) => a.x - b.x || a.y - b.y), cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), lo = [], up = [];   // контур крышки — выпуклая оболочка: без «вмятины» на стыке
     for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
@@ -12463,16 +12575,34 @@ function drawMailbox() {
     seg(a, b, INK, 4.5); seg(a, b, '#e0393e', 3);
   }
 }
-function drawFlowers(d, t) {   // уют 1: клумба в каменном бордюре
+// цветы кодом (клумба уюта, ящики у вокзала): c — точка у земли
+const FLW = (() => {
+  const stem = (c, z) => seg({ x: c.x, y: c.y }, { x: c.x, y: c.y - z }, '#3f7a2c', 1.3);
+  const leaves = c => { for (const sd of [-1, 1]) { ctx.save(); ctx.translate(c.x + sd * 1.5, c.y - 2); ctx.rotate(sd * .8); ctx.beginPath(); ctx.ellipse(0, -2.5, 1.5, 3.2, 0, 0, 7); ctx.fillStyle = sd < 0 ? '#5aa83f' : '#6ab84c'; ctx.fill(); ctx.strokeStyle = '#2e5d22'; ctx.lineWidth = 1 * OLK; ctx.stroke(); ctx.restore(); } };
+  const ring = (x, y, n, rr, pr, col) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .8, pr, pr * .8, a, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = .8 * OLK; ctx.stroke(); } };
+  const FL = {
+    tulip: (c, col) => { stem(c, 8); leaves(c); const y = c.y - 9; ctx.beginPath(); ctx.moveTo(c.x - 2.8, y - 3); ctx.lineTo(c.x - 1.4, y - .8); ctx.lineTo(c.x, y - 3.2); ctx.lineTo(c.x + 1.4, y - .8); ctx.lineTo(c.x + 2.8, y - 3); ctx.quadraticCurveTo(c.x + 3, y + 2.4, c.x, y + 2.4); ctx.quadraticCurveTo(c.x - 3, y + 2.4, c.x - 2.8, y - 3); ctx.closePath();
+      const g = ctx.createLinearGradient(0, y - 3, 0, y + 2.4); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip(); circle(c.x - 1.2, y - .6, 1, 'rgba(255,255,255,.55)'); ctx.restore(); ctx.strokeStyle = INK; ctx.lineWidth = 1 * OLK; ctx.stroke(); },
+    daisy: c => { stem(c, 7); leaves(c); const y = c.y - 8; ring(c.x, y, 8, 2.4, 1.5, '#ffffff'); circle(c.x, y, 1.8, INK); circle(c.x, y, 1.4, '#ffc93a'); },
+    cosmos: (c, col) => { stem(c, 9); leaves(c); const y = c.y - 10; ring(c.x, y, 6, 2.2, 1.9, col); circle(c.x, y, 1.4, INK); circle(c.x, y, 1, '#ffe27a'); },
+  };
+  return FL;
+})();
+function drawFlowers(d, t) {   // уют 1: клумба в каменном бортике по клетке (4, 6–7), цветы — кодом
   if ((S.up.cozy || 0) < 1) return;
-  const x0 = 4.12, x1 = 4.88, y0 = 6.1, y1 = 7.9;
-  gface([lift(x0, y0, 2), lift(x1, y0, 2), lift(x1, y1, 2), lift(x0, y1, 2)], '#7a5234', '#5e3d26', null);
-  gface(fY(x0, x1, y1, 0, 2.5), '#c9c2b6', '#9d968a', INK, 1); gface(fX(x1, y0, y1, 0, 2.5), '#b5aea2', '#8d867a', INK, 1);
-  for (const y of [6.5, 6.95, 7.4]) seg(lift(x1, y, 0), lift(x1, y, 2.5), 'rgba(60,55,50,.45)', 1);
-  for (const [x, y, e] of [[4.3, 6.3, '🌷'], [4.7, 6.55, '🌼'], [4.35, 6.85, '🌸'], [4.7, 7.25, '🌷'], [4.3, 7.5, '🌼'], [4.65, 7.8, '🌸']]) {
-    const c = lift(x, y, 2); circle(c.x, c.y, 5, '#4f9e45'); circle(c.x - 2, c.y - 1.5, 2.2, '#6dbb5a');
-    emoji(e, c.x, c.y - 6, 11);   // неподвижно — клумба рисуется один раз в спрайт
-  }
+  const x0 = 4, x1 = 5, y0 = 6, y1 = 8, h = 5, r = .1;
+  blurPoly(3, [lift(x0 + .05, y0 + .05, 0), lift(x1 + .2, y0 + .05, 0), lift(x1 + .25, y1 + .2, 0), lift(x0 + .1, y1 + .15, 0)], 'rgba(40,25,10,.28)');
+  const ST = ['#d6d0c4', '#bdb6a9'];
+  toonBox(x0, y0, x1 - x0, y1 - y0, h, ST, [ST[1], '#a39c90'], ['#e6e1d7', ST[0]], 0, 1.3);
+  for (const [F, Pq, n] of [[fY(x0, x1, y1, 0, h), (u, z) => lift(x0 + u, y1, z), 3], [fX(x1, y0, y1, 0, h), (u, z) => lift(x1, y0 + 2 * u, z), 5]]) {   // камни бортика
+    ctx.save(); shape(F); ctx.clip();
+    for (let k = 0; k < n; k++) { const a = k / n + .01, b = (k + 1) / n - .01; shape([Pq(a, .5), Pq(b, .5), Pq(b, h - .5), Pq(a, h - .5)]); ctx.fillStyle = k % 3 === 1 ? ST[1] : ST[0]; ctx.fill(); ctx.strokeStyle = 'rgba(70,55,45,.4)'; ctx.lineWidth = .7; ctx.stroke(); }
+    ctx.restore(); shape(F); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * OLK; ctx.stroke(); }
+  const soil = [lift(x0 + r, y0 + r, h), lift(x1 - r, y0 + r, h), lift(x1 - r, y1 - r, h), lift(x0 + r, y1 - r, h)];
+  gface(soil, '#7a5234', '#5e3d26', INK, 1);
+  ctx.save(); shape(soil); ctx.clip(); for (let k = 0; k < 14; k++) { const p = lift(x0 + .18 + (k * .37) % .64, y0 + .2 + k * .12, h); circle(p.x, p.y, .9, 'rgba(40,25,15,.35)'); } ctx.restore();
+  const plan = [[.3, .3, 'tulip', ['#ff8a9a', '#e0455a']], [.7, .5, 'daisy'], [.32, .78, 'cosmos', '#ff9ad5'], [.68, 1.0, 'tulip', ['#ffe27a', '#f4a92b']], [.3, 1.25, 'daisy'], [.7, 1.45, 'cosmos', '#c99cff'], [.33, 1.72, 'tulip', ['#ff8a9a', '#e0455a']], [.68, 1.8, 'daisy']];
+  for (const [u, v, k, col] of plan) FLW[k](lift(x0 + u, y0 + v, h), col);
 }
 function drawDoghouse(d, t) {   // уют 2: будка в палитре дома — обшивка, белые угловые доски, черепица, арка входа в белой раме; миска и собака
   if ((S.up.cozy || 0) < 2) return;
@@ -13279,80 +13409,165 @@ function drawHen(h, t) {
 
 const GH_H = 30;
 
-function drawBillboard(d, t) {
-  const L = S.up.ads; if (!L) return;
-  // 1–2: табличка на столбике · 3–4: щит · 5–6: рамка и лампочки · 7–9: флаг · 10: золотой щит
-  const big = L >= 3, x0 = big ? 12.02 : 12.2, x1 = big ? 13.08 : 12.9, zb = big ? 26 : 16, zt = big ? 56 : 32;
-  if (big) { toonPost(12.2, 10.55, 0, zt, .05); toonPost(12.85, 10.55, 0, zt, .05); }
-  else toonPost(12.55, 10.55, 0, zt, .045);
-  const frame = L >= 10 ? '#e0b23a' : L >= 5 ? '#c0392b' : '#8a5a36';
-  gface(fY(x0, x1, 10.56, zb - 2, zb), '#8a5a36', '#6b4327', INK, 1);
-  poly([lift(x0, 10.5, zb), lift(x1, 10.5, zb), lift(x1, 10.5, zt), lift(x0, 10.5, zt)], null, INK, L >= 5 ? 5.5 : 4);
-  gface([lift(x0, 10.5, zb), lift(x1, 10.5, zb), lift(x1, 10.5, zt), lift(x0, 10.5, zt)], L >= 10 ? '#fffbe6' : '#fffaf0', L >= 10 ? '#f6e6a8' : '#f0dfb8', frame, L >= 5 ? 3.5 : 2);
-  const w = x1 - x0;
-  if (!big) textOnX(x0, 10.5, (zb + zt) / 2, w, 'ФЕРМА', '#c0392b', 8);
-  else {
-    textOnX(x0, 10.5, zt - 9, w, 'ФЕРМА', '#c0392b', 11);
-    textOnX(x0, 10.5, zb + 9, w, L >= 10 ? '★ ЛУЧШАЯ ★' : L >= 5 ? '★'.repeat(L - 4) : '→ свежее', L >= 5 ? '#e0a020' : '#3e7d32', L >= 5 && L < 10 ? 9 : 7);
+function boxLeaves(A, B, n, hang = true) {   // зелень в ящике с цветами: листья вдоль кромки A→B (экранные точки), часть свешивается через край
+  const leaf = (x, y, a, l, c) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -l / 2, l * .38, l / 2, 0, 0, 7); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = '#2e5d22'; ctx.lineWidth = 1.1 * OLK; ctx.stroke(); ctx.restore(); };
+  for (let i = 0; i < n; i++) { const p = mix(A, B, (i + .5) / n), j = Math.sin(i * 2.7) * .5;
+    leaf(p.x - 1.5, p.y - 1, -.7 + j * .3, 5.5, i % 2 ? '#5aa83f' : '#6ab84c'); leaf(p.x + 1.5, p.y - 1, .7 + j * .3, 5, i % 2 ? '#6ab84c' : '#4f9a3c');
+    if (hang && i % 2 === 0) leaf(p.x, p.y + 1, Math.PI + j * .5, 5, '#58a43f'); }   // свисает
+}
+function drawBillboard(d, t) {   // рекламный щит у дороги — растёт с уровнем рекламы
+  const L = [0, 1, 3, 6, 10][Math.min(4, S.up.ads || 0)]; if (!L) return;   // 4 стадии рекламы → вид: стрелка, щит, щит с козырьком, лампами и цветами, золотой
+  // 1–2: табличка-стрелка к лавке · 3: широкий щит из досок с картинкой · 4: козырёк · 5: лампы · 6: цветы у столбов · 7: флажки · 8–9: розетки ★ · 10: золото и лента «Лучшая»
+  const Y = 10.5, Wd = FS_WOOD, gold = L >= 10, red = L >= 8 && !gold;
+  const shine = (P, a = .25) => { ctx.save(); shape(P); ctx.clip(); shape([P[3], P[2], mix(P[2], P[1], .3), mix(P[3], P[0], .3)]); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fill(); ctx.restore(); };
+  if (L < 3) {   // табличка-стрелка на одном столбике — остриём к дому и лавке
+    blurPoly(2, [lift(12.45, Y - .08, 0), lift(12.68, Y - .08, 0), lift(12.72, Y + .12, 0), lift(12.47, Y + .1, 0)], 'rgba(40,25,10,.3)');
+    toonPost(12.55, Y - .06, 0, 36, .05, Wd.f);
+    const x0 = 12.28, x1 = 12.98, z0 = 18, z1 = 32, zm = (z0 + z1) / 2;
+    const P = [lift(x0, Y, z0), lift(x1, Y, z0), lift(x1, Y, z1), lift(x0, Y, z1), lift(x0 - .16, Y, zm)];
+    gface(P, '#f0cf98', '#c99a62', null);
+    ctx.save(); shape(P); ctx.clip(); seg(lift(x0 - .2, Y, zm), lift(x1, Y, zm), 'rgba(150,105,60,.25)', .8); ctx.restore();   // шов досок — внутри формы
+    shine([P[0], P[1], P[2], P[3]], .22);
+    shape(P); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 2 * OLK; ctx.stroke();   // контур — после
+    textOnX(x0 - .1, Y, zm - 1, x1 - x0 + .1, 'ФЕРМА', '#c0392b', 8.5);   // по центру между остриём и хвостом
+    { const p = lift(12.55, Y, 30.4); circle(p.x, p.y, 1.1, INK); circle(p.x - .3, p.y - .3, .4, 'rgba(255,255,255,.5)'); }   // гвоздь — в доске, на линии столбика
+    if (L >= 2) {   // второй уровень — шарик на столбике
+      const top = lift(12.55, Y, 36), bx = top.x + 4, by = top.y - 16;
+      seg(top, { x: bx, y: by + 5 }, 'rgba(80,60,40,.6)', .8);
+      ctx.beginPath(); ctx.ellipse(bx, by, 4, 5, 0, 0, 7); ctx.fillStyle = '#ff6b6b'; ctx.fill();
+      ctx.save(); ctx.clip(); circle(bx - 1.4, by - 2, 1.4, 'rgba(255,255,255,.75)'); ctx.restore();
+      ctx.beginPath(); ctx.ellipse(bx, by, 4, 5, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+    }
+    return;
   }
-  if (S.night) {   // ночью щит подсвечен лампой сверху
-    const a = lift(x0 + w / 2, 10.5, zt + 6); vline(x0 + w / 2, 10.5, zt, zt + 6, '#555', 1.5);
-    rr(a.x - 5, a.y - 2, 10, 4, 2, '#444'); circle(a.x, a.y + 2, 2.5, '#fff6c0');
-    ctx.globalAlpha = .28; poly([lift(x0, 10.5, zb), lift(x1, 10.5, zb), lift(x1, 10.5, zt), lift(x0, 10.5, zt)], '#ffe9a0'); ctx.globalAlpha = 1;
+  const x0 = 11.75, x1 = 13.25, w = x1 - x0, zb = 16, zt = 44, P = (x, z) => lift(x, Y, z);
+  const pxs = [12.05, 12.95];
+  blurPoly(4, [lift(x0 + .1, Y - .05, 0), lift(x1 + .35, Y - .05, 0), lift(x1 + .4, Y + .25, 0), lift(x0 + .15, Y + .22, 0)], 'rgba(40,25,10,.22)');   // тень щита на траве
+  if (L >= 6) for (const px of pxs) {   // цветы у столбов — в низком ящике на земле
+    toonBox(px - .22, Y - .02, .44, .2, 4, ['#c99a62', '#9e7140'], ['#9e7140', '#7e5530'], ['#7a5232', '#5e3e24'], 0, 1);
   }
-  if (L >= 5) for (let k = 0; k <= 6; k++) {   // лампочки по верхнему краю — горят ровно
-    const p = lift(x0 + w * k / 6, 10.5, zt + 2);
-    circle(p.x, p.y, 2.2, '#ffe066');
+  for (const px of pxs) toonPost(px, Y - .08, 0, zt - 2, .07, Wd.s);   // столбы — дерево ярмарки
+  toonBox(pxs[0] - .1, Y - .01, pxs[1] - pxs[0] + .2, .04, 3, Wd.f, Wd.s, Wd.t, 7, 1);   // перекладина — спереди на обеих ножках
+  if (L >= 6) for (const px of pxs) boxLeaves(lift(px - .22, Y + .18, 4), lift(px + .22, Y + .18, 4), 4);   // зелень перед цветами
+  if (L >= 6) for (const px of pxs) for (let k = 0; k < 4; k++) {
+    const p = lift(px - .15 + k * .1, Y + .08, 6 + (k % 2) * 1.5);
+    for (let a = 0; a < 5; a++) { const r = 1.9; circle(p.x + Math.cos(a * 1.257) * r, p.y + Math.sin(a * 1.257) * r * .8, 1.7, ['#ff7a8a', '#ffd84d', '#ffffff', '#ff9ad5'][k]); }
+    circle(p.x, p.y, 1.1, '#f4a92b');
   }
-  if (L >= 7) {   // флаг над щитом
-    vline(13.0, 10.5, zt, zt + 26, '#6b4327', 2);
-    const a = lift(13.0, 10.5, zt + 26), wave = 1;
-    { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(a.x + 9, a.y + 2 + wave, a.x + 18, a.y + 5);
-    ctx.lineTo(a.x + 18, a.y + 15); ctx.quadraticCurveTo(a.x + 9, a.y + 12 + wave, a.x, a.y + 10); ctx.closePath();
-    ctx.fillStyle = L >= 10 ? '#e0b23a' : '#e0554a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke(); }
+  // рамка и поле щита
+  const fr = gold ? ['#ffe58a', '#d9a21a'] : red ? ['#d9614f', '#a8402f']  : Wd.s;
+  toonBox(x0, Y - .05, w, .05, zt - zb, fr, [darken(fr[0], .8), darken(fr[1], .8)], [darken(fr[0], 1.1 > 1 ? 1 : 1), fr[0]], zb, 1.4);
+  const B = [P(x0 + .05, zb + 2.5), P(x1 - .05, zb + 2.5), P(x1 - .05, zt - 2.5), P(x0 + .05, zt - 2.5)];
+  gface(B, '#fffaf0', '#f1e4c6', null);
+  ctx.save(); shape(B); ctx.clip();
+  // картинка слева: красный амбар на зелёном холме
+  { ctx.beginPath(); const h0 = P(x0, zb + 2.5); ctx.moveTo(h0.x, h0.y); for (let k = 0; k <= 24; k++) { const u = k / 24, p = P(x0 + w * u, zb + 7 + Math.max(0, Math.sin(Math.min(1, u / .45) * Math.PI)) * 4 + Math.sin(u * 13) * .8); ctx.lineTo(p.x, p.y); } const h1 = P(x1, zb + 2.5); ctx.lineTo(h1.x, h1.y); ctx.closePath(); ctx.fillStyle = '#7cc05a'; ctx.fill(); }
+  { const a = x0 + .16, b = x0 + .5, m = (a + b) / 2, z0 = zb + 10, z1 = zb + 18, zr = zb + 23;
+    gface([P(a, z0), P(b, z0), P(b, z1), P(a, z1)], '#e0574a', '#b8402f', INK, 1);
+    gface([P(a - .04, z1), P(b + .04, z1), P(m, zr)], '#8a5a36', '#6b4327', INK, 1);
+    const dz = [P(m - .07, z0), P(m + .07, z0), P(m + .07, z0 + 5), P(m - .07, z0 + 5)]; gface(dz, '#fffaf0', '#e9dcc0', INK, .8);
+    seg(dz[0], dz[2], INK, .6); seg(dz[1], dz[3], INK, .6); }
+  { const s = P(x0 + .55, zt - 7); circle(s.x, s.y, 3.6, '#ffd84d'); circle(s.x - 1, s.y - 1, 1.3, 'rgba(255,255,255,.7)'); }   // солнышко
+  hSiding((u, z) => P(x0 + w * u, z), zb + 2.5, zt - 2.5, false);   // доски внахлёст, как обшивка построек — сквозь краску
+  hShadeLine(B[3], B[2], 4);   // тень под верхней рамкой
+  ctx.restore();
+  shine(B, .22);
+  shape(B); ctx.strokeStyle = 'rgba(90,58,36,.55)'; ctx.lineWidth = .8; ctx.stroke();
+  textOnX(x0 + .62, Y, (zb + zt) / 2 - 1, w - .7, 'ФЕРМА', '#c0392b', 12);
+
+  const lamp = (pts, b) => {   // кронштейн и плафон лампы; контур тонкий, как у граней (OLK)
+    for (const [c, lw] of [[INK, 1.3 + 1.5 * OLK], ['#4a4a4a', 1.3]]) { ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k + 1 < pts.length; k += 2) ctx.quadraticCurveTo(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(b.x - 2, b.y - 2); ctx.lineTo(b.x + 2, b.y - 2); ctx.lineTo(b.x + 4.5, b.y + 2.5); ctx.lineTo(b.x - 4.5, b.y + 2.5); ctx.closePath();
+    ctx.fillStyle = '#3d4a3a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * OLK; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(b.x, b.y + 2.6, 3.4, 1.2, 0, 0, 7); ctx.fillStyle = S.night ? '#fff6c0' : '#f0e6c0'; ctx.fill();
+  };
+  if (L >= 5 && !gold) for (const lx of [x0 + .4, x1 - .4]) {   // две лампы на изогнутых кронштейнах: вверх из-за щита, потом вперёд и вниз
+    const a = lift(lx, Y - .04, zt - 3), up = lift(lx, Y - .04, zt + 6), fw = lift(lx, Y + .14, zt + 6), b = lift(lx, Y + .16, zt + 2.5);
+    lamp([a, a, { x: up.x, y: up.y + 3 }, up, mix(up, fw, .5), fw, { x: fw.x, y: fw.y + 2 }, { x: b.x, y: b.y - 1 }, { x: b.x, y: b.y - 2 }], b);
   }
-  const n = Math.min(L - 1, 9);   // шарики: по одному за каждый уровень рекламы после первого
-  for (let i = 0; i < n; i++) {   // шарики висят неподвижно
-    const top = lift(12.3, 10.5, zt), bx = top.x + (i - (n - 1) / 2) * 7 - 8, byy = top.y - 16 - (i % 3) * 6;
-    ctx.strokeStyle = 'rgba(80,60,40,.6)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(bx, byy + 5); ctx.stroke();
-    ctx.fillStyle = LIGHT_COLORS[i % 4]; ctx.beginPath(); ctx.ellipse(bx, byy, 4, 5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
-    circle(bx - 1.3, byy - 1.8, 1.1, 'rgba(255,255,255,.75)');
+  if (gold) {   // у золотого щита — лампочки по всей рамке, без кронштейнов
+    const zs = zb + .8, ze = zt - .8, xs = x0 + .03, xe = x1 - .03, pts = [], nx = 5, nz = 2;
+    for (let k = 0; k < nx; k++) pts.push(lift(xs + (xe - xs) * k / nx, Y + .002, ze), lift(xs + (xe - xs) * (k + 1) / nx, Y + .002, zs));
+    for (let k = 0; k < nz; k++) pts.push(lift(xe, Y + .002, ze - (ze - zs) * k / nz), lift(xs, Y + .002, zs + (ze - zs) * k / nz));
+    for (const p of pts) { ctx.beginPath(); ctx.arc(p.x, p.y, 1.7, 0, 7); ctx.fillStyle = S.night ? '#fff6c0' : '#ffe680'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * OLK; ctx.stroke(); }
+  }
+  if (S.night && L >= 5) {   // ночью лампы освещают щит
+    ctx.save(); shape(B); ctx.clip(); const g = ctx.createLinearGradient(0, B[3].y - 6, 0, B[0].y + 10); g.addColorStop(0, 'rgba(255,236,160,.45)'); g.addColorStop(1, 'rgba(255,236,160,0)');
+    shape(B); ctx.fillStyle = g; ctx.fill(); ctx.restore();
   }
 }
 
-function drawSack(d) {   // бак удобрений: с каждым уровнем выше и шире, обручей больше, зелёный раствор в окошке
-  const L = S.up.fert || 0; if (!L) return;
-  const c = iso(d.x + .5, d.y + .5), rx = 11 + L * 1.6, ry = rx / 2, h = 16 + L * 6;
-  ctx.fillStyle = 'rgba(30,40,15,.25)'; ctx.beginPath(); ctx.ellipse(c.x + 3, c.y + 1, rx + 4, ry + 2, 0, 0, 7); ctx.fill();
-  for (const [dx, dy] of [[-.6, .25], [.6, .25], [0, -.35]]) seg({ x: c.x + dx * rx, y: c.y + dy * ry }, { x: c.x + dx * rx, y: c.y + dy * ry - 6 }, INK, 3);   // ножки
-  const y0 = c.y - 5, y1 = y0 - h;
-  ctx.beginPath(); ctx.ellipse(c.x, y0, rx, ry, 0, 0, Math.PI); ctx.lineTo(c.x - rx, y1); ctx.ellipse(c.x, y1, rx, ry, 0, Math.PI, 0, true); ctx.closePath();
-  const g = ctx.createLinearGradient(c.x - rx, 0, c.x + rx, 0); g.addColorStop(0, '#9fc2a6'); g.addColorStop(.45, '#6f9a7a'); g.addColorStop(1, '#4a6f55');
-  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
-  for (let k = 1; k <= L; k++) {   // обручи — по одному на уровень
-    const y = y0 - h * k / (L + 1); ctx.beginPath(); ctx.ellipse(c.x, y, rx, ry, 0, 0, Math.PI); ctx.strokeStyle = '#3a5444'; ctx.lineWidth = 2.2; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(c.x, y - 1, rx - 1, ry - .5, 0, .2, Math.PI - .2); ctx.strokeStyle = 'rgba(220,240,225,.45)'; ctx.lineWidth = 1; ctx.stroke(); }
-  // окошко уровня с зелёным раствором
-  const wx = c.x - rx * .15, wy = y0 - h * .15;
-  ctx.beginPath(); ctx.roundRect(wx - 3, wy - h * .7, 6, h * .7, 3); ctx.fillStyle = '#d8eadb'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
-  ctx.beginPath(); ctx.roundRect(wx - 2, wy - h * .55, 4, h * .55 - 1, 2); ctx.fillStyle = '#7cd35a'; ctx.fill();
-  // крышка с люком и кран
-  ctx.beginPath(); ctx.ellipse(c.x, y1, rx, ry, 0, 0, 7); ctx.fillStyle = '#b8d4bd'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(c.x, y1 - 1, rx * .38, ry * .38, 0, 0, 7); ctx.fillStyle = '#6f9a7a'; ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.roundRect(c.x + rx * .45, y0 - 9, 9, 3.5, 1.5); ctx.fillStyle = '#c99a62'; ctx.fill(); ctx.stroke();
-  circle(c.x + rx * .45 + 9, y0 - 6, 1.8, '#5aa64a');
-  const bx = c.x + rx * .35, by = y0 - h * .55;   // табличка с ростком
-  circle(bx, by, 6.5, INK); circle(bx, by, 5.5, '#fffaf0'); emoji('🌱', bx, by, 7.5);
+function drawSack(d) {   // удобрения по уровням: бочонок → черпак и мешок → поддон с краником и ведром → больше, третий мешок → крашеная бочка с золотыми обручами и ящик рассады
+  const L = Math.min(5, S.up.fert || 0); if (!L) return;
+  const Wd = FS_WOOD, cx = d.x + .5, cy = d.y + .5, at = (u, v, z = 0) => lift(cx + u, cy + v, z);
+  const sack = (p, s, flip) => {   // мешок с завязкой и ростком
+    const P = [{ x: p.x - 5 * s, y: p.y }, { x: p.x + 5 * s, y: p.y }, { x: p.x + 5.5 * s, y: p.y - 8 * s }, { x: p.x + 2 * s, y: p.y - 12 * s }, { x: p.x - 2 * s, y: p.y - 12 * s }, { x: p.x - 5.5 * s, y: p.y - 8 * s }];
+    ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); ctx.quadraticCurveTo(p.x, p.y + 2 * s, P[1].x, P[1].y); ctx.quadraticCurveTo(P[2].x + 1, P[2].y + 4, P[2].x, P[2].y); ctx.lineTo(P[3].x, P[3].y); ctx.lineTo(P[4].x, P[4].y); ctx.lineTo(P[5].x, P[5].y); ctx.quadraticCurveTo(P[5].x - 1, P[5].y + 4, P[0].x, P[0].y); ctx.closePath();
+    const g = ctx.createLinearGradient(p.x - 5 * s, 0, p.x + 5 * s, 0); g.addColorStop(0, '#e8d3a0'); g.addColorStop(1, '#c4a56c'); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); circle(p.x - 2 * s, p.y - 7 * s, 2.2 * s, 'rgba(255,255,255,.3)'); const m = { x: p.x + (flip ? -.5 : .5) * s, y: p.y - 5 * s }; circle(m.x, m.y, 2.4 * s, '#5aa83f'); seg({ x: m.x, y: m.y + 1.6 * s }, { x: m.x, y: m.y - 1 * s }, '#fffaf0', .9); ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * OLK; ctx.stroke();
+    seg({ x: p.x - 2.5 * s, y: p.y - 10.5 * s }, { x: p.x + 2.5 * s, y: p.y - 10.5 * s }, '#8a5e38', 1.4);   // завязка
+  };
+  const rx = [0, 8, 9.5, 10.5, 11.5, 11.5][L], h = [0, 16, 19, 21, 23, 23][L], zb = L >= 3 ? 3 : 0, bu = L >= 3 ? -.04 : 0, bv = L >= 3 ? -.06 : 0;
+  { const g = iso(cx, cy); blurPoly(3, ellPts(g.x + 3, g.y + 2, rx + (L >= 3 ? 16 : 8), ry0(rx) + (L >= 3 ? 8 : 4)), 'rgba(40,25,10,.26)'); }
+  function ry0(r) { return r / 2; }
+  // сзади: мешки и ящик рассады
+  if (L >= 2) sack(at(.3, -.32), .9, 0);
+  if (L >= 3) sack(at(-.52, .02), .9, 1);
+  if (L >= 3) toonBox(cx - .3 + bu, cy - .3 + bv, .6, .6, 3, Wd.f, Wd.s, Wd.t, 0, 1);   // поддон
+  if (L >= 3) for (const f of [.2, .5, .8]) seg(lift(cx - .3 + bu, cy - .3 + bv + .6 * f, 3), lift(cx + .3 + bu, cy - .3 + bv + .6 * f, 3), 'rgba(110,70,35,.4)', 1);
+  // бочка
+  const c = at(bu, bv, zb), ry = rx / 2, y0 = c.y, y1 = c.y - h, paint = L >= 5;
+  const body = () => { ctx.beginPath(); ctx.ellipse(c.x, y0, rx, ry, 0, 0, Math.PI); ctx.quadraticCurveTo(c.x - rx - 2, (y0 + y1) / 2, c.x - rx, y1); ctx.ellipse(c.x, y1, rx, ry, 0, Math.PI, 0, true); ctx.quadraticCurveTo(c.x + rx + 2, (y0 + y1) / 2, c.x + rx, y0); ctx.closePath(); };
+  body(); const g = ctx.createLinearGradient(c.x - rx, 0, c.x + rx, 0);
+  if (paint) { g.addColorStop(0, '#8fd46a'); g.addColorStop(.45, '#5fae45'); g.addColorStop(1, '#3d7f2e'); } else { g.addColorStop(0, Wd.t[0]); g.addColorStop(.45, Wd.f[0]); g.addColorStop(1, Wd.s[1]); }
+  ctx.fillStyle = g; ctx.fill();
+  ctx.save(); body(); ctx.clip();
+  for (let k = 1; k < 7; k++) { const x = c.x - rx + 2 * rx * k / 7; seg({ x, y: y0 + ry }, { x, y: y1 }, paint ? 'rgba(30,70,20,.3)' : 'rgba(110,70,35,.35)', 1); }   // клёпки
+  const hoop = paint ? ['#c98f1c', '#ffd75e'] : ['#5c5a55', '#8d8a82'];
+  for (const f of L >= 3 ? [.15, .5, .85] : [.2, .8]) { const yy = y0 + (y1 - y0) * f; ctx.beginPath(); ctx.ellipse(c.x, yy, rx + 1.5, ry + .7, 0, 0, Math.PI); ctx.strokeStyle = hoop[0]; ctx.lineWidth = 2.6; ctx.stroke(); ctx.beginPath(); ctx.ellipse(c.x, yy - .9, rx + 1, ry + .4, 0, .2, Math.PI - .2); ctx.strokeStyle = hoop[1]; ctx.lineWidth = .8; ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(c.x - rx * .7, y1, rx * .25, h);   // блик
+  ctx.restore();
+  ctx.save(); ctx.lineJoin = 'round'; body(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * OLK; ctx.stroke(); ctx.restore();
+  ctx.beginPath(); ctx.ellipse(c.x, y1, rx, ry, 0, 0, 7); ctx.fillStyle = paint ? '#3d7f2e' : Wd.s[0]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * OLK; ctx.stroke();   // край
+  ctx.beginPath(); ctx.ellipse(c.x, y1 + .6, rx - 2, ry - 1, 0, 0, 7); const gg = ctx.createRadialGradient(c.x - 2, y1, 1, c.x, y1, rx); gg.addColorStop(0, '#9be36e'); gg.addColorStop(1, '#4f9a3c'); ctx.fillStyle = gg; ctx.fill();   // раствор
+  ctx.beginPath(); ctx.ellipse(c.x - rx * .3, y1 - .2, rx * .25, ry * .2, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fill();
+  if (L >= 2) {   // черпак: ручка торчит из бочки
+    const a = { x: c.x + rx * .25, y: y1 - 1 }, b = { x: c.x + rx * .75, y: y1 - 13 };
+    seg(a, b, INK, 3.4); seg(a, b, '#c99a62', 2);
+    circle(b.x, b.y, 1.6, INK); circle(b.x, b.y, 1, '#9e7140');
+  }
+  if (L >= 2) { const r = paint ? 5.6 : 4.6, p = { x: c.x + rx * .3, y: y0 - h * .5 }; circle(p.x, p.y, r, INK); circle(p.x, p.y, r - .7, '#fffaf0'); const k = r / 4.6; seg({ x: p.x, y: p.y + 2.2 * k }, { x: p.x, y: p.y - 1 * k }, '#3f7a2c', 1); for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(p.x + sd * 1.3 * k, p.y - 1.3 * k, 1.5 * k, .8 * k, sd * .5, 0, 7); ctx.fillStyle = '#5aa83f'; ctx.fill(); } }   // знак с ростком
+  if (L >= 3) {   // краник и ведро под ним
+    const bw = 3.8, bt = 5, bh = 6.5, t = { x: c.x + rx * .8, y: y0 - 3 }, bx = t.x + 6, by = t.y + 5 + bh, e = { x: bx, y: t.y + 1 }, f = { x: bx, y: by - bh - 1 };
+    seg(t, e, INK, 3.6); seg(t, e, '#d9a93a', 2.2); seg(e, f, INK, 3.2); seg(e, f, '#d9a93a', 1.8);
+    circle(t.x + 3, t.y - 1.4, 1.4, INK); circle(t.x + 3, t.y - 1.4, .9, '#ffd75e');   // вентиль
+    const pail = () => { ctx.beginPath(); ctx.moveTo(bx - bt, by - bh); ctx.lineTo(bx - bw, by); ctx.ellipse(bx, by, bw, bw / 2, 0, Math.PI, 0, true); ctx.lineTo(bx + bt, by - bh); ctx.closePath(); };
+    pail(); const pg = ctx.createLinearGradient(bx - bt, 0, bx + bt, 0); pg.addColorStop(0, '#e6ecef'); pg.addColorStop(1, '#8e9ba3'); ctx.fillStyle = pg; ctx.fill();
+    ctx.save(); pail(); ctx.clip(); seg({ x: bx - bt, y: by - bh * .45 }, { x: bx + bt, y: by - bh * .45 }, 'rgba(70,80,90,.35)', 1); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx - bt * .6, by - bh, 1.6, bh + 3); ctx.restore();
+    pail(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * OLK; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(bx, by - bh, bt, bt / 2, 0, 0, 7); ctx.fillStyle = '#4f9a3c'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * OLK; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(bx, by - bh, bt, bt * .9, 0, Math.PI, 0); ctx.strokeStyle = '#5c5a55'; ctx.lineWidth = 1.1; ctx.stroke();   // дужка
+  }
+  // спереди: горка мешков
+  if (L >= 4) sack(at(-.3, .52), .9, 0);   // третий мешок — слева спереди, отдельно
+  if (L >= 5) {   // ящик рассады
+    toonBox(cx + .02, cy + .2, .32, .28, 5, Wd.f, Wd.s, Wd.t, 0, 1);
+    ctx.save(); gface([lift(cx + .04, cy + .22, 5), lift(cx + .32, cy + .22, 5), lift(cx + .32, cy + .46, 5), lift(cx + .04, cy + .46, 5)], '#6b4a2e', '#5a3d25', null); ctx.restore();
+    for (const [u, v] of [[.08, .28], [.21, .28], [.08, .4], [.21, .4]]) { const p = lift(cx + u + .03, cy + v, 5); seg(p, { x: p.x, y: p.y - 4 }, '#3f7a2c', 1); for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(p.x + sd * 2, p.y - 4.5, 2.2, 1.2, sd * .5, 0, 7); ctx.fillStyle = '#6cc24a'; ctx.fill(); ctx.strokeStyle = '#3f7a2c'; ctx.lineWidth = .8 * OLK; ctx.stroke(); } }
+  }
 }
-
-function drawBench(d) {
+function drawBench(d) {   // скамейка: две боковины (задняя ножка до верха спинки, передняя, брусок под сиденьем), рейки лежат на них вровень с краями
   if (d.i >= S.up.bench) return;
-  const x0 = d.x + .12, x1 = d.x + .88, y = d.y + .5;
-  for (const [x, yy] of [[x0 + .05, y - .1], [x1 - .05, y - .1], [x0 + .05, y + .1], [x1 - .05, y + .1]]) toonPost(x, yy, 0, 7, .035, ['#8a5a36', '#6b4327']);
-  toonBox(x0, y - .17, x1 - x0, .08, 9, ['#c99a62', '#a87a48'], ['#a87a48', '#8f6538'], ['#e2b679', '#c99a5e'], 8, 1.1);   // спинка
-  toonBox(x0, y - .15, x1 - x0, .32, 2, ['#c99a62', '#a87a48'], ['#a87a48', '#8f6538'], ['#f0c98e', '#dcae70'], 6, 1.1);   // сиденье
+  const x0 = d.x + .1, x1 = d.x + .9, y = d.y + .5, Wd = FS_WOOD, LEG = ['#8a5e38', '#684626'], w = .03;
+  blurPoly(2, [lift(x0, y - .2, 0), lift(x1 + .15, y - .2, 0), lift(x1 + .2, y + .25, 0), lift(x0 + .05, y + .22, 0)], 'rgba(40,25,10,.28)');
+  const ends = [x0 + w, x1 - w];
+  for (const x of ends) toonPost(x, y - .17, 0, 19, w, LEG);   // задние ножки — до верха спинки
+  for (const z of [15.5, 11]) toonBox(x0, y - .14, x1 - x0, .04, 3.5, Wd.f, Wd.s, Wd.t, z, 1);   // рейки спинки — прибиты к ножкам спереди
+  for (const x of ends) toonPost(x, y + .17, 0, 5, w, LEG);   // передние ножки
+  for (const x of ends) toonBox(x - w, y - .14, 2 * w, .34, 1.5, LEG, [darken(LEG[0], .85), darken(LEG[1], .85)], [LEG[0], LEG[0]], 5, 1);   // брусок под сиденьем
+  for (const [p, q] of [[-.1, 0], [.02, .11], [.13, .2]]) toonBox(x0, y + p, x1 - x0, q - p, 1.8, Wd.f, Wd.s, Wd.t, 6.5, 1);   // рейки сиденья
 }
-
 function drawBarnBubble() {
   if (!cows()) return;
   let text = null, ok = false;
@@ -13824,7 +14039,7 @@ function lampGlows() {   // где ночью горит свет: окна, ф�
   if (cows()) glows.push([liftG('barn', 16, 2, 40), 50]);
   if (S.up.mill) glows.push([liftG('mill', 18.5, 6.9, 40), 70]);
   if (S.up.dairy) glows.push([dhBig ? liftG('dairy', 19, 11, 30) : liftG('dairy', 18.5, 10, 26), 50]);
-  if (S.up.ads) glows.push([liftG('ads', 12.55, 10.5, S.up.ads >= 3 ? 42 : 24), S.up.ads >= 5 ? 85 : S.up.ads >= 3 ? 65 : 42, .6]);   // подсветка щита
+  if (S.up.ads >= 3) glows.push([liftG('ads', 12.5, 10.6, 40), S.up.ads >= 4 ? 46 : 40, .4]);   // подсветка щита — только у щита с лампами, небольшая
   if (S.up.greenhouse) glows.push([liftG('gh', 14.5, 9, 30), 60]);
   if (S.up.resto) glows.push([lift(1, -9, 22), 60], [lift(4, -9, 22), 60], [lift(5, -10.5, 22), 50], [lift(2.5, -6.5, 40), 85, .3]);   // окна ресторана и гирлянда
   if (stationOn()) glows.push(...STL.map(x => [lift(x, STP.y1 - .3, STP.h + 37), 34, .8]), ...STD.filter(o => o.k === 'lamp').map(o => [lift(o.x, o.y, 37), 34, .8]), [lift(45, STB.y1, 26), 45, .5], [lift(48, STB.y1, 26), 45, .5]);   // фонари на перроне и окна вокзала
@@ -14356,7 +14571,7 @@ function openHelp() {
     🪓 Ночью расчисти лес справа и построй 🌬️ мельницу (3 🌾 → 🍚 мука) и 🧀 сыроварню (2 🥛 → сыр). Тапни на здание — фермер загрузит сырьё и заберёт готовое.<br>
     🏤 Пекарня — пристройка к дому (нужна мельница): выбери рецепт — 🍞 хлеб, 🥧 пирог, 🍕 пиццу или 🎂 торт.<br>
     🎪 В ярмарочную субботу (1-я и 2-я неделя месяца) лавка закрыта: фермер торгует в шатре фермы на ярмарке. Товары собери заранее — кнопка 🎪 справа вверху (в ящик — один товар, до 20 шт.). На ярмарке цены выше — чем больше престиж фермы (кубки и уют), тем дороже; в субботу дополнить нельзя. Больше ящиков — «Место на ярмарке».<br>
-    🏆 Иногда случается чудо: гигантская тыква, королевский початок, золотая клубника или отборный сыр. Выставь находку на субботний конкурс — кубок встанет на доску почёта у дома, а цены вырастут.<br>
+    🏆 Иногда случается чудо: гигантская тыква, королевский початок, золотая клубника или отборный сыр. Выставь находку на субботний конкурс — награда появится на доске достижений у дороги, а цены вырастут.<br>
     📅 Месяц — 3 недели, он же сезон. В субботу 1-й и 2-й недели 🎪 ярмарка за дорогой — покупателей больше, и берут больше. Воскресенье — выходной: лавка закрыта, можно устроить 🧺 пикник (помощники неделю работают быстрее) или отдохнуть до понедельника. Сезоны меняются каждые 4 недели — тапни на солнышко, там календарь.<br>
     📬 С 3-го дня в почтовый ящик у тропинки приходят заказы: собери товар за 3 дня — заплатят в 1,6 раза больше лотка.<br>
     🏠 Дом улучшается ночью: веранда и второй этаж ускоряют помощников. 🌷 Уют — клумбы, собака, колодец, качели — поднимает цены.<br>
@@ -14913,7 +15128,7 @@ function enterContest(i) {
   save(); renderUI();
   const head = place === 1 ? '🥇 Победа! Первое место!' : place === 2 ? '🥈 Второе место!' : place === 3 ? '🥉 Третье место!' : '🙂 Четвёртое место — в этот раз без кубка';
   $('sheet').dataset.view = ''; $('sheet').innerHTML = `<h2>${head}</h2><div class="summary">${table.map((r, n) => `${n + 1}. ${r.me ? '<b>' : ''}${r.name} — ${sp.unit(r.q)}${r.me ? '</b>' : ''}`).join('<br>')}</div>
-    ${place <= 3 ? `<div style="font-size:14px;margin:6px 0">Кубок встанет на доску почёта у дома. Престиж фермы растёт: цены выше навсегда, а всю неделю — ещё на ${Math.round(MEDAL[place].week * 100)}%${place === 1 ? ', и гостей больше' : ''}.</div>` : '<div style="font-size:14px;margin:6px 0">Ничего страшного — в следующую субботу новый конкурс.</div>'}
+    ${place <= 3 ? `<div style="font-size:14px;margin:6px 0">Награда появится на доске достижений у дороги. Престиж фермы растёт: цены выше навсегда, а всю неделю — ещё на ${Math.round(MEDAL[place].week * 100)}%${place === 1 ? ', и гостей больше' : ''}.</div>` : '<div style="font-size:14px;margin:6px 0">Ничего страшного — в следующую субботу новый конкурс.</div>'}
     <button class="wide" style="width:100%" onclick="closeNight()">Ура!</button>`;
   $('overlay').classList.add('show');
   if (place <= 3) setTimeout(() => { const c = iso(TROPHY.x + .5, TROPHY.y + .5); cam.x = c.x; cam.y = c.y; clampCam(); }, 50);
