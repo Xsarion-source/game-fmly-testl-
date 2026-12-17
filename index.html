@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-17.279';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-17.280';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -5060,7 +5060,6 @@ const FOLD_G = { kind: 'foldG' }, STY_G = { kind: 'styG' };
 const FOLD_PATH = [[43.5, 11.1], [43.75, 12.1], [44.35, 12.95], [45.1, 13.5]];   // вытоптанная тропа: от двери овчарни к калитке
 const PEN_PROPS = [   // детали загонов — постройки в decor (по ним идёт глубина), животные обходят их прямоугольники
   { p: 'rack', pen: 'fold', x0: 41.2, y0: 12.55, x1: 42.3, y1: 12.95 }, { p: 'water', pen: 'fold', x0: 40.35, y0: 13.5, x1: 40.7, y1: 14.6 },
-  { p: 'stump', pen: 'fold', x0: 40.45, y0: 11.3, x1: 40.95, y1: 11.8 },
   { p: 'log', pen: 'sty', x0: 17.6, y0: -4.75, x1: 19.3, y1: -4.4 }, { p: 'tub', pen: 'sty', x0: 20.15, y0: -7.7, x1: 20.7, y1: -7.15 } ];
 const penFree = (pen, x, y) => !PEN_PROPS.some(r => r.pen === pen && x > r.x0 - .3 && x < r.x1 + .3 && y > r.y0 - .25 && y < r.y1 + .3);
 function penPick(pen, f, c) { for (let k = 0; k < 8; k++) { const p = f(); if (penFree(pen, p.x, p.y) && (!c || [.2, .4, .6, .8].every(t => penFree(pen, c.x + (p.x - c.x) * t, c.y + (p.y - c.y) * t)))) return p; } return { x: c ? c.x : f().x, y: c ? c.y : f().y }; }   // цель прогулки — не внутри детали загона и не сквозь неё; не нашлась — стоим на месте
@@ -5145,7 +5144,7 @@ function drawPenProp(d) {   // детали загонов
         for (const [k, dx] of [[2, -1], [9, 1], [4, 1]]) { const o = B[k], p = { x: o.c.x + dx * 2, y: o.c.y - o.ry + .5 }; seg(p, { x: p.x + dx * 3, y: p.y - 3 }, '#d9ae4a', .9); }   // торчащие травинки
         ctx.lineCap = 'butt'; } }
     for (let k = 0; k <= 8; k++) { const x = x0 + .04 + k * (w - .08) / 8, a = lift(x, y1 - .02, 8), b = lift(x, y1 + .16, 21); seg(a, b, INK, 2.2); seg(a, b, WOOD[0][0], 1.1); }   // рейки решётки — чуть наклонены наружу
-    for (const z of [8, 21]) { const a = lift(x0, y1 + (z > 10 ? .16 : -.02), z), b = lift(x1, y1 + (z > 10 ? .16 : -.02), z); seg(a, b, INK, 3); seg(a, b, WOOD[2][0], 1.7); }
+    for (const z of [7, 20]) { const yy = y1 + (z > 10 ? .16 : -.02); gface([lift(x0, yy, z), lift(x1, yy, z), lift(x1, yy, z + 2.6), lift(x0, yy, z + 2.6)], WOOD[2][0], WOOD[2][1], INK, 1.1); }   // перекладины — брусками в контуре, торцы ровные
   } else if (d.p === 'water') {   // поилка вдоль изгороди
     softShadow(x0, y0, x1, y1, .2);
     toonBox(x0, y0, w, dd, 6, WOOD[0], WOOD[1], null, 0, 1.2);
@@ -5156,15 +5155,6 @@ function drawPenProp(d) {   // детали загонов
     toonPost((x0 + x1) / 2, (y0 + y1) / 2, 0, 11, .06, WOOD[1]);
     toonBox(x0 + .03, y0 + .03, w - .06, dd - .06, 5, ['#f6e6e2', '#dcc2bc'], ['#e2ccc6', '#c4a8a0'], ['#fff4f2', '#f2dcd6'], 11, 1.2);
     const c = lift(x0 + w / 2, y0 + dd / 2, 16); ctx.beginPath(); ctx.ellipse(c.x, c.y, 3, 1.3, 0, 0, 7); ctx.fillStyle = 'rgba(170,110,100,.35)'; ctx.fill();   // вылизанная ямка
-  } else if (d.p === 'stump') {   // пенёк: кора, корни, кольца на срезе
-    const c = lift((x0 + x1) / 2, (y0 + y1) / 2, 0), r = 8, k = .5, h = 7; softShadow(x0, y0, x1, y1, .2);
-    for (const a of [.6, 2.4, 3.8]) { const p = { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r * k }; ctx.beginPath(); ctx.moveTo(c.x + Math.cos(a - .3) * r * .8, c.y + Math.sin(a - .3) * r * k * .8 - 1); ctx.quadraticCurveTo(p.x, p.y - 2, p.x + Math.cos(a) * 3, p.y + 1); ctx.lineTo(c.x + Math.cos(a + .3) * r * .8, c.y + Math.sin(a + .3) * r * k * .8); ctx.fillStyle = '#8a5a36'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(c.x - r, c.y - h); ctx.lineTo(c.x - r, c.y); ctx.ellipse(c.x, c.y, r, r * k, 0, Math.PI, 0, true); ctx.lineTo(c.x + r, c.y - h); ctx.closePath();
-    const g = ctx.createLinearGradient(c.x - r, 0, c.x + r, 0); g.addColorStop(0, '#9a6a42'); g.addColorStop(1, '#6e4626'); ctx.fillStyle = g; ctx.fill();
-    ctx.save(); ctx.clip(); for (const dx of [-5, -1.5, 2.5, 6]) seg({ x: c.x + dx, y: c.y - h + 1 }, { x: c.x + dx + .5, y: c.y + 3 }, 'rgba(50,28,12,.45)', .9); ctx.restore();
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(c.x, c.y - h, r, r * k, 0, 0, 7); ctx.fillStyle = win ? '#ffffff' : '#e6c08a'; ctx.fill(); ctx.stroke();
-    if (!win) for (const rr2 of [5.5, 3.2, 1.2]) { ctx.beginPath(); ctx.ellipse(c.x + .3, c.y - h, rr2, rr2 * k, 0, 0, 7); ctx.strokeStyle = 'rgba(150,100,50,.6)'; ctx.lineWidth = .7; ctx.stroke(); }
   } else if (d.p === 'log') {   // бревно вдоль ближнего забора: ось по x, сечение — круг в плоскости y–z; тело — оболочка двух торцов, виден торец x1 со срезом
     const ym = (y0 + y1) / 2, Rt = (y1 - y0) / 2, r = Rt * 45; softShadow(x0, y0, x1, y1, .22);
     const ring = (x, k = 1, n = 28) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.2832; return lift(x, ym + Math.cos(a) * Rt * k, r + Math.sin(a) * r * k); });
@@ -15465,9 +15455,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
-  { v: '2026-12-17.279', t: 'Новый вокзал', items: [
+  { v: '2026-12-17.280', t: 'Новый вокзал', items: [
     ['🚉', 'Вокзал «Солнечная»', 'Вокзал перестроен: тёплые дощатые стены с зелёными углами, черепичная крыша, высокие арочные окна и двойная зелёная дверь. На перроне — каменная стенка.'],
     ['🕰️', 'Башенка с часами', 'Над входом выросла тонкая башенка со шпилем и флажком. Часы на ней идут по времени дня, а фонари у вокзала загораются к вечеру.']] },
+  { v: '2026-12-17.279', t: 'Загон для овец', items: [
+    ['🌾', 'Ясли поаккуратнее', 'Перекладины у яслей стали ровными брусками, а пенёк из загона убрали — овцам просторнее.'] ] },
   { v: '2026-12-17.278', t: 'Овчарня, свинарник и ткацкая', items: [
     ['🐑', 'Овчарня', 'Новая овчарня из светлых досок под сланцевой крышей: дверь-половинка, через которую видно сено, фонарь у входа, сеновал под крышей и ножницы для стрижки на гвозде.'],
     ['🐖', 'Свинарник', 'Сарайчик с кирпичным низом и розовыми ставнями, у входа — низкий лаз для свинок. Сбоку — тюк соломы и кадка с водой.'],
