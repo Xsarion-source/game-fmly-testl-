@@ -1874,7 +1874,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-17.287';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-18.288';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3153,7 +3153,7 @@ function updateTrain(dt) {
 // у перрона поезд стоит почти весь день, и тогда на вагон нужна одна картинка
 const TRAIN_IMG = { k: 0, m: new Map() }, TRAIN_PH = 16;
 function trainCarImg(kind, s, ph) {
-  const k = dpr * zoom, TAU = Math.PI * 2;
+  const k = kLv(), TAU = Math.PI * 2;
   if (TRAIN_IMG.k !== k) { TRAIN_IMG.k = k; TRAIN_IMG.m.clear(); }
   const st = Math.round(((ph % TAU) + TAU) % TAU / TAU * TRAIN_PH) % TRAIN_PH, key = kind + (s > 0 ? '+' : '-') + st;
   let im = TRAIN_IMG.m.get(key); if (im !== undefined) return im;
@@ -3174,11 +3174,12 @@ function drawTrain(t) {
     const V = viewRect(120), p0 = iso(Math.min(...cars.map(c => c.x)) - 2, RAIL_Y), p1 = iso(Math.max(...cars.map(c => c.x)) + 2, RAIL_Y);
     if (p1.x >= V.x0 && p0.x <= V.x1 && p1.y >= V.y0 - 80 && p0.y <= V.y1) {
       cars.sort((a, b) => a.x - b.x);   // дальше от нас — раньше
-      const live = !zoomSettled(t);   // пока зумят пальцами — напрямую
       for (const c of cars) { const q = lift(c.x, RAIL_Y + .5, 0);
-        if (live) { ctx.save(); ctx.translate(q.x, q.y); ctx.scale(.5, .5); trainCarDraw(ctx, s, c.k, T.ph); ctx.restore(); continue; }
-        const im = trainCarImg(c.k, s, T.ph), k = dpr * zoom, C = camT(); if (!im) continue;
-        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, Math.round(C.x + q.x * k) + im.ox, Math.round(C.y + q.y * k) + im.oy); setWorld(); }
+        const im = trainCarImg(c.k, s, T.ph), K = dpr * zoom, z = K / kLv(), C = camT(); if (!im) continue;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (z !== 1) ctx.drawImage(im, C.x + q.x * K + im.ox * z, C.y + q.y * K + im.oy * z, im.width * z, im.height * z);
+        else ctx.drawImage(im, Math.round(C.x + q.x * K) + im.ox, Math.round(C.y + q.y * K) + im.oy);
+        setWorld(); }
     }
   }
   for (const p of trainPuffs) { const q = lift(p.x, p.y, p.z), k = p.age / 1.6, r = p.r + p.age * 9;
@@ -4674,8 +4675,8 @@ const sunPlant = (c, prog, sway) => {   // подсолнух: стебель, �
     circle(hx, hy, r, prog >= 1 ? '#6b4224' : '#7d8a3a'); circle(hx - 1, hy - 1, r * .4, 'rgba(255,255,255,.12)'); }
 };
 function drawBfTile(x, y, kind, st) {
-  const k = dpr * zoom, c = lift(x + .5, y + .5, 0);
-  if (ctx !== MAIN_CTX || !zoomSettled(performance.now() / 1000)) { ctx.save(); ctx.translate(c.x, c.y); bfTileArt(kind, st); ctx.restore(); return; }
+  const K = dpr * zoom, k = kLv(), z = K / k, c = lift(x + .5, y + .5, 0);
+  if (ctx !== MAIN_CTX) { ctx.save(); ctx.translate(c.x, c.y); bfTileArt(kind, st); ctx.restore(); return; }
   if (BF_CACHE.k !== k) { BF_CACHE.k = k; BF_CACHE.m.clear(); }
   const key = kind + st; let img = BF_CACHE.m.get(key);
   if (!img) { const Wd = 72, Hd = 64, ax = 36, ay = 48;
@@ -4684,7 +4685,8 @@ function drawBfTile(x, y, kind, st) {
     const main = ctx; ctx = g; try { bfTileArt(kind, st); } finally { ctx = main; }
     img.ax = ax; img.ay = ay; BF_CACHE.m.set(key, img); }
   const T = camT(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(img, Math.round(T.x + c.x * k - img.ax * k - 1), Math.round(T.y + c.y * k - img.ay * k - 1));
+  if (z !== 1) ctx.drawImage(img, T.x + c.x * K - (img.ax * k + 1) * z, T.y + c.y * K - (img.ay * k + 1) * z, img.width * z, img.height * z);
+  else ctx.drawImage(img, Math.round(T.x + c.x * k - img.ax * k - 1), Math.round(T.y + c.y * k - img.ay * k - 1));
   setWorld();
 }
 function bfDrawList(list, t) {
@@ -7956,7 +7958,7 @@ function resize() {
   dpr = Math.min(LOWRES ? 1 : ECO ? 1.5 : 2, window.devicePixelRatio || 1);   // низкая чёткость — опыт: греется ли телефон от количества точек
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   const wasTablet = tablet; tablet = cw >= 700;
-  if (!userZoom) zoom = tablet ? fitZoom() : Math.max(0.55, Math.min(1.2, Math.max(cw / 700, ch / 1080)));
+  if (!userZoom) zoom = tablet ? nearLv(fitZoom(), true) : nearLv(Math.max(0.55, Math.min(1.2, Math.max(cw / 700, ch / 1080))));   // сразу на ступени
   if (tablet && (!wasTablet || !userZoom)) centerCam();
   clampCam();
 }
@@ -7970,6 +7972,11 @@ function clampCam() {
 let camTarget = null, camFree = false;   // camFree — игрок коснулся экрана: камера не ведёт фермера до новой задачи
 function focusOn(x, y) { const p = iso(x, y); camTarget = { x: p.x, y: p.y - 20 }; }
 function updateCam(dt) {
+  if (zoomTo !== null && pointers.size < 2) {   // плавно к ступени
+    zoom *= Math.pow(zoomTo / zoom, Math.min(1, dt * 12));
+    if (Math.abs(zoom / zoomTo - 1) < .004) { zoom = zoomTo; zoomTo = null; }
+    clampCam();
+  }
   if (camTarget) {   // плавный перелёт к новому улучшению
     const k = Math.min(1, dt * 3);
     cam.x += (camTarget.x - cam.x) * k; cam.y += (camTarget.y - cam.y) * k;
@@ -7990,7 +7997,7 @@ function updateCam(dt) {
 let down = null, pinch = null;
 const pointers = new Map();
 const pdist = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-function setZoom(z) { zoom = Math.max(0.45, Math.min(1.6, z)); userZoom = true; clampCam(); }
+function setZoom(z) { zoom = Math.max(0.45, Math.min(1.6, z)); userZoom = true; zoomTo = null; clampCam(); }
 cv.addEventListener('pointerdown', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   cv.setPointerCapture(e.pointerId);
@@ -7998,7 +8005,8 @@ cv.addEventListener('pointerdown', e => {
   if (pointers.size === 2) { pinch = { d: pdist(), z: zoom }; if (down) down.moved = true; return; }
   down = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
 });
-cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+let wheelT = 0;
+cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.0015)); clearTimeout(wheelT); wheelT = setTimeout(snapZoom, 200); }, { passive: false });
 cv.addEventListener('pointermove', e => {
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && pointers.size === 2) { setZoom(pinch.z * pdist() / pinch.d); return; }
@@ -8009,11 +8017,11 @@ cv.addEventListener('pointermove', e => {
 });
 cv.addEventListener('pointerup', e => {
   pointers.delete(e.pointerId);
-  if (pinch) { if (pointers.size === 0) { pinch = null; down = null; } return; }
+  if (pinch) { snapZoom(); if (pointers.size === 0) { pinch = null; down = null; } return; }
   if (down && !down.moved) { const r = cv.getBoundingClientRect(); onTap(e.clientX - r.left, e.clientY - r.top); }
   down = null;
 });
-cv.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); pinch = null; down = null; });
+cv.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); if (pinch) snapZoom(); pinch = null; down = null; });
 
 function tapStall() {
   if (fairOn()) { goFair(); return; }
@@ -10199,6 +10207,15 @@ function emoji(e, x, y, size) { drawRich(e, x, y, size); }
 
 const camT = () => ({ x: Math.round(dpr * (cw / 2 - cam.x * zoom)), y: Math.round(dpr * (ch / 2 - cam.y * zoom)) });   // сдвиг камеры — целые пиксели
 function setWorld() { const T = camT(); ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, T.x, T.y); }
+// Ступени масштаба: картинки (постройки, фон, люди, грядки) рисуются в размере ближайшей ступени НЕ МЕНЬШЕ нынешнего зума
+// и на экране только уменьшаются (до 1,4 раза) — так они всегда чёткие. Зум в пределах ступени ничего не перерисовывает;
+// перешли ступень — картинки перестраиваются по очереди, а до того видны прежние.
+// Отпустили пальцы — зум плавно доезжает до ближайшей ступени (snapZoom): тогда картинки копируются 1:1 — и чётче, и легче для телефона.
+const ZLV = [.45, .567, .714, .9, 1.134, 1.429, 1.8];   // шаг 1,26
+function nearLv(z, down) { let b = ZLV[0]; for (const v of ZLV) if (v <= 1.6 + 1e-6 && (down ? v <= z + 1e-6 : Math.abs(Math.log(v / z)) < Math.abs(Math.log(b / z)))) b = v; return b; }
+let zoomTo = null;
+function snapZoom() { const t = nearLv(zoom); zoomTo = t === zoom ? null : t; }
+function kLv() { for (const z of ZLV) if (z >= zoom - 1e-6) return dpr * z; return dpr * ZLV[ZLV.length - 1]; }
 let zoomK = 0, zoomAt = -9;   // когда последний раз менялся масштаб: пока зумят пальцами — без кэшей
 const zoomSettled = now => { const k = dpr * zoom; if (k !== zoomK) { zoomK = k; zoomAt = now; } return now - zoomAt >= .3; };
 
@@ -10315,14 +10332,14 @@ function flowerBedImg(wet, snow) {   // клумба: низкий бортик 
   for (const t of [.25, .5, .75]) { seg(lift(e + (X - e) * t, e, hz), lift(e + (X - e) * t, i, hz), 'rgba(140,120,90,.45)', .8); seg(lift(e, e + (X - e) * t, hz), lift(i, e + (X - e) * t, hz), 'rgba(140,120,90,.45)', .8); seg(lift(e + (X - e) * t, 1 - i, hz), lift(e + (X - e) * t, X, hz), 'rgba(140,120,90,.45)', .8); seg(lift(1 - i, e + (X - e) * t, hz), lift(X, e + (X - e) * t, hz), 'rgba(140,120,90,.45)', .8); }
 }
 function drawPlotsLive() {
-  const k = dpr * zoom, T = camT(), V = viewRect(40);
+  const K = dpr * zoom, k = kLv(), z = K / k, T = camT(), V = viewRect(40);
+  const blit = (im, c) => z !== 1 ? ctx.drawImage(im, T.x + c.x * K - (im.ax * k + 1) * z, T.y + c.y * K - (im.ay * k + 1) * z, im.width * z, im.height * z)
+    : ctx.drawImage(im, Math.round(T.x + c.x * k - im.ax * k - 1), Math.round(T.y + c.y * k - im.ay * k - 1));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const snow = isWinter(), put = (p, s, fld) => { const c = iso(s.x, s.y); if (c.x < V.x0 || c.x > V.x1 || c.y < V.y0 || c.y > V.y1) return; const im = plotImg(p.crop && p.prog < 1, k, fld && snow);
-    ctx.drawImage(im, Math.round(T.x + c.x * k - im.ax * k - 1), Math.round(T.y + c.y * k - im.ay * k - 1)); };
+  const snow = isWinter(), put = (p, s, fld) => { const c = iso(s.x, s.y); if (c.x < V.x0 || c.x > V.x1 || c.y < V.y0 || c.y > V.y1) return; const im = plotImg(p.crop && p.prog < 1, k, fld && snow); blit(im, c); };
   S.plots.forEach((p, i) => put(p, PLOT_SLOTS[i], true));
   S.gh.forEach((p, i) => { const s = GH_SLOTS[i]; if (ghOn(s.x, s.y)) put(p, s); });
-  S.fl.forEach((p, i) => { const s = FL_SLOTS[i], c = iso(s.x, s.y); if (c.x < V.x0 || c.x > V.x1 || c.y < V.y0 || c.y > V.y1) return; const im = plotImg(p.crop && p.prog < 1, k, snow, true);
-    ctx.drawImage(im, Math.round(T.x + c.x * k - im.ax * k - 1), Math.round(T.y + c.y * k - im.ay * k - 1)); });   // клумбы сада
+  S.fl.forEach((p, i) => { const s = FL_SLOTS[i], c = iso(s.x, s.y); if (c.x < V.x0 || c.x > V.x1 || c.y < V.y0 || c.y > V.y1) return; const im = plotImg(p.crop && p.prog < 1, k, snow, true); blit(im, c); });   // клумбы сада
   setWorld();
 }
 let CULL = null;   // пока рисуется квадрат фона — его прямоугольник: остальное не рисуем
@@ -10350,12 +10367,6 @@ function bgTile(i, j, k) {
   c.farm = CULL === null && !(R.x1 < F.x0 || R.x0 > F.x1 || R.y1 < F.y0 || R.y0 > F.y1) ? farmSig() : null;
   return c;
 }
-function tilesCover() {   // все видимые квадраты фона уже нарисованы (в масштабе bg.k)?
-  const kb = bg.k; if (!kb || !bgTiles.size) return false;
-  const V = viewRect(), i0 = Math.floor(V.x0 * kb / BG_TILE), i1 = Math.floor(V.x1 * kb / BG_TILE), j0 = Math.floor(V.y0 * kb / BG_TILE), j1 = Math.floor(V.y1 * kb / BG_TILE);
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!bgTiles.has(i + ',' + j)) return false;
-  return true;
-}
 function drawTilesScaled(M, kb, V, T) {   // квадраты фона, нарисованные в масштабе kb, — растянутыми на нынешний
   const sc = dpr * zoom / kb;
   const i0 = Math.floor(V.x0 * kb / BG_TILE), i1 = Math.floor(V.x1 * kb / BG_TILE), j0 = Math.floor(V.y0 * kb / BG_TILE), j1 = Math.floor(V.y1 * kb / BG_TILE);
@@ -10365,25 +10376,29 @@ function drawTilesScaled(M, kb, V, T) {   // квадраты фона, нари
     ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0);
   }
 }
+let bgPrev = null;   // квадраты фона прежней ступени: пока новые не готовы, закрывают экран (уменьшенные или растянутые)
+function tilesCover(M, kb, V) { const i0 = Math.floor(V.x0 * kb / BG_TILE), i1 = Math.floor(V.x1 * kb / BG_TILE), j0 = Math.floor(V.y0 * kb / BG_TILE), j1 = Math.floor(V.y1 * kb / BG_TILE);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!M.has(i + ',' + j)) return false; return true; }
 function drawBackdrop(now) {
-  if (!zoomSettled(now) && tilesCover()) {   // зум пальцами — готовые квадраты фона растягиваем (если они закрывают весь экран; иначе — напрямую, как раньше)
-    ctx.setTransform(1, 0, 0, 1, 0, 0); drawTilesScaled(bgTiles, bg.k, viewRect(), camT());
-    setWorld(); drawPlotsLive(); return;
-  }
-  if (!zoomSettled(now)) { drawOutside(viewRect()); CULL = viewRect(); try { drawGround(0); drawPaths(); } finally { CULL = null; } drawPicnic(); drawOutsideTrees(); drawPlotsLive(); return; }   // зум пальцами — напрямую (грядки, клумбы и снег на них — тоже)
-  const k = dpr * zoom, key = k + '/' + [season().id, isFair() && !S.night, contestOf(), JSON.stringify(S.up)].join('|') + swayOn(), fs = farmSig();
-  if (bakedFor !== treeKey()) { bakedTrees = null; bgTiles.clear(); }
+  const k = kLv(), key = k + '/' + [season().id, isFair() && !S.night, contestOf(), JSON.stringify(S.up)].join('|') + swayOn(), fs = farmSig();
+  if (bakedFor !== treeKey()) { bakedTrees = null; bgTiles.clear(); bgPrev = null; }
   bakedTrees ??= bakeTreeSet();
-  if (key !== bg.key) { bg.key = key; bg.k = k; bgTiles.clear(); }
-  const V = viewRect(), T = camT();
+  if (key !== bg.key) {
+    bgPrev = bg.k && bg.k !== k && bgTiles.size ? { k: bg.k, m: new Map(bgTiles) } : null;   // сменилась только ступень — прежние квадраты пригодятся, пока строятся новые
+    bg.key = key; bg.k = k; bgTiles.clear(); }
+  const V = viewRect(), T = camT(), sc = dpr * zoom / k;
   const i0 = Math.floor(V.x0 * k / BG_TILE), i1 = Math.floor(V.x1 * k / BG_TILE), j0 = Math.floor(V.y0 * k / BG_TILE), j1 = Math.floor(V.y1 * k / BG_TILE);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  let budget = 2;
+  const miss = !tilesCover(bgTiles, k, V), prev = miss && bgPrev && tilesCover(bgPrev.m, bgPrev.k, V);   // прежние закрывают экран — новые строим по одному за кадр
+  if (prev) drawTilesScaled(bgPrev.m, bgPrev.k, V, T); else if (!miss) bgPrev = null;
+  let budget = prev ? 1 : 2;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const id = i + ',' + j; let c = bgTiles.get(id);
-    if (!c || (c.farm != null && c.farm !== fs)) { c = bgTile(i, j, k); bgTiles.set(id, c); budget--; }   // видимый квадрат рисуем сразу; на ферме — заново, только если там что-то поменялось
+    if (!c) { if (prev && budget <= 0) continue; c = bgTile(i, j, k); bgTiles.set(id, c); budget--; }   // видимый квадрат рисуем сразу (если нечем закрыть)
+    else if (c.farm != null && c.farm !== fs) { c = bgTile(i, j, k); bgTiles.set(id, c); budget--; }   // на ферме — заново, только если там что-то поменялось
     else { bgTiles.delete(id); bgTiles.set(id, c); }   // свежий — в конец очереди
-    ctx.drawImage(c, i * BG_TILE + T.x, j * BG_TILE + T.y);
+    const x0 = Math.floor(T.x + i * BG_TILE * sc), x1 = Math.floor(T.x + (i + 1) * BG_TILE * sc), y0 = Math.floor(T.y + j * BG_TILE * sc), y1 = Math.floor(T.y + (j + 1) * BG_TILE * sc);   // края — на целых пикселях: без щелей
+    if (sc === 1) ctx.drawImage(c, x0, y0); else ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0);
   }
   for (let j = j0 - 1; j <= j1 + 1 && budget > 0; j++) for (let i = i0 - 1; i <= i1 + 1 && budget > 0; i++) {   // заранее — соседние, по одному-два за кадр
     const id = i + ',' + j; if (!bgTiles.has(id)) { bgTiles.set(id, bgTile(i, j, k)); budget--; }
@@ -10481,23 +10496,21 @@ function measure(fn) {   // границы рисунка в мировых ко
   try { fn(); } finally { ctx = main; ANIM = 0; }
   return x0 < x1 ? { x0: x0 - 4, y0: y0 - 4, x1: x1 + 4, y1: y1 + 4 } : null;   // запас под толщину обводки
 }
-let SP_T0 = 0;   // сколько мс за этот кадр ушло на перестройку картинок после зума: больше 12 — остальные ждут следующего кадра (пока растянутые)
+let SP_T0 = 0;   // сколько мс за этот кадр ушло на перестройку картинок: после смены ступени больше 12 — остальные ждут следующего кадра
 function drawSprite(d, fn, key, now, o, raw) {
-  const k = dpr * zoom, settled = zoomSettled(now);
+  const K = dpr * zoom, k = kLv();   // картинка — в размере ступени, на экране уменьшается до K
   let sp = d._sp;
-  if (!sp && !settled) { fn(); return; }   // зум пальцами, а картинки ещё нет — напрямую
   if (sp && !sp.empty && sp.cv.width > 1) {   // за краем экрана — не рисуем вовсе (картинка на месте, пока не понадобится)
-    const s = k / sp.k, T = camT(), x = sp.ox * s + T.x, y = sp.oy * s + T.y;
+    const s = K / sp.k, T = camT(), x = sp.ox * s + T.x, y = sp.oy * s + T.y;
     if (x > cv.width || y > cv.height || x + sp.cv.width * s < 0 || y + sp.cv.height * s < 0) return;
   }
   const full = key + '|' + k + '|' + S.night + '|' + upKey;
-  // пока зумят пальцами — готовую картинку растягиваем (рисовать всё заново каждый кадр — рывки и нагрев); после зума — тоже, пока до неё не дошла очередь перестройки
-  if (sp && sp.key !== full && !sp.empty && (!settled || (sp.k !== k && SP_T0 > 12))) {
-    const s = k / sp.k, T = camT();
+  // ступень сменилась, а на перестройку в этом кадре уже ушло 12 мс — пока видна прежняя картинка, уменьшенная или растянутая
+  if (sp && sp.key !== full && !sp.empty && sp.k !== k && SP_T0 > 12) {
+    const s = K / sp.k, T = camT();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sp.cv, sp.ox * s + T.x, sp.oy * s + T.y, sp.cv.width * s, sp.cv.height * s); setWorld();
     spriteAnim(d, o, raw); return;
   }
-  if (sp && sp.empty && !settled) { spriteAnim(d, o, raw); return; }
   if (!sp || sp.key !== full) {
     const t0 = performance.now(), b = measure(fn);
     sp = d._sp = { key: full, k, cv: sp?.cv || document.createElement('canvas'), empty: !b };
@@ -10513,12 +10526,13 @@ function drawSprite(d, fn, key, now, o, raw) {
   }
   if (!sp.empty) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const T = camT();
+    const T = camT(), z = K / sp.k;
     if (d.kind === 'tree' && swayOn() && (d.sway || (d.lot !== undefined && nearFarm(d)))) {   // наклон кроны от основания ствола: порывами, у каждого дерева своя фаза
-      const by = iso(d.x + .5, d.y + .5).y * k + T.y, g = .55 + .45 * Math.sin(now * .7), a = .045 * g * Math.sin(now * 2.1 + d.x * .7 + d.y * .45);
+      const by = iso(d.x + .5, d.y + .5).y * K + T.y, g = .55 + .45 * Math.sin(now * .7), a = .045 * g * Math.sin(now * 2.1 + d.x * .7 + d.y * .45);
       ctx.setTransform(1, 0, -a, 1, a * by, 0);
     }
-    ctx.drawImage(sp.cv, sp.ox + T.x, sp.oy + T.y);
+    if (z !== 1) ctx.drawImage(sp.cv, sp.ox * z + T.x, sp.oy * z + T.y, sp.cv.width * z, sp.cv.height * z);
+    else ctx.drawImage(sp.cv, sp.ox + T.x, sp.oy + T.y);
     setWorld();
   }
   spriteAnim(d, o, raw);
@@ -10547,7 +10561,7 @@ function draw(t) {
   const list = [];
   // вырубленный лес — чистая трава, без пеньков
   const DRAW = { penProp: drawPenProp, station: drawStation, stDeco: drawStationDeco, resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), lakePier: drawLakePier, lakeBoat: drawLakeBoat, reeds: drawReeds, matvey: drawMatvey, footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.4, 13.35], [51.6, 14.45]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), winery: () => S.up.winery && drawWinery(WINE_B.x, WINE_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, coopSh: drawCoopShadow, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
-  const settled = zoomSettled(t) || tilesCover();   // фон из готовых квадратов (и во время зума — растянутых): впечённые деревья в нём уже есть
+  const settled = true;   // фон всегда из готовых квадратов: впечённые деревья в нём уже есть   // фон из готовых квадратов (и во время зума — растянутых): впечённые деревья в нём уже есть
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
     const sk = SPRITE_KEY[d.kind] || (NO_SPRITE.has(d.kind) ? null : SPRITE_STATIC), o = d.g ? isoG(d.g, 0, 0) : null, raw = () => DRAW[d.kind](d, t);
@@ -13703,9 +13717,8 @@ function drawBubbleAt(c, text, ok) {
 // растения на грядках — из готовых картинок: на культуру и ступень роста (рост округлён до 1/20) одна картинка на всю ферму
 const CROP_CACHE = { k: 0, m: new Map() };
 function drawCrop(i, t, gh) {
-  const s = bedSlots(gh)[i], p = bedArr(gh)[i], K = dpr * zoom, set = zoomSettled(performance.now() / 1000);
-  if (ctx !== MAIN_CTX || (!set && !CROP_CACHE.k)) { drawCropAt(p, gh, lift(s.x + .5, s.y + .5, 3.5)); return; }
-  const k = set ? K : CROP_CACHE.k, z = K / k;   // пока зумят пальцами — картинки прежнего масштаба, растянутые
+  const s = bedSlots(gh)[i], p = bedArr(gh)[i], K = dpr * zoom, k = kLv(), z = K / k;   // картинка ступени, уменьшенная до нынешнего зума
+  if (ctx !== MAIN_CTX) { drawCropAt(p, gh, lift(s.x + .5, s.y + .5, 3.5)); return; }
   if (CROP_CACHE.k !== k) { CROP_CACHE.k = k; CROP_CACHE.m.clear(); }
   const st = p.prog >= 1 ? 20 : Math.min(19, Math.floor(p.prog * 20)), key = p.crop + (gh === 'fl' ? 'l' : gh ? 'g' : 'f') + st;
   let img = CROP_CACHE.m.get(key);
@@ -13780,12 +13793,11 @@ function drawCropAt(p, gh, c) {
 // Вектором каждый кадр — это треть всей работы при отрисовке; из картинки — одно копирование.
 const PCACHE = new WeakMap(), PH = 16;
 function drawPersonC(p, L, sc = 1) {
-  const K = dpr * zoom, set = zoomSettled(performance.now() / 1000), M0 = PCACHE.get(L);
-  if (ctx !== MAIN_CTX || (!set && !M0)) { const c = iso(p.x, p.y); ctx.save(); ctx.translate(c.x, c.y); ctx.scale(sc, sc); ctx.translate(-c.x, -c.y); drawPerson(p, L); ctx.restore(); return; }
+  const K = dpr * zoom, k = kLv(), z = K / k;   // картинка ступени, уменьшенная до нынешнего зума
+  if (ctx !== MAIN_CTX) { const c = iso(p.x, p.y); ctx.save(); ctx.translate(c.x, c.y); ctx.scale(sc, sc); ctx.translate(-c.x, -c.y); drawPerson(p, L); ctx.restore(); return; }
   const ph = p.moving ? Math.round(((p.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2) * PH) % PH : -1;
   const wk = p.work > 0 ? Math.round(Math.sin(p.work * 30) * 3) : 0;
-  const k = set ? K : M0.k, z = K / k;   // пока зумят пальцами — картинки прежнего масштаба, растянутые
-  let M = M0; if (!M || M.k !== k) PCACHE.set(L, M = { k, m: new Map() });
+  let M = PCACHE.get(L); if (!M || M.k !== k) PCACHE.set(L, M = { k, m: new Map() });
   const key = ph * 100 + wk * 10 + (p.flip ? 1 : 0) + (sc !== 1 ? .5 : 0);
   let img = M.m.get(key);
   if (!img) {
@@ -13803,9 +13815,8 @@ function drawPersonC(p, L, sc = 1) {
 }
 // курицы, цыплята, коровы — тоже из готовых картинок (кэш на каждое животное: поза, фаза шага, сторона)
 function drawCachedAt(o, key, w, h, ax, ay, paint) {
-  const K = dpr * zoom, set = zoomSettled(performance.now() / 1000);
-  if (ctx !== MAIN_CTX || (!set && !o._dc)) { paint(o); return; }
-  const k = set ? K : o._dc.k, z = K / k;   // пока зумят пальцами — картинки прежнего масштаба, растянутые
+  const K = dpr * zoom, k = kLv(), z = K / k;   // картинка ступени, уменьшенная до нынешнего зума
+  if (ctx !== MAIN_CTX) { paint(o); return; }
   if (!o._dc || o._dc.k !== k) o._dc = { k, m: new Map() };
   let img = o._dc.m.get(key);
   if (!img) {
@@ -15863,6 +15874,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-18.288', t: 'Чёткий зум', items: [
+    ['🔍', 'Зум без размытия', 'Приближать и отдалять ферму теперь можно без мутной картинки: всё остаётся чётким прямо во время зума. Когда отпускаете пальцы, масштаб плавно встаёт на ближайшую ступеньку — так ферма рисуется легче, и телефон меньше греется.'],
+  ] },
   { v: '2026-12-17.287', t: 'Деревья на месте', items: [
     ['🌳', 'Деревья и заборы не пропадают', 'После приближения и отдаления деревья у ограды и на ферме, трава и заборы больше не исчезают, а телефон меньше греется во время зума.'],
   ] },
