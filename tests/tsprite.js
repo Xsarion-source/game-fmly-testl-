@@ -14,7 +14,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
       const rnd = v => typeof v === 'number' ? Math.round(v * 100) / 100 : typeof v === 'string' ? v : v && v.width !== undefined ? 'img' + v.width + 'x' + v.height : v === g ? 'grad' : typeof v;
       const fake = { getTransform: () => new DOMMatrix([2, 0, 0, 2, 0, 0]), getLineDash: () => [], measureText: t => mctx.measureText(t),
         createLinearGradient: (...a) => (H.push('lg', ...a.map(rnd)), g), createRadialGradient: (...a) => (H.push('rg', ...a.map(rnd)), g), createConicGradient: (...a) => (H.push('cg', ...a.map(rnd)), g),
-        createPattern: () => null, isPointInPath: () => false, isPointInStroke: () => false, canvas: { width: 100, height: 100 } };
+        createPattern: () => ({ setTransform: () => {} }), isPointInPath: () => false, isPointInStroke: () => false, canvas: { width: 100, height: 100 } };
       const hp = new Proxy({}, {
         get: (t, k) => k in fake ? fake[k] : (...a) => { H.push(k, ...a.map(rnd)); },
         set: (t, k, v) => { H.push(k + '=', rnd(v)); return true; },

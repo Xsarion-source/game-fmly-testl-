@@ -45,6 +45,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     one('Мельница', () => drawMill(D('mill'), t), D('mill'));
     one('Дом фермера', () => drawHouse(D('house'), t), D('house'));
     set({ resto: 1 }); one('Ресторан', () => drawResto(), { x: RHALL.x0, y: RHALL.y0 }); set({ resto: 0 });
+    set({ station: 1 }); one('Вокзал', () => drawStation(), { x: 44, y: -13 }); set({ station: 0 });
     one('Амбар-склад', () => drawStoreBarn(D('storeBarn')), D('storeBarn'));
     // ряды по ширине до 1900 px, в каждом ряду — по нижнему краю (земле)
     const ok = list.filter(x => x.c), pad = 18, MAXW = 1900, rowH = Math.max(...ok.map(x => x.y1 - x.y0)) + 44, rows = [[]]; let w0 = pad;
