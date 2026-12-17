@@ -1827,7 +1827,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-17.283';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-17.284';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10234,18 +10234,42 @@ function bgTile(i, j, k) {
   c.farm = CULL === null && !(R.x1 < F.x0 || R.x0 > F.x1 || R.y1 < F.y0 || R.y0 > F.y1) ? farmSig() : null;
   return c;
 }
+let bgOld = null;   // квадраты фона прежнего масштаба — пока новые не готовы
+function drawTilesScaled(M, kb, V, T, build = 0) {   // квадраты фона, нарисованные в масштабе kb, — растянутыми на нынешний; build — сколько недостающих дорисовать в масштабе kb
+  const sc = dpr * zoom / kb;
+  const i0 = Math.floor(V.x0 * kb / BG_TILE), i1 = Math.floor(V.x1 * kb / BG_TILE), j0 = Math.floor(V.y0 * kb / BG_TILE), j1 = Math.floor(V.y1 * kb / BG_TILE);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const id = i + ',' + j; let c = M.get(id);
+    if (!c && build > 0) { c = bgTile(i, j, kb); M.set(id, c); build--; }
+    if (!c) continue;
+    const x0 = Math.floor(T.x + i * BG_TILE * sc), x1 = Math.floor(T.x + (i + 1) * BG_TILE * sc), y0 = Math.floor(T.y + j * BG_TILE * sc), y1 = Math.floor(T.y + (j + 1) * BG_TILE * sc);   // края — на целых пикселях: без щелей между квадратами
+    ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0);
+  }
+}
 function drawBackdrop(now) {
+  if (!zoomSettled(now) && bg.k && bgTiles.size) {   // зум пальцами — готовые квадраты фона растягиваем; недостающие дорисовываем в прежнем масштабе по два за кадр
+    ctx.setTransform(1, 0, 0, 1, 0, 0); drawTilesScaled(bgTiles, bg.k, viewRect(), camT(), 1);
+    while (bgTiles.size > BG_MAX * 2) bgTiles.delete(bgTiles.keys().next().value);
+    setWorld(); drawPlotsLive(); return;
+  }
   if (!zoomSettled(now)) { drawOutside(viewRect()); CULL = viewRect(); try { drawGround(0); drawPaths(); } finally { CULL = null; } drawPicnic(); drawOutsideTrees(); drawPlotsLive(); return; }   // зум пальцами — напрямую (грядки, клумбы и снег на них — тоже)
   const k = dpr * zoom, key = k + '/' + [season().id, isFair() && !S.night, contestOf(), JSON.stringify(S.up)].join('|') + swayOn(), fs = farmSig();
   if (bakedFor !== treeKey()) { bakedTrees = null; bgTiles.clear(); }
   bakedTrees ??= bakeTreeSet();
-  if (key !== bg.key) { bg.key = key; bgTiles.clear(); }
+  if (key !== bg.key) {   // после зума прежние квадраты не выбрасываем сразу: растянутые, они закрывают экран, пока новые дорисовываются по два за кадр
+    bgOld = bg.k && bg.k !== k && bgTiles.size ? { k: bg.k, m: new Map(bgTiles) } : null;
+    bg.key = key; bg.k = k; bgTiles.clear(); }
   const V = viewRect(), T = camT();
   const i0 = Math.floor(V.x0 * k / BG_TILE), i1 = Math.floor(V.x1 * k / BG_TILE), j0 = Math.floor(V.y0 * k / BG_TILE), j1 = Math.floor(V.y1 * k / BG_TILE);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  let budget = 2;
+  let budget = bgOld ? 1 : 2;
+  if (bgOld) {   // есть недорисованные видимые квадраты — под ними растянутый прежний фон
+    let miss = false; for (let j = j0; j <= j1 && !miss; j++) for (let i = i0; i <= i1; i++) if (!bgTiles.has(i + ',' + j)) { miss = true; break; }
+    if (miss) drawTilesScaled(bgOld.m, bgOld.k, V, T); else bgOld = null;
+  }
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const id = i + ',' + j; let c = bgTiles.get(id);
+    if (!c && bgOld && budget <= 0) continue;   // ещё не дошла очередь — пока виден растянутый прежний
     if (!c || (c.farm != null && c.farm !== fs)) { c = bgTile(i, j, k); bgTiles.set(id, c); budget--; }   // видимый квадрат рисуем сразу; на ферме — заново, только если там что-то поменялось
     else { bgTiles.delete(id); bgTiles.set(id, c); }   // свежий — в конец очереди
     ctx.drawImage(c, i * BG_TILE + T.x, j * BG_TILE + T.y);
@@ -10346,15 +10370,23 @@ function measure(fn) {   // границы рисунка в мировых ко
   try { fn(); } finally { ctx = main; ANIM = 0; }
   return x0 < x1 ? { x0: x0 - 4, y0: y0 - 4, x1: x1 + 4, y1: y1 + 4 } : null;   // запас под толщину обводки
 }
+let SP_T0 = 0;   // начало кадра: перестройку картинок после зума растягиваем на несколько кадров
 function drawSprite(d, fn, key, now, o, raw) {
-  const k = dpr * zoom;
-  if (!zoomSettled(now)) { fn(); return; }   // пока зумят пальцами — рисуем напрямую, без перестройки спрайтов
+  const k = dpr * zoom, settled = zoomSettled(now);
   let sp = d._sp;
-  if (sp && sp.k === k && sp.cv.width > 1) {   // за краем экрана — не рисуем вовсе (картинка на месте, пока не понадобится)
-    const T = camT(), x = sp.ox + T.x, y = sp.oy + T.y;
-    if (x > cv.width || y > cv.height || x + sp.cv.width < 0 || y + sp.cv.height < 0) return;
+  if (!sp && !settled) { fn(); return; }   // зум пальцами, а картинки ещё нет — напрямую
+  if (sp && !sp.empty && sp.cv.width > 1) {   // за краем экрана — не рисуем вовсе (картинка на месте, пока не понадобится)
+    const s = k / sp.k, T = camT(), x = sp.ox * s + T.x, y = sp.oy * s + T.y;
+    if (x > cv.width || y > cv.height || x + sp.cv.width * s < 0 || y + sp.cv.height * s < 0) return;
   }
   const full = key + '|' + k + '|' + S.night + '|' + upKey;
+  // пока зумят пальцами — готовую картинку растягиваем (рисовать всё заново каждый кадр — рывки и нагрев); после зума — тоже, пока до неё не дошла очередь перестройки
+  if (sp && sp.key !== full && !sp.empty && (!settled || (sp.k !== k && performance.now() - SP_T0 > 12))) {
+    const s = k / sp.k, T = camT();
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sp.cv, sp.ox * s + T.x, sp.oy * s + T.y, sp.cv.width * s, sp.cv.height * s); setWorld();
+    spriteAnim(d, o, raw); return;
+  }
+  if (sp && sp.empty && !settled) { spriteAnim(d, o, raw); return; }
   if (!sp || sp.key !== full) {
     const b = measure(fn);
     sp = d._sp = { key: full, k, cv: sp?.cv || document.createElement('canvas'), empty: !b };
@@ -10377,6 +10409,9 @@ function drawSprite(d, fn, key, now, o, raw) {
     ctx.drawImage(sp.cv, sp.ox + T.x, sp.oy + T.y);
     setWorld();
   }
+  spriteAnim(d, o, raw);
+}
+function spriteAnim(d, o, raw) {
   if (SPRITE_ANIM.has(d.kind)) {   // поверх — дым, гирлянды, флаг, крылья…
     realCtx = ctx; realCtx.save(); if (o) realCtx.translate(o.x, o.y);
     ctx = NOOP; ANIM = 2;
@@ -10385,7 +10420,7 @@ function drawSprite(d, fn, key, now, o, raw) {
 }
 let upKey = '';   // улучшения одной строкой — считаем раз за кадр, а не для каждой постройки
 function draw(t) {
-  upKey = JSON.stringify(S.up); rebuildBorder();
+  SP_T0 = performance.now(); upKey = JSON.stringify(S.up); rebuildBorder();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (!zoomSettled(t) || !bg.r || !inside(viewRect(), bg.r)) { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // фон и так закроет весь экран
   setWorld();
@@ -13418,8 +13453,9 @@ function drawBubbleAt(c, text, ok) {
 // растения на грядках — из готовых картинок: на культуру и ступень роста (рост округлён до 1/20) одна картинка на всю ферму
 const CROP_CACHE = { k: 0, m: new Map() };
 function drawCrop(i, t, gh) {
-  const s = bedSlots(gh)[i], p = bedArr(gh)[i], k = dpr * zoom;
-  if (ctx !== MAIN_CTX || !zoomSettled(performance.now() / 1000)) { drawCropAt(p, gh, lift(s.x + .5, s.y + .5, 3.5)); return; }
+  const s = bedSlots(gh)[i], p = bedArr(gh)[i], K = dpr * zoom, set = zoomSettled(performance.now() / 1000);
+  if (ctx !== MAIN_CTX || (!set && !CROP_CACHE.k)) { drawCropAt(p, gh, lift(s.x + .5, s.y + .5, 3.5)); return; }
+  const k = set ? K : CROP_CACHE.k, z = K / k;   // пока зумят пальцами — картинки прежнего масштаба, растянутые
   if (CROP_CACHE.k !== k) { CROP_CACHE.k = k; CROP_CACHE.m.clear(); }
   const st = p.prog >= 1 ? 20 : Math.min(19, Math.floor(p.prog * 20)), key = p.crop + (gh === 'fl' ? 'l' : gh ? 'g' : 'f') + st;
   let img = CROP_CACHE.m.get(key);
@@ -13434,7 +13470,8 @@ function drawCrop(i, t, gh) {
   }
   const c = lift(s.x + .5, s.y + .5, 3.5), T = camT();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(img, Math.round(T.x + c.x * k - img.ax * k - 1), Math.round(T.y + c.y * k - img.ay * k - 1));
+  if (z !== 1) ctx.drawImage(img, T.x + c.x * K - (img.ax * k + 1) * z, T.y + c.y * K - (img.ay * k + 1) * z, img.width * z, img.height * z);
+  else ctx.drawImage(img, Math.round(T.x + c.x * k - img.ax * k - 1), Math.round(T.y + c.y * k - img.ay * k - 1));
   setWorld();
 }
 function drawCropAt(p, gh, c) {
@@ -13493,11 +13530,12 @@ function drawCropAt(p, gh, c) {
 // Вектором каждый кадр — это треть всей работы при отрисовке; из картинки — одно копирование.
 const PCACHE = new WeakMap(), PH = 16;
 function drawPersonC(p, L, sc = 1) {
-  const k = dpr * zoom;
-  if (ctx !== MAIN_CTX || !zoomSettled(performance.now() / 1000)) { const c = iso(p.x, p.y); ctx.save(); ctx.translate(c.x, c.y); ctx.scale(sc, sc); ctx.translate(-c.x, -c.y); drawPerson(p, L); ctx.restore(); return; }
+  const K = dpr * zoom, set = zoomSettled(performance.now() / 1000), M0 = PCACHE.get(L);
+  if (ctx !== MAIN_CTX || (!set && !M0)) { const c = iso(p.x, p.y); ctx.save(); ctx.translate(c.x, c.y); ctx.scale(sc, sc); ctx.translate(-c.x, -c.y); drawPerson(p, L); ctx.restore(); return; }
   const ph = p.moving ? Math.round(((p.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2) * PH) % PH : -1;
   const wk = p.work > 0 ? Math.round(Math.sin(p.work * 30) * 3) : 0;
-  let M = PCACHE.get(L); if (!M || M.k !== k) PCACHE.set(L, M = { k, m: new Map() });
+  const k = set ? K : M0.k, z = K / k;   // пока зумят пальцами — картинки прежнего масштаба, растянутые
+  let M = M0; if (!M || M.k !== k) PCACHE.set(L, M = { k, m: new Map() });
   const key = ph * 100 + wk * 10 + (p.flip ? 1 : 0) + (sc !== 1 ? .5 : 0);
   let img = M.m.get(key);
   if (!img) {
@@ -13509,13 +13547,15 @@ function drawPersonC(p, L, sc = 1) {
   }
   const c = iso(p.x, p.y), T = camT();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(img, Math.round(T.x + c.x * k - 15 * k - 1), Math.round(T.y + c.y * k - 53 * k - 1));
+  if (z !== 1) ctx.drawImage(img, T.x + c.x * K - (15 * k + 1) * z, T.y + c.y * K - (53 * k + 1) * z, img.width * z, img.height * z);
+  else ctx.drawImage(img, Math.round(T.x + c.x * k - 15 * k - 1), Math.round(T.y + c.y * k - 53 * k - 1));
   setWorld();
 }
 // курицы, цыплята, коровы — тоже из готовых картинок (кэш на каждое животное: поза, фаза шага, сторона)
 function drawCachedAt(o, key, w, h, ax, ay, paint) {
-  const k = dpr * zoom;
-  if (ctx !== MAIN_CTX || !zoomSettled(performance.now() / 1000)) { paint(o); return; }
+  const K = dpr * zoom, set = zoomSettled(performance.now() / 1000);
+  if (ctx !== MAIN_CTX || (!set && !o._dc)) { paint(o); return; }
+  const k = set ? K : o._dc.k, z = K / k;   // пока зумят пальцами — картинки прежнего масштаба, растянутые
   if (!o._dc || o._dc.k !== k) o._dc = { k, m: new Map() };
   let img = o._dc.m.get(key);
   if (!img) {
@@ -13528,7 +13568,8 @@ function drawCachedAt(o, key, w, h, ax, ay, paint) {
   }
   const c = iso(o.x, o.y), T = camT();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(img, Math.round(T.x + c.x * k - ax * k - 1), Math.round(T.y + c.y * k - ay * k - 1));
+  if (z !== 1) ctx.drawImage(img, T.x + c.x * K - (ax * k + 1) * z, T.y + c.y * K - (ay * k + 1) * z, img.width * z, img.height * z);
+  else ctx.drawImage(img, Math.round(T.x + c.x * k - ax * k - 1), Math.round(T.y + c.y * k - ay * k - 1));
   setWorld();
 }
 const animKey = (a, extra) => [a.moving ? Math.round(((a.phase % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 16) % 16 : -1, a.flip ? 1 : 0, S.night ? 1 : 0, extra].join('|');
@@ -15572,6 +15613,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-17.284', t: 'Плавный зум', items: [
+    ['🔍', 'Зум без рывков', 'Приближать и отдалять ферму пальцами теперь плавно: картинка не дёргается, постройки и заборы не мигают, а телефон меньше греется. Когда отпускаете пальцы, всё становится чётким.'],
+  ] },
   { v: '2026-12-17.283', t: 'Телефон не греется', items: [
     ['🚂', 'Поезд стал лёгким', 'Поезд у вокзала и в пути больше не нагружает телефон: игра идёт плавнее, телефон не греется и батарея садится медленнее. Выглядит всё так же.'],
   ] },
