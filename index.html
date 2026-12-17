@@ -1874,7 +1874,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-17.286';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-17.287';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10350,42 +10350,37 @@ function bgTile(i, j, k) {
   c.farm = CULL === null && !(R.x1 < F.x0 || R.x0 > F.x1 || R.y1 < F.y0 || R.y0 > F.y1) ? farmSig() : null;
   return c;
 }
-let bgOld = null;   // квадраты фона прежнего масштаба — пока новые не готовы
-function drawTilesScaled(M, kb, V, T, build = 0) {   // квадраты фона, нарисованные в масштабе kb, — растянутыми на нынешний; build — сколько недостающих дорисовать в масштабе kb
+function tilesCover() {   // все видимые квадраты фона уже нарисованы (в масштабе bg.k)?
+  const kb = bg.k; if (!kb || !bgTiles.size) return false;
+  const V = viewRect(), i0 = Math.floor(V.x0 * kb / BG_TILE), i1 = Math.floor(V.x1 * kb / BG_TILE), j0 = Math.floor(V.y0 * kb / BG_TILE), j1 = Math.floor(V.y1 * kb / BG_TILE);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!bgTiles.has(i + ',' + j)) return false;
+  return true;
+}
+function drawTilesScaled(M, kb, V, T) {   // квадраты фона, нарисованные в масштабе kb, — растянутыми на нынешний
   const sc = dpr * zoom / kb;
   const i0 = Math.floor(V.x0 * kb / BG_TILE), i1 = Math.floor(V.x1 * kb / BG_TILE), j0 = Math.floor(V.y0 * kb / BG_TILE), j1 = Math.floor(V.y1 * kb / BG_TILE);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const id = i + ',' + j; let c = M.get(id);
-    if (!c && build > 0) { c = bgTile(i, j, kb); M.set(id, c); build--; }
-    if (!c) continue;
+    const c = M.get(i + ',' + j); if (!c) continue;
     const x0 = Math.floor(T.x + i * BG_TILE * sc), x1 = Math.floor(T.x + (i + 1) * BG_TILE * sc), y0 = Math.floor(T.y + j * BG_TILE * sc), y1 = Math.floor(T.y + (j + 1) * BG_TILE * sc);   // края — на целых пикселях: без щелей между квадратами
     ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0);
   }
 }
 function drawBackdrop(now) {
-  if (!zoomSettled(now) && bg.k && bgTiles.size) {   // зум пальцами — готовые квадраты фона растягиваем; недостающие дорисовываем в прежнем масштабе по два за кадр
-    ctx.setTransform(1, 0, 0, 1, 0, 0); drawTilesScaled(bgTiles, bg.k, viewRect(), camT(), 1);
-    while (bgTiles.size > BG_MAX * 2) bgTiles.delete(bgTiles.keys().next().value);
+  if (!zoomSettled(now) && tilesCover()) {   // зум пальцами — готовые квадраты фона растягиваем (если они закрывают весь экран; иначе — напрямую, как раньше)
+    ctx.setTransform(1, 0, 0, 1, 0, 0); drawTilesScaled(bgTiles, bg.k, viewRect(), camT());
     setWorld(); drawPlotsLive(); return;
   }
   if (!zoomSettled(now)) { drawOutside(viewRect()); CULL = viewRect(); try { drawGround(0); drawPaths(); } finally { CULL = null; } drawPicnic(); drawOutsideTrees(); drawPlotsLive(); return; }   // зум пальцами — напрямую (грядки, клумбы и снег на них — тоже)
   const k = dpr * zoom, key = k + '/' + [season().id, isFair() && !S.night, contestOf(), JSON.stringify(S.up)].join('|') + swayOn(), fs = farmSig();
   if (bakedFor !== treeKey()) { bakedTrees = null; bgTiles.clear(); }
   bakedTrees ??= bakeTreeSet();
-  if (key !== bg.key) {   // после зума прежние квадраты не выбрасываем сразу: растянутые, они закрывают экран, пока новые дорисовываются по два за кадр
-    bgOld = bg.k && bg.k !== k && bgTiles.size ? { k: bg.k, m: new Map(bgTiles) } : null;
-    bg.key = key; bg.k = k; bgTiles.clear(); }
+  if (key !== bg.key) { bg.key = key; bg.k = k; bgTiles.clear(); }
   const V = viewRect(), T = camT();
   const i0 = Math.floor(V.x0 * k / BG_TILE), i1 = Math.floor(V.x1 * k / BG_TILE), j0 = Math.floor(V.y0 * k / BG_TILE), j1 = Math.floor(V.y1 * k / BG_TILE);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  let budget = bgOld ? 1 : 2;
-  if (bgOld) {   // есть недорисованные видимые квадраты — под ними растянутый прежний фон
-    let miss = false; for (let j = j0; j <= j1 && !miss; j++) for (let i = i0; i <= i1; i++) if (!bgTiles.has(i + ',' + j)) { miss = true; break; }
-    if (miss) drawTilesScaled(bgOld.m, bgOld.k, V, T); else bgOld = null;
-  }
+  let budget = 2;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const id = i + ',' + j; let c = bgTiles.get(id);
-    if (!c && bgOld && budget <= 0) continue;   // ещё не дошла очередь — пока виден растянутый прежний
     if (!c || (c.farm != null && c.farm !== fs)) { c = bgTile(i, j, k); bgTiles.set(id, c); budget--; }   // видимый квадрат рисуем сразу; на ферме — заново, только если там что-то поменялось
     else { bgTiles.delete(id); bgTiles.set(id, c); }   // свежий — в конец очереди
     ctx.drawImage(c, i * BG_TILE + T.x, j * BG_TILE + T.y);
@@ -10486,7 +10481,7 @@ function measure(fn) {   // границы рисунка в мировых ко
   try { fn(); } finally { ctx = main; ANIM = 0; }
   return x0 < x1 ? { x0: x0 - 4, y0: y0 - 4, x1: x1 + 4, y1: y1 + 4 } : null;   // запас под толщину обводки
 }
-let SP_T0 = 0;   // начало кадра: перестройку картинок после зума растягиваем на несколько кадров
+let SP_T0 = 0;   // сколько мс за этот кадр ушло на перестройку картинок после зума: больше 12 — остальные ждут следующего кадра (пока растянутые)
 function drawSprite(d, fn, key, now, o, raw) {
   const k = dpr * zoom, settled = zoomSettled(now);
   let sp = d._sp;
@@ -10497,14 +10492,14 @@ function drawSprite(d, fn, key, now, o, raw) {
   }
   const full = key + '|' + k + '|' + S.night + '|' + upKey;
   // пока зумят пальцами — готовую картинку растягиваем (рисовать всё заново каждый кадр — рывки и нагрев); после зума — тоже, пока до неё не дошла очередь перестройки
-  if (sp && sp.key !== full && !sp.empty && (!settled || (sp.k !== k && performance.now() - SP_T0 > 12))) {
+  if (sp && sp.key !== full && !sp.empty && (!settled || (sp.k !== k && SP_T0 > 12))) {
     const s = k / sp.k, T = camT();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sp.cv, sp.ox * s + T.x, sp.oy * s + T.y, sp.cv.width * s, sp.cv.height * s); setWorld();
     spriteAnim(d, o, raw); return;
   }
   if (sp && sp.empty && !settled) { spriteAnim(d, o, raw); return; }
   if (!sp || sp.key !== full) {
-    const b = measure(fn);
+    const t0 = performance.now(), b = measure(fn);
     sp = d._sp = { key: full, k, cv: sp?.cv || document.createElement('canvas'), empty: !b };
     if (!b) sp.cv.width = sp.cv.height = 1;   // пустой рисунок — не держать холст 300×150
     if (b) {
@@ -10514,6 +10509,7 @@ function drawSprite(d, fn, key, now, o, raw) {
       const main = ctx; ctx = c; ANIM = 1;
       try { fn(); } finally { ctx = main; ANIM = 0; }
     }
+    SP_T0 += performance.now() - t0;
   }
   if (!sp.empty) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -10536,7 +10532,7 @@ function spriteAnim(d, o, raw) {
 }
 let upKey = '';   // улучшения одной строкой — считаем раз за кадр, а не для каждой постройки
 function draw(t) {
-  SP_T0 = performance.now(); upKey = JSON.stringify(S.up); rebuildBorder();
+  SP_T0 = 0; upKey = JSON.stringify(S.up); rebuildBorder();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (!zoomSettled(t) || !bg.r || !inside(viewRect(), bg.r)) { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // фон и так закроет весь экран
   setWorld();
@@ -10551,7 +10547,7 @@ function draw(t) {
   const list = [];
   // вырубленный лес — чистая трава, без пеньков
   const DRAW = { penProp: drawPenProp, station: drawStation, stDeco: drawStationDeco, resto: drawResto, restoT: onDeck(drawRestoTable), restoP: onDeck(d => restoOn() && (S.resto.st || 0) >= 5 && restoPot(...restoPots()[d.i])), restoR: onDeck(drawRestoRail), restoL: onDeck(drawRestoRailBack), restoH: drawRestoHedges, restoA: drawRestoAnnex, styB: d => S.up.sty && drawSty(d), styF: d => S.up.sty && styFence(d), fmill: drawFeedMill, farmArch: drawFarmArch, storeBarn: drawStoreBarn, zoneSign: drawZoneSign, bridgeDeck: drawBridgeDeck, bridge: drawBridgeFront, tree: d => (d.lot == null || !lotCleared(d.lot)) && !pressGap(d) && !floralGap(d) && !eastGap(d) && drawTree(d), footDeck: () => eastOpen() && drawFootDeck(), lakePier: drawLakePier, lakeBoat: drawLakeBoat, reeds: drawReeds, matvey: drawMatvey, footFront: () => eastOpen() && footRail(FOOTB.y1), garage: d => eastOpen() && drawGarage(d.x, d.y), bales: () => eastOpen() && drawBales([[51.4, 13.35], [51.6, 14.45]]), foldB: () => S.up.fold && drawFold(FOLD.x, FOLD.y, 'b'), foldF: d => S.up.fold && foldFence(d), weave: () => S.up.weave && drawWeave(WEAVE_B.x, WEAVE_B.y), kitchen: () => S.up.kitchen && drawKitchen(KITCHEN_B.x, KITCHEN_B.y), winery: () => S.up.winery && drawWinery(WINE_B.x, WINE_B.y), mill: drawMill, dairy: drawDairy, house: drawHouse, bakery: drawBakery, press: drawPress, floral: drawFloral, hive: drawHive, mailbox: drawMailbox, trophies: drawTrophies, flowers: drawFlowers, doghouse: drawDoghouse, well: drawWell, swing: drawSwing, stall: drawStall, season: drawSeasonStand, coop: drawCoop, coopSh: drawCoopShadow, barn: drawBarn, trough: drawTrough, fence: drawFence, border: drawBorder, billboard: drawBillboard, sack: drawSack, bench: drawBench, glass: drawGlass, ghroof: drawGhRoof };
-  const settled = zoomSettled(t);
+  const settled = zoomSettled(t) || tilesCover();   // фон из готовых квадратов (и во время зума — растянутых): впечённые деревья в нём уже есть
   for (const d of decor) {   // постройка рисуется в своих координатах, сдвинутая на смещение группы (LAYOUT)
     if (settled && bakedTrees && bakedTrees.has(d)) continue;   // уже в картинке фона
     const sk = SPRITE_KEY[d.kind] || (NO_SPRITE.has(d.kind) ? null : SPRITE_STATIC), o = d.g ? isoG(d.g, 0, 0) : null, raw = () => DRAW[d.kind](d, t);
@@ -15867,6 +15863,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-17.287', t: 'Деревья на месте', items: [
+    ['🌳', 'Деревья и заборы не пропадают', 'После приближения и отдаления деревья у ограды и на ферме, трава и заборы больше не исчезают, а телефон меньше греется во время зума.'],
+  ] },
   { v: '2026-12-17.286', t: 'Плавный зум', items: [
     ['🔍', 'Зум без рывков', 'Приближать и отдалять ферму пальцами теперь плавно: картинка не дёргается, постройки и заборы не мигают, а телефон меньше греется. Когда отпускаете пальцы, всё становится чётким.'],
   ] },
