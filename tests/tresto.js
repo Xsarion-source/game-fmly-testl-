@@ -7,14 +7,14 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const s = JSON.parse(fs.readFileSync(__dirname + '/fixtures/stages/lv31.json', 'utf8')); s.tut = { done: 1 }; s.started = true; s.up.kitchen = 2;
   await p.goto(GAME); await p.evaluate(s => { noSave = true; localStorage.setItem('farm-save-v1', s); }, JSON.stringify(s)); await p.reload(); await p.waitForTimeout(1500);
   const scr = (x, y, z) => p.evaluate(([x, y, z]) => { const c = lift(x, y, z); return { x: c.x * zoom + cw / 2 - cam.x * zoom, y: c.y * zoom + ch / 2 - cam.y * zoom }; }, [x, y, z]);
-  await p.evaluate(() => { closeNight(); S.night = true; S.coins = 200000; const c = iso(2.5, -4); zoom = 1; cam.x = c.x; cam.y = c.y; camFree = true; });
+  await p.evaluate(() => { closeNight(); S.night = true; S.coins = 200000; const c = iso(RSH.x + 2.5, RSH.y - 4); zoom = 1; cam.x = c.x; cam.y = c.y; camFree = true; });
   await p.waitForTimeout(300);
-  let q = await scr(2.5, -1.5, 20); await p.mouse.click(q.x, q.y); await p.waitForTimeout(400);   // табличка зоны → карточка улучшения
+  let q = await scr(-9.5, 16.5, 20); await p.mouse.click(q.x, q.y); await p.waitForTimeout(400);   // табличка зоны → карточка улучшения
   if (await p.evaluate(() => $('sheet').dataset.view) !== 'up:resto') errs.push('табличка не открыла ресторан');
   await p.locator('#sheet button', { hasText: '60000' }).first().click(); await p.waitForTimeout(300);
   if (await p.evaluate(() => S.up.resto) !== 1) errs.push('не купили');
   await p.evaluate(() => { closeNight(); Object.assign(S.inv, { salad: 40, borsch: 30, juiceApple: 50, medovik: 12 }); }); await p.waitForTimeout(500);
-  q = await scr(2.5, -8, 20); await p.mouse.click(q.x, q.y); await p.waitForTimeout(400);   // тап по веранде — окно ресторана
+  q = await scr(-9.5, 10, 20); await p.mouse.click(q.x, q.y); await p.waitForTimeout(400);   // тап по веранде — окно ресторана
   if (await p.evaluate(() => $('sheet').dataset.view) !== 'resto') errs.push('окно не открылось');
   for (const t of ['салат', 'Борщ', 'Яблочный', 'Медовик']) { await p.locator('#sheet .rs-tile.add').first().click(); await p.waitForTimeout(150); await p.locator('#sheet .rs-pick button', { hasText: t }).first().click(); await p.waitForTimeout(150); }
   const m = await p.evaluate(() => ({ f: restoFilled(), inv: [S.inv.salad, S.inv.medovik], n: S.resto.m.snack[0].n }));
