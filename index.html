@@ -449,7 +449,7 @@
 @keyframes fgPop { from { transform: scale(.7); opacity: 0; } }
 #overlay { position: fixed; inset: 0; background: rgba(10,15,35,.55); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
   #overlay.show { display: flex; }
-  #sheet { width: 100%; max-width: 640px; height: min(82%, 760px); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;   /* одна высота у всех окон — не прыгает при переключении */
+  #sheet { width: 100%; max-width: 640px; height: min(82%, 760px); box-sizing: border-box; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;   /* одна высота у всех окон — не прыгает при переключении */
            background: var(--panel); border-radius: 18px 18px 0 0;
            padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); animation: up .3s; }
   #sheet h2 { margin: 0 0 6px; font-size: 20px; }
@@ -612,6 +612,7 @@
   #prodPop .row button { position: relative; flex: 1 0 76px; max-width: 110px; height: 76px; border-radius: 16px; background: #fff; border: 2.5px solid #ead9b5; box-shadow: 0 2px 0 #d9c49c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 2px; font: inherit; color: #4a2e18; }
   #prodPop .pe { font-size: 30px; line-height: 1.1; } #prodPop small { font-size: 11.5px; font-weight: 900; line-height: 1.1; text-align: center; }
   #prodPop .pb { position: absolute; top: -7px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: #f4a92b; color: #fff; font-style: normal; font-weight: 900; font-size: 12px; line-height: 20px; text-align: center; } #prodPop .pb.ok { background: #4caf50; }
+  .ptabs { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .ptabs::-webkit-scrollbar { display: none; }   /* много цехов — листается только полоска, не окно */
   .ptabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11.5px; line-height: 1.15; padding: 6px 2px; }   /* до 5 цехов: значок над названием */
   .oven.dh.cz { background: linear-gradient(#e6bf62, #c7953a); }   /* сыроварня — тёплая, жёлтая; Молочный дом — голубой */
   .oven.dh.cz .ov-mouth { border-color: #fff3d0; background: #5a3f1e; } .oven.dh.cz .ov-cell.idle .ov-mouth { background: #5a3f1e !important; }
@@ -1880,7 +1881,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-18.291';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-18.292';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3913,6 +3914,7 @@ function toggleProdPop(on = !prodPopOn) {   // полоска цехов — к�
 function goProd(k) { const n = PROD_NAV.find(x => x.k === k); if (n && n.on()) n.open(); }
 function prodTabs(cur) {   // вкладки вверху окна цеха
   const L = prodList(); if (L.length < 2) return '';
+  setTimeout(() => { const T = document.querySelector('#sheet .ptabs'), b = T && T.querySelector('.on'); if (b) T.scrollLeft = b.offsetLeft - (T.clientWidth - b.offsetWidth) / 2; });   // текущий цех — посередине полоски
   return `<div class="tabs ptabs">${L.map(n => `<button class="${n.k === cur ? 'on' : ''}" onclick="goProd('${n.k}')">${n.ico()} ${n.name()}${n.ready() && n.k !== cur ? '<span class="n">✔</span>' : ''}</button>`).join('')}</div>`;
 }
 document.addEventListener('pointerdown', e => { if (prodPopOn && !e.target.closest('#prodPop, #bakeBtn')) toggleProdPop(false); }, true);
@@ -15978,6 +15980,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-18.292', t: 'Окно цеха не ездит', items: [
+    ['🏭', 'Листаются только цеха', 'Когда цехов много, вбок листается только полоска с ними вверху окна — само окно больше не съезжает в сторону. А текущий цех всегда виден в полоске.'],
+  ] },
   { v: '2026-12-18.291', t: 'Карта катится', items: [
     ['👆', 'Плавные свайпы', 'Если быстро смахнуть карту и отпустить палец, она проедет ещё немного и мягко остановится. Коснитесь экрана — и карта сразу замрёт.'],
   ] },
