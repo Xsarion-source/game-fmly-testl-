@@ -3192,8 +3192,8 @@ const TRAIN_TREES = new Map();   // деревья для выреза — по�
 function trainBox() {   // где на карте поезд и дым (мировые координаты, с запасом под трубу и облачка); null — нет ни поезда, ни дыма
   const xs = trainRun ? trainCarsAt(trainRun).map(c => c.x) : [];
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  if (xs.length) { const a = iso(Math.min(...xs) - 3, RAIL_Y - 1), b = iso(Math.max(...xs) + 3, RAIL_Y + 7);
-    x0 = Math.min(a.x, b.x) - 40; x1 = Math.max(a.x, b.x) + 40; y0 = Math.min(a.y, b.y) - 160; y1 = Math.max(a.y, b.y) + 40; }
+  if (xs.length) { const xa = Math.min(...xs) - 3, xb = Math.max(...xs) + 3, Q = [iso(xa, RAIL_Y - 1), iso(xb, RAIL_Y - 1), iso(xa, RAIL_Y + 7), iso(xb, RAIL_Y + 7)];   // все четыре угла: экранный x зависит и от y (раньше брались два — нос паровоза обрезало)
+    x0 = Math.min(...Q.map(q => q.x)) - 40; x1 = Math.max(...Q.map(q => q.x)) + 40; y0 = Math.min(...Q.map(q => q.y)) - 160; y1 = Math.max(...Q.map(q => q.y)) + 40; }
   for (const p of trainPuffs) { const q = lift(p.x, p.y, p.z), r = p.r + p.age * 9 + 4;
     x0 = Math.min(x0, q.x - r); x1 = Math.max(x1, q.x + r); y0 = Math.min(y0, q.y - r); y1 = Math.max(y1, q.y + r); }
   return x0 < x1 ? { x0, x1, y0, y1 } : null;
@@ -7851,14 +7851,16 @@ function tick(now) {
   // им хватает 20 кадров в секунду: телефон не греется, рисуя одну и ту же картинку 60 раз
   if (!FG) {   // на рыбалке ферму не рисуем — экран закрыт, телефону легче
   const sig = motionSig();
-  const gap = FPS30 && !pointers.size ? 31 : 0;   // режим 30 кадров: рисуем через кадр (пока палец на экране — каждый кадр, чтобы карта ехала плавно)
-  if (now - lastDraw >= gap && (sig !== drawSig || pointers.size || now - lastDraw >= 48)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; }
+  const camSig = cam.x * 7.13 + cam.y * 3.31 + zoom * 977, camMove = camSig !== lastCamSig; lastCamSig = camSig;   // камера едет (докатывается после пальца, ступень зума) — плавно, каждый кадр
+  const gap = FPS30 && !pointers.size && !camMove ? 31 : 0;   // режим 30 кадров: рисуем через кадр (пока палец на экране — каждый кадр, чтобы карта ехала плавно)
+  const trainDue = trainSig !== drawTrainSig && now - lastDraw >= 31;
+  if (now - lastDraw >= gap && (sig !== drawSig || trainDue || pointers.size || now - lastDraw >= 48)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; drawTrainSig = trainSig; }
   renderHud();
   }
   requestAnimationFrame(tick);
 }
-let lastDraw = -1e9, drawSig = NaN;
-let FPS30 = false; try { FPS30 = localStorage.getItem('farm-fps30') === '1'; } catch {}
+let lastDraw = -1e9, drawSig = NaN, trainSig = 0, drawTrainSig = 0, lastCamSig = NaN;
+let FPS30 = true; try { FPS30 = localStorage.getItem('farm-fps30') !== '0'; } catch {}   // по умолчанию 30 кадров (телефон меньше греется); 60 — только если игрок сам выбрал
 function swFlip(el, fn) {   // движок: сначала плавно переехать, потом применить настройку (окно перерисуется)
   const s = el.querySelector('.sw'); if (!s || el.dataset.busy) return; el.dataset.busy = 1; s.classList.toggle('on'); setTimeout(fn, 260); }
 function toggleFps() { FPS30 = !FPS30; try { localStorage.setItem('farm-fps30', FPS30 ? '1' : '0'); } catch {} openMenu(); toast(FPS30 ? '🎞 30 кадров в секунду — телефон греется меньше' : '🎞 60 кадров в секунду — плавнее'); }
@@ -7879,7 +7881,8 @@ function motionSig() {   // одно число от всего, что двиг
   add([P], 1.1); add(helpers, 2.3); add(visitors, 3.7); add(hensState, 5.9); add(chicksState, 7.3); add(cowsState, 9.1);
   if (clerkOn()) add([clerk], 11.3);
   if (fairFolk.length) add(fairFolk, 13.1);
-  if ((trainRun || trainPuffs.length) && trainSeenNow()) { if (trainRun) s += trainRun.x * 17.9; s += trainPuffs.length * 3.7; }   // поезд за краем экрана кадр не торопит
+  // поезд едет медленно: ему хватает 30 кадров — считаем отдельно, чтобы он один не гнал экран на 60 (телефон грелся, пока поезд в кадре)
+  trainSig = (trainRun || trainPuffs.length) && trainSeenNow() ? (trainRun ? trainRun.x * 17.9 : 0) + trainPuffs.length * 3.7 : 0;   // поезд за краем экрана кадр не торопит
   return s;
 }
 function step(dt) {
