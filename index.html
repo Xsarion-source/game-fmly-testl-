@@ -1882,7 +1882,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-18.294';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-18.295';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10715,11 +10715,11 @@ function drawOutside(V = viewRect()) {
     if (riverAt(x, y, .4)) continue;
     if (fairPlaza(x, y) || fairWalk(x, y)) { paths.push([x, y, 'f']); continue; }   // площадь ярмарки — утоптанная земля, как тропинки, но сплошная, без клеток
     if (S.up.store && x >= FAR.x0 && x <= FAR.x1 && y >= FAR.y0 && y <= FAR.y1) { const i = slotAt(x, y), open = i < (S.plots?.length || 0);   // дальнее поле: земля под грядками; закрытые — пунктиром
-      if (open) poly(tilePts(x, y), '#8a5a36', '#8a5a36'); else { ctx.setLineDash([4, 4]); poly(tilePts(x, y), 'rgba(255,255,255,.06)', 'rgba(255,255,255,.4)', 1.2); ctx.setLineDash([]); } continue; }
+      if (open) poly(tilePts(x, y), '#8a5a36', '#8a5a36'); else { grassTex(x, y, [col, col]); ctx.setLineDash([4, 4]); poly(tilePts(x, y), 'rgba(255,255,255,.06)', 'rgba(255,255,255,.4)', 1.2); ctx.setLineDash([]); } continue; }
     if (farOpen() && farPath(x, y) && !laneAt(x, y)) { paths.push([x, y, 'p']); continue; }
     if (lakePath(x, y)) { paths.push([x, y, 'p']); continue; }   // тропинка к мосткам
     if (laneAt(x, y)) { paths.push([x, y, 'p']); continue; }   // грунтовка к складу
-    if (onRail(x, y)) { if (y === RAIL_Y) poly(tilePts(x, y), '#b9ab8e', '#b9ab8e'); continue; }   // насыпь
+    if (onRail(x, y)) { if (y === RAIL_Y) poly(tilePts(x, y), '#b9ab8e', '#b9ab8e'); else grassTex(x, y, [col, col]); continue; }   // по бокам насыпи — тот же ворс   // насыпь
     if (groveWalk(x, y)) { if (grovePath(x, y)) paths.push([x, y, 'p']); else groveCell(x, y, c, h); continue; }
     if (stationPlaza(x, y)) { stationPave(x, y); continue; }   // мощёная площадка у входа
     if (stationPath(x, y)) { paths.push([x, y, 'p']); continue; }   // тропинка от вокзала
@@ -11596,7 +11596,6 @@ function drawPicnic() {   // плед с корзинкой у пруда в д�
   });
 }
 function drawPaths() {   // вторым проходом — чтобы кромку не перекрыли соседние клетки
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const g = gcell(x, y); if (((g === 'o' && orchardAt(x, y) < 0) || (g === 'm' && !cows()) || (g === 'y' && !hens())) && !culled(x, y)) grassTex(x, y); }   // фактура травы сада, пустого пастбища и двора
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const g = gcell(x, y); if (pathLike(g) && !culled(x, y)) pathDeco(x, y, iso(x + .5, y + .5), g, hash(x, y)); }
 }
 function drawGround(t) {
@@ -11617,6 +11616,8 @@ function drawGround(t) {
       else if (g === 'h') col = (x + y) % 2 ? '#d9d4c2' : '#d2ccb8';   // пол теплицы
     }
     poly(pts, col, col);
+    if ((col === grass || g === 'o') && g !== 'g') grassTex(x, y);
+    else if (g === 'm') { const M = MEADOW[season().id]; grassTex(x, y, S.up.clover ? M.c : M.g); }   // пастбище — тот же ворс в своём цвете   // всё, что залито травой (пустое пастбище и двор, сад, будущие грядки и теплицы), — с ворсом новой травы
 
     if (g === 'm' && cows() && S.up.clover) {   // клевер: белые и розовые головки с листиками
       const c0 = iso(x + .5, y + .5);
@@ -15986,6 +15987,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-18.295', t: 'Трава везде новая', items: [
+    ['🌱', 'Новая трава повсюду', 'Места под будущие грядки и теплицы, пастбище и обочины вдоль железной дороги теперь покрыты такой же пушистой травой, как вся ферма.'],
+  ] },
   { v: '2026-12-18.294', t: 'Сад за домом', items: [
     ['🌳', 'Сад переехал за дом', 'Вишни, груши, персики, ульи и цветочные грядки теперь растут за домом, в большом саду до самой железной дороги. Домик соков и букетная — там же, рядом со складом.'],
     ['🍎', 'Яблони — в саду', 'Яблони стоят рядом у дорожки сада. Если ты уже сажал яблони — они переехали вместе с урожаем, ничего не пропало.'],
