@@ -449,7 +449,7 @@
 @keyframes fgPop { from { transform: scale(.7); opacity: 0; } }
 #overlay { position: fixed; inset: 0; background: rgba(10,15,35,.55); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
   #overlay.show { display: flex; }
-  #sheet { width: 100%; max-width: 640px; height: min(82%, 760px); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;   /* одна высота у всех окон — не прыгает при переключении */
+  #sheet { width: 100%; max-width: 640px; height: min(82%, 760px); box-sizing: border-box; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;   /* одна высота у всех окон — не прыгает при переключении */
            background: var(--panel); border-radius: 18px 18px 0 0;
            padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); animation: up .3s; }
   #sheet h2 { margin: 0 0 6px; font-size: 20px; }
@@ -612,6 +612,7 @@
   #prodPop .row button { position: relative; flex: 1 0 76px; max-width: 110px; height: 76px; border-radius: 16px; background: #fff; border: 2.5px solid #ead9b5; box-shadow: 0 2px 0 #d9c49c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 2px; font: inherit; color: #4a2e18; }
   #prodPop .pe { font-size: 30px; line-height: 1.1; } #prodPop small { font-size: 11.5px; font-weight: 900; line-height: 1.1; text-align: center; }
   #prodPop .pb { position: absolute; top: -7px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: #f4a92b; color: #fff; font-style: normal; font-weight: 900; font-size: 12px; line-height: 20px; text-align: center; } #prodPop .pb.ok { background: #4caf50; }
+  .ptabs { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .ptabs::-webkit-scrollbar { display: none; }   /* много цехов — листается только полоска, не окно */
   .ptabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11.5px; line-height: 1.15; padding: 6px 2px; }   /* до 5 цехов: значок над названием */
   .oven.dh.cz { background: linear-gradient(#e6bf62, #c7953a); }   /* сыроварня — тёплая, жёлтая; Молочный дом — голубой */
   .oven.dh.cz .ov-mouth { border-color: #fff3d0; background: #5a3f1e; } .oven.dh.cz .ov-cell.idle .ov-mouth { background: #5a3f1e !important; }
@@ -1881,7 +1882,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-18.290';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-18.294';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3199,8 +3200,8 @@ const TRAIN_TREES = new Map();   // деревья для выреза — по�
 function trainBox() {   // где на карте поезд и дым (мировые координаты, с запасом под трубу и облачка); null — нет ни поезда, ни дыма
   const xs = trainRun ? trainCarsAt(trainRun).map(c => c.x) : [];
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  if (xs.length) { const a = iso(Math.min(...xs) - 3, RAIL_Y - 1), b = iso(Math.max(...xs) + 3, RAIL_Y + 7);
-    x0 = Math.min(a.x, b.x) - 40; x1 = Math.max(a.x, b.x) + 40; y0 = Math.min(a.y, b.y) - 160; y1 = Math.max(a.y, b.y) + 40; }
+  if (xs.length) { const xa = Math.min(...xs) - 3, xb = Math.max(...xs) + 3, Q = [iso(xa, RAIL_Y - 1), iso(xb, RAIL_Y - 1), iso(xa, RAIL_Y + 7), iso(xb, RAIL_Y + 7)];   // все четыре угла: экранный x зависит и от y (раньше брались два — нос паровоза обрезало)
+    x0 = Math.min(...Q.map(q => q.x)) - 40; x1 = Math.max(...Q.map(q => q.x)) + 40; y0 = Math.min(...Q.map(q => q.y)) - 160; y1 = Math.max(...Q.map(q => q.y)) + 40; }
   for (const p of trainPuffs) { const q = lift(p.x, p.y, p.z), r = p.r + p.age * 9 + 4;
     x0 = Math.min(x0, q.x - r); x1 = Math.max(x1, q.x + r); y0 = Math.min(y0, q.y - r); y1 = Math.max(y1, q.y + r); }
   return x0 < x1 ? { x0, x1, y0, y1 } : null;
@@ -3914,6 +3915,7 @@ function toggleProdPop(on = !prodPopOn) {   // полоска цехов — к�
 function goProd(k) { const n = PROD_NAV.find(x => x.k === k); if (n && n.on()) n.open(); }
 function prodTabs(cur) {   // вкладки вверху окна цеха
   const L = prodList(); if (L.length < 2) return '';
+  setTimeout(() => { const T = document.querySelector('#sheet .ptabs'), b = T && T.querySelector('.on'); if (b) T.scrollLeft = b.offsetLeft - (T.clientWidth - b.offsetWidth) / 2; });   // текущий цех — посередине полоски
   return `<div class="tabs ptabs">${L.map(n => `<button class="${n.k === cur ? 'on' : ''}" onclick="goProd('${n.k}')">${n.ico()} ${n.name()}${n.ready() && n.k !== cur ? '<span class="n">✔</span>' : ''}</button>`).join('')}</div>`;
 }
 document.addEventListener('pointerdown', e => { if (prodPopOn && !e.target.closest('#prodPop, #bakeBtn')) toggleProdPop(false); }, true);
@@ -7862,14 +7864,16 @@ function tick(now) {
   // им хватает 20 кадров в секунду: телефон не греется, рисуя одну и ту же картинку 60 раз
   if (!FG) {   // на рыбалке ферму не рисуем — экран закрыт, телефону легче
   const sig = motionSig();
-  const gap = FPS30 && !pointers.size ? 31 : 0;   // режим 30 кадров: рисуем через кадр (пока палец на экране — каждый кадр, чтобы карта ехала плавно)
-  if (now - lastDraw >= gap && (sig !== drawSig || pointers.size || now - lastDraw >= 48)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; }
+  const camSig = cam.x * 7.13 + cam.y * 3.31 + zoom * 977, camMove = camSig !== lastCamSig; lastCamSig = camSig;   // камера едет (докатывается после пальца, ступень зума) — плавно, каждый кадр
+  const gap = FPS30 && !pointers.size && !camMove ? 31 : 0;   // режим 30 кадров: рисуем через кадр (пока палец на экране — каждый кадр, чтобы карта ехала плавно)
+  const trainDue = trainSig !== drawTrainSig && now - lastDraw >= 31;
+  if (now - lastDraw >= gap && (sig !== drawSig || trainDue || pointers.size || now - lastDraw >= 48)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; drawTrainSig = trainSig; }
   renderHud();
   }
   requestAnimationFrame(tick);
 }
-let lastDraw = -1e9, drawSig = NaN;
-let FPS30 = false; try { FPS30 = localStorage.getItem('farm-fps30') === '1'; } catch {}
+let lastDraw = -1e9, drawSig = NaN, trainSig = 0, drawTrainSig = 0, lastCamSig = NaN;
+let FPS30 = true; try { FPS30 = localStorage.getItem('farm-fps30') !== '0'; } catch {}   // по умолчанию 30 кадров (телефон меньше греется); 60 — только если игрок сам выбрал
 function swFlip(el, fn) {   // движок: сначала плавно переехать, потом применить настройку (окно перерисуется)
   const s = el.querySelector('.sw'); if (!s || el.dataset.busy) return; el.dataset.busy = 1; s.classList.toggle('on'); setTimeout(fn, 260); }
 function toggleFps() { FPS30 = !FPS30; try { localStorage.setItem('farm-fps30', FPS30 ? '1' : '0'); } catch {} openMenu(); toast(FPS30 ? '🎞 30 кадров в секунду — телефон греется меньше' : '🎞 60 кадров в секунду — плавнее'); }
@@ -7890,7 +7894,8 @@ function motionSig() {   // одно число от всего, что двиг
   add([P], 1.1); add(helpers, 2.3); add(visitors, 3.7); add(hensState, 5.9); add(chicksState, 7.3); add(cowsState, 9.1);
   if (clerkOn()) add([clerk], 11.3);
   if (fairFolk.length) add(fairFolk, 13.1);
-  if ((trainRun || trainPuffs.length) && trainSeenNow()) { if (trainRun) s += trainRun.x * 17.9; s += trainPuffs.length * 3.7; }   // поезд за краем экрана кадр не торопит
+  // поезд едет медленно: ему хватает 30 кадров — считаем отдельно, чтобы он один не гнал экран на 60 (телефон грелся, пока поезд в кадре)
+  trainSig = (trainRun || trainPuffs.length) && trainSeenNow() ? (trainRun ? trainRun.x * 17.9 : 0) + trainPuffs.length * 3.7 : 0;   // поезд за краем экрана кадр не торопит
   return s;
 }
 function step(dt) {
@@ -7981,8 +7986,17 @@ function clampCam() {
   cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y));
 }
 let camTarget = null, camFree = false;   // camFree — игрок коснулся экрана: камера не ведёт фермера до новой задачи
-function focusOn(x, y) { const p = iso(x, y); camTarget = { x: p.x, y: p.y - 20 }; }
+function focusOn(x, y) { const p = iso(x, y); camTarget = { x: p.x, y: p.y - 20 }; camVel = null; }
+let camVel = null;   // инерция после свайпа: скорость камеры (мир/сек), гаснет сама
 function updateCam(dt) {
+  if (camVel && !down) {
+    const ox = cam.x, oy = cam.y;
+    cam.x += camVel.x * dt; cam.y += camVel.y * dt; clampCam();
+    if (Math.abs(cam.x - ox - camVel.x * dt) > .01) camVel.x = 0;   // упёрлись в край — по этой оси стоп
+    if (Math.abs(cam.y - oy - camVel.y * dt) > .01) camVel.y = 0;
+    const f = Math.exp(-dt * 4.5); camVel.x *= f; camVel.y *= f;
+    if (Math.hypot(camVel.x, camVel.y) * zoom < 12) camVel = null;
+  }
   if (zoomTo !== null && pointers.size < 2) {   // плавно к ступени
     zoom *= Math.pow(zoomTo / zoom, Math.min(1, dt * 12));
     if (Math.abs(zoom / zoomTo - 1) < .004) { zoom = zoomTo; zoomTo = null; }
@@ -8012,9 +8026,9 @@ function setZoom(z) { zoom = Math.max(0.45, Math.min(1.6, z)); userZoom = true; 
 cv.addEventListener('pointerdown', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   cv.setPointerCapture(e.pointerId);
-  camTarget = null; camFree = true;   // коснулся экрана — камера больше не ведёт фермера (до новой задачи)
+  camTarget = null; camFree = true; camVel = null;   // коснулся экрана — камера больше не ведёт фермера (до новой задачи)
   if (pointers.size === 2) { pinch = { d: pdist(), z: zoom }; if (down) down.moved = true; return; }
-  down = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+  down = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, t: performance.now(), vx: 0, vy: 0, lx: e.clientX, ly: e.clientY };
 });
 let wheelT = 0;
 cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.0015)); clearTimeout(wheelT); wheelT = setTimeout(snapZoom, 200); }, { passive: false });
@@ -8024,12 +8038,21 @@ cv.addEventListener('pointermove', e => {
   if (!down || pinch) return;
   const dx = e.clientX - down.x, dy = e.clientY - down.y;
   if (!down.moved && Math.hypot(dx, dy) > 8) down.moved = true;
-  if (down.moved) { camFree = true; cam.x = down.cx - dx / zoom; cam.y = down.cy - dy / zoom; clampCam(); }
+  if (down.moved) {
+    camFree = true; cam.x = down.cx - dx / zoom; cam.y = down.cy - dy / zoom; clampCam();
+    const now = performance.now(), ddt = Math.max(1, now - down.t) / 1000, k = Math.min(1, ddt / .05);   // скорость пальца, сглаженная за ~50 мс
+    down.vx += ((e.clientX - down.lx) / ddt - down.vx) * k; down.vy += ((e.clientY - down.ly) / ddt - down.vy) * k;
+    down.t = now; down.lx = e.clientX; down.ly = e.clientY;
+  }
 });
 cv.addEventListener('pointerup', e => {
   pointers.delete(e.pointerId);
   if (pinch) { snapZoom(); if (pointers.size === 0) { pinch = null; down = null; } return; }
   if (down && !down.moved) { const r = cv.getBoundingClientRect(); onTap(e.clientX - r.left, e.clientY - r.top); }
+  else if (down && performance.now() - down.t < 90 && Math.hypot(down.vx, down.vy) > 150) {   // отпустил на ходу — карта катится дальше
+    const sp = Math.min(1, 4000 / Math.hypot(down.vx, down.vy));
+    camVel = { x: -down.vx * sp / zoom, y: -down.vy * sp / zoom };
+  }
   down = null;
 });
 cv.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); if (pinch) snapZoom(); pinch = null; down = null; });
@@ -11997,8 +12020,8 @@ function ghFlush() {
   ctx.lineCap = 'butt';
 }
 function drawGlass(d) {
-  if (d.a[0] === 13 && d.a[1] === 8 && d.b[0] === 14 && d.b[1] === 8) softShadow(13, 8, 16, 10, .2);   // тень теплицы — с первой задней стенкой, раньше грядок; стекло — тень светлее
   if (S.up.greenhouse < (d.g === 'gh2' ? 3 : 1)) return;
+  if (d.a[0] === 13 && d.a[1] === 8 && d.b[0] === 14 && d.b[1] === 8) softShadow(13, 8, 16, 10, .2);   // тень теплицы — с первой задней стенкой, раньше грядок; стекло — тень светлее; только у построенной
   const [ax, ay] = d.a, [bx, by] = d.b, H = GH_H, FH = GH_FH, alongX = ay === by, back = d.back;
   const P = (u, z) => lift(ax + (bx - ax) * u, ay + (by - ay) * u, z);
   const door = !back && ay === 10 && ax === 14, da = .28, db = .72, dt = 23;
@@ -15963,7 +15986,7 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
-  { v: '2026-12-18.290', t: 'Сад за домом', items: [
+  { v: '2026-12-18.294', t: 'Сад за домом', items: [
     ['🌳', 'Сад переехал за дом', 'Вишни, груши, персики, ульи и цветочные грядки теперь растут за домом, в большом саду до самой железной дороги. Домик соков и букетная — там же, рядом со складом.'],
     ['🍎', 'Яблони — в саду', 'Яблони стоят рядом у дорожки сада. Если ты уже сажал яблони — они переехали вместе с урожаем, ничего не пропало.'],
     ['🍽️', 'Ресторан у дороги', 'Ресторан переехал к большой дороге, к нему ведёт своя дорожка — гостям удобнее заходить.'],
@@ -15971,6 +15994,20 @@ const WHATSNEW = [   // новое — сверху; v — версия, с ко
     ['🌲', 'Ровный забор', 'Забор вдоль железной дороги идёт ровной линией, а полоска с деревьями слева от дома стала частью фермы.'],
     ['§', '⚖️ Изменения баланса'],
     ['🌳', 'Сад открывается позже', 'Улучшение «Сад» (яблони) теперь на ⭐14 — как раз к яблочному пирогу, за 6000💰. Ещё 3 яблони — на ⭐16 за 9000💰. У кого сад уже есть — всё остаётся.'],
+  ] },
+  { v: '2026-12-18.293', t: 'Телефон прохладнее', items: [
+    ['🚂', 'Поезд не греет телефон', 'Пока поезд едет по экрану, игра больше не рисует его 60 раз в секунду — ему хватает и 30.'],
+    ['🔧', 'Паровоз целиком', 'У паровоза больше не обрезается нос, когда он подъезжает к станции.'],
+    ['🎞', '30 кадров по умолчанию', 'Когда вы просто смотрите на ферму, игра рисует 30 кадров в секунду — телефон греется заметно меньше. Пока вы ведёте пальцем по карте, всё так же плавно. Вернуть 60 можно в меню.'],
+  ] },
+  { v: '2026-12-18.292', t: 'Окно цеха не ездит', items: [
+    ['🏭', 'Листаются только цеха', 'Когда цехов много, вбок листается только полоска с ними вверху окна — само окно больше не съезжает в сторону. А текущий цех всегда виден в полоске.'],
+  ] },
+  { v: '2026-12-18.291', t: 'Карта катится', items: [
+    ['👆', 'Плавные свайпы', 'Если быстро смахнуть карту и отпустить палец, она проедет ещё немного и мягко остановится. Коснитесь экрана — и карта сразу замрёт.'],
+  ] },
+  { v: '2026-12-18.290', t: 'Чистая земля', items: [
+    ['🌱', 'Без лишних пятен', 'На месте будущих теплиц больше нет тёмных пятен — тень появляется только у построенной теплицы.'],
   ] },
   { v: '2026-12-18.289', t: 'Озеро и снасти', items: [
     ['🛶', 'Берег озера', 'Мостки, лодка и камыши нарисованы заново: доски на сваях, настоящая лодка со скамейками и веслом, пушистый рогоз, камни со мхом. Вокруг озера выросли деревья.'],
