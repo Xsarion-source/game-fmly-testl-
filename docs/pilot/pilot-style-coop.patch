@@ -1,0 +1,176 @@
+diff --git a/index.html b/index.html
+index 76d5b84..859ba83 100644
+--- a/index.html
++++ b/index.html
+@@ -10883,6 +10883,29 @@ function measure(fn) {   // границы рисунка в мировых ко
+   return x0 < x1 ? { x0: x0 - 4, y0: y0 - 4, x1: x1 + 4, y1: y1 + 4 } : null;   // запас под толщину обводки
+ }
+ let SP_T0 = 0;   // сколько мс за этот кадр ушло на перестройку картинок: после смены ступени больше 12 — остальные ждут следующего кадра
++// ПИЛОТ СТИЛЯ (не выложено): отделка готовой картинки один раз при создании — свет сверху-слева, тень снизу-справа, кромка света, мягкая тень у земли
++const PILOT = (location.hash.match(/style=(\w)/) || [])[1] || 'A';   // A — как есть, B — мягкий свет, C — сочный
++function finishSprite(cv, k) {
++  if (PILOT === 'A' || cv.width < 6 || cv.height < 6) return;
++  // свет-тепло, тень-цвет, кромка, тень у земли, сочность, тепло, контраст
++  const P = { B: [.6, 'rgba(70,50,120,.5)', .7, .22, 0, 0, 0], C: [.9, 'rgba(70,50,120,.75)', 1, .34, .28, .28, 0],
++    D: [.8, 'rgba(80,40,130,.7)', .8, .3, .2, .1, .4], R: [.8, 'rgba(80,40,130,.7)', .8, .3, .2, .1, .4], E: [1, 'rgba(90,30,120,.85)', .9, .42, .24, .16, .5] }[PILOT]; if (!P) return;
++  const [lw, sc, rim, ao, sat, warm, con] = P, w = cv.width, h = cv.height, mk = () => { const t = document.createElement('canvas'); t.width = w; t.height = h; return t; };
++  const t = mk(), c = t.getContext('2d'); c.drawImage(cv, 0, 0);
++  const lin = (x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
++  if (con) { c.globalCompositeOperation = 'overlay'; c.globalAlpha = con; c.drawImage(cv, 0, 0); c.globalAlpha = 1; }   // контраст: картинка сама на себя
++  c.globalCompositeOperation = 'soft-light';
++  c.fillStyle = lin(0, 0, w, h, [[0, `rgba(255,236,190,${lw})`], [.5, 'rgba(255,255,255,0)'], [1, sc]]); c.fillRect(0, 0, w, h);
++  const e = mk(), ec = e.getContext('2d'); ec.drawImage(cv, 0, 0); ec.globalCompositeOperation = 'destination-out';
++  const sh = Math.max(2, 2.6 * k); ec.drawImage(cv, sh, sh); ec.globalCompositeOperation = 'source-in'; ec.fillStyle = '#fff'; ec.fillRect(0, 0, w, h);
++  c.globalAlpha = rim; c.globalCompositeOperation = 'soft-light'; c.drawImage(e, 0, 0); c.drawImage(e, 0, 0); c.globalAlpha = 1;
++  c.globalCompositeOperation = 'multiply';
++  c.fillStyle = lin(0, h * .72, 0, h, [[0, 'rgba(255,255,255,0)'], [1, `rgba(120,80,120,${ao})`]]); c.fillRect(0, 0, w, h);
++  if (sat) { c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(255,40,0,${sat})`; c.fillRect(0, 0, w, h); }
++  if (warm) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = `rgba(255,190,110,${warm})`; c.fillRect(0, 0, w, h); }
++  c.globalCompositeOperation = 'destination-in'; c.drawImage(cv, 0, 0);
++  const m = cv.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, w, h); m.drawImage(t, 0, 0);
++}
+ function drawSprite(d, fn, key, now, o, raw) {
+   const K = dpr * zoom, k = kLv();   // картинка — в размере ступени, на экране уменьшается до K
+   let sp = d._sp;
+@@ -10907,6 +10930,7 @@ function drawSprite(d, fn, key, now, o, raw) {
+       const c = sp.cv.getContext('2d'); syncState(c, ctx); c.setTransform(k, 0, 0, k, -sp.ox, -sp.oy);
+       const main = ctx; ctx = c; ANIM = 1;
+       try { fn(); } finally { ctx = main; ANIM = 0; }
++      finishSprite(sp.cv, k);
+     }
+     SP_T0 += performance.now() - t0;
+   }
+@@ -11839,7 +11863,16 @@ function groundDeco(x, y, c, u, h) {   // трава: ворс; поверх —
+     if (h > .2 && h < .25) pebble(c.x + (u - .5) * 24, c.y + 3, 2.4, '#bdb6a8');
+     return;
+   }
+-  if (u > .9) {   // цветок с серединкой
++  if (PILOT === 'R') {   // пилот R: густая земля — цветы, пучки, кустики, грибы
++    const cl = ['#ffffff', '#ffd84d', '#ff8fb1', '#b58cff', '#ff7a6a', '#8fc7ff'];
++    if (u > .8) for (let k = 0; k < 1 + (u > .93) + (h > .6); k++) { const fx = c.x + (hash(x + k * 7, y) - .5) * 34, fy = c.y + (hash(y + k * 5, x) - .5) * 10; tinyFlower(fx, fy + 4, cl[Math.floor(hash(x * 3 + k, y * 7) * 6)]); }
++    if (h < .4) grassTuft(c.x + (u - .5) * 30, c.y + (h - .2) * 24, .7 + h);
++    if (h > .46 && h < .5) { const bx = c.x + (u - .5) * 20, by = c.y + 4; blurPoly(1, ellPts(bx + 1, by + 1, 10, 3.5), 'rgba(30,50,15,.3)');
++      for (const [dx, dy, r, col] of [[-5, -3, 5.5, '#4f9a3c'], [5, -3, 5, '#4f9a3c'], [0, -6, 6.5, '#5fae48'], [-2, -8, 3.5, '#8fd05a']]) { circle(bx + dx, by + dy, r, col); ctx.beginPath(); ctx.arc(bx + dx, by + dy, r, 0, 7); ctx.strokeStyle = '#3d7428'; ctx.lineWidth = .8; ctx.stroke(); }
++      for (const [dx, dy] of [[-4, -5], [3, -7], [5, -2]]) circle(bx + dx, by + dy, 1.2, '#ff6a7a'); }   // ягоды
++    if (h > .7 && h < .72) { const mx = c.x + (u - .5) * 18, my = c.y + 2; circle(mx, my - 2, 3.2, '#e8584a'); ctx.beginPath(); ctx.arc(mx, my - 2, 3.2, Math.PI, 0); ctx.fillStyle = '#e8584a'; ctx.fill(); ctx.strokeStyle = '#7d3a2c'; ctx.lineWidth = .7; ctx.stroke(); ctx.fillStyle = '#fff'; for (const q of [-1.4, .2, 1.5]) ctx.fillRect(mx + q - .3, my - 4.4, .8, .8); ctx.fillStyle = '#f3e4c4'; ctx.fillRect(mx - 1, my - 2, 2, 2.4); }
++  }
++  if (PILOT !== 'R' && u > .9) {   // цветок с серединкой
+     const fx = c.x - (u - .75) * 30, fy = c.y - 2, col = ['#ffffff', '#ffd84d', '#ff8fb1'][Math.floor(u * 100) % 3];
+     seg({ x: fx, y: fy + 4 }, { x: fx, y: fy }, '#4f9a3c', 1.2);
+     for (let k = 0; k < 5; k++) { const a = k * 1.2566; circle(fx + Math.cos(a) * 2, fy + Math.sin(a) * 1.4, 1.6, col); }
+@@ -12602,7 +12635,7 @@ function textOnX(x0, y, z, wTiles, text, color, size) {
+ }
+ 
+ // ---------- Объёмный мультяшный стиль: градиенты, контур, мягкие тени ----------
+-const INK = '#5a3a24';
++const INK = location.hash.includes('style=R') ? '#7d4c34' : '#5a3a24';   // пилот R: контур мягче и теплее
+ function shape(pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); }
+ function gface(pts, c1, c2, stroke = INK, lw = 1.5) {   // грань с вертикальным градиентом: сверху светлее
+   const ys = pts.map(p => p.y), g = ctx.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys));
+@@ -12711,7 +12744,7 @@ const HP = { roof: ['#cf5a4c', '#a9443a'], roofB: ['#a9443a', '#8c362e'], wall:
+ function hStones(P, n, FH, lt, dk) { for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) { const u0 = (k + (r ? .5 : 0)) / n; if (u0 >= 1) continue;   // камни цоколя рядами
+   const a = u0 + .01, b = Math.min(1, u0 + 1 / n) - .01, z0 = r * FH / 2 + .5, z1 = (r + 1) * FH / 2 - .4;
+   shape([P(a, z0), P(b, z0), P(b, z1), P(a, z1)]); ctx.fillStyle = (k + r) % 3 ? lt : dk; ctx.fill(); ctx.strokeStyle = 'rgba(70,55,45,.45)'; ctx.lineWidth = .7; ctx.stroke(); } }
+-function hSiding(P, z0, z1, dark) { for (let z = z0 + 6; z < z1 - 1; z += 6) { const a = P(0, z), b = P(1, z), a2 = P(0, z - 1.2), b2 = P(1, z - 1.2);   // обшивка внахлёст
++function hSiding(P, z0, z1, dark) { if (PILOT === 'R') return hSidingR(P, z0, z1, dark); for (let z = z0 + 6; z < z1 - 1; z += 6) { const a = P(0, z), b = P(1, z), a2 = P(0, z - 1.2), b2 = P(1, z - 1.2);   // обшивка внахлёст
+   seg(a, b, dark ? 'rgba(110,75,40,.3)' : 'rgba(140,95,50,.28)', 1); seg(a2, b2, dark ? 'rgba(255,240,215,.28)' : 'rgba(255,250,235,.45)', .8); } }
+ function hFrameDoor(Y, da, db, dz, dt, fill, panels = true) {   // дверь в цельной светлой раме
+   const f = .06, ft = 2.4, O = [lift(da - f, Y, dz), lift(db + f, Y, dz), lift(db + f, Y, dt + ft), lift(da - f, Y, dt + ft)], I = [lift(da, Y, dz), lift(db, Y, dz), lift(db, Y, dt), lift(da, Y, dt)];
+@@ -13189,6 +13222,9 @@ function drawDoghouse(d, t) {   // уют 2: будка в палитре дом
+   ctx.fillStyle = 'rgba(30,50,15,.25)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 9, 4, 0, 0, 7); ctx.fill();
+   if (S.night) emoji('💤', c.x + 8, c.y - 22, 10);
+   drawDog(c.x, c.y, 0, S.night);   // собака сидит сбоку от входа, вход видно
++  if (PILOT === 'R') { const T = (x, y, k) => { const q = lift(x, y, 0); grassTuft(q.x, q.y + 1, k); };
++    T(x0 - .02, Y + .02, 1.05); T(x0 + .3, Y + .08, .8); T(X + .06, Y + .05, 1); T(X + .1, y0 + .45, .85); T(x0 + .08, y0 + .35, .8);
++    const f = lift(x0 - .12, Y - .15, 0); tinyFlower(f.x, f.y, '#fff6f0'); const g2 = lift(X + .22, Y - .35, 0); tinyFlower(g2.x, g2.y, '#ff9fb4'); }
+ }
+ function drawDog(x, y, t, sleep) {   // собака у будки: сидит, виляет хвостом, дышит; ночью спит калачиком
+   const FUR = '#e3b273', DARK = '#a8692f', LIGHT = '#f8e6c8';
+@@ -13523,8 +13559,12 @@ function stallLantern(x, y, z) {   // фонарик на стойке тент
+ }
+ 
+ function drawCoopShadow() { if (hens()) softShadow(6, 8, 8, 9, .34); }   // тень курятника на земле — своей картинкой под курами
++// ПИЛОТ: готовая картинка курятника (#coop=1) — не выложено
++const COOPIMG = location.hash.includes('coop=') ? Object.assign(new Image(), { src: 'file:///home/user/game-fmly-testl-/tests/out/coop.png' }) : null;
++if (COOPIMG) COOPIMG.onload = () => { for (const d of decor) d._sp = null; };
+ function drawCoop() {
+   if (!hens()) return;
++  if (COOPIMG) { if (!COOPIMG.naturalWidth) return; const SC = +(location.hash.match(/coop=([\d.]+)/) || [0, 1])[1] || 1, q = lift(6 + 2 * SC, 9, 0), k = SC * 96 / 569; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(COOPIMG, q.x - 409 * k, q.y - 678 * k, COOPIMG.naturalWidth * k, COOPIMG.naturalHeight * k); return; }
+   const OL = 1.5;   // одна толщина обводки для всех частей постройки (× OLK в gface)
+   const x0 = 6, y0 = 8, X = 8, Y = 9, h = ANNEX_H, rz = ANNEX_H + 10, FH = 5;
+   const e = 0, px0 = x0 - e, py0 = y0 - e, pX = X + e, pY = Y + e;
+@@ -13605,7 +13645,47 @@ function drawCoop() {
+   }
+ }
+ // двускатная крыша с рядами «чешуйки»: каждый ряд — полоска со скруглённым нижним краем, светлая кромка, тень под рядом
++// ПИЛОТ R: черепица с закруглёнными краями и тенью, доски с оттенками и волокном, пучки травы у основания
++const rndH = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
++function shinglesR(S4, rows, n) {
++  ctx.save(); shape(S4); ctx.clip(); ctx.lineJoin = 'round';
++  for (let r = rows - 1; r >= 0; r--) {
++    const f0 = r / rows, f1 = (r + 1) / rows, a0 = mix(S4[0], S4[3], f0), b0 = mix(S4[1], S4[2], f0), a1 = mix(S4[0], S4[3], f1), b1 = mix(S4[1], S4[2], f1);
++    const dx = a1.x - a0.x, dy = a1.y - a0.y, bl = Math.hypot(dx, dy) * .34, ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
++    for (let i = -1; i < n; i++) { const t0 = (i + (r % 2) * .5) / n, t1 = (i + 1 + (r % 2) * .5) / n; if (t1 <= 0 || t0 >= 1) continue;
++      const TL = mix(a0, b0, t0), TR = mix(a0, b0, t1), BR = mix(a1, b1, t1), BL = mix(a1, b1, t0), v = rndH(i + 3, r + 7);
++      const mx = (BL.x + BR.x) / 2 + ux * bl * 1.6, my = (BL.y + BR.y) / 2 + uy * bl * 1.6;
++      const path = () => { ctx.beginPath(); ctx.moveTo(TL.x, TL.y); ctx.lineTo(TR.x, TR.y); ctx.lineTo(BR.x, BR.y); ctx.quadraticCurveTo(mx, my, BL.x, BL.y); ctx.closePath(); };
++      const g = ctx.createLinearGradient(TL.x, TL.y, (BL.x + BR.x) / 2 + ux * bl, (BL.y + BR.y) / 2 + uy * bl);   // у каждой черепицы свой градиент: светлее сверху, глубже к краю
++      g.addColorStop(0, v > .5 ? 'rgba(255,225,190,.20)' : 'rgba(255,210,170,.08)'); g.addColorStop(.55, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(70,20,15,${.2 + v * .14})`);
++      path(); ctx.fillStyle = g; ctx.fill();
++      path(); ctx.strokeStyle = 'rgba(70,24,16,.62)'; ctx.lineWidth = 1.15; ctx.stroke();
++      ctx.beginPath(); ctx.moveTo(BL.x + 1.2, BL.y - 1.6); ctx.quadraticCurveTo(mx, my - 2.2, BR.x - 1.2, BR.y - 1.6); ctx.strokeStyle = 'rgba(255,225,190,.38)'; ctx.lineWidth = .9; ctx.stroke(); }   // блик по закруглению
++    ctx.beginPath(); ctx.moveTo(a1.x, a1.y + bl * 1.3); ctx.lineTo(b1.x, b1.y + bl * 1.3); ctx.strokeStyle = 'rgba(40,10,8,.16)'; ctx.lineWidth = 2.6; ctx.stroke();   // тень, которую ряд отбрасывает на нижний
++  }
++  ctx.restore();
++}
++function hSidingR(P, z0, z1, dark) {
++  const step = 6; let n = 0;
++  for (let z = z0; z < z1 - 1; z += step, n++) {
++    const zt = Math.min(z + step, z1), a = P(0, z), b = P(1, z), c = P(1, zt), d = P(0, zt), v = rndH(n * 3 + 1, dark ? 5 : 2);
++    poly([a, b, c, d], v > .5 ? `rgba(255,240,205,${.1 + v * .12})` : `rgba(120,70,30,${.04 + v * .1})`);
++    ctx.save(); shape([a, b, c, d]); ctx.clip();   // волокно дерева — тонкие штрихи внутри доски
++    for (let k = 0; k < 4; k++) { const u0 = rndH(n + k * 5, 9), u1 = Math.min(1, u0 + .12 + rndH(k, n) * .25), e = (rndH(k + 2, n + 4) * .7 + .15), m0 = mix(a, d, e), m1 = mix(b, c, e), p = mix(m0, m1, u0), q = mix(m0, m1, u1);
++      seg(p, q, dark ? 'rgba(90,55,25,.22)' : 'rgba(130,85,40,.2)', .7); }
++    ctx.restore();
++    seg(a, b, dark ? 'rgba(80,48,22,.42)' : 'rgba(120,78,38,.4)', 1.1);   // тёмный паз между досками
++    const a2 = { x: a.x, y: a.y - 1.2 }, b2 = { x: b.x, y: b.y - 1.2 }; seg(a2, b2, dark ? 'rgba(255,240,215,.26)' : 'rgba(255,250,235,.5)', .8);   // блик на кромке
++    for (const u of [.04, .96]) { const q = mix(mix(a, d, .5), mix(b, c, .5), u); circle(q.x, q.y, .55, 'rgba(70,45,25,.55)'); }   // гвозди
++  }
++}
++function grassTuft(x, y, s = 1) {   // пучок травы с обводкой — «приземляет» постройку
++  ctx.lineJoin = 'round'; const bl = [[-3, -7, -1.5], [-1, -9, -.3], [1.2, -8, .6], [3, -6, 1.6], [0, -5.5, 0]];
++  for (const [ox, h, bend] of bl) { ctx.beginPath(); ctx.moveTo(x + (ox - 1.3) * s, y); ctx.quadraticCurveTo(x + (ox + bend * .6) * s, y + h * .5 * s, x + (ox + bend * 1.4) * s, y + h * s); ctx.quadraticCurveTo(x + (ox + bend * .6 + 1) * s, y + h * .45 * s, x + (ox + 1.3) * s, y); ctx.closePath();
++    ctx.fillStyle = h < -8 ? '#8fd05a' : '#6fb544'; ctx.fill(); ctx.strokeStyle = '#3d7428'; ctx.lineWidth = .8; ctx.stroke(); } }
++function tinyFlower(x, y, col) { for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; circle(x + Math.cos(a) * 1.9, y - 4 + Math.sin(a) * 1.9, 1.35, col); } circle(x, y - 4, 1.1, '#ffd54a'); seg({ x, y }, { x, y: y - 3 }, '#4a8a30', .9); }
+ function shingles(S4, rows, n) {   // S4: [верх-лево, верх-право, низ-право, низ-лево]
++  if (PILOT === 'R') return shinglesR(S4, Math.round(rows * 1.5), Math.round(n * 1.7));
+   ctx.save(); shape(S4); ctx.clip();
+   for (let r = 0; r < rows; r++) {
+     const f0 = r / rows, f1 = (r + 1) / rows, a0 = mix(S4[0], S4[3], f0), b0 = mix(S4[1], S4[2], f0), a1 = mix(S4[0], S4[3], f1), b1 = mix(S4[1], S4[2], f1);
+@@ -14164,6 +14244,7 @@ function drawCrop(i, t, gh) {
+     const c = img.getContext('2d'); c.setTransform(k, 0, 0, k, ax * k + 1, ay * k + 1);
+     const main = ctx; ctx = c;
+     try { drawCropAt({ crop: p.crop, prog: st >= 20 ? 1 : (st + .5) / 20 }, gh, { x: 0, y: 0 }); } finally { ctx = main; }
++    finishSprite(img, k);
+     if (CROP_CACHE.m.size > 200) CROP_CACHE.m.clear();
+     CROP_CACHE.m.set(key, img); img.ax = ax; img.ay = ay;
+   }
+@@ -14183,6 +14264,10 @@ function drawCropAt(p, gh, c) {
+       if (!v) { emoji(CROP[p.crop].e, c.x + ox, c.y + oy - 7, 13); return; }
+       const iw = 13 * 1.12; ctx.drawImage(iconCanvas(p.crop + v), c.x + ox - iw / 2, c.y + oy - 7 - iw / 2, iw, iw); });
+     else if (gh) for (const [ox, oy] of [[-9, -4], [9, -4], [0, -13], [-5, 4], [6, 4], [0, -4]]) emoji(CROP[p.crop].e, c.x + ox, c.y + oy - 6 + b, 15);   // гроздь
++    else if (PILOT === 'R') {   // пилот R: куст с листвой и крупный плод
++      for (const [ox, oy, rx, ry, a, col] of [[-9, -5, 7.5, 3.2, -.55, '#5fae48'], [9, -5, 7.5, 3.2, .55, '#4f9a3c'], [-5, -9, 6, 2.8, -.9, '#78c455'], [5, -9, 6, 2.8, .9, '#6fbf4a'], [0, -3, 6, 2.6, 0, '#78c455']]) leaf(c.x + ox, c.y + oy, rx, ry, a, col);
++      emoji(CROP[p.crop].e, c.x, c.y - 15, 34);
++    }
+     else emoji(CROP[p.crop].e, c.x, c.y - 9 + b, 24);
+     return;
+   }
+@@ -14241,6 +14326,7 @@ function drawPersonC(p, L, sc = 1) {
+     const c = img.getContext('2d'); c.setTransform(k * sc, 0, 0, k * sc, 15 * k + 1, 53 * k + 1);
+     const main = ctx; ctx = c;
+     try { drawPerson({ x: 0, y: 0, moving: ph >= 0, phase: ph * Math.PI * 2 / PH, flip: p.flip, workOff: wk }, L, true); } finally { ctx = main; }
++    finishSprite(img, k);
+     M.m.set(key, img);
+   }
+   const c = iso(p.x, p.y), T = camT();
