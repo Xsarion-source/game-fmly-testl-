@@ -19,7 +19,7 @@ table{border-collapse:collapse;margin:8px 10px;font-size:13px}td,th{padding:3px 
  <button class="gray" id="zm">−</button><button class="gray" id="zp">+</button>
  <label style="background:#fff3c4;padding:3px 6px;border-radius:8px">этап игры ⭐<input type="range" id="lv" min="0" max="40" value="40" style="width:130px"><b id="lvt">финал</b></label>
  <button id="undo" class="gray" title="Отменить (Ctrl/Cmd+Z)">↶</button><button id="redo" class="gray" title="Вернуть (Ctrl/Cmd+Shift+Z, Ctrl+Y или Ctrl/Cmd+V)">↷</button>
- <button id="tMove" style="background:linear-gradient(#ffe27a,#f4a92b)">✋ Двигать</button><button id="tDraw" class="gray">✏️ Рисовать дорожки</button><button id="tErase" class="gray">🧽 Стереть дорожки</button><button id="tTop" class="gray">🗺 Вид сверху</button>
+ <button id="tMove" title="Горячая клавиша: H">✋ Двигать (H)</button><button id="tDraw" class="gray">✏️ Рисовать дорожки</button><button id="tErase" class="gray">🧽 Стереть дорожки</button><button id="tTop" class="gray">🗺 Вид сверху</button>
  <label><input type="checkbox" id="cPaths" checked>дорожки</label>
  <label><input type="checkbox" id="cHalo" checked>отступы</label>
  <label><input type="checkbox" id="cGrp" checked>группа целиком</label>
@@ -163,6 +163,7 @@ function applyZoom(z, cx, cy) {   // масштаб с неподвижной т
 svg.addEventListener('pointerdown', e => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; pinch = { d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, z0: zoom }; drag = null; pan = null; return; }
+  pan = null; drag = null; painting = null;   // залипшее с прошлого раза (отпустили кнопку вне окна) не должно мешать
   if (tool !== 'move') { painting = { last: null }; svg.setPointerCapture(e.pointerId); e.preventDefault(); paintAt(e); return; }
   const hd = e.target.closest('[data-h]'), it = e.target.closest('[data-id]'); const [cx, cy] = toCell(e);
   if (hd && cur()) { drag = { mode: hd.dataset.h, o: cur(), r0: [...cur().r], cx, cy }; }
@@ -174,7 +175,8 @@ svg.addEventListener('pointerdown', e => {
 svg.addEventListener('pointermove', e => {
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && ptrs.size >= 2) { const [p, q] = [...ptrs.values()]; applyZoom(pinch.z0 * Math.hypot(p.x - q.x, p.y - q.y) / pinch.d0, (p.x + q.x) / 2, (p.y + q.y) / 2); return; }
-  if (painting) { paintAt(e); return; }
+  if (!e.buttons && e.pointerType === 'mouse' && (painting || pan || drag)) { endDrag(e); return; }   // кнопку уже отпустили, а мы не заметили
+  if (painting) { if (tool === 'move') painting = null; else { paintAt(e); return; } }
   if (pan) { const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true; wrap.scrollLeft = pan.l - dx; wrap.scrollTop = pan.t - dy; return; }
   if (!drag) return; const [cx, cy] = toCell(e), dx = Math.round(cx - drag.cx), dy = Math.round(cy - drag.cy), r = [...drag.r0], m = drag.mode;
   if (m === 'move') { r[0] += dx; r[2] += dx; r[1] += dy; r[3] += dy; drag.carry.forEach(([i, r0]) => i.r = [r0[0] + dx, r0[1] + dy, r0[2] + dx, r0[3] + dy]); }
@@ -197,7 +199,8 @@ const onKey = e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || /^(INPUT|TEXTA
   if (k === 'KeyZ' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); goHist(-1); } else if ((k === 'KeyZ' && e.shiftKey) || k === 'KeyY' || k === 'KeyV') { e.preventDefault(); e.stopPropagation(); goHist(1); } };
 window.addEventListener('keydown', onKey, true); document.addEventListener('keydown', onKey, true);
 document.addEventListener('pointerdown', () => window.focus(), true);
-const setTool = t => { tool = t; $('tMove').style.background = t === 'move' ? '' : ''; [['tMove', 'move'], ['tDraw', 'draw'], ['tErase', 'erase']].forEach(([id, k]) => { $(id).className = k === t ? '' : 'gray'; }); svg.style.cursor = t === 'move' ? '' : 'crosshair'; if (t !== 'move') { $('cPaths').checked = true; render(); } };
+const setTool = t => { tool = t; painting = null; pan = null; drag = null; $('tMove').style.background = t === 'move' ? '' : ''; [['tMove', 'move'], ['tDraw', 'draw'], ['tErase', 'erase']].forEach(([id, k]) => { $(id).className = k === t ? '' : 'gray'; }); svg.style.cursor = t === 'move' ? '' : 'crosshair'; if (t !== 'move') { $('cPaths').checked = true; render(); } };
+window.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return; if (e.code === 'KeyH') { e.preventDefault(); setTool('move'); } }, true);   // H — «рука»: двигать карту и блоки
 $('tMove').onclick = () => setTool('move'); $('tDraw').onclick = () => setTool('draw'); $('tErase').onclick = () => setTool('erase');
 $('tTop').onclick = () => { const c = center(); TOPV = !TOPV; setProj(); $('tTop').textContent = TOPV ? '📐 Изометрия' : '🗺 Вид сверху'; render(); const q = P(c[0], c[1]).map(Number); wrap.scrollLeft = q[0] * zoom - wrap.clientWidth / 2; wrap.scrollTop = q[1] * zoom - wrap.clientHeight / 2; };
 $('lv').oninput = () => { $('lvt').textContent = +$('lv').value >= 40 ? 'финал' : $('lv').value; render(); };
