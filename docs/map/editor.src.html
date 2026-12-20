@@ -18,6 +18,7 @@ table{border-collapse:collapse;margin:8px 10px;font-size:13px}td,th{padding:3px 
 <div class="bar">
  <button class="gray" id="zm">−</button><button class="gray" id="zp">+</button>
  <label style="background:#fff3c4;padding:3px 6px;border-radius:8px">этап игры ⭐<input type="range" id="lv" min="0" max="40" value="40" style="width:130px"><b id="lvt">финал</b></label>
+ <button id="undo" class="gray" title="Отменить (Ctrl/Cmd+Z)">↶</button><button id="redo" class="gray" title="Вернуть (Ctrl/Cmd+Shift+Z, Ctrl+Y или Ctrl/Cmd+V)">↷</button>
  <button id="tMove" style="background:linear-gradient(#ffe27a,#f4a92b)">✋ Двигать</button><button id="tDraw" class="gray">✏️ Рисовать дорожки</button><button id="tErase" class="gray">🧽 Стереть дорожки</button><button id="tTop" class="gray">🗺 Вид сверху</button>
  <label><input type="checkbox" id="cPaths" checked>дорожки</label>
  <label><input type="checkbox" id="cHalo" checked>отступы</label>
@@ -54,7 +55,10 @@ let M = null, sel = null, zoom = .8, uid = 100, drag = null;
 const fresh = () => ({ items: D.items.map((i, k) => ({ id: 'i' + k, n: i.n, t: i.t, g: i.g || '', c: i.c || '', step: i.step || 0, rows: i.rows || null, col0: i.col0 || '', note: i.note || '', lv: i.lv || null, r: [...i.fin] })), zones: D.zones.map((z, k) => ({ id: 'z' + k, n: z.n, r: [...z.fin] })) });
 try { M = JSON.parse(localStorage.getItem(KEY)); if (!M || !M.items || !M.zones) M = null; } catch (e) { M = null; }
 M = M || fresh();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) {} };
+const hist = [JSON.stringify(M)]; let hi = 0;   // история правок для отмены/возврата
+const save = () => { const j = JSON.stringify(M); try { localStorage.setItem(KEY, j); } catch (e) {} if (j !== hist[hi]) { hist.length = hi + 1; hist.push(j); if (hist.length > 300) hist.shift(); hi = hist.length - 1; if ($('undo')) syncUR(); } };
+const syncUR = () => { $('undo').disabled = hi <= 0; $('redo').disabled = hi >= hist.length - 1; $('undo').style.opacity = hi <= 0 ? .4 : 1; $('redo').style.opacity = hi >= hist.length - 1 ? .4 : 1; };
+const goHist = d => { const n = hi + d; if (n < 0 || n >= hist.length) return; hi = n; M = JSON.parse(hist[hi]); try { localStorage.setItem(KEY, hist[hi]); } catch (e) {} if (!cur()) sel = null; render(); panel(); syncUR(); };
 // мир → экран (изометрия 2:1): клетка (x, y) — ромб, верхний угол в P(x, y)
 let TOPV = false, OX, OY, SW, SH; const CT = 16;   // вид сверху: клетка 16×16
 const setProj = () => { if (TOPV) { OX = 0; OY = 0; SW = WC * CT; SH = HC * CT; } else { OX = -(X0 - Y0 - HC) * A_; OY = -(X0 + Y0) * B_; SW = (WC + HC) * A_; SH = (WC + HC) * B_; } }; setProj();
@@ -188,6 +192,11 @@ $('tbl').addEventListener('click', e => { const tr = e.target.closest('tr[data-i
 const mid = () => { const r = wrap.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 $('zm').onclick = () => applyZoom(zoom / 1.25, ...mid()); $('zp').onclick = () => applyZoom(zoom * 1.25, ...mid());
 ['cPaths', 'cHalo'].forEach(id => $(id).onchange = render);
+$('undo').onclick = () => goHist(-1); $('redo').onclick = () => goHist(1); syncUR();
+const onKey = e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return; const k = e.code;   // по коду клавиши — работает и в русской раскладке
+  if (k === 'KeyZ' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); goHist(-1); } else if ((k === 'KeyZ' && e.shiftKey) || k === 'KeyY' || k === 'KeyV') { e.preventDefault(); e.stopPropagation(); goHist(1); } };
+window.addEventListener('keydown', onKey, true); document.addEventListener('keydown', onKey, true);
+document.addEventListener('pointerdown', () => window.focus(), true);
 const setTool = t => { tool = t; $('tMove').style.background = t === 'move' ? '' : ''; [['tMove', 'move'], ['tDraw', 'draw'], ['tErase', 'erase']].forEach(([id, k]) => { $(id).className = k === t ? '' : 'gray'; }); svg.style.cursor = t === 'move' ? '' : 'crosshair'; if (t !== 'move') { $('cPaths').checked = true; render(); } };
 $('tMove').onclick = () => setTool('move'); $('tDraw').onclick = () => setTool('draw'); $('tErase').onclick = () => setTool('erase');
 $('tTop').onclick = () => { const c = center(); TOPV = !TOPV; setProj(); $('tTop').textContent = TOPV ? '📐 Изометрия' : '🗺 Вид сверху'; render(); const q = P(c[0], c[1]).map(Number); wrap.scrollLeft = q[0] * zoom - wrap.clientWidth / 2; wrap.scrollTop = q[1] * zoom - wrap.clientHeight / 2; };
