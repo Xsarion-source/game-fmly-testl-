@@ -17,10 +17,13 @@ table{border-collapse:collapse;margin:8px 10px;font-size:13px}td,th{padding:3px 
 </style></head><body>
 <div class="bar">
  <button class="gray" id="zm">−</button><button class="gray" id="zp">+</button>
+ <label style="background:#fff3c4;padding:3px 6px;border-radius:8px">этап игры ⭐<input type="range" id="lv" min="0" max="40" value="40" style="width:130px"><b id="lvt">финал</b></label>
+ <button id="tMove" style="background:linear-gradient(#ffe27a,#f4a92b)">✋ Двигать</button><button id="tDraw" class="gray">✏️ Рисовать дорожки</button><button id="tErase" class="gray">🧽 Стереть дорожки</button><button id="tTop" class="gray">🗺 Вид сверху</button>
  <label><input type="checkbox" id="cPaths" checked>дорожки</label>
  <label><input type="checkbox" id="cHalo" checked>отступы</label>
  <label><input type="checkbox" id="cGrp" checked>группа целиком</label>
  <label><input type="checkbox" id="cCarry" checked>зона тянет содержимое</label>
+ <button id="wb" style="background:linear-gradient(#bfe8a0,#6fbf4a);border-color:#3f8f2a">🚶 Пройтись</button>
  <button id="addI">+ Объект</button><button id="addZ" class="gray">+ Зона</button>
  <button id="cp" class="gray">Копировать</button><button id="rs" class="red">Сброс</button>
 </div>
@@ -30,19 +33,34 @@ table{border-collapse:collapse;margin:8px 10px;font-size:13px}td,th{padding:3px 
 <div class="panel" id="panel"><span id="none">Тяни пустое место — двигаешь карту; колесо мыши или щипок — масштаб. Нажми на блок или заголовок зоны: тяни — переместить, угловые кружки — растянуть.</span></div>
 <p class="help">Карта в изометрии, как в игре: клетка — ромб 2:1. Красная рамка — меньше 3 клеток до соседа (нужны отступ + дорожка + отступ). Изменения сохраняются в этом браузере; «Копировать» — текст, который можно прислать Claude.</p>
 <table id="tbl"></table>
+<div id="walk" style="display:none;position:fixed;inset:0;z-index:50;background:#5d8f40;-webkit-user-select:none;user-select:none">
+ <canvas id="wc" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
+ <div style="position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:rgba(239,230,207,.92)">
+  <button id="wback" class="gray">← К карте</button>
+  <label style="background:#fff3c4;padding:3px 6px;border-radius:8px">этап ⭐<input type="range" id="lv2" min="0" max="40" value="40" style="width:110px"><b id="lvt2">финал</b></label>
+  <select id="wgo" style="padding:6px;border-radius:8px;border:2px solid #c98f1c;font:inherit"><option value="">Идти к…</option></select>
+  <button id="wfol" class="gray">🎯 К фермеру</button><button id="wtb" class="gray">⏱ Время</button>
+  <label><input type="checkbox" id="wlab" checked>подписи</label>
+ </div>
+ <div id="winfo" style="position:absolute;left:8px;right:8px;bottom:8px;padding:7px 10px;background:rgba(255,250,235,.95);border:2px solid #c98f1c;border-radius:10px;font-weight:600"></div>
+ <div id="wtab" style="display:none;position:absolute;right:8px;top:56px;max-height:60vh;overflow:auto;padding:8px 10px;background:rgba(255,250,235,.96);border:2px solid #c98f1c;border-radius:10px;font-size:12.5px"></div>
+</div>
 <script>
-const D = {"zones":[{"n":"Сад","fin":[-30,-19,1,-3]},{"n":"Склад","fin":[10,-19,34,-3]},{"n":"Цеховой двор","fin":[35,-14,49,-3]},{"n":"Ж/Д станция","fin":[53,-22,66,-4]},{"n":"Ферма","fin":[-3,-1,41,27]},{"n":"За рекой","fin":[53,-2,76,20]},{"n":"Ресторан","fin":[-18,12,-5,26]},{"n":"Берег озера","fin":[30,31,48,47]},{"n":"Ярмарка","fin":[4,33,26,52]}],"items":[{"n":"Дом","t":"b","g":"home","fin":[1,1,5,5],"note":"в игре 3×3, итог 4×4"},{"n":"Почтовый ящик","t":"d","g":"hen","fin":[14,12,15,13],"note":"у курятника (план): рядом дорожка и клумба"},{"n":"Будка","t":"d","fin":[-1,2,0,3]},{"n":"Клумба у дома","t":"d","c":"#f2a6c4","fin":[1,7,3,8]},{"n":"Колодец","t":"d","g":"beds","fin":[8,5,10,7],"note":"решено 17.12: у грядок"},{"n":"Грядка 1","t":"f","g":"beds","c":"#e6c86a","fin":[8,1,11,3],"note":"цвет — пример культуры; игрок сеет любую"},{"n":"Грядка 2","t":"f","g":"beds","c":"#8fcf6a","fin":[11,1,14,3]},{"n":"Грядка 3","t":"f","g":"beds","c":"#f3d34a","fin":[8,3,11,5]},{"n":"Грядка 4","t":"f","g":"beds","c":"#a98ad8","fin":[11,3,14,5]},{"n":"Коровник","t":"b","g":"cow","fin":[17,1,21,4]},{"n":"Корыто","t":"d","g":"cow","fin":[21,3,22,4]},{"n":"Пастбище (3-й ур., 9 коров)","t":"p","g":"cow","fin":[17,4,23,8],"note":"уровни: 3×4 → 4×4 → 5×4 → 6×4"},{"n":"Кормоцех","t":"b","fin":[27,1,30,3]},{"n":"Мельница","t":"b","fin":[33,1,37,5],"note":"3 линии: мука, сахар, масло"},{"n":"Курятник","t":"b","g":"hen","fin":[8,11,12,13],"note":"решено: 4×2"},{"n":"Клумба с гирляндой","t":"d","g":"hen","c":"#f2a6c4","fin":[12,11,14,13]},{"n":"Загон кур (3-й ур.)","t":"p","g":"hen","fin":[8,13,13,16],"note":"уровни: 4×2 → 4×3 → 5×3"},{"n":"Теплица 1","t":"b","fin":[17,11,21,14],"note":"6 грядок внутри"},{"n":"Теплица 2","t":"b","fin":[24,11,28,14],"note":"6 грядок внутри, ⭐15"},{"n":"Молочный дом","t":"b","fin":[31,11,34,14]},{"n":"Лавка 1","t":"b","fin":[8,23,10,25]},{"n":"Лавка 2","t":"b","fin":[13,23,15,25]},{"n":"Фермерский магазин","t":"b","fin":[19,22,25,25],"note":"сессия 3 плана"},{"n":"Рекламный щит","t":"d","fin":[30,22,33,23]},{"n":"Качели","t":"d","fin":[1,16,3,18]},{"n":"Доска почёта","t":"d","fin":[1,21,4,23]},{"n":"Скамейки (5)","t":"d","fin":[15,19,20,20]},{"n":"Склад","t":"b","fin":[12,-7,18,-3]},{"n":"Дальняя грядка 1","t":"f","g":"far","c":"#8fcf6a","fin":[12,-17,15,-15]},{"n":"Дальняя грядка 2","t":"f","g":"far","c":"#f3d34a","fin":[15,-17,18,-15]},{"n":"Дальняя грядка 3","t":"f","g":"far","c":"#8d6b4b","fin":[12,-15,15,-13]},{"n":"Дальняя грядка 4","t":"f","g":"far","c":"#e6c86a","fin":[15,-15,18,-13]},{"n":"Свинарник","t":"b","g":"pig","fin":[26,-17,29,-14]},{"n":"Загон свиней","t":"p","g":"pig","fin":[26,-14,32,-8],"note":"6×6"},{"n":"Грязевая лужа","t":"m","g":"pig","fin":[27,-11,30,-9],"note":"3×2"},{"n":"Винодельня","t":"b","fin":[36,-6,40,-3]},{"n":"Кухня","t":"b","g":"kit","fin":[43,-6,46,-3]},{"n":"Холодильник","t":"d","g":"kit","fin":[46,-4,47,-3]},{"n":"Ткацкая","t":"b","fin":[36,-13,39,-10]},{"n":"Деревья: 5 столбцов × 4 ряда","t":"a","step":2,"rows":["#f2b08a","#a6d46a","#d8394a","#e8503c"],"col0":"#e8503c","fin":[-28,-18,-18,-10],"note":"ряды сверху вниз: персики, груши, вишни, яблони; крайний столбец — яблони (20 деревьев)"},{"n":"Цветник 1","t":"f","g":"fl","c":"#f2a6c4","fin":[-15,-18,-12,-16],"note":"4 цветочные грядки по 3×2 (24 клетки), открываются по уровням"},{"n":"Цветник 2","t":"f","g":"fl","c":"#f6c04a","fin":[-11,-18,-8,-16]},{"n":"Цветник 3","t":"f","g":"fl","c":"#e57fb0","fin":[-15,-15,-12,-13]},{"n":"Цветник 4","t":"f","g":"fl","c":"#b79af0","fin":[-11,-15,-8,-13]},{"n":"Ульи: 2 столбца × 4","t":"a","step":1,"rows":["#f2c94c"],"fin":[-5,-18,-3,-14],"note":"8 ульев; мёд забирают с дорожки над ними"},{"n":"Пресс (соки)","t":"b","fin":[-5,-6,-2,-3]},{"n":"Букеты","t":"b","fin":[-12,-6,-9,-3]},{"n":"Вокзал","t":"b","g":"st","fin":[56,-14,63,-11]},{"n":"Перрон (скамейки, фонари)","t":"s","g":"st","fin":[56,-11,63,-8],"note":"6 предметов на перроне"},{"n":"Рельсы и поезд","t":"s","fin":[54,-18,66,-17],"note":"поезд стоит пн–сб; товарный вагон рядом"},{"n":"Поле: полоса 1","t":"f","g":"bf","c":"#e6c86a","fin":[56,0,66,2],"note":"большое поле 10×8: 4 полосы по 2 ряда, открываются улучшением"},{"n":"Поле: полоса 2","t":"f","g":"bf","c":"#8fcf6a","fin":[56,2,66,4]},{"n":"Поле: полоса 3","t":"f","g":"bf","c":"#f3d34a","fin":[56,4,66,6]},{"n":"Поле: полоса 4","t":"f","g":"bf","c":"#a98ad8","fin":[56,6,66,8]},{"n":"Гараж","t":"b","g":"gar","fin":[58,12,62,16],"note":"в игре 3×3, итог 4×4"},{"n":"Площадка у гаража","t":"s","g":"gar","fin":[57,16,62,18],"note":"5×2, трактор стоит посередине"},{"n":"Тюки","t":"d","g":"gar","fin":[63,13,64,14]},{"n":"Овчарня","t":"b","g":"fold","fin":[69,2,72,5]},{"n":"Загон овец","t":"p","g":"fold","fin":[69,5,75,10],"note":"5×4 → итог 6×5"},{"n":"Зал","t":"b","g":"rs","fin":[-12,14,-9,17],"note":"★0–1: 3 клетки, ★2: 4 (4-я клетка — начало пристройки)"},{"n":"Пристройка","t":"b","g":"rs","fin":[-9,14,-6,19],"note":"★3: 3×5, под прямым углом к залу"},{"n":"Веранда","t":"s","g":"rs","fin":[-13,17,-9,21],"note":"4×4; ★5 — горшки с цветами"},{"n":"Коптильня","t":"b","fin":[34,34,37,37]},{"n":"Гостевой домик","t":"b","fin":[34,41,38,44]},{"n":"Мостки","t":"s","g":"pier","fin":[41,41,47,42],"note":"дед Матвей у конца мостков"},{"n":"Лодка","t":"d","g":"pier","fin":[43,43,45,44]},{"n":"Камыши","t":"d","g":"pier","fin":[41,38,45,40]},{"n":"Палатка 1","t":"s","g":"fair","fin":[4,33,6,35]},{"n":"Палатка 2","t":"s","g":"fair","fin":[7,33,9,35]},{"n":"Палатка 3","t":"s","g":"fair","fin":[18,37,20,39]},{"n":"Палатка 4","t":"s","g":"fair","fin":[5,37,7,39]},{"n":"Палатка 5","t":"s","g":"fair","fin":[8,37,10,39]},{"n":"Палатка 6","t":"s","g":"fair","fin":[21,37,23,39]},{"n":"Палатка 7","t":"s","g":"fair","fin":[5,41,7,43]},{"n":"Палатка 8","t":"s","g":"fair","fin":[21,41,23,43]},{"n":"Помост","t":"s","g":"fair","fin":[5,45,8,49]},{"n":"Колесо (площадка)","t":"s","g":"fair","fin":[12,46,16,50]}],"spines":[[6,-2,7,28],[6,9,54,10],[15,0,16,27],[6,17,16,18],[11,17,12,28],[-32,-2,48,-1],[-4,-2,-3,28],[54,-13,55,20],[56,8,66,9],[39,30,40,45],[10,30,13,34]],"river":[49,-22,51,37],"road":[-32,28,72,30],"lake":{"x":50,"y":42,"rx":6.6,"ry":5.2},"bridges":[[49,9,51,10],[49,28,51,30]],"marks":[[11.5,27.6,"арка фермы"],[11.5,33.4,"арка ярмарки"]]};
-const KEY = 'farm-map-editor-v4', A_ = 12, B_ = 6, X0 = -34, Y0 = -24, WC = 110, HC = 78;   // клетка — ромб 24×12, как в игре (2:1)
+const D = {"zones":[{"n":"Сад","fin":[-30,-19,1,-3]},{"n":"Склад","fin":[10,-19,34,-3]},{"n":"Цеховой двор","fin":[35,-14,49,-3]},{"n":"Ж/Д станция","fin":[53,-22,66,-4]},{"n":"Ферма","fin":[-3,-1,41,27]},{"n":"За рекой","fin":[53,-2,76,20]},{"n":"Ресторан","fin":[-18,12,-5,26]},{"n":"Берег озера","fin":[30,31,48,47]},{"n":"Ярмарка","fin":[4,33,26,52]}],"items":[{"n":"Дом","t":"b","g":"home","fin":[1,1,5,5],"note":"в игре 3×3, итог 4×4"},{"n":"Почтовый ящик","t":"d","g":"hen","fin":[14,12,15,13],"note":"у курятника (план): рядом дорожка и клумба"},{"n":"Будка","t":"d","fin":[-1,2,0,3]},{"n":"Клумба у дома","t":"d","c":"#f2a6c4","fin":[1,7,3,8]},{"n":"Колодец","t":"d","g":"beds","fin":[8,5,10,7],"note":"решено 17.12: у грядок"},{"n":"Грядка 1","t":"f","g":"beds","c":"#e6c86a","fin":[8,1,11,3],"note":"цвет — пример культуры; игрок сеет любую"},{"n":"Грядка 2","t":"f","g":"beds","c":"#8fcf6a","fin":[11,1,14,3]},{"n":"Грядка 3","t":"f","g":"beds","c":"#f3d34a","fin":[8,3,11,5]},{"n":"Грядка 4","t":"f","g":"beds","c":"#a98ad8","fin":[11,3,14,5]},{"n":"Коровник","t":"b","g":"cow","fin":[17,1,21,4]},{"n":"Корыто","t":"d","g":"cow","fin":[21,3,22,4]},{"n":"Пастбище (3-й ур., 9 коров)","t":"p","g":"cow","fin":[17,4,23,8],"note":"уровни: 3×4 → 4×4 → 5×4 → 6×4"},{"n":"Кормоцех","t":"b","fin":[27,1,30,3]},{"n":"Мельница","t":"b","fin":[33,1,37,5],"note":"3 линии: мука, сахар, масло"},{"n":"Курятник","t":"b","g":"hen","fin":[8,11,12,13],"note":"решено: 4×2"},{"n":"Клумба с гирляндой","t":"d","g":"hen","c":"#f2a6c4","fin":[12,11,14,13]},{"n":"Загон кур (3-й ур.)","t":"p","g":"hen","fin":[8,13,13,16],"note":"уровни: 4×2 → 4×3 → 5×3"},{"n":"Теплица 1","t":"b","fin":[17,11,21,14],"note":"6 грядок внутри"},{"n":"Теплица 2","t":"b","fin":[24,11,28,14],"note":"6 грядок внутри, ⭐15"},{"n":"Молочный дом","t":"b","fin":[31,11,34,14]},{"n":"Лавка 1","t":"b","lv":[0,32],"fin":[8,23,10,25],"note":"до ⭐32; потом на этом месте — фермерский магазин"},{"n":"Лавка 2","t":"b","lv":[0,32],"fin":[13,23,15,25]},{"n":"Фермерский магазин","t":"b","lv":[33,99],"fin":[8,22,15,25],"note":"с ⭐33 вместо обеих лавок (7×3); дверь на юг, к арке"},{"n":"Рекламный щит","t":"d","fin":[30,22,33,23]},{"n":"Качели","t":"d","fin":[1,16,3,18]},{"n":"Доска почёта","t":"d","fin":[1,21,4,23]},{"n":"Скамейки (5)","t":"d","fin":[17,19,22,20]},{"n":"Склад","t":"b","fin":[12,-7,18,-3]},{"n":"Дальняя грядка 1","t":"f","g":"far","c":"#8fcf6a","fin":[12,-17,15,-15]},{"n":"Дальняя грядка 2","t":"f","g":"far","c":"#f3d34a","fin":[15,-17,18,-15]},{"n":"Дальняя грядка 3","t":"f","g":"far","c":"#8d6b4b","fin":[12,-15,15,-13]},{"n":"Дальняя грядка 4","t":"f","g":"far","c":"#e6c86a","fin":[15,-15,18,-13]},{"n":"Свинарник","t":"b","g":"pig","fin":[26,-17,29,-14]},{"n":"Загон свиней","t":"p","g":"pig","fin":[26,-14,32,-8],"note":"6×6"},{"n":"Грязевая лужа","t":"m","g":"pig","fin":[27,-11,30,-9],"note":"3×2"},{"n":"Винодельня","t":"b","fin":[36,-6,40,-3]},{"n":"Кухня","t":"b","g":"kit","fin":[43,-6,46,-3]},{"n":"Холодильник","t":"d","g":"kit","fin":[46,-4,47,-3]},{"n":"Ткацкая","t":"b","fin":[36,-13,39,-10]},{"n":"Деревья: 5 столбцов × 4 ряда","t":"a","step":2,"rows":["#f2b08a","#a6d46a","#d8394a","#e8503c"],"col0":"#e8503c","fin":[-28,-18,-18,-10],"note":"ряды сверху вниз: персики, груши, вишни, яблони; крайний столбец — яблони (20 деревьев)"},{"n":"Цветник 1","t":"f","g":"fl","c":"#f2a6c4","fin":[-15,-18,-12,-16],"note":"4 цветочные грядки по 3×2 (24 клетки), открываются по уровням"},{"n":"Цветник 2","t":"f","g":"fl","c":"#f6c04a","fin":[-11,-18,-8,-16]},{"n":"Цветник 3","t":"f","g":"fl","c":"#e57fb0","fin":[-15,-15,-12,-13]},{"n":"Цветник 4","t":"f","g":"fl","c":"#b79af0","fin":[-11,-15,-8,-13]},{"n":"Ульи: 2 столбца × 4","t":"a","step":1,"rows":["#f2c94c"],"fin":[-5,-18,-3,-14],"note":"8 ульев; мёд забирают с дорожки над ними"},{"n":"Пресс (соки)","t":"b","fin":[-5,-6,-2,-3]},{"n":"Букеты","t":"b","fin":[-12,-6,-9,-3]},{"n":"Вокзал","t":"b","g":"st","fin":[56,-14,63,-11]},{"n":"Перрон (скамейки, фонари)","t":"s","g":"st","fin":[56,-11,63,-8],"note":"6 предметов на перроне"},{"n":"Рельсы и поезд","t":"s","fin":[54,-18,66,-17],"note":"поезд стоит пн–сб; товарный вагон рядом"},{"n":"Поле: полоса 1","t":"f","g":"bf","c":"#e6c86a","fin":[56,0,66,2],"note":"большое поле 10×8: 4 полосы по 2 ряда, открываются улучшением"},{"n":"Поле: полоса 2","t":"f","g":"bf","c":"#8fcf6a","fin":[56,2,66,4]},{"n":"Поле: полоса 3","t":"f","g":"bf","c":"#f3d34a","fin":[56,4,66,6]},{"n":"Поле: полоса 4","t":"f","g":"bf","c":"#a98ad8","fin":[56,6,66,8]},{"n":"Гараж","t":"b","g":"gar","fin":[58,12,62,16],"note":"в игре 3×3, итог 4×4"},{"n":"Площадка у гаража","t":"s","g":"gar","fin":[57,16,62,18],"note":"5×2, трактор стоит посередине"},{"n":"Тюки","t":"d","g":"gar","fin":[63,13,64,14]},{"n":"Овчарня","t":"b","g":"fold","fin":[69,2,72,5]},{"n":"Загон овец","t":"p","g":"fold","fin":[69,5,75,10],"note":"5×4 → итог 6×5"},{"n":"Зал","t":"b","g":"rs","fin":[-12,14,-9,17],"note":"★0–1: 3 клетки, ★2: 4 (4-я клетка — начало пристройки)"},{"n":"Пристройка","t":"b","g":"rs","fin":[-9,14,-6,19],"note":"★3: 3×5, под прямым углом к залу"},{"n":"Веранда","t":"s","g":"rs","fin":[-13,17,-9,21],"note":"4×4; ★5 — горшки с цветами"},{"n":"Коптильня","t":"b","fin":[34,34,37,37]},{"n":"Гостевой домик","t":"b","lv":[33,99],"fin":[34,41,38,44]},{"n":"Мостки","t":"s","g":"pier","fin":[41,41,47,42],"note":"дед Матвей у конца мостков"},{"n":"Лодка","t":"d","g":"pier","fin":[43,43,45,44]},{"n":"Камыши","t":"d","g":"pier","fin":[41,38,45,40]},{"n":"Палатка 1","t":"s","g":"fair","fin":[4,33,6,35]},{"n":"Палатка 2","t":"s","g":"fair","fin":[7,33,9,35]},{"n":"Палатка 3","t":"s","g":"fair","fin":[18,37,20,39]},{"n":"Палатка 4","t":"s","g":"fair","fin":[5,37,7,39]},{"n":"Палатка 5","t":"s","g":"fair","fin":[8,37,10,39]},{"n":"Палатка 6","t":"s","g":"fair","fin":[21,37,23,39]},{"n":"Палатка 7","t":"s","g":"fair","fin":[5,41,7,43]},{"n":"Палатка 8","t":"s","g":"fair","fin":[21,41,23,43]},{"n":"Помост","t":"s","g":"fair","fin":[5,45,8,49]},{"n":"Колесо (площадка)","t":"s","g":"fair","fin":[12,46,16,50]}],"spines":[[6,-2,7,28],[6,9,54,10],[15,0,16,27],[6,17,16,18],[11,17,12,22],[11,22,12,25,0,32],[11,25,12,28],[-32,-2,48,-1],[-4,-2,-3,28],[54,-13,55,20],[56,8,66,9],[39,30,40,45],[10,30,13,34]],"river":[49,-22,51,37],"road":[-32,28,72,30],"lake":{"x":50,"y":42,"rx":6.6,"ry":5.2},"bridges":[[49,9,51,10],[49,28,51,30]],"marks":[[11.5,27.6,"арка фермы"],[11.5,33.4,"арка ярмарки"]]};
+const KEY = 'farm-map-editor-v5', A_ = 12, B_ = 6, X0 = -34, Y0 = -24, WC = 110, HC = 78;   // клетка — ромб 24×12, как в игре (2:1)
 const $ = id => document.getElementById(id);
 const COL = { b: ['#e9b872', '#8a5a26'], p: ['#cfe3a2', '#6c8f3a'], f: ['#b98a5a', '#6e4a2a'], s: ['#d9d3c4', '#8a8372'], d: ['#e6e0cf', '#9a9078'], a: ['#d6ecc0', '#6c8f3a'], m: ['#9a7b5a', '#6e4a2a'] }, TN = { b: 'постройка', p: 'загон/пастбище', f: 'грядки/поле', s: 'площадка', d: 'мелочь', a: 'сетка (деревья/ульи)', m: 'лужа' };
 let M = null, sel = null, zoom = .8, uid = 100, drag = null;
-const fresh = () => ({ items: D.items.map((i, k) => ({ id: 'i' + k, n: i.n, t: i.t, g: i.g || '', c: i.c || '', step: i.step || 0, rows: i.rows || null, col0: i.col0 || '', note: i.note || '', r: [...i.fin] })), zones: D.zones.map((z, k) => ({ id: 'z' + k, n: z.n, r: [...z.fin] })) });
+const fresh = () => ({ items: D.items.map((i, k) => ({ id: 'i' + k, n: i.n, t: i.t, g: i.g || '', c: i.c || '', step: i.step || 0, rows: i.rows || null, col0: i.col0 || '', note: i.note || '', lv: i.lv || null, r: [...i.fin] })), zones: D.zones.map((z, k) => ({ id: 'z' + k, n: z.n, r: [...z.fin] })) });
 try { M = JSON.parse(localStorage.getItem(KEY)); if (!M || !M.items || !M.zones) M = null; } catch (e) { M = null; }
 M = M || fresh();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) {} };
 // мир → экран (изометрия 2:1): клетка (x, y) — ромб, верхний угол в P(x, y)
-const OX = -(X0 - Y0 - HC) * A_, OY = -(X0 + Y0) * B_, SW = (WC + HC) * A_, SH = (WC + HC) * B_;
-const P = (x, y) => [((x - y) * A_ + OX).toFixed(1), ((x + y) * B_ + OY).toFixed(1)];
+let TOPV = false, OX, OY, SW, SH; const CT = 16;   // вид сверху: клетка 16×16
+const setProj = () => { if (TOPV) { OX = 0; OY = 0; SW = WC * CT; SH = HC * CT; } else { OX = -(X0 - Y0 - HC) * A_; OY = -(X0 + Y0) * B_; SW = (WC + HC) * A_; SH = (WC + HC) * B_; } }; setProj();
+const P = (x, y) => TOPV ? [((x - X0) * CT).toFixed(1), ((y - Y0) * CT).toFixed(1)] : [((x - y) * A_ + OX).toFixed(1), ((x + y) * B_ + OY).toFixed(1)];
+const unP = (sx, sy) => TOPV ? [sx / CT + X0, sy / CT + Y0] : [((sx - OX) / A_ + (sy - OY) / B_) / 2, ((sy - OY) / B_ - (sx - OX) / A_) / 2];
+const PA = () => M.pa || (M.pa = {}), PD = () => M.pd || (M.pd = {});   // дорожки, дорисованные и стёртые вручную
 const pt = (x, y) => P(x, y).join(','), cen = r => P((r[0] + r[2]) / 2, (r[1] + r[3]) / 2).map(Number);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const gap = (A, B) => Math.max(0, A[0] - B[2], B[0] - A[2], A[1] - B[3], B[1] - A[3]);
@@ -50,11 +68,15 @@ const ov = (A, B) => A[0] < B[2] && B[0] < A[2] && A[1] < B[3] && B[1] < A[3];
 const cellsOf = r => { const o = []; for (let x = Math.floor(r[0]); x < Math.ceil(r[2]); x++) for (let y = Math.floor(r[1]); y < Math.ceil(r[3]); y++) o.push([x, y]); return o; };
 const K = (x, y) => x + ',' + y, inR = (r, x, y) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
 const poly = (r, fill, ex = '') => `<polygon points="${pt(r[0], r[1])} ${pt(r[2], r[1])} ${pt(r[2], r[3])} ${pt(r[0], r[3])}" fill="${fill}" ${ex}/>`;
-const spineSet = new Set(), roadSet = new Set(), riverSet = new Set();
-D.spines.forEach(r => cellsOf(r).forEach(([x, y]) => spineSet.add(K(x, y)))); cellsOf(D.road).forEach(([x, y]) => roadSet.add(K(x, y))); cellsOf(D.river).forEach(([x, y]) => riverSet.add(K(x, y)));
+const roadSet = new Set(), riverSet = new Set();
+const LVL = () => { const v = +$('lv').value; return v >= 40 ? 99 : v; };
+const vis = (lv, l = LVL()) => !lv || (lv[0] <= l && l <= lv[1]);
+const spCells = l => { const s = new Set(); D.spines.forEach(r => { if (vis(r.length > 4 ? [r[4], r[5]] : null, l)) cellsOf(r).forEach(([x, y]) => s.add(K(x, y))); }); Object.keys(PA()).forEach(k => s.add(k)); Object.keys(PD()).forEach(k => s.delete(k)); return s; };
+cellsOf(D.road).forEach(([x, y]) => roadSet.add(K(x, y))); cellsOf(D.river).forEach(([x, y]) => riverSet.add(K(x, y)));
 
 function analyse() {
-  const warn = new Set(), I = M.items, pairs = [];
+  const Lc = LVL(), warn = new Set(), I = M.items.filter(i => vis(i.lv, Lc)), pairs = [], sp = spCells(Lc);
+  for (const i of I) if (cellsOf(i.r).some(([x, y]) => sp.has(K(x, y)))) { warn.add(i.id); pairs.push([i.n, 'дорожка', -1]); }
   for (let a = 0; a < I.length; a++) for (let b = a + 1; b < I.length; b++) { if (I[a].g && I[a].g === I[b].g) continue;
     const need = I[a].t === 'd' || I[b].t === 'd' ? 1 : 3, g = ov(I[a].r, I[b].r) ? -1 : gap(I[a].r, I[b].r); if (g < need) { warn.add(I[a].id); warn.add(I[b].id); pairs.push([I[a].n, I[b].n, g]); } }
   const solid = new Set(); I.forEach(i => cellsOf(i.r).forEach(([x, y]) => solid.add(K(x, y))));
@@ -64,63 +86,72 @@ function analyse() {
     const pen = I.find(j => j !== i && (j.t === 'p' || j.t === 's') && inR(j.r, sx, sy)); if (pen) { sy = pen.r[3]; sx = Math.floor((pen.r[0] + pen.r[2]) / 2); }
     doors.push([sx, sy, !!pen]);
     const q = [[sx, sy]], prev = new Map([[K(sx, sy), null]]); let head = 0, end = null;
-    while (head < q.length) { const [x, y] = q[head++]; if (spineSet.has(K(x, y)) || roadSet.has(K(x, y))) { end = [x, y]; break; }
+    while (head < q.length) { const [x, y] = q[head++]; if (sp.has(K(x, y)) || roadSet.has(K(x, y))) { end = [x, y]; break; }
       for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const nx = x + dx, ny = y + dy, k = K(nx, ny);
         if (prev.has(k) || solid.has(k) || riverSet.has(k) || nx < X0 || ny < Y0 || nx > X0 + WC || ny > Y0 + HC) continue; prev.set(k, [x, y]); q.push([nx, ny]); } }
     if (!end) { lost.push(i.n); continue; }
     for (let c = end; c; c = prev.get(K(c[0], c[1]))) paths.add(K(c[0], c[1]));
   }
-  return { warn, pairs, paths, doors, lost };
+  return { warn, pairs, paths, doors, lost, sp };
 }
 
 function render() {
   const A = analyse(), L = [];
   L.push(`<defs><pattern id="tile" patternUnits="userSpaceOnUse" x="${OX - A_}" y="${OY}" width="${2 * A_}" height="${2 * B_}"><rect width="${2 * A_}" height="${2 * B_}" fill="#a9c98a"/><polygon points="${A_},0 ${2 * A_},${B_} ${A_},${2 * B_} 0,${B_}" fill="#b9d89a"/></pattern></defs>`);
-  L.push(poly([X0, Y0, X0 + WC, Y0 + HC], 'url(#tile)'));
+  L.push(poly([X0, Y0, X0 + WC, Y0 + HC], TOPV ? '#aecf90' : 'url(#tile)'));
   for (let x = X0; x <= X0 + WC; x += 10) L.push(`<line x1="${P(x, Y0)[0]}" y1="${P(x, Y0)[1]}" x2="${P(x, Y0 + HC)[0]}" y2="${P(x, Y0 + HC)[1]}" stroke="${x === 0 ? '#2a6' : 'rgba(40,80,30,.25)'}" stroke-width="${x === 0 ? 1.2 : .7}"/><text x="${P(x, Y0)[0]}" y="${+P(x, Y0)[1] - 2}" font-size="8" fill="#3b5a22">x${x}</text>`);
   for (let y = Y0; y <= Y0 + HC; y += 10) L.push(`<line x1="${P(X0, y)[0]}" y1="${P(X0, y)[1]}" x2="${P(X0 + WC, y)[0]}" y2="${P(X0 + WC, y)[1]}" stroke="${y === 0 ? '#2a6' : 'rgba(40,80,30,.25)'}" stroke-width="${y === 0 ? 1.2 : .7}"/><text x="${+P(X0, y)[0] - 2}" y="${+P(X0, y)[1] - 2}" font-size="8" fill="#3b5a22" text-anchor="end">y${y}</text>`);
   L.push(poly(D.road, '#b9b3a3'), poly(D.river, '#a9d3ea'));
   const lk = D.lake, lp = []; for (let k = 0; k < 40; k++) { const t = k / 40 * Math.PI * 2; lp.push(pt(lk.x + Math.cos(t) * lk.rx, lk.y + Math.sin(t) * lk.ry)); }
   L.push(`<polygon points="${lp.join(' ')}" fill="#a9d3ea"/><text x="${cen([lk.x, lk.y, lk.x, lk.y])[0]}" y="${cen([lk.x, lk.y, lk.x, lk.y])[1]}" font-size="9" text-anchor="middle" fill="#2c6d92">озеро</text><text x="${cen([0, D.road[1] + 1, 0, D.road[1] + 1])[0]}" y="${cen([0, D.road[1] + 1, 0, D.road[1] + 1])[1]}" font-size="8" fill="#fff">дорога</text><text x="${cen([D.river[0] + 1, -8, D.river[0] + 1, -8])[0]}" y="${cen([D.river[0] + 1, -8, D.river[0] + 1, -8])[1]}" font-size="8" fill="#2c6d92">река</text>`);
-  if ($('cPaths').checked) { D.spines.forEach(r => cellsOf(r).forEach(([x, y]) => L.push(poly([x, y, x + 1, y + 1], '#d8c79a')))); A.paths.forEach(k => { if (spineSet.has(k) || roadSet.has(k)) return; const [x, y] = k.split(',').map(Number); L.push(poly([x, y, x + 1, y + 1], '#e8d27a')); }); }
+  if ($('cPaths').checked) { A.sp.forEach(k => { const [x, y] = k.split(',').map(Number); L.push(poly([x, y, x + 1, y + 1], '#d8c79a')); }); A.paths.forEach(k => { if (A.sp.has(k) || roadSet.has(k) || PD()[k]) return; const [x, y] = k.split(',').map(Number); L.push(poly([x, y, x + 1, y + 1], '#e8d27a')); }); }
   D.bridges.forEach(r => L.push(poly(r, '#b08050', 'stroke="#6e4a2a"')));
   for (const z of M.zones) { const s = sel === z.id, tp = P(z.r[0], z.r[1]).map(Number);
     L.push(poly(z.r, 'none', `stroke="${s ? '#c98f1c' : '#2f6b2a'}" stroke-width="${s ? 2.4 : 1.2}" stroke-dasharray="5 3" pointer-events="none"`));
     const w = 24 + z.n.length * 5.4; L.push(`<g class="zt" data-id="${z.id}"><rect x="${tp[0] - w / 2}" y="${tp[1] - 13}" width="${w}" height="14" rx="4" fill="${s ? '#ffe27a' : '#e6f0d0'}" stroke="${s ? '#c98f1c' : '#2f6b2a'}"/><text x="${tp[0]}" y="${tp[1] - 3}" font-size="9" fill="#2f4f20" font-weight="700" text-anchor="middle" pointer-events="none">${esc(z.n)}</text></g>`); }
-  if ($('cHalo').checked) M.items.filter(i => i.t === 'b').forEach(i => L.push(poly([i.r[0] - 1, i.r[1] - 1, i.r[2] + 1, i.r[3] + 1], '#fff', 'fill-opacity=".3" stroke="#c0623a" stroke-width=".8" stroke-dasharray="2 2" pointer-events="none"')));
-  for (const i of [...M.items].sort((p, q) => p.r[0] + p.r[1] + p.r[2] + p.r[3] - (q.r[0] + q.r[1] + q.r[2] + q.r[3]))) {
+  if ($('cHalo').checked) M.items.filter(i => i.t === 'b' && vis(i.lv)).forEach(i => L.push(poly([i.r[0] - 1, i.r[1] - 1, i.r[2] + 1, i.r[3] + 1], '#fff', 'fill-opacity=".3" stroke="#c0623a" stroke-width=".8" stroke-dasharray="2 2" pointer-events="none"')));
+  for (const i of M.items.filter(i => vis(i.lv)).sort((p, q) => p.r[0] + p.r[1] + p.r[2] + p.r[3] - (q.r[0] + q.r[1] + q.r[2] + q.r[3]))) {
     const [fill0, st] = COL[i.t] || COL.b, fill = i.c || fill0, bad = A.warn.has(i.id), s = sel === i.id, [cx, cy] = cen(i.r), wc = i.r[2] - i.r[0], hc = i.r[3] - i.r[1], f = Math.max(6, Math.min(10, (wc + hc) * A_ * .8 / (i.n.length * .62)));
     let inner = '';
     if (i.t === 'f') for (let y = Math.ceil(i.r[1]) + 1; y < i.r[3]; y++) inner += `<line x1="${P(i.r[0], y)[0]}" y1="${P(i.r[0], y)[1]}" x2="${P(i.r[2], y)[0]}" y2="${P(i.r[2], y)[1]}" stroke="rgba(0,0,0,.2)"/>`;
     if (i.t === 'a') { const k = i.step || 1; let ry = 0; for (let y = i.r[1]; y + k <= i.r[3]; y += k, ry++) { let c = 0; for (let x = i.r[0]; x + k <= i.r[2]; x += k, c++) { const col = (c === 0 && i.col0) || (i.rows && i.rows[ry % i.rows.length]) || '#6c8f3a', q = cen([x, y, x + k, y + k]); inner += k > 1 ? `<ellipse cx="${q[0]}" cy="${q[1] - 6}" rx="${A_ * .75}" ry="${A_ * .7}" fill="${col}" stroke="#3b5a22" stroke-width=".9"/><rect x="${q[0] - 1.2}" y="${q[1] - 1}" width="2.4" height="5" fill="#6b4a2a"/>` : `<polygon points="${P(x + .5, y + .1)} ${P(x + .9, y + .5)} ${P(x + .5, y + .9)} ${P(x + .1, y + .5)}" fill="${col}" stroke="#8a6a10" stroke-width=".9"/>`; } } }
-    const h = i.t === 'b' ? 9 : 0;   // здания чуть приподняты — видны стены
+    const h = i.t === 'b' && !TOPV ? 9 : 0;   // здания чуть приподняты — видны стены
     let walls = '';
     if (h) { const a1 = P(i.r[0], i.r[3]), b1 = P(i.r[2], i.r[3]), c1 = P(i.r[2], i.r[1]); walls = `<polygon points="${a1[0]},${a1[1]} ${b1[0]},${b1[1]} ${b1[0]},${b1[1] - h} ${a1[0]},${a1[1] - h}" fill="${st}" fill-opacity=".55"/><polygon points="${b1[0]},${b1[1]} ${c1[0]},${c1[1]} ${c1[0]},${c1[1] - h} ${b1[0]},${b1[1] - h}" fill="${st}" fill-opacity=".8"/>`; }
     L.push(`<g class="it" data-id="${i.id}" transform="translate(0,${-h})">${walls ? `<g transform="translate(0,${h})">${walls}</g>` : ''}${poly(i.r, fill, `fill-opacity="${i.t === 'a' ? .5 : 1}" stroke="${bad ? '#d81b1b' : s ? '#1d6fd1' : st}" stroke-width="${bad || s ? 2.6 : 1.3}"`)}${inner}<text x="${cx}" y="${cy + (i.t === 'a' ? -(hc * B_) - 4 : f / 3)}" font-size="${f}" text-anchor="middle" fill="#2b1d0c" paint-order="stroke" stroke="#fff" stroke-width="2.4" pointer-events="none">${esc(i.n)}</text></g>`); }
   if ($('cPaths').checked) A.doors.forEach(([x, y, pen]) => { const q = cen([x, y, x + 1, y + 1]); L.push(`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="${pen ? '#2f8f4f' : '#c0392b'}" stroke="#fff" stroke-width="1" pointer-events="none"/>`); });
   D.marks.forEach(([x, y, t]) => { const q = P(x, y).map(Number); L.push(`<path d="M${q[0]} ${q[1] + 6} V${q[1] - 8} h9 l-2 3.5 l2 3.5 h-9" fill="#e05a4a" stroke="#7a2a20" stroke-width=".8" pointer-events="none"/><text x="${q[0] + 11}" y="${q[1] - 2}" font-size="7" fill="#7a2a20" pointer-events="none">${t}</text>`); });
-  const o = cur(); if (o) for (const [h, hx, hy] of [['nw', o.r[0], o.r[1]], ['ne', o.r[2], o.r[1]], ['sw', o.r[0], o.r[3]], ['se', o.r[2], o.r[3]]]) { const q = P(hx, hy).map(Number); L.push(`<circle class="hd" data-h="${h}" cx="${q[0]}" cy="${q[1]}" r="6.5" fill="#1d6fd1" stroke="#fff" stroke-width="1.6"/>`); }
+  const o = cur(); if (o) { const c0 = cen(o.r); for (const [h, hx, hy] of [['nw', o.r[0], o.r[1]], ['ne', o.r[2], o.r[1]], ['sw', o.r[0], o.r[3]], ['se', o.r[2], o.r[3]]]) { const q = P(hx, hy).map(Number), vx = q[0] - c0[0], vy = q[1] - c0[1], ln = Math.hypot(vx, vy) || 1, ox = q[0] + vx / ln * 8, oy = q[1] + vy / ln * 8; L.push(`<line x1="${q[0]}" y1="${q[1]}" x2="${ox}" y2="${oy}" stroke="#1d6fd1" stroke-width="1.2" pointer-events="none"/><circle class="hd" data-h="${h}" cx="${ox}" cy="${oy}" r="5.5" fill="#1d6fd1" stroke="#fff" stroke-width="1.5"/>`); } }
   const svg = $('svg'); svg.setAttribute('viewBox', `0 0 ${SW} ${SH}`); svg.setAttribute('width', SW * zoom); svg.setAttribute('height', SH * zoom); svg.innerHTML = L.join('');
   const st = $('status'); st.className = A.pairs.length || A.lost.length ? 'bad' : '';
-  st.textContent = A.pairs.length || A.lost.length ? `⚠ тесно: ${A.pairs.length} пар` + (A.pairs.length ? ' (' + A.pairs.slice(0, 3).map(p => p[0] + '↔' + p[1]).join(', ') + (A.pairs.length > 3 ? '…' : '') + ')' : '') + (A.lost.length ? ` · нет пути: ${A.lost.join(', ')}` : '') : `✓ ${M.items.length} объектов, отступы в норме, ко всем дверям есть путь`;
-  $('tbl').innerHTML = '<tr><th>Объект</th><th>Размер</th><th>Где (x,y)</th><th>Группа</th></tr>' + M.items.map(i => `<tr data-id="${i.id}" class="${sel === i.id ? 'sel' : ''} ${A.warn.has(i.id) ? 'warn' : ''}"><td>${esc(i.n)}</td><td>${i.r[2] - i.r[0]}×${i.r[3] - i.r[1]}</td><td>${i.r[0]}, ${i.r[1]}</td><td>${esc(i.g || '')}</td></tr>`).join('');
+  st.textContent = A.pairs.length || A.lost.length ? `⚠ тесно: ${A.pairs.length} пар` + (A.pairs.length ? ' (' + A.pairs.slice(0, 3).map(p => p[0] + '↔' + p[1]).join(', ') + (A.pairs.length > 3 ? '…' : '') + ')' : '') + (A.lost.length ? ` · нет пути: ${A.lost.join(', ')}` : '') : `✓ ${M.items.filter(i => vis(i.lv)).length} объектов на этом этапе, отступы в норме, ко всем дверям есть путь`;
+  $('tbl').innerHTML = '<tr><th>Объект</th><th>Размер</th><th>Где (x,y)</th><th>Группа</th><th>⭐</th></tr>' + M.items.map(i => `<tr data-id="${i.id}" style="${vis(i.lv) ? '' : 'opacity:.4'}" class="${sel === i.id ? 'sel' : ''} ${A.warn.has(i.id) ? 'warn' : ''}"><td>${esc(i.n)}</td><td>${i.r[2] - i.r[0]}×${i.r[3] - i.r[1]}</td><td>${i.r[0]}, ${i.r[1]}</td><td>${esc(i.g || '')}</td><td>${i.lv ? i.lv[0] + '–' + (i.lv[1] >= 99 ? '∞' : i.lv[1]) : ''}</td></tr>`).join('');
 }
 const cur = () => M.items.find(i => i.id === sel) || M.zones.find(z => z.id === sel);
 function panel() {
   const o = cur(), p = $('panel'); if (!o) { p.innerHTML = '<span>Тяни пустое место — двигаешь карту; колесо мыши или щипок — масштаб. Нажми на блок или заголовок зоны: тяни — переместить, угловые кружки — растянуть.</span>'; return; }
   const isI = !!o.t; const grp = isI && o.g ? M.items.filter(q => q.g === o.g).length : 0;
   p.innerHTML = `<input type="text" id="pn" value="${esc(o.n)}" placeholder="название">` + (isI ? `<select id="pt">${Object.keys(TN).map(k => `<option value="${k}" ${o.t === k ? 'selected' : ''}>${TN[k]}</option>`).join('')}</select>` : '') +
-    `<label>x<input type="number" id="px" value="${o.r[0]}"></label><label>y<input type="number" id="py" value="${o.r[1]}"></label><label>ширина<input type="number" id="pw" min="1" value="${o.r[2] - o.r[0]}"></label><label>глубина<input type="number" id="ph" min="1" value="${o.r[3] - o.r[1]}"></label>` + (o.t === 'a' ? `<label>шаг<input type="number" id="pstep" min="1" value="${o.step || 1}"></label>` : '') + (isI ? '<button class="gray" id="pc">Копия</button>' : '') + '<button class="red" id="pd">Удалить</button>' + (o.note ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">ℹ ${esc(o.note)}</div>` : '') + (grp > 1 ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">Часть группы «${esc(o.g)}» (${grp} шт.): при переносе двигается вся группа, при растягивании — только эта часть.</div>` : '');
+    `<label>x<input type="number" id="px" value="${o.r[0]}"></label><label>y<input type="number" id="py" value="${o.r[1]}"></label><label>ширина<input type="number" id="pw" min="1" value="${o.r[2] - o.r[0]}"></label><label>глубина<input type="number" id="ph" min="1" value="${o.r[3] - o.r[1]}"></label>` + (isI ? `<label title="пусто = всегда">с ⭐<input type="number" id="plf" value="${o.lv ? o.lv[0] : ''}" style="width:46px"></label><label>до ⭐<input type="number" id="plt" value="${o.lv && o.lv[1] < 99 ? o.lv[1] : ''}" style="width:46px"></label>` : '') + (o.t === 'a' ? `<label>шаг<input type="number" id="pstep" min="1" value="${o.step || 1}"></label>` : '') + (isI ? '<button class="gray" id="pc">Копия</button>' : '') + '<button class="red" id="pd">Удалить</button>' + (o.note ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">ℹ ${esc(o.note)}</div>` : '') + (grp > 1 ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">Часть группы «${esc(o.g)}» (${grp} шт.): при переносе двигается вся группа, при растягивании — только эта часть.</div>` : '');
   $('pn').oninput = e => { o.n = e.target.value; save(); render(); };
   if (isI) $('pt').onchange = e => { o.t = e.target.value; save(); render(); };
   const apply = () => { const x = +$('px').value, y = +$('py').value, w = Math.max(1, +$('pw').value), h = Math.max(1, +$('ph').value); o.r = [x, y, x + w, y + h]; save(); render(); };
   ['px', 'py', 'pw', 'ph'].forEach(id => $(id).onchange = apply);
+  if (isI) $('plf').onchange = $('plt').onchange = () => { const f = $('plf').value, t = $('plt').value; o.lv = f === '' && t === '' ? null : [f === '' ? 0 : +f, t === '' ? 99 : +t]; save(); render(); };
   if (o.t === 'a') $('pstep').onchange = e => { o.step = Math.max(1, +e.target.value); save(); render(); };
   $('pd').onclick = () => { M.items = M.items.filter(i => i !== o); M.zones = M.zones.filter(z => z !== o); sel = null; save(); render(); panel(); };
   if (isI) $('pc').onclick = () => { const c = { ...o, id: 'n' + uid++, n: o.n + ' (копия)', g: '', r: [o.r[0] + 2, o.r[1] + 2, o.r[2] + 2, o.r[3] + 2] }; M.items.push(c); sel = c.id; save(); render(); panel(); };
 }
 function select(id) { sel = id; render(); panel(); }
-const svg = $('svg'), toCell = e => { const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; const t = q.matrixTransform(svg.getScreenCTM().inverse()), X = t.x - OX, Y = t.y - OY; return [(X / A_ + Y / B_) / 2, (Y / B_ - X / A_) / 2]; };
+const svg = $('svg'), toCell = e => { const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; const t = q.matrixTransform(svg.getScreenCTM().inverse()); return unP(t.x, t.y); };
+let tool = 'move', painting = null;
+function paintAt(e) {   // рисуем/стираем клетки дорожки (с заполнением между двумя точками мыши)
+  const [cx, cy] = toCell(e), c = [Math.floor(cx), Math.floor(cy)], a = painting.last || c, n = Math.max(Math.abs(c[0] - a[0]), Math.abs(c[1] - a[1]), 1); painting.last = c; let ch = false;
+  for (let i = 0; i <= n; i++) { const x = Math.round(a[0] + (c[0] - a[0]) * i / n), y = Math.round(a[1] + (c[1] - a[1]) * i / n), k = K(x, y); if (x < X0 || y < Y0 || x >= X0 + WC || y >= Y0 + HC) continue;
+    if (tool === 'draw') { if (riverSet.has(k)) continue; if (PD()[k]) { delete PD()[k]; ch = true; } if (!PA()[k] && !spBase.has(k)) { PA()[k] = 1; ch = true; } }
+    else { if (PA()[k]) { delete PA()[k]; ch = true; } if (!PD()[k]) { PD()[k] = 1; ch = true; } } }
+  if (ch && !raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+const spBase = new Set(); D.spines.forEach(r => cellsOf(r).forEach(([x, y]) => spBase.add(K(x, y))));
 const wrap = $('wrap'), ptrs = new Map(); let pan = null, pinch = null, raf = 0;
 function applyZoom(z, cx, cy) {   // масштаб с неподвижной точкой под курсором/пальцами
   z = Math.max(.25, Math.min(3, z)); const r = wrap.getBoundingClientRect(), ax = cx - r.left, ay = cy - r.top, wx = (wrap.scrollLeft + ax) / zoom, wy = (wrap.scrollTop + ay) / zoom;
@@ -128,16 +159,18 @@ function applyZoom(z, cx, cy) {   // масштаб с неподвижной т
 svg.addEventListener('pointerdown', e => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; pinch = { d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, z0: zoom }; drag = null; pan = null; return; }
+  if (tool !== 'move') { painting = { last: null }; svg.setPointerCapture(e.pointerId); e.preventDefault(); paintAt(e); return; }
   const hd = e.target.closest('[data-h]'), it = e.target.closest('[data-id]'); const [cx, cy] = toCell(e);
   if (hd && cur()) { drag = { mode: hd.dataset.h, o: cur(), r0: [...cur().r], cx, cy }; }
   else if (it) { const o = M.items.find(i => i.id === it.dataset.id) || M.zones.find(z => z.id === it.dataset.id); if (sel !== o.id) { sel = o.id; panel(); }
-    drag = { mode: 'move', o, r0: [...o.r], cx, cy, carry: !o.t ? ($('cCarry').checked ? M.items.filter(i => i.r[0] >= o.r[0] && i.r[1] >= o.r[1] && i.r[2] <= o.r[2] && i.r[3] <= o.r[3]).map(i => [i, [...i.r]]) : []) : (o.g && $('cGrp').checked ? M.items.filter(i => i !== o && i.g === o.g).map(i => [i, [...i.r]]) : []) }; }
+    drag = { mode: 'move', o, r0: [...o.r], cx, cy, carry: !o.t ? ($('cCarry').checked ? M.items.filter(i => i.r[0] >= o.r[0] && i.r[1] >= o.r[1] && i.r[2] <= o.r[2] && i.r[3] <= o.r[3]).map(i => [i, [...i.r]]) : []) : (o.g && o.t !== 'd' && $('cGrp').checked ? M.items.filter(i => i !== o && i.g === o.g && i.t !== 'd' && vis(i.lv)).map(i => [i, [...i.r]]) : []) }; }
   else { pan = { x: e.clientX, y: e.clientY, l: wrap.scrollLeft, t: wrap.scrollTop, moved: false }; svg.style.cursor = 'grabbing'; }   // пустое место — тащим карту
   svg.setPointerCapture(e.pointerId); e.preventDefault();
 });
 svg.addEventListener('pointermove', e => {
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && ptrs.size >= 2) { const [p, q] = [...ptrs.values()]; applyZoom(pinch.z0 * Math.hypot(p.x - q.x, p.y - q.y) / pinch.d0, (p.x + q.x) / 2, (p.y + q.y) / 2); return; }
+  if (painting) { paintAt(e); return; }
   if (pan) { const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true; wrap.scrollLeft = pan.l - dx; wrap.scrollTop = pan.t - dy; return; }
   if (!drag) return; const [cx, cy] = toCell(e), dx = Math.round(cx - drag.cx), dy = Math.round(cy - drag.cy), r = [...drag.r0], m = drag.mode;
   if (m === 'move') { r[0] += dx; r[2] += dx; r[1] += dy; r[3] += dy; drag.carry.forEach(([i, r0]) => i.r = [r0[0] + dx, r0[1] + dy, r0[2] + dx, r0[3] + dy]); }
@@ -146,6 +179,7 @@ svg.addEventListener('pointermove', e => {
 });
 const endDrag = e => {
   if (e) ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; svg.style.cursor = '';
+  if (painting) { painting = null; save(); render(); return; }
   if (pan) { const click = !pan.moved; pan = null; if (click && sel) { sel = null; panel(); render(); } return; }   // клик по пустому месту снимает выделение
   if (!drag) return; drag = null; save(); render(); panel(); };
 svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
@@ -154,12 +188,150 @@ $('tbl').addEventListener('click', e => { const tr = e.target.closest('tr[data-i
 const mid = () => { const r = wrap.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 $('zm').onclick = () => applyZoom(zoom / 1.25, ...mid()); $('zp').onclick = () => applyZoom(zoom * 1.25, ...mid());
 ['cPaths', 'cHalo'].forEach(id => $(id).onchange = render);
-const center = () => { const w = $('wrap'), X = (w.scrollLeft + w.clientWidth / 2) / zoom - OX, Y = (w.scrollTop + w.clientHeight / 2) / zoom - OY; return [Math.round((X / A_ + Y / B_) / 2), Math.round((Y / B_ - X / A_) / 2)]; };
+const setTool = t => { tool = t; $('tMove').style.background = t === 'move' ? '' : ''; [['tMove', 'move'], ['tDraw', 'draw'], ['tErase', 'erase']].forEach(([id, k]) => { $(id).className = k === t ? '' : 'gray'; }); svg.style.cursor = t === 'move' ? '' : 'crosshair'; if (t !== 'move') { $('cPaths').checked = true; render(); } };
+$('tMove').onclick = () => setTool('move'); $('tDraw').onclick = () => setTool('draw'); $('tErase').onclick = () => setTool('erase');
+$('tTop').onclick = () => { const c = center(); TOPV = !TOPV; setProj(); $('tTop').textContent = TOPV ? '📐 Изометрия' : '🗺 Вид сверху'; render(); const q = P(c[0], c[1]).map(Number); wrap.scrollLeft = q[0] * zoom - wrap.clientWidth / 2; wrap.scrollTop = q[1] * zoom - wrap.clientHeight / 2; };
+$('lv').oninput = () => { $('lvt').textContent = +$('lv').value >= 40 ? 'финал' : $('lv').value; render(); };
+const center = () => { const w = $('wrap'), c = unP((w.scrollLeft + w.clientWidth / 2) / zoom, (w.scrollTop + w.clientHeight / 2) / zoom); return [Math.round(c[0]), Math.round(c[1])]; };
 $('addI').onclick = () => { const [x, y] = center(), o = { id: 'n' + uid++, n: 'Новый объект', t: 'b', g: '', r: [x, y, x + 3, y + 3] }; M.items.push(o); sel = o.id; save(); render(); panel(); };
 $('addZ').onclick = () => { const [x, y] = center(), o = { id: 'z' + uid++, n: 'Новая зона', r: [x, y, x + 10, y + 8] }; M.zones.push(o); sel = o.id; save(); render(); panel(); };
 $('rs').onclick = () => { if ($('rs').dataset.s !== '1') { $('rs').dataset.s = '1'; $('rs').textContent = 'Точно сбросить?'; setTimeout(() => { $('rs').dataset.s = ''; $('rs').textContent = 'Сброс'; }, 3000); return; } $('rs').dataset.s = ''; $('rs').textContent = 'Сброс'; M = fresh(); sel = null; save(); render(); panel(); };
-$('cp').onclick = async () => { const txt = JSON.stringify({ zones: M.zones.map(z => ({ n: z.n, r: z.r })), items: M.items.map(i => ({ n: i.n, t: i.t, g: i.g || undefined, c: i.c || undefined, step: i.step || undefined, r: i.r })) }), out = $('out'); out.value = txt; out.style.display = 'block';
+$('cp').onclick = async () => { const txt = JSON.stringify({ zones: M.zones.map(z => ({ n: z.n, r: z.r })), pathsAdded: Object.keys(PA()), pathsErased: Object.keys(PD()), items: M.items.map(i => ({ n: i.n, t: i.t, g: i.g || undefined, c: i.c || undefined, step: i.step || undefined, lv: i.lv || undefined, r: i.r })) }), out = $('out'); out.value = txt; out.style.display = 'block';
   try { await navigator.clipboard.writeText(txt); $('cp').textContent = 'Скопировано ✓'; } catch (e) { out.select(); $('cp').textContent = 'Выдели и скопируй ↓'; } setTimeout(() => $('cp').textContent = 'Копировать', 2500); };
+// ===== 🚶 ПРОГУЛКА: блокинг в масштабе игры (клетка 64×32, фермер ~55 px, скорость 3,2×0,85 клетки/с) =====
+const WTW = 64, WTH = 32, WSPD = 3.2 * .85;
+const wk = { on: false, cam: { x: 0, y: 0 }, s: 1, pos: { x: 6.5, y: 18.5 }, path: [], follow: true, grid: null, A: null, info: '', t0: 0, plen: 0, ph: 0, last: 0 };
+const wsc = (x, y, z = 0) => [(x - y) * WTW / 2, (x + y) * WTH / 2 - z];
+const shadeC = (hex, k) => { const n = parseInt(hex.slice(1), 16); return '#' + [16, 8, 0].map(s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k))).toString(16).padStart(2, '0')).join(''); };
+const hashN = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
+const WALLS = ['#ead6ae', '#e6cba0', '#dcc7a2', '#efdcbc'], ROOFS = ['#b5523b', '#a64b36', '#8a5a44', '#6a7a86'];
+function wStyle(i) {
+  const N = i.n, big = i.r[2] - i.r[0] + i.r[3] - i.r[1];
+  const T = [[/Дом$/, 78, '#f0dfc0', '#b5523b'], [/Склад/, 60, '#c9523f', '#7d5a48'], [/Коровник/, 54, '#c9523f', '#7d5a48'], [/Вокзал/, 62, '#e9dcc0', '#6a7a86'], [/Мельница/, 86, '#ddd5c6', '#8a5a44'],
+    [/Теплица/, 30, '#cfe9ee', '#e3f3f5'], [/Курятник|Свинарник|Овчарня/, 38, '#d8b98a', '#9a6a4a'], [/Гараж/, 42, '#d9d4c8', '#6a7a86'], [/Зал|Пристройка/, 50, '#f2e4c4', '#b5523b'], [/Винодельня/, 50, '#d9c3a0', '#7a3b3b']];
+  for (const [re, h, wall, roof] of T) if (re.test(N)) return { h, wall, roof, glass: /Теплица/.test(N) };
+  const k = hashN(N); return { h: 36 + Math.min(14, big * 2), wall: WALLS[k % 4], roof: ROOFS[(k >> 3) % 4] };
+}
+const PROPH = [[/Мельница/, 0], [/Почтовый/, 24], [/Будка/, 16], [/Колодец/, 20], [/Скамейки/, 10], [/щит/, 46], [/Качели/, 42], [/Доска/, 34], [/Холодильник/, 30], [/Корыто/, 8], [/Клумба/, 5], [/Тюки/, 18], [/Лодка/, 6], [/Камыши/, 26]];
+const wh = n => { for (const [re, h] of PROPH) if (re.test(n)) return h; return 14; };
+const wpoly = (c, pts, fill, line) => { c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = 1.4; c.stroke(); } };
+
+function wkBuild() {   // сетка проходимости на выбранном этапе
+  const L = LVL(), I = M.items.filter(i => vis(i.lv, L)), g = new Uint8Array(WC * HC), at = (x, y) => (x - X0) + (y - Y0) * WC, set = (x, y) => { if (x >= X0 && x < X0 + WC && y >= Y0 && y < Y0 + HC) g[at(x, y)] = 1; };
+  for (const i of I) if ('bpfdm'.includes(i.t)) cellsOf(i.r).forEach(([x, y]) => set(x, y));
+  for (const i of I.filter(i => i.t === 'a')) { const k = i.step || 1; for (let y = i.r[1]; y + k <= i.r[3]; y += k) for (let x = i.r[0]; x + k <= i.r[2]; x += k) set(Math.floor(x + k / 2), Math.floor(y + k / 2)); }
+  cellsOf(D.river).forEach(([x, y]) => set(x, y)); D.bridges.forEach(r => cellsOf(r).forEach(([x, y]) => { if (x >= X0 && x < X0 + WC && y >= Y0 && y < Y0 + HC) g[at(x, y)] = 0; }));
+  for (let y = Y0; y < Y0 + HC; y++) for (let x = X0; x < X0 + WC; x++) { const dx = (x + .5 - D.lake.x) / D.lake.rx, dy = (y + .5 - D.lake.y) / D.lake.ry; if (dx * dx + dy * dy < 1) g[at(x, y)] = 1; }
+  wk.grid = g; wk.A = analyse(); wk.items = I;
+}
+const wfree = (x, y) => x >= X0 && x < X0 + WC && y >= Y0 && y < Y0 + HC && !wk.grid[(x - X0) + (y - Y0) * WC];
+function wnear(x, y) { if (wfree(x, y)) return [x, y]; for (let r = 1; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && wfree(x + dx, y + dy)) return [x + dx, y + dy]; return null; }
+function wdijk(sx, sy) {   // кратчайшие пути из клетки: 8 направлений, без срезания углов
+  const N = WC * HC, dist = new Float64Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), at = (x, y) => (x - X0) + (y - Y0) * WC, heap = [[0, at(sx, sy)]]; dist[at(sx, sy)] = 0;
+  const push = v => { heap.push(v); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { let m = k; const a = 2 * k + 1, b = a + 1; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+  while (heap.length) { const [d, id] = pop(); if (d > dist[id]) continue; const x = id % WC + X0, y = Math.floor(id / WC) + Y0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (!wfree(nx, ny)) continue; if (dx && dy && (!wfree(x + dx, y) || !wfree(x, y + dy))) continue;
+      const nd = d + (dx && dy ? 1.4142 : 1), nid = at(nx, ny); if (nd < dist[nid]) { dist[nid] = nd; prev[nid] = id; push([nd, nid]); } } }
+  return { dist, prev, at };
+}
+function wGo(tx, ty, name) {
+  const f = wnear(Math.floor(wk.pos.x), Math.floor(wk.pos.y)); if (!f) return; const t = wnear(tx, ty); if (!t) return;
+  const R = wdijk(f[0], f[1]), id = R.at(t[0], t[1]); if (R.dist[id] > 1e8) { wk.info = 'Туда не пройти (нет пути)'; return; }
+  const cells = []; for (let c = id; c !== -1; c = R.prev[c]) cells.push([c % WC + X0 + .5, Math.floor(c / WC) + Y0 + .5]); cells.reverse();
+  wk.path = cells.slice(1); wk.plen = R.dist[id]; wk.t0 = performance.now(); wk.name = name || ''; wk.info = `${name ? '«' + name + '»: ' : ''}${R.dist[id].toFixed(0)} клеток ≈ ${(R.dist[id] / WSPD).toFixed(1)} с`;
+}
+const wDoor = i => [Math.floor((i.r[0] + i.r[2]) / 2), i.r[3]];
+function wTimes() {   // время пешком от дверей дома до всех зданий
+  const home = wk.items.find(i => /Дом$/.test(i.n)); if (!home) return '';
+  const hd = wnear(...wDoor(home)), R = wdijk(hd[0], hd[1]);
+  const rows = wk.items.filter(i => i.t === 'b' && i !== home).map(i => { const d = wnear(...wDoor(i)); const dd = d ? R.dist[R.at(d[0], d[1])] : 1e9; return [i.n, dd]; }).sort((a, b) => a[1] - b[1]);
+  return '<b>От дома пешком:</b><br>' + rows.map(([n, d]) => `${esc(n)} — ${d > 1e8 ? 'нет пути' : (d / WSPD).toFixed(0) + ' с (' + d.toFixed(0) + ' кл.)'}`).join('<br>');
+}
+const wtile = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#6fa84c'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#7bb556'; x.beginPath(); x.moveTo(32, 0); x.lineTo(64, 16); x.lineTo(32, 32); x.lineTo(0, 16); x.fill(); return c; })();
+
+function wDrawBldg(c, i) {
+  const [x0, y0, x1, y1] = i.r, st = wStyle(i), h = st.h, S = wsc, ln = shadeC(st.wall, .6), w = x1 - x0, d = y1 - y0;
+  wpoly(c, [S(x0, y1, 0), S(x1, y1, 0), S(x1, y1, h), S(x0, y1, h)], st.wall, ln);
+  wpoly(c, [S(x1, y0, 0), S(x1, y1, 0), S(x1, y1, h), S(x1, y0, h)], shadeC(st.wall, .76), ln);
+  const dx = Math.floor((x0 + x1) / 2); wpoly(c, [S(dx + .2, y1, 0), S(dx + .8, y1, 0), S(dx + .8, y1, 26), S(dx + .2, y1, 26)], '#6b4a2a', '#3b2a14');
+  if (!st.glass) for (let k = 0; k < w; k++) { if (x0 + k === dx) continue; wpoly(c, [S(x0 + k + .3, y1, 18), S(x0 + k + .7, y1, 18), S(x0 + k + .7, y1, 32), S(x0 + k + .3, y1, 32)], '#9bc7e0', '#3b2a14'); }
+  const rh = Math.min(40, 12 + Math.min(w, d) * 7);
+  if (w >= d) { const ym = (y0 + y1) / 2;   // конёк вдоль x
+    wpoly(c, [S(x1, y0, h), S(x1, y1, h), S(x1, ym, h + rh)], shadeC(st.wall, .7), ln);
+    wpoly(c, [S(x0 - .15, y1 + .15, h), S(x1 + .15, y1 + .15, h), S(x1 + .15, ym, h + rh), S(x0 - .15, ym, h + rh)], st.roof, shadeC(st.roof, .6)); }
+  else { const xm = (x0 + x1) / 2;   // конёк вдоль y
+    wpoly(c, [S(x0, y1, h), S(x1, y1, h), S(xm, y1, h + rh)], shadeC(st.wall, 1), ln);
+    wpoly(c, [S(x1 + .15, y0 - .15, h), S(x1 + .15, y1 + .15, h), S(xm, y1 + .15, h + rh), S(xm, y0 - .15, h + rh)], shadeC(st.roof, .8), shadeC(st.roof, .55)); }
+}
+function wDrawBox(c, r, h, col) { const [x0, y0, x1, y1] = r, S = wsc, ln = shadeC(col, .55);
+  wpoly(c, [S(x0, y1, 0), S(x1, y1, 0), S(x1, y1, h), S(x0, y1, h)], col, ln); wpoly(c, [S(x1, y0, 0), S(x1, y1, 0), S(x1, y1, h), S(x1, y0, h)], shadeC(col, .76), ln); wpoly(c, [S(x0, y0, h), S(x1, y0, h), S(x1, y1, h), S(x0, y1, h)], shadeC(col, 1.08), ln); }
+function wFence(c, r) { const [x0, y0, x1, y1] = r, S = wsc; c.strokeStyle = '#9a7040'; c.lineWidth = 2;
+  for (const [a, b] of [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x0, y1], [x1, y1]], [[x0, y0], [x0, y1]]]) { for (const z of [7, 13]) { c.beginPath(); c.moveTo(...S(a[0], a[1], z)); c.lineTo(...S(b[0], b[1], z)); c.stroke(); }
+    const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; c.beginPath(); c.moveTo(...S(x, y, 0)); c.lineTo(...S(x, y, 15)); c.stroke(); } } }
+function wFarmer(c, x, y, moving, ph) {
+  const [sx, sy] = wsc(x, y), sw = moving ? Math.sin(ph * 9) : 0, bob = moving ? Math.abs(Math.sin(ph * 9)) * 2 : 0;
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(sx, sy, 13, 5, 0, 0, 7); c.fill();
+  c.strokeStyle = '#3b3f66'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(sx - 4, sy - 16 - bob); c.lineTo(sx - 4 + sw * 5, sy); c.moveTo(sx + 4, sy - 16 - bob); c.lineTo(sx + 4 - sw * 5, sy); c.stroke();
+  c.fillStyle = '#3f7fd4'; c.strokeStyle = '#1f3f6f'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(sx - 8, sy - 38 - bob, 16, 24, 5); c.fill(); c.stroke();
+  c.fillStyle = '#f1c8a0'; c.beginPath(); c.arc(sx, sy - 46 - bob, 8, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#e8c15a'; c.beginPath(); c.ellipse(sx, sy - 51 - bob, 13, 4.5, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.ellipse(sx, sy - 54 - bob, 7, 5, 0, 0, 7); c.fill(); c.stroke();
+}
+
+function wFrame(now) {
+  if (!wk.on) return; requestAnimationFrame(wFrame);
+  const cv = $('wc'), c = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), Wd = cv.clientWidth, Hd = cv.clientHeight; if (cv.width !== Wd * dpr || cv.height !== Hd * dpr) { cv.width = Wd * dpr; cv.height = Hd * dpr; }
+  const dt = Math.min(.1, (now - (wk.last || now)) / 1000); wk.last = now;
+  if (wk.path.length) { let left = WSPD * dt; while (left > 0 && wk.path.length) { const [tx, ty] = wk.path[0], dx = tx - wk.pos.x, dy = ty - wk.pos.y, dd = Math.hypot(dx, dy); if (dd <= left) { wk.pos.x = tx; wk.pos.y = ty; wk.path.shift(); left -= dd; } else { wk.pos.x += dx / dd * left; wk.pos.y += dy / dd * left; left = 0; } } wk.ph += dt; wk.face = Math.sign(wk.path.length ? wk.path[0][0] - wk.pos.x - (wk.path[0][1] - wk.pos.y) : 0) || wk.face || 1;
+    if (!wk.path.length) wk.info += ` — пришли за ${((now - wk.t0) / 1000).toFixed(1)} с`; }
+  const me = wsc(wk.pos.x, wk.pos.y); if (wk.follow) { wk.cam.x += (me[0] - wk.cam.x) * Math.min(1, dt * 5); wk.cam.y += (me[1] - 20 - wk.cam.y) * Math.min(1, dt * 5); }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#5d8f40'; c.fillRect(0, 0, cv.width, cv.height);
+  c.setTransform(wk.s * dpr, 0, 0, wk.s * dpr, (Wd / 2 - wk.cam.x * wk.s) * dpr, (Hd / 2 - wk.cam.y * wk.s) * dpr);
+  const world = [wsc(X0, Y0), wsc(X0 + WC, Y0), wsc(X0 + WC, Y0 + HC), wsc(X0, Y0 + HC)], pat = c.createPattern(wtile, 'repeat'); pat.setTransform(new DOMMatrix().translate(-32, 0)); wpoly(c, world, pat);
+  const rect = (r, fill, line) => wpoly(c, [wsc(r[0], r[1]), wsc(r[2], r[1]), wsc(r[2], r[3]), wsc(r[0], r[3])], fill, line);
+  rect(D.road, '#b9b3a3'); rect(D.river, '#8fc3e0'); { const lp = []; for (let k = 0; k < 48; k++) { const t = k / 48 * 6.2832; lp.push(wsc(D.lake.x + Math.cos(t) * D.lake.rx, D.lake.y + Math.sin(t) * D.lake.ry)); } wpoly(c, lp, '#8fc3e0'); }
+  wk.A.sp.forEach(k => { const [x, y] = k.split(',').map(Number); rect([x, y, x + 1, y + 1], '#d9c79c'); }); wk.A.paths.forEach(k => { if (wk.A.sp.has(k)) return; const [x, y] = k.split(',').map(Number); rect([x, y, x + 1, y + 1], '#e3cf8e'); });
+  D.bridges.forEach(r => { rect(r, '#a9774a', '#6e4a2a'); });
+  const ups = [];
+  for (const i of wk.items) { const r = i.r;
+    if (i.t === 'f') { rect(r, i.c || '#8d6b4b', shadeC(i.c || '#8d6b4b', .6)); c.strokeStyle = 'rgba(0,0,0,.2)'; for (let y = Math.ceil(r[1]) + 1; y < r[3]; y++) { c.beginPath(); c.moveTo(...wsc(r[0], y)); c.lineTo(...wsc(r[2], y)); c.stroke(); } }
+    else if (i.t === 'p') { rect(r, '#a8c97a'); ups.push([r[2] + r[3] - .5, () => wFence(c, r)]); }
+    else if (i.t === 'm') rect(r, '#7a5c3c');
+    else if (i.t === 's') { const stall = /Палатка/.test(i.n), deck = /Перрон|Помост|Веранда|Мостки/.test(i.n), hh = stall ? 30 : /Помост/.test(i.n) ? 10 : deck ? 5 : 2;
+      if (stall) ups.push([r[2] + r[3], () => { wDrawBox(c, r, hh, '#e8c070'); wpoly(c, [wsc(r[0] - .2, r[3] + .2, hh + 4), wsc(r[2] + .2, r[3] + .2, hh + 4), wsc(r[2] + .2, r[1] - .2, hh + 4), wsc(r[0] - .2, r[1] - .2, hh + 4)], '#d65d4a', '#7a2a20'); }]);
+      else if (/Рельсы/.test(i.n)) { rect(r, '#8a8478'); c.strokeStyle = '#444'; c.lineWidth = 2; for (const f of [.3, .7]) { c.beginPath(); c.moveTo(...wsc(r[0], r[1] + (r[3] - r[1]) * f)); c.lineTo(...wsc(r[2], r[1] + (r[3] - r[1]) * f)); c.stroke(); } }
+      else if (hh > 2) ups.push([r[2] + r[3], () => wDrawBox(c, r, hh, '#cbb690')]); else rect(r, '#d6cfbf', '#9a9078'); }
+    else if (i.t === 'b') ups.push([r[2] + r[3], () => wDrawBldg(c, i)]);
+    else if (i.t === 'd') { const hh = wh(i.n); if (hh <= 6) rect(r, i.c || '#f2a6c4', '#7a4a5a'); else ups.push([r[2] + r[3], () => wDrawBox(c, r, hh, i.c || '#d6c9a8')]); }
+    else if (i.t === 'a') { const k = i.step || 1; let ry = 0; for (let y = r[1]; y + k <= r[3]; y += k, ry++) { let cx = 0; for (let x = r[0]; x + k <= r[2]; x += k, cx++) { const col = (cx === 0 && i.col0) || (i.rows && i.rows[ry % i.rows.length]) || '#6c8f3a', X = x, Y = y;
+      ups.push([X + Y + k * 2 - .2, () => { const [sx, sy] = wsc(X + k / 2, Y + k / 2); if (k > 1) { c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(sx, sy, 16, 7, 0, 0, 7); c.fill(); c.fillStyle = '#6b4a2a'; c.fillRect(sx - 3, sy - 24, 6, 24); c.fillStyle = '#4f9a3c'; c.strokeStyle = '#2f6a26'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(sx, sy - 40, 22, 24, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = col; for (const [a, b] of [[-9, -44], [7, -38], [-2, -30], [10, -50], [-12, -32]]) { c.beginPath(); c.arc(sx + a, sy + b, 3.2, 0, 7); c.fill(); } }
+        else wDrawBox(c, [X + .15, Y + .15, X + .85, Y + .85], 14, col); }]); } } } }
+  ups.push([wk.pos.x + wk.pos.y + .01, () => { c.save(); wFarmer(c, wk.pos.x, wk.pos.y, wk.path.length > 0, wk.ph); c.restore(); }]);
+  ups.sort((a, b) => a[0] - b[0]).forEach(u => u[1]());
+  if ($('wlab').checked) { c.font = '600 13px system-ui'; c.textAlign = 'center'; for (const i of wk.items) if (i.t === 'b' || i.t === 'p' && false) { const st = wStyle(i), [sx, sy] = wsc((i.r[0] + i.r[2]) / 2, (i.r[1] + i.r[3]) / 2, st.h + 40); c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.9)'; c.strokeText(i.n, sx, sy); c.fillStyle = '#2b1d0c'; c.fillText(i.n, sx, sy); } }
+  $('winfo').textContent = wk.info || 'Нажми на землю — фермер пойдёт. Тащи пальцем — двигаешь камеру.';
+}
+function wkEnter() {
+  wk.on = true; $('walk').style.display = 'block'; $('lv2').value = $('lv').value; $('lvt2').textContent = $('lvt').textContent; wkBuild();
+  const home = wk.items.find(i => /Дом$/.test(i.n)) || wk.items[0], d = home ? wnear(...wDoor(home)) : [0, 0]; wk.pos = { x: d[0] + .5, y: d[1] + 1.5 }; wk.path = []; wk.cam = { x: wsc(wk.pos.x, wk.pos.y)[0], y: wsc(wk.pos.x, wk.pos.y)[1] }; wk.follow = true; wk.info = ''; wk.last = 0;
+  const sel_ = $('wgo'); sel_.innerHTML = '<option value="">Идти к…</option>' + wk.items.map((i, k) => i.t === 'b' ? `<option value="${k}">${esc(i.n)}</option>` : '').join('');
+  requestAnimationFrame(wFrame);
+}
+function wkExit() { wk.on = false; $('walk').style.display = 'none'; render(); }
+$('wb').onclick = wkEnter; $('wback').onclick = wkExit;
+$('lv2').oninput = () => { $('lv').value = $('lv2').value; $('lv').oninput(); $('lvt2').textContent = $('lvt').textContent; wkBuild(); const f = wnear(Math.floor(wk.pos.x), Math.floor(wk.pos.y)); if (f) { wk.pos.x = f[0] + .5; wk.pos.y = f[1] + .5; } wk.path = []; };
+$('wgo').onchange = e => { const i = wk.items[+e.target.value]; if (!i) return; const d = wDoor(i); wk.follow = true; wGo(d[0], d[1] + 0, i.n); e.target.value = ''; };
+$('wfol').onclick = () => { wk.follow = true; };
+$('wtb').onclick = () => { const t = $('wtab'); t.style.display = t.style.display === 'block' ? 'none' : 'block'; if (t.style.display === 'block') t.innerHTML = wTimes(); };
+const wc = $('wc'), wptr = new Map(); let wtap = null, wpinch = null;
+wc.addEventListener('pointerdown', e => { wptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (wptr.size === 2) { const [p, q] = [...wptr.values()]; wpinch = { d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, s0: wk.s }; wtap = null; return; } wtap = { x: e.clientX, y: e.clientY, cx: wk.cam.x, cy: wk.cam.y, moved: false }; wc.setPointerCapture(e.pointerId); });
+wc.addEventListener('pointermove', e => { if (wptr.has(e.pointerId)) wptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (wpinch && wptr.size >= 2) { const [p, q] = [...wptr.values()]; wk.s = Math.max(.25, Math.min(2, wpinch.s0 * Math.hypot(p.x - q.x, p.y - q.y) / wpinch.d0)); return; }
+  if (wtap) { const dx = e.clientX - wtap.x, dy = e.clientY - wtap.y; if (Math.abs(dx) + Math.abs(dy) > 6) { wtap.moved = true; wk.follow = false; } if (wtap.moved) { wk.cam.x = wtap.cx - dx / wk.s; wk.cam.y = wtap.cy - dy / wk.s; } } });
+const wUp = e => { wptr.delete(e.pointerId); if (wptr.size < 2) wpinch = null; if (wtap && !wtap.moved) { const r = wc.getBoundingClientRect(), ix = (e.clientX - r.left - r.width / 2) / wk.s + wk.cam.x, iy = (e.clientY - r.top - r.height / 2) / wk.s + wk.cam.y; wk.follow = true; wGo(Math.floor((ix / 32 + iy / 16) / 2), Math.floor((iy / 16 - ix / 32) / 2), ''); } wtap = null; };
+wc.addEventListener('pointerup', wUp); wc.addEventListener('pointercancel', e => { wptr.delete(e.pointerId); wtap = null; wpinch = null; });
+wc.addEventListener('wheel', e => { e.preventDefault(); wk.s = Math.max(.25, Math.min(2, wk.s * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); }, { passive: false });
+
 window.claude?.hot?.snapshot?.(() => ({ M, zoom }));
 render(); panel();
 </script></body></html>

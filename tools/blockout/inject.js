@@ -1,0 +1,166 @@
+// «Болванка»: одно состояние игры, все здания построены; мир — блоки по docs/map/layout.js. Подмена после основного скрипта.
+(() => {
+const L = /*LAYOUT*/{};
+noSave = true;
+const items = L.items.filter(i => !(i.lv && i.lv[0] > 40) && !(i.lv && i.lv[1] != null && i.lv[1] < 40));
+const R = i => i.fin;
+let TOP = false; const SC = 44;   // вид сверху: клетка SC×SC, камера живёт в «верхних» координатах
+const topOf = (ix, iy) => ({ x: SC * (ix / 64 + iy / 32), y: SC * (iy / 32 - ix / 64) });
+const isoOfTop = (x, y) => ({ x: 32 * (x - y) / SC, y: 16 * (x + y) / SC });
+const cellAtScreen = (sx, sy) => { const u = (sx - cw / 2) / zoom + cam.x, v = (sy - ch / 2) / zoom + cam.y; if (TOP) return [Math.floor(u / SC), Math.floor(v / SC)]; return [Math.floor((u / (TW / 2) + v / (TH / 2)) / 2), Math.floor((v / (TH / 2) - u / (TW / 2)) / 2)]; };
+const X0 = -40, Y0 = -30, X1 = 90, Y1 = 62, GW = X1 - X0, GH = Y1 - Y0;
+const blk = new Uint8Array(GW * GH), kind = new Uint8Array(GW * GH);   // kind: 0 трава 1 дорожка 2 дорога 3 река 4 озеро 5 мост
+const gi = (x, y) => (y - Y0) * GW + (x - X0);
+const inG = (x, y) => x >= X0 && y >= Y0 && x < X1 && y < Y1;
+const [rx0, ry0, rx1, ry1] = L.river, [dx0, dy0, dx1, dy1] = L.road, lk = L.lake;
+for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
+  const k = gi(x, y);
+  if (x >= rx0 && x < rx1 && y >= ry0 && y < ry1) kind[k] = 3;
+  if (x >= dx0 && x < dx1 && y >= dy0 && y < dy1) kind[k] = 2;
+  if (((x + .5 - lk.x) / lk.rx) ** 2 + ((y + .5 - lk.y) / lk.ry) ** 2 < 1) kind[k] = 4;
+}
+for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) kind[gi(x, y)] = 5;
+for (const s of L.spines) { const [ax, ay, bx, by] = s; for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) if (inG(x, y) && !kind[gi(x, y)]) kind[gi(x, y)] = 1; }
+const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+const ROOF = ['#c8553d', '#b5483a', '#9a5a3c', '#7d6aa8', '#3f7fa8', '#b8863a'], WALL = ['#f0e0c0', '#e8d4a8', '#f4e8d0', '#e6cfa0'];
+const boxes = [], flats = [], smalls = [];
+for (const it of items) {
+  const [x0, y0, x1, y1] = R(it);
+  if (it.t === 'b') {
+    boxes.push(it);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inG(x, y)) blk[gi(x, y)] = 1;
+  } else if (it.t === 'd') {
+    smalls.push(it);
+    for (let y = Math.floor(y0); y < Math.ceil(y1); y++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) if (inG(x, y)) blk[gi(x, y)] = 1;
+  } else if (it.t === 'a') {
+    smalls.push(it);
+    const st = it.step || 2;
+    for (let y = y0; y < y1; y += st) for (let x = x0; x < x1; x += st) if (inG(x, y)) blk[gi(x, y)] = 1;
+  } else flats.push(it);
+}
+for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const k = kind[gi(x, y)]; if (k === 3 || k === 4) blk[gi(x, y)] = 1; }
+for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) blk[gi(x, y)] = 0;
+// блоки на дорожках не стоят; вокруг пустого места — мир: ходить можно по всей сетке, кроме блоков и воды
+walkable = (x, y) => inG(x, y) && !blk[gi(x, y)];
+findPath = (sx, sy, tx, ty) => {
+  if (!walkable(tx, ty)) return null;
+  const N = GW * GH, dist = new Float64Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const heap = []; const push = e => { heap.push(e); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const t = heap[0], e = heap.pop(); if (heap.length) { heap[0] = e; let i = 0; for (;;) { let l = 2 * i + 1, r = l + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
+  const s = gi(sx, sy), t = gi(tx, ty); dist[s] = 0; push([0, s]);
+  while (heap.length) {
+    const [, c] = pop(); if (done[c]) continue; done[c] = 1; if (c === t) break;
+    const cx = c % GW + X0, cy = Math.floor(c / GW) + Y0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy;
+      if (!walkable(nx, ny) || (dx && dy && (!walkable(cx + dx, cy) || !walkable(cx, cy + dy)))) continue;
+      const n = gi(nx, ny), w = (dx && dy ? 1.414 : 1) * (kind[n] === 1 || kind[n] === 2 || kind[n] === 5 ? .8 : 1), nd = dist[c] + w;
+      if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push([nd, n]); }
+    }
+  }
+  if (!done[t]) return null;
+  const out = []; for (let c = t; c !== s; c = prev[c]) out.push([c % GW + X0, Math.floor(c / GW) + Y0]); return out.reverse();
+};
+clampCam = () => {
+  if (TOP) { const hw = cw / 2 / zoom, hh = ch / 2 / zoom, minX = X0 * SC - 60, maxX = X1 * SC + 60, minY = Y0 * SC - 160, maxY = Y1 * SC + 160; cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x)); cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y)); return; }
+  const hw = cw / 2 / zoom, hh = ch / 2 / zoom, a = iso(X0, Y1), b = iso(X1, Y0), c = iso(X0, Y0), d = iso(X1, Y1);
+  const minX = a.x - 40, maxX = b.x + 40, minY = c.y - 80, maxY = d.y + 80;
+  cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x));
+  cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y));
+};
+step = dt => { updatePlayer(dt); };
+onTap = (sx, sy) => {
+  const [tx, ty] = cellAtScreen(sx, sy);
+  P.work = 0; const p = findPath(Math.floor(P.x), Math.floor(P.y), tx, ty);
+  if (!p) { toast('Сюда не пройти'); return; }
+  path.length = 0; p.forEach(c => path.push(c)); camFree = true;
+};
+// ---- рисование
+const mkPath = (pred) => { const p = new Path2D(); for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if (pred(x, y, kind[gi(x, y)])) { const a = iso(x, y); p.moveTo(a.x, a.y); p.lineTo(a.x + TW / 2, a.y + TH / 2); p.lineTo(a.x, a.y + TH); p.lineTo(a.x - TW / 2, a.y + TH / 2); p.closePath(); } return p; };
+const G = {};
+const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && ((x + y) & 1) === 0); G.g2 = mkPath((x, y, k) => k === 0 && ((x + y) & 1) === 1); G.p = mkPath((x, y, k) => k === 1); G.r = mkPath((x, y, k) => k === 2); G.w = mkPath((x, y, k) => k === 3 || k === 4); G.b = mkPath((x, y, k) => k === 5); G.key = lk.g[0]; };
+const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); } };
+const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+const label = (txt, x, y) => { if (TOP) { const q = topOf(x, y); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); x = cw / 2 + (q.x - cam.x) * zoom; y = ch / 2 + (q.y - cam.y) * zoom; } ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = '#3a2a1a'; ctx.fillText(txt, x, y); if (TOP) ctx.restore(); };
+function drawBox(it) {
+  if (TOP) { const [x0, y0, x1, y1] = R(it), hs = hash(it.g || it.n); poly([iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)], ROOF[hs % ROOF.length], '#4a2f22'); const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, m.y + 4); return; }
+  const [x0, y0, x1, y1] = R(it), area = (x1 - x0) * (y1 - y0), h = it.g === 'resto' ? 56 : 40 + Math.min(area, 24) * 1.3, hs = hash(it.g || it.n);
+  const roof = ROOF[hs % ROOF.length], wall = WALL[(hs >> 3) % WALL.length];
+  const A = z => iso(x0, y1), B = iso(x1, y1), C = iso(x1, y0), D = iso(x0, y0), Aa = iso(x0, y1);
+  const up = (p, z) => ({ x: p.x, y: p.y - z });
+  poly([Aa, B, up(B, h), up(Aa, h)], shade(wall, 1), '#5a4630');          // фасад (низ y1)
+  poly([B, C, up(C, h), up(B, h)], shade(wall, .82), '#5a4630');           // бок (низ x1)
+  const rh = Math.min(34, h * .55), mid = iso((x0 + x1) / 2, (y0 + y1) / 2);
+  const top = [up(Aa, h), up(B, h), up(C, h), up(D, h)], apex = { x: mid.x, y: mid.y - h - rh };
+  poly([top[0], top[1], apex], shade(roof, 1.05), '#5a2f22'); poly([top[1], top[2], apex], shade(roof, .8), '#5a2f22');
+  // дверь по фасаду
+  const dm = iso((x0 + x1) / 2, y1); poly([{ x: dm.x - 7, y: dm.y + 1 }, { x: dm.x + 7, y: dm.y + 1 + 0 }, { x: dm.x + 7, y: dm.y - 20 }, { x: dm.x - 7, y: dm.y - 20 }], '#8a5a34', '#4a2f1a');
+  label(it.n, mid.x, mid.y - h - rh - 6);
+}
+function drawFlat(it) {
+  const [x0, y0, x1, y1] = R(it), c = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
+  if (it.t === 'f') { poly(c, it.c || '#8d6b4b', '#6b4e33'); const n = it.rows || 0; ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1.5; for (let x = x0 + 1; x < x1; x++) { const a = iso(x, y0), b = iso(x, y1); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+  else if (it.t === 'p') { poly(c, 'rgba(210,190,120,.35)'); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
+  else if (it.t === 's') poly(c, '#c9bfae', '#a89d88');
+  else if (it.t === 'm') poly(c, '#7b5a3c', null);
+  else poly(c, 'rgba(120,120,120,.3)');
+}
+function drawSmall(it) {
+  const [x0, y0, x1, y1] = R(it);
+  if (TOP) { const sq = (a, b, c, d, f) => poly([iso(a, b), iso(c, b), iso(c, d), iso(a, d)], f, 'rgba(0,0,0,.4)'); if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a']; for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) sq(x + .1, y + .1, x + .9, y + .9, (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]); } else sq(x0, y0, x1, y1, '#e8c898'); return; }
+  if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a'];
+    for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) { const p = iso(x + .5, y + .5), col = (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]; ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } return; }
+  const [a, b, c2, d] = [iso(x0, y1), iso(x1, y1), iso(x1, y0), iso(x0, y0)], h = 16;
+  const up = (p) => ({ x: p.x, y: p.y - h });
+  poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
+}
+draw = (t) => {
+  if (!G.g1) build();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
+  const lk = look();
+  ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
+  ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
+  ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b);
+  for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
+  for (const f of flats) drawFlat(f);
+  const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
+  const list = [...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z);
+  const behind = e => !TOP && P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]);   // игрок за зданием — рисуется раньше него
+  const fr = list.filter(e => !behind(e)), bh = list.filter(behind);
+  fr.forEach(e => e.f());
+  if (TOP) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const q = topOf(iso(P.x, P.y).x, iso(P.x, P.y).y), sx = cw / 2 + (q.x - cam.x) * zoom, sy = ch / 2 + (q.y - cam.y) * zoom; ctx.beginPath(); ctx.arc(sx, sy, Math.max(7, zoom * 12), 0, 7); ctx.fillStyle = '#e8604c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.font = Math.max(12, zoom * 18) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🧑‍🌾', sx, sy + 1); ctx.textBaseline = 'alphabetic'; for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); } return; }
+  const pp = iso(P.x, P.y);
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13, 6, 0, 0, 7); ctx.fill();
+  drawPersonC(P, PLAYER_LOOK); bh.forEach(e => e.f());
+  for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
+};
+setZoom = z => { zoom = Math.max(0.08, Math.min(2.2, z)); userZoom = true; zoomTo = null; clampCam(); };
+snapZoom = () => {};
+const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
+motionSig = () => cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1;
+try { closeNight(); } catch {} S.night = false; S.t = 40;
+P.x = 3.5; P.y = 7.5; cam.x = iso(P.x, P.y).x; cam.y = iso(P.x, P.y).y;
+
+// ---- правка дорожек: рисовать / стирать (сохраняется в этом браузере)
+const PK = 'blockout-paths', edits = (() => { try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch { return {}; } })();
+const baseKind = new Uint8Array(kind);
+const applyEdit = (x, y, v) => { if (!inG(x, y)) return false; const k = gi(x, y); if (blk[k] && v) return false; if (kind[k] > 2 && kind[k] !== 5) return false; if (kind[k] === 2 || kind[k] === 5) return false; const nk = v ? 1 : 0; if (kind[k] === nk) return false; kind[k] = nk; if (baseKind[k] === nk) delete edits[x + ',' + y]; else edits[x + ',' + y] = nk; return true; };
+for (const key in edits) { const [x, y] = key.split(',').map(Number); if (inG(x, y)) kind[gi(x, y)] = edits[key]; }
+let mode = 'walk', last = null, dirty = false;
+const cellAt = e => { const r = cv.getBoundingClientRect(); return cellAtScreen(e.clientX - r.left, e.clientY - r.top); };
+const paint = (c) => { let ch2 = false; const [x1, y1] = c, [x0, y0] = last || c, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) ch2 = applyEdit(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), mode === 'draw') || ch2; last = c; if (ch2) { dirty = true; build(); lastDraw = -1e9; drawSig = NaN; } };
+const ptr = e => { if (mode === 'walk' || e.target !== cv) return; e.stopImmediatePropagation(); e.preventDefault(); if (e.type === 'pointerdown') { last = null; cv.setPointerCapture?.(e.pointerId); paint(cellAt(e)); } else if (e.type === 'pointermove' && e.buttons) paint(cellAt(e)); else if (e.type !== 'pointermove') { last = null; if (dirty) { try { localStorage.setItem(PK, JSON.stringify(edits)); } catch {} dirty = false; } } };
+['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, ptr, true));
+window.addEventListener('click', e => { if (mode !== 'walk' && e.target === cv) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+const bar = document.createElement('div'); Object.assign(bar.style, { position: 'fixed', left: '8px', top: '50%', transform: 'translateY(-50%)', display: 'flex', flexDirection: 'column', gap: '6px', zIndex: 6 });
+const mkb = (t, fn) => { const b = document.createElement('button'); b.textContent = t; Object.assign(b.style, { font: 'bold 13px sans-serif', padding: '8px 10px', borderRadius: '12px', border: '2px solid #c98f1c', background: '#eadbbb', color: '#3a2a1a' }); b.onclick = fn; bar.appendChild(b); return b; };
+const mbs = {};
+const setMode = m => { mode = m; for (const k in mbs) { mbs[k].style.background = k === m ? 'linear-gradient(#ffe27a,#f4a92b)' : '#eadbbb'; } cv.style.touchAction = 'none'; };
+mbs.walk = mkb('🚶 Ходить', () => setMode('walk')); mbs.draw = mkb('✏️ Рисовать', () => setMode('draw')); mbs.erase = mkb('🧽 Стереть', () => setMode('erase'));
+const vb = mkb('🗺 Сверху', () => { const t = !TOP; if (t) { const q = topOf(cam.x, cam.y); cam.x = q.x; cam.y = q.y; camFree = true; } else { const q = isoOfTop(cam.x, cam.y); cam.x = q.x; cam.y = q.y; camFree = false; } TOP = t; vb.textContent = t ? '📐 Изометрия' : '🗺 Сверху'; clampCam(); lastDraw = -1e9; drawSig = NaN; });
+mkb('📋 Копия', () => { const t = JSON.stringify(edits); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Правки дорожек скопированы'), () => prompt('Правки дорожек:', t)); });
+mkb('↺ Сброс', () => { if (!confirm('Вернуть дорожки как на карте?')) return; for (const k in edits) { const [x, y] = k.split(',').map(Number); kind[gi(x, y)] = baseKind[gi(x, y)]; delete edits[k]; } try { localStorage.removeItem(PK); } catch {} build(); lastDraw = -1e9; });
+document.body.appendChild(bar); setMode('walk');
+const hb = document.createElement('div'); hb.textContent = '🧱 Болванка: все здания на максимуме, размеры и места — по итоговой карте. Тап — идти.'; Object.assign(hb.style, { position: 'fixed', left: '50%', top: 'calc(150px + env(safe-area-inset-top))', transform: 'translateX(-50%)', background: 'rgba(0,0,0,.6)', color: '#fff', padding: '4px 10px', borderRadius: '10px', font: '12px sans-serif', zIndex: 5, pointerEvents: 'none', maxWidth: '90vw', textAlign: 'center' }); document.body.appendChild(hb);
+})();
