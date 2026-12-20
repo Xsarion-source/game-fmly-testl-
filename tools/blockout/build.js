@@ -27,6 +27,7 @@ save.tut = { done: 1 }; save.seenBuild = (s.match(/const BUILD = '([^']+)'/) || 
 const rep = (a, b) => { if (!s.includes(a)) throw new Error('нет: ' + a); s = s.split(a).join(b); };
 rep('const walkable = (x, y) =>', 'let walkable = (x, y) =>');
 rep('const SPEED = 3.2', 'let SPEED = 3.2');
+rep('const groundAt = (x, y) =>', 'let groundAt = (x, y) =>');   // болванка подставляет свою землю — для кромки тропинок
 rep('function findPath(', 'var findPath = function findPath0(');
 rep("farm-save-v1", "farm-blockout-v1");
 const inj = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*LAYOUT*/{}', JSON.stringify(L));

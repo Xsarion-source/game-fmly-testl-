@@ -95,6 +95,23 @@ onTap = (sx, sy) => {
 // ---- рисование
 const mkPath = (pred) => { const p = new Path2D(); for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if (pred(x, y, kind[gi(x, y)])) { const a = iso(x, y); p.moveTo(a.x, a.y); p.lineTo(a.x + TW / 2, a.y + TH / 2); p.lineTo(a.x, a.y + TH); p.lineTo(a.x - TW / 2, a.y + TH / 2); p.closePath(); } return p; };
 const G = {};
+const KCH = ['g', 'p', 'r', 'w', 'w', 'k'];   // kind → символ земли основной игры (для кромки тропинок)
+groundAt = (x, y) => inG(x, y) ? KCH[kind[gi(x, y)]] : 'g';
+const gh = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };   // hash основной игры (в болванке hash — другой)
+const gPoly = (pts, fill) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = fill; ctx.lineWidth = 1; ctx.stroke(); };
+const GAME_GROUND = !location.hash.includes('flat');   // рисовка земли как в основной игре; #flat — прежние плоские ромбы
+function gameGround() {   // трава и тропинки — теми же функциями, что в игре (фактура ворса, песчинки, волнистая кромка)
+  const V = viewRect(120), cx = (u, v) => (u / 32 + v / 16) / 2, cy = (u, v) => (v / 16 - u / 32) / 2, cs = [[V.x0, V.y0], [V.x1, V.y0], [V.x0, V.y1], [V.x1, V.y1]];
+  const xa = Math.max(X0, Math.floor(Math.min(...cs.map(c => cx(c[0], c[1]))) - 1)), xb = Math.min(X1 - 1, Math.ceil(Math.max(...cs.map(c => cx(c[0], c[1]))) + 1));
+  const ya = Math.max(Y0, Math.floor(Math.min(...cs.map(c => cy(c[0], c[1]))) - 1)), yb = Math.min(Y1 - 1, Math.ceil(Math.max(...cs.map(c => cy(c[0], c[1]))) + 1));
+  const LK = look().g, vis = (x, y) => { const c = iso(x + .5, y + .5); return c.x >= V.x0 - 40 && c.x <= V.x1 + 40 && c.y >= V.y0 - 30 && c.y <= V.y1 + 30; }, cells = [];
+  for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) if (vis(x, y)) cells.push([x, y, kind[gi(x, y)]]);
+  for (const [x, y, k] of cells) if (k === 0 && !(x < 0 || y < 0)) { const col = (x + y) % 2 ? LK[0] : LK[1]; gPoly(tilePts(x, y), col); grassTex(x, y); }
+  for (const [x, y, k] of cells) if (k === 0 && (x < 0 || y < 0)) { const col = (x + y) % 2 ? LK[0] : LK[1]; gPoly(tilePts(x, y), col); grassTex(x, y); }
+  for (const [x, y, k] of cells) if (k === 0 && gh(x * 13 + 1, y * 7 + 3) > .9) groundDeco(x, y, iso(x + .5, y + .5), gh(x * 5 + 2, y * 3 + 1), gh(x, y));
+  for (const [x, y, k] of cells) if (k === 1 || k === 2) pathDeco(x, y, iso(x + .5, y + .5), k === 2 ? 'r' : 'p', gh(x, y));
+}
+
 const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 0); G.g2 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 1); G.p = mkPath((x, y, k) => k === 1); G.r = mkPath((x, y, k) => k === 2); G.w = mkPath((x, y, k) => k === 3 || k === 4); G.b = mkPath((x, y, k) => k === 5); G.key = lk.g[0]; };
 const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); } };
 const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
@@ -123,7 +140,8 @@ const EXT_L = .14;
 function penSegs(it) {
   const [x0, y0, x1, y1] = R(it), st = L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, cor = !!(L.penArt && L.penArt[it.n] && (L.penArt[it.n].corner || L.penArt[it.n].runA)), run = !!(L.penArt && L.penArt[it.n] && L.penArt[it.n].runA), o = [];
   for (let x = cx1; x < x1; x += st) o.push({ P0: iso(x, y0), P1: iso(x + st, y0), z: x + st + y0, np: x === cx1 });   // задний: правее курятника
-  for (let y = y0; y < y1; y += st) o.push({ P0: iso(x0, y), P1: iso(x0, y + st), z: x0 + y + st, np: y === y0, ext: y === y0 ? EXT_L : 0 });   // левый
+  for (let y = y0; y < y1; y += st) o.push({ P0: iso(x0, y), P1: iso(x0, y + st), z: y === y0 && coop ? R(coop)[2] + R(coop)[3] - .02 : x0 + y + st, np: y === y0, ext: y === y0 ? EXT_L : 0 });   // левый; первая секция уходит ЗА курятник
+  if (coop && !(L.penArt && L.penArt[it.n] && L.penArt[it.n].noPhantom)) o.push({ P0: iso(x0, y0 - st), P1: iso(x0, y0), z: R(coop)[2] + R(coop)[3] - .03 });   // продолжение забора за углом здания — целиком скрыто домом
   { const n = Math.round((x1 - x0) / st); for (let k = 0; k < (cor ? n - 1 : n); k++) { const x = x0 + k * st; o.push({ P0: iso(x, y1), P1: iso(x + st, y1), z: x + st + y1, gate: k === (n >> 1) }); } }   // нижний
   for (let y = y0; y < (run ? y0 : cor ? y1 - st : y1); y += st) o.push({ P0: iso(x1, y), P1: iso(x1, y + st), z: x1 + y + st });   // правый
   return o;
@@ -174,9 +192,11 @@ draw = (t) => {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height);
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
+  if (GAME_GROUND && !TOP) { ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); gameGround(); }
+  else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
-  ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b);
+  ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); }
   for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
   for (const f of flats) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
