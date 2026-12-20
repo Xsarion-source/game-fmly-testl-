@@ -103,7 +103,7 @@ function drawBox(it) {
   const SPR = L.sprites && L.sprites[it.n];
   if (SPR && !TOP) { if (!SPR.el) { SPR.el = new Image(); SPR.el.src = SPR.img; SPR.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (SPR.el.complete && SPR.el.naturalWidth) { const [x0, y0, x1, y1] = R(it), len = x1 - x0, dw = len * 32 / SPR.span, dh = dw * SPR.ratio, S = iso(x1, y1);   // нижний угол основания — на углу (x1, y1)
-      ctx.drawImage(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
+      ctx.drawImage(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.beginPath(); [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)].forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); } const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
   if (TOP) { const [x0, y0, x1, y1] = R(it), hs = hash(it.g || it.n); poly([iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)], ROOF[hs % ROOF.length], '#4a2f22'); const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, m.y + 4); return; }
   const [x0, y0, x1, y1] = R(it), area = (x1 - x0) * (y1 - y0), h = it.g === 'resto' ? 56 : 40 + Math.min(area, 24) * 1.3, hs = hash(it.g || it.n);
   const roof = ROOF[hs % ROOF.length], wall = WALL[(hs >> 3) % WALL.length];
@@ -118,12 +118,34 @@ function drawBox(it) {
   const dm = iso((x0 + x1) / 2, y1); poly([{ x: dm.x - 7, y: dm.y + 1 }, { x: dm.x + 7, y: dm.y + 1 + 0 }, { x: dm.x + 7, y: dm.y - 20 }, { x: dm.x - 7, y: dm.y - 20 }], '#8a5a34', '#4a2f1a');
   label(it.n, mid.x, mid.y - h - rh - 6);
 }
+// секции забора загона кур — отдельные элементы с глубиной: ближние к зрителю рисуются поверх зданий (люки, свес крыши)
+function penSegs(it) {
+  const [x0, y0, x1, y1] = R(it), st = L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, o = [];
+  for (let x = cx1; x < x1; x += st) o.push({ P0: iso(x, y0), P1: iso(x + st, y0), z: x + st + y0 });   // задний: правее курятника
+  for (let y = y0; y < y1; y += st) o.push({ P0: iso(x0, y), P1: iso(x0, y + st), z: x0 + y + st });   // левый
+  { const n = Math.round((x1 - x0) / st); for (let k = 0; k < n; k++) { const x = x0 + k * st; o.push({ P0: iso(x, y1), P1: iso(x + st, y1), z: x + st + y1, gate: k === (n >> 1) }); } }   // нижний
+  for (let y = y0; y < y1; y += st) o.push({ P0: iso(x1, y), P1: iso(x1, y + st), z: x1 + y + st });   // правый
+  return o;
+}
+function penFence(PA, P0, P1, img) {
+  if (!PA.fe || !PA.fe.complete || !PA.fe.naturalWidth) return;
+  const A = PA.A, B = PA.B, sx = (P1.x - P0.x) / (B[0] - A[0]), sy = Math.abs(sx), t = ((P1.y - P0.y) - sy * (B[1] - A[1])) / (B[0] - A[0]);
+  ctx.save(); ctx.transform(sx, t, 0, sy, P0.x - sx * A[0], P0.y - t * A[0] - sy * A[1]); ctx.drawImage(img || PA.fe, 0, 0); ctx.restore();
+}
 function drawFlat(it) {
   const [x0, y0, x1, y1] = R(it), c = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
   if (it.t === 'f') { poly(c, it.c || '#8d6b4b', '#6b4e33'); const cs = it.cs || 1; ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1.5;
     for (let x = x0; x <= x1; x += cs) { const a = iso(x, y0), b = iso(x, y1); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
     for (let y = y0; y <= y1; y += cs) { const a = iso(x0, y), b = iso(x1, y); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
     if (cs > 1) for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) { const q = iso(x + cs / 2, y + cs / 2); ctx.beginPath(); ctx.ellipse(q.x, q.y + 2, 20, 9, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill(); ctx.beginPath(); ctx.arc(q.x, q.y - 12, 17, 0, 7); ctx.fillStyle = '#3f9a3a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1f5a22'; ctx.stroke(); ctx.beginPath(); ctx.arc(q.x - 5, q.y - 17, 6, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill(); } }
+  else if (it.t === 'p' && !TOP && L.penArt && L.penArt[it.n]) {   // загон кур: картинка пола + секции забора по периметру
+    const PA = L.penArt[it.n]; if (!PA.fe) { PA.fe = new Image(); PA.fe.src = PA.fence; PA.go = new Image(); PA.go.src = PA.gate; PA.go.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.po = new Image(); PA.po.src = PA.post; PA.po.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.pe = new Image(); PA.pe.src = PA.floor; PA.fe.onload = PA.pe.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
+    if (PA.pe.complete && PA.pe.naturalWidth && PA.fe.complete && PA.fe.naturalWidth) {
+      const [T, Rr, Lf] = [PA.T, PA.R, PA.Lf], u = [Rr[0] - T[0], Rr[1] - T[1]], v = [Lf[0] - T[0], Lf[1] - T[1]], g0 = iso(x0, y0), gu = [iso(x1, y0).x - g0.x, iso(x1, y0).y - g0.y], gv = [iso(x0, y1).x - g0.x, iso(x0, y1).y - g0.y];
+      const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
+      ctx.save(); ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); ctx.drawImage(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
+    }
+  }
   else if (it.t === 'p') { poly(c, 'rgba(210,190,120,.35)'); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
   else if (it.t === 's') poly(c, '#c9bfae', '#a89d88');
   else if (it.t === 'm') poly(c, '#7b5a3c', null);
@@ -149,7 +171,10 @@ draw = (t) => {
   for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
   for (const f of flats) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
-  const list = [...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z);
+  const list = [...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) })),
+    ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null) })))),
+      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].post).map(f => { const [, , x1, y1] = R(f), st = L.scale || 2, c = iso(x1, y1), q = iso(x1 - st, y1);   // угловой столб в нижнем углу загона
+        return { z: x1 + y1 + .01, r: R(f), f: () => penFence(L.penArt[f.n], c, { x: 2 * c.x - q.x, y: 2 * c.y - q.y }, L.penArt[f.n].po) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z);
   const behind = e => !TOP && P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]);   // игрок за зданием — рисуется раньше него
   const fr = list.filter(e => !behind(e)), bh = list.filter(behind);
   fr.forEach(e => e.f());
