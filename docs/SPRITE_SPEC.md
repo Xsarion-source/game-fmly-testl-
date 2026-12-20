@@ -5,13 +5,13 @@ Every object must fit this grid exactly, otherwise it cannot be placed. Please f
 
 ## 1. Camera / projection (identical for EVERY object)
 - Strict **2:1 dimetric isometric**, orthographic. **No perspective**, no fisheye, no wide-angle, no tilt variation.
-- One ground tile is a diamond exactly **2:1** (width = 2 x height). Reference size: **320 x 160 px per tile** (use less only if the image would be wider than 2048 px: very large buildings may use 256 x 128 per tile).
+- One ground tile is a diamond exactly **2:1** (width = 2 x height). Reference proportion: 2:1. (Old rule of 320 x 160 px per tile is dropped: the object fills the canvas, see section 5.)
 - Viewer looks from the south: the **front facade faces down-LEFT**, the **side wall faces down-RIGHT**. Never show the back. Never rotate the object.
 - Light comes from the **upper-left**. Shaded faces are the right side and the underside of overhangs. Same direction for all objects.
 
 ## 2. Footprint (the most important rule)
 - Each object has a footprint of **N x M tiles** (given in the request). The ground contact of the object must match the red diamond of the supplied guide image **exactly**.
-- Object centred horizontally. The **bottom corner of the footprint diamond touches the bottom of the image** (leave about 3 percent margin). No part of the object may go below it.
+- Object centred horizontally, filling the canvas with a 3 percent margin. The **bottom corner of the footprint diamond is the lowest point of the image content**. No part of the object may go below it.
 - Height grows upward from the footprint. Roof overhangs and fences may slightly exceed the diamond, nothing else.
 - If a guide image (`guide_NxM.png`) is attached, draw ON it, then remove the grid and the guide colours completely.
 
@@ -32,7 +32,7 @@ Every object must fit this grid exactly, otherwise it cannot be placed. Please f
 
 ## 5. Size and files
 - One object per image. Not sprite sheets, not collages, not several variants in one picture.
-- Width **up to 2048 px**; keep the same scale between objects: **320 x 160 per tile** (2x1 is about 480 px wide, 2x2 about 640, 3x3 about 960 to 1920 including height margin). Never scale an object up or down individually.
+- **Canvas 2048 x 2048 px** (at least 1536), square, transparent. The object FILLS the canvas with a 3 percent margin; only the PROPORTIONS matter (the game fits the picture by the corners of the footprint diamond, absolute scale per tile is not needed). Bigger canvas = more detail per area. For small objects (1x1) a 1024 x 1024 canvas is enough.
 - PNG-32 with alpha (or lossless WebP). Delivered file name = key from the request, for example `coop.png`.
 
 ## 6. Object kinds and what to deliver
