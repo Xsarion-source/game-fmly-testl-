@@ -2,13 +2,22 @@
 (() => {
 const L = /*LAYOUT*/{};
 noSave = true;
+const MS = L.scale || 1;   // клетка карты крупнее прежней в MS раз: ниже всё переводим в «мелкие» клетки движка (пиксели зданий те же), а клетка карты остаётся блоком MS×MS
+if (MS > 1) {
+  const m = r => r.map(v => v * MS);
+  L.items.forEach(i => { i.fin = m(i.fin); i.cs = MS; if (i.step) i.step *= MS; }); L.zones.forEach(z => z.fin = m(z.fin));
+  L.river = m(L.river); L.road = m(L.road); L.bridges = L.bridges.map(m); L.lake = { x: L.lake.x * MS, y: L.lake.y * MS, rx: L.lake.rx * MS, ry: L.lake.ry * MS };
+  if (L.cells) { const o = []; for (const k of L.cells) { const [x, y] = k.split(',').map(Number); for (let dy = 0; dy < MS; dy++) for (let dx = 0; dx < MS; dx++) o.push((x * MS + dx) + ',' + (y * MS + dy)); } L.cells = o; }
+}
 const items = L.items.filter(i => !(i.lv && i.lv[0] > 40) && !(i.lv && i.lv[1] != null && i.lv[1] < 40));
 const R = i => i.fin;
+const PSC = 1.45;   // фермер крупнее: здания в новом масштабе больше прежних
 let TOP = false; const SC = 44;   // вид сверху: клетка SC×SC, камера живёт в «верхних» координатах
 const topOf = (ix, iy) => ({ x: SC * (ix / 64 + iy / 32), y: SC * (iy / 32 - ix / 64) });
 const isoOfTop = (x, y) => ({ x: 32 * (x - y) / SC, y: 16 * (x + y) / SC });
 const cellAtScreen = (sx, sy) => { const u = (sx - cw / 2) / zoom + cam.x, v = (sy - ch / 2) / zoom + cam.y; if (TOP) return [Math.floor(u / SC), Math.floor(v / SC)]; return [Math.floor((u / (TW / 2) + v / (TH / 2)) / 2), Math.floor((v / (TH / 2) - u / (TW / 2)) / 2)]; };
-const X0 = -40, Y0 = -30, X1 = 90, Y1 = 62, GW = X1 - X0, GH = Y1 - Y0;
+const BB = L.bounds ? [L.bounds[0] * MS, L.bounds[1] * MS, (L.bounds[0] + L.bounds[2]) * MS, (L.bounds[1] + L.bounds[3]) * MS] : [-40, -30, 90, 62];
+const X0 = BB[0], Y0 = BB[1], X1 = BB[2], Y1 = BB[3], GW = X1 - X0, GH = Y1 - Y0;
 const blk = new Uint8Array(GW * GH), kind = new Uint8Array(GW * GH);   // kind: 0 трава 1 дорожка 2 дорога 3 река 4 озеро 5 мост
 const gi = (x, y) => (y - Y0) * GW + (x - X0);
 const inG = (x, y) => x >= X0 && y >= Y0 && x < X1 && y < Y1;
@@ -20,7 +29,9 @@ for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
   if (((x + .5 - lk.x) / lk.rx) ** 2 + ((y + .5 - lk.y) / lk.ry) ** 2 < 1) kind[k] = 4;
 }
 for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) kind[gi(x, y)] = 5;
-for (const s of L.spines) { const [ax, ay, bx, by] = s; for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) if (inG(x, y) && !kind[gi(x, y)]) kind[gi(x, y)] = 1; }
+if (L.cells) { for (const k of L.cells) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && !kind[gi(x, y)]) kind[gi(x, y)] = 1; } } else for (const s of L.spines) { const [ax, ay, bx, by] = s; for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) if (inG(x, y) && !kind[gi(x, y)]) kind[gi(x, y)] = 1; }
+for (const k of L.cells ? [] : L.pa || []) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && !kind[gi(x, y)]) kind[gi(x, y)] = 1; }
+for (const k of L.cells ? [] : L.pd || []) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && kind[gi(x, y)] === 1) kind[gi(x, y)] = 0; }
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 const ROOF = ['#c8553d', '#b5483a', '#9a5a3c', '#7d6aa8', '#3f7fa8', '#b8863a'], WALL = ['#f0e0c0', '#e8d4a8', '#f4e8d0', '#e6cfa0'];
 const boxes = [], flats = [], smalls = [];
@@ -41,25 +52,31 @@ for (const it of items) {
 for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const k = kind[gi(x, y)]; if (k === 3 || k === 4) blk[gi(x, y)] = 1; }
 for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) blk[gi(x, y)] = 0;
 // блоки на дорожках не стоят; вокруг пустого места — мир: ходить можно по всей сетке, кроме блоков и воды
-walkable = (x, y) => inG(x, y) && !blk[gi(x, y)];
+// ходьба — по крупным клеткам карты (MS×MS мелких): клетка занята, если занята любая мелкая в ней
+const CX0 = Math.floor(X0 / MS), CY0 = Math.floor(Y0 / MS), CW = Math.ceil(GW / MS), CH = Math.ceil(GH / MS), cbl = new Uint8Array(CW * CH), ckind = new Uint8Array(CW * CH);
+for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) { let b = 0, kk = 0; for (let dy = 0; dy < MS; dy++) for (let dx = 0; dx < MS; dx++) { const x = (cx + CX0) * MS + dx, y = (cy + CY0) * MS + dy; if (!inG(x, y)) { b = 1; continue; } if (blk[gi(x, y)]) b = 1; kk = Math.max(kk, kind[gi(x, y)] === 1 || kind[gi(x, y)] === 2 || kind[gi(x, y)] === 5 ? 1 : 0); } cbl[cy * CW + cx] = b; ckind[cy * CW + cx] = kk; }
+const cok = (cx, cy) => cx >= CX0 && cy >= CY0 && cx < CX0 + CW && cy < CY0 + CH && !cbl[(cy - CY0) * CW + cx - CX0];
+walkable = (x, y) => cok(Math.floor(x / MS), Math.floor(y / MS));
+SPEED *= MS * 0.85;   // скорость в клетках карты прежняя (клетка в MS раз крупнее → в пикселях быстрее)
 findPath = (sx, sy, tx, ty) => {
-  if (!walkable(tx, ty)) return null;
-  const N = GW * GH, dist = new Float64Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  sx = Math.floor(sx / MS); sy = Math.floor(sy / MS); tx = Math.floor(tx / MS); ty = Math.floor(ty / MS);
+  if (!cok(tx, ty)) return null;
+  const N = CW * CH, dist = new Float64Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N), id = (x, y) => (y - CY0) * CW + x - CX0;
   const heap = []; const push = e => { heap.push(e); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const t = heap[0], e = heap.pop(); if (heap.length) { heap[0] = e; let i = 0; for (;;) { let l = 2 * i + 1, r = l + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
-  const s = gi(sx, sy), t = gi(tx, ty); dist[s] = 0; push([0, s]);
+  const st = id(sx, sy), t = id(tx, ty); dist[st] = 0; push([0, st]);
   while (heap.length) {
     const [, c] = pop(); if (done[c]) continue; done[c] = 1; if (c === t) break;
-    const cx = c % GW + X0, cy = Math.floor(c / GW) + Y0;
+    const cx = c % CW + CX0, cy = Math.floor(c / CW) + CY0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy;
-      if (!walkable(nx, ny) || (dx && dy && (!walkable(cx + dx, cy) || !walkable(cx, cy + dy)))) continue;
-      const n = gi(nx, ny), w = (dx && dy ? 1.414 : 1) * (kind[n] === 1 || kind[n] === 2 || kind[n] === 5 ? .8 : 1), nd = dist[c] + w;
+      if (!cok(nx, ny) || (dx && dy && (!cok(cx + dx, cy) || !cok(cx, cy + dy)))) continue;
+      const n = id(nx, ny), w = (dx && dy ? 1.414 : 1) * (ckind[n] ? .8 : 1), nd = dist[c] + w;
       if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push([nd, n]); }
     }
   }
   if (!done[t]) return null;
-  const out = []; for (let c = t; c !== s; c = prev[c]) out.push([c % GW + X0, Math.floor(c / GW) + Y0]); return out.reverse();
+  const out = []; for (let c = t; c !== st; c = prev[c]) { const x = c % CW + CX0, y = Math.floor(c / CW) + CY0; out.push([(x + .5) * MS - .5, (y + .5) * MS - .5]); } return out.reverse();   // центры крупных клеток (движок добавляет .5)
 };
 clampCam = () => {
   if (TOP) { const hw = cw / 2 / zoom, hh = ch / 2 / zoom, minX = X0 * SC - 60, maxX = X1 * SC + 60, minY = Y0 * SC - 160, maxY = Y1 * SC + 160; cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x)); cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y)); return; }
@@ -78,11 +95,15 @@ onTap = (sx, sy) => {
 // ---- рисование
 const mkPath = (pred) => { const p = new Path2D(); for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if (pred(x, y, kind[gi(x, y)])) { const a = iso(x, y); p.moveTo(a.x, a.y); p.lineTo(a.x + TW / 2, a.y + TH / 2); p.lineTo(a.x, a.y + TH); p.lineTo(a.x - TW / 2, a.y + TH / 2); p.closePath(); } return p; };
 const G = {};
-const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && ((x + y) & 1) === 0); G.g2 = mkPath((x, y, k) => k === 0 && ((x + y) & 1) === 1); G.p = mkPath((x, y, k) => k === 1); G.r = mkPath((x, y, k) => k === 2); G.w = mkPath((x, y, k) => k === 3 || k === 4); G.b = mkPath((x, y, k) => k === 5); G.key = lk.g[0]; };
+const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 0); G.g2 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 1); G.p = mkPath((x, y, k) => k === 1); G.r = mkPath((x, y, k) => k === 2); G.w = mkPath((x, y, k) => k === 3 || k === 4); G.b = mkPath((x, y, k) => k === 5); G.key = lk.g[0]; };
 const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); } };
 const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 const label = (txt, x, y) => { if (TOP) { const q = topOf(x, y); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); x = cw / 2 + (q.x - cam.x) * zoom; y = ch / 2 + (q.y - cam.y) * zoom; } ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = '#3a2a1a'; ctx.fillText(txt, x, y); if (TOP) ctx.restore(); };
 function drawBox(it) {
+  const SPR = L.sprites && L.sprites[it.n];
+  if (SPR && !TOP) { if (!SPR.el) { SPR.el = new Image(); SPR.el.src = SPR.img; SPR.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
+    if (SPR.el.complete && SPR.el.naturalWidth) { const [x0, y0, x1, y1] = R(it), len = x1 - x0, dw = len * 32 / SPR.span, dh = dw * SPR.ratio, S = iso(x1, y1);   // нижний угол основания — на углу (x1, y1)
+      ctx.drawImage(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
   if (TOP) { const [x0, y0, x1, y1] = R(it), hs = hash(it.g || it.n); poly([iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)], ROOF[hs % ROOF.length], '#4a2f22'); const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, m.y + 4); return; }
   const [x0, y0, x1, y1] = R(it), area = (x1 - x0) * (y1 - y0), h = it.g === 'resto' ? 56 : 40 + Math.min(area, 24) * 1.3, hs = hash(it.g || it.n);
   const roof = ROOF[hs % ROOF.length], wall = WALL[(hs >> 3) % WALL.length];
@@ -99,7 +120,10 @@ function drawBox(it) {
 }
 function drawFlat(it) {
   const [x0, y0, x1, y1] = R(it), c = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
-  if (it.t === 'f') { poly(c, it.c || '#8d6b4b', '#6b4e33'); const n = it.rows || 0; ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1.5; for (let x = x0 + 1; x < x1; x++) { const a = iso(x, y0), b = iso(x, y1); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+  if (it.t === 'f') { poly(c, it.c || '#8d6b4b', '#6b4e33'); const cs = it.cs || 1; ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1.5;
+    for (let x = x0; x <= x1; x += cs) { const a = iso(x, y0), b = iso(x, y1); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    for (let y = y0; y <= y1; y += cs) { const a = iso(x0, y), b = iso(x1, y); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    if (cs > 1) for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) { const q = iso(x + cs / 2, y + cs / 2); ctx.beginPath(); ctx.ellipse(q.x, q.y + 2, 20, 9, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill(); ctx.beginPath(); ctx.arc(q.x, q.y - 12, 17, 0, 7); ctx.fillStyle = '#3f9a3a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1f5a22'; ctx.stroke(); ctx.beginPath(); ctx.arc(q.x - 5, q.y - 17, 6, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill(); } }
   else if (it.t === 'p') { poly(c, 'rgba(210,190,120,.35)'); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
   else if (it.t === 's') poly(c, '#c9bfae', '#a89d88');
   else if (it.t === 'm') poly(c, '#7b5a3c', null);
@@ -131,8 +155,8 @@ draw = (t) => {
   fr.forEach(e => e.f());
   if (TOP) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const q = topOf(iso(P.x, P.y).x, iso(P.x, P.y).y), sx = cw / 2 + (q.x - cam.x) * zoom, sy = ch / 2 + (q.y - cam.y) * zoom; ctx.beginPath(); ctx.arc(sx, sy, Math.max(7, zoom * 12), 0, 7); ctx.fillStyle = '#e8604c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.font = Math.max(12, zoom * 18) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🧑‍🌾', sx, sy + 1); ctx.textBaseline = 'alphabetic'; for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); } return; }
   const pp = iso(P.x, P.y);
-  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13, 6, 0, 0, 7); ctx.fill();
-  drawPersonC(P, PLAYER_LOOK); bh.forEach(e => e.f());
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f());
   for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
 };
 setZoom = z => { zoom = Math.max(0.08, Math.min(2.2, z)); userZoom = true; zoomTo = null; clampCam(); };
@@ -140,7 +164,9 @@ snapZoom = () => {};
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
 motionSig = () => cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1;
 try { closeNight(); } catch {} S.night = false; S.t = 40;
-P.x = 3.5; P.y = 7.5; cam.x = iso(P.x, P.y).x; cam.y = iso(P.x, P.y).y;
+{ const h = items.find(i => i.n === 'Дом'); if (h) { const [x0, y0, x1, y1] = R(h); let sx = Math.floor((x0 + x1) / 2), sy = y1; while (!walkable(sx, sy) && sy < y1 + 6) sy++; P.x = (Math.floor(sx / MS) + .5) * MS; P.y = (Math.floor(sy / MS) + .5) * MS; } else { P.x = 3.5; P.y = 7.5; } }
+zoom = 0.75; userZoom = true; zoomTo = null;   // камера чуть ближе, чем в игре
+cam.x = iso(P.x, P.y).x; cam.y = iso(P.x, P.y).y;
 
 // ---- правка дорожек: рисовать / стирать (сохраняется в этом браузере)
 const PK = 'blockout-paths', edits = (() => { try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch { return {}; } })();
@@ -161,6 +187,6 @@ mbs.walk = mkb('🚶 Ходить', () => setMode('walk')); mbs.draw = mkb('✏�
 const vb = mkb('🗺 Сверху', () => { const t = !TOP; if (t) { const q = topOf(cam.x, cam.y); cam.x = q.x; cam.y = q.y; camFree = true; } else { const q = isoOfTop(cam.x, cam.y); cam.x = q.x; cam.y = q.y; camFree = false; } TOP = t; vb.textContent = t ? '📐 Изометрия' : '🗺 Сверху'; clampCam(); lastDraw = -1e9; drawSig = NaN; });
 mkb('📋 Копия', () => { const t = JSON.stringify(edits); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Правки дорожек скопированы'), () => prompt('Правки дорожек:', t)); });
 mkb('↺ Сброс', () => { if (!confirm('Вернуть дорожки как на карте?')) return; for (const k in edits) { const [x, y] = k.split(',').map(Number); kind[gi(x, y)] = baseKind[gi(x, y)]; delete edits[k]; } try { localStorage.removeItem(PK); } catch {} build(); lastDraw = -1e9; });
-document.body.appendChild(bar); setMode('walk');
+setMode('walk');   // левое меню (ходить/рисовать/сверху…) убрано по просьбе: bar не добавляется на страницу
 const hb = document.createElement('div'); hb.textContent = '🧱 Болванка: все здания на максимуме, размеры и места — по итоговой карте. Тап — идти.'; Object.assign(hb.style, { position: 'fixed', left: '50%', top: 'calc(150px + env(safe-area-inset-top))', transform: 'translateX(-50%)', background: 'rgba(0,0,0,.6)', color: '#fff', padding: '4px 10px', borderRadius: '10px', font: '12px sans-serif', zIndex: 5, pointerEvents: 'none', maxWidth: '90vw', textAlign: 'center' }); document.body.appendChild(hb);
 })();

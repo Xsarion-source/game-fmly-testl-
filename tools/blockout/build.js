@@ -2,11 +2,29 @@
 const fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '../..');
 let s = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const L = require(path.join(root, 'docs/map/layout.js'));
+const L = require(path.join(root, 'docs/map/layout_x2.js'));   // карта ×2 (клетка вдвое крупнее); прежняя — layout.js
+// расстановка пользователя: docs/map/user.json — то, что выдаёт кнопка «Копировать» в редакторе карты (зоны, блоки, дорожки)
+const UP = path.join(root, 'docs/map/user_x2.json');
+if (fs.existsSync(UP)) {
+  const U = JSON.parse(fs.readFileSync(UP, 'utf8')), byN = new Map(L.items.map(i => [i.n, i]));
+  L.items = U.items.map(u => { const b = byN.get(u.n) || {}; return { ...b, ...u, fin: u.r, r: undefined }; });
+  const zN = new Map(L.zones.map(z => [z.n, z])); L.zones = U.zones.map(u => ({ ...(zN.get(u.n) || {}), n: u.n, fin: u.r }));
+  L.pa = U.pathsAdded || []; L.pd = U.pathsErased || [];
+  const CP = path.join(root, 'docs/map/user_cells_x2.json'); if (fs.existsSync(CP)) L.cells = JSON.parse(fs.readFileSync(CP, 'utf8'));   // дорожки как в редакторе (tools/blockout/paths.js)
+  console.log('расстановка из user.json:', L.items.length, 'блоков,', L.pa.length, '+/', L.pd.length, '− клеток дорожек');
+}
+// картинки зданий: имя блока → спрайт (пока курятник 2×1, растянутый до размера блока). Якорь — нижний угол основания (400,685 из 655×693), длинная сторона 2 клетки = 375 px
+const b64 = f => 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, f)).toString('base64');
+L.sprites = { 'Курятник': { img: b64('coop.png'), ax: 400 / 655, ay: 685 / 693, span: 375 / 655, ratio: 693 / 655 } };
+// дорога, река, озеро и мосты — блоки карты (t r/w/k): берём их размеры из блоков (в т.ч. из вашей правки) и убираем из списка зданий
+{ const W = L.items.filter(i => 'rwk'.includes(i.t)), rd = W.find(i => i.t === 'r'), rv = W.find(i => i.t === 'w' && i.shape !== 'e'), lk = W.find(i => i.shape === 'e');
+  if (rd) L.road = rd.fin; if (rv) L.river = rv.fin; if (lk) L.lake = { x: (lk.fin[0] + lk.fin[2]) / 2, y: (lk.fin[1] + lk.fin[3]) / 2, rx: (lk.fin[2] - lk.fin[0]) / 2, ry: (lk.fin[3] - lk.fin[1]) / 2 };
+  L.bridges = W.filter(i => i.t === 'k').map(i => i.fin); L.items = L.items.filter(i => !'rwk'.includes(i.t)); }
 const save = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/stages/lv31.json'), 'utf8'));
 save.tut = { done: 1 }; save.seenBuild = (s.match(/const BUILD = '([^']+)'/) || [])[1]; save.started = true; save.night = false; save.t = 40;
 const rep = (a, b) => { if (!s.includes(a)) throw new Error('нет: ' + a); s = s.split(a).join(b); };
 rep('const walkable = (x, y) =>', 'let walkable = (x, y) =>');
+rep('const SPEED = 3.2', 'let SPEED = 3.2');
 rep('function findPath(', 'var findPath = function findPath0(');
 rep("farm-save-v1", "farm-blockout-v1");
 const inj = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*LAYOUT*/{}', JSON.stringify(L));
