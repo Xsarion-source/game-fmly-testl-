@@ -119,18 +119,27 @@ function drawBox(it) {
   label(it.n, mid.x, mid.y - h - rh - 6);
 }
 // секции забора загона кур — отдельные элементы с глубиной: ближние к зрителю рисуются поверх зданий (люки, свес крыши)
+const EXT_L = .14;
 function penSegs(it) {
-  const [x0, y0, x1, y1] = R(it), st = L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, o = [];
-  for (let x = cx1; x < x1; x += st) o.push({ P0: iso(x, y0), P1: iso(x + st, y0), z: x + st + y0 });   // задний: правее курятника
-  for (let y = y0; y < y1; y += st) o.push({ P0: iso(x0, y), P1: iso(x0, y + st), z: x0 + y + st });   // левый
-  { const n = Math.round((x1 - x0) / st); for (let k = 0; k < n; k++) { const x = x0 + k * st; o.push({ P0: iso(x, y1), P1: iso(x + st, y1), z: x + st + y1, gate: k === (n >> 1) }); } }   // нижний
-  for (let y = y0; y < y1; y += st) o.push({ P0: iso(x1, y), P1: iso(x1, y + st), z: x1 + y + st });   // правый
+  const [x0, y0, x1, y1] = R(it), st = L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, cor = !!(L.penArt && L.penArt[it.n] && (L.penArt[it.n].corner || L.penArt[it.n].runA)), run = !!(L.penArt && L.penArt[it.n] && L.penArt[it.n].runA), o = [];
+  for (let x = cx1; x < x1; x += st) o.push({ P0: iso(x, y0), P1: iso(x + st, y0), z: x + st + y0, np: x === cx1 });   // задний: правее курятника
+  for (let y = y0; y < y1; y += st) o.push({ P0: iso(x0, y), P1: iso(x0, y + st), z: x0 + y + st, np: y === y0, ext: y === y0 ? EXT_L : 0 });   // левый
+  { const n = Math.round((x1 - x0) / st); for (let k = 0; k < (cor ? n - 1 : n); k++) { const x = x0 + k * st; o.push({ P0: iso(x, y1), P1: iso(x + st, y1), z: x + st + y1, gate: k === (n >> 1) }); } }   // нижний
+  for (let y = y0; y < (run ? y0 : cor ? y1 - st : y1); y += st) o.push({ P0: iso(x1, y), P1: iso(x1, y + st), z: x1 + y + st });   // правый
   return o;
 }
-function penFence(PA, P0, P1, img) {
-  if (!PA.fe || !PA.fe.complete || !PA.fe.naturalWidth) return;
-  const A = PA.A, B = PA.B, sx = (P1.x - P0.x) / (B[0] - A[0]), sy = Math.abs(sx), t = ((P1.y - P0.y) - sy * (B[1] - A[1])) / (B[0] - A[0]);
-  ctx.save(); ctx.transform(sx, t, 0, sy, P0.x - sx * A[0], P0.y - t * A[0] - sy * A[1]); ctx.drawImage(img || PA.fe, 0, 0); ctx.restore();
+function penFence(PA, P0, P1, img, nopost, ext) {
+  const I0 = img || PA.fe; if (!I0 || !I0.complete || !I0.naturalWidth) return;
+  const A = PA.A, B = PA.B, sy = Math.abs((P1.x - P0.x) / (B[0] - A[0]));
+  if (ext) P0 = { x: P0.x - ext * (P1.x - P0.x), y: P0.y - ext * (P1.y - P0.y) };   // секция тянется к углу здания: ширина больше, высота прежняя
+  const sx = (P1.x - P0.x) / (B[0] - A[0]), t = ((P1.y - P0.y) - sy * (B[1] - A[1])) / (B[0] - A[0]);
+  ctx.save(); ctx.transform(sx, t, 0, sy, P0.x - sx * A[0], P0.y - t * A[0] - sy * A[1]); { const I = img || PA.fe, cx = nopost ? Math.round(I.naturalWidth * .158) : 0; ctx.drawImage(I, cx, 0, I.naturalWidth - cx, I.naturalHeight, cx, 0, I.naturalWidth - cx, I.naturalHeight); } ctx.restore();   // nopost: без левого столба — секция упирается в угол здания
+}
+function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла по трём точкам: левый конец, угол, правый конец (аффинно)
+  img = img || PA.co; if (!img || !img.complete || !img.naturalWidth) return;
+  const K = K0 || PA.cK, u = [K.R[0] - K.V[0], K.R[1] - K.V[1]], v = [K.L[0] - K.V[0], K.L[1] - K.V[1]], gu = [Pr.x - Pv.x, Pr.y - Pv.y], gv = [Pl.x - Pv.x, Pl.y - Pv.y];
+  const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
+  ctx.save(); ctx.transform(a, b, cc, d, Pv.x - (a * K.V[0] + cc * K.V[1]), Pv.y - (b * K.V[0] + d * K.V[1])); ctx.drawImage(img, 0, 0); ctx.restore();
 }
 function drawFlat(it) {
   const [x0, y0, x1, y1] = R(it), c = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
@@ -139,7 +148,7 @@ function drawFlat(it) {
     for (let y = y0; y <= y1; y += cs) { const a = iso(x0, y), b = iso(x1, y); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
     if (cs > 1) for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) { const q = iso(x + cs / 2, y + cs / 2); ctx.beginPath(); ctx.ellipse(q.x, q.y + 2, 20, 9, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill(); ctx.beginPath(); ctx.arc(q.x, q.y - 12, 17, 0, 7); ctx.fillStyle = '#3f9a3a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1f5a22'; ctx.stroke(); ctx.beginPath(); ctx.arc(q.x - 5, q.y - 17, 6, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill(); } }
   else if (it.t === 'p' && !TOP && L.penArt && L.penArt[it.n]) {   // загон кур: картинка пола + секции забора по периметру
-    const PA = L.penArt[it.n]; if (!PA.fe) { PA.fe = new Image(); PA.fe.src = PA.fence; PA.go = new Image(); PA.go.src = PA.gate; PA.go.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.po = new Image(); PA.po.src = PA.post; PA.po.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.pe = new Image(); PA.pe.src = PA.floor; PA.fe.onload = PA.pe.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
+    const PA = L.penArt[it.n]; if (!PA.fe) { PA.fe = new Image(); PA.fe.src = PA.fence; if (PA.runA) { PA.ra = new Image(); PA.ra.src = PA.runA; PA.rb = new Image(); PA.rb.src = PA.runB; PA.ra.onload = PA.rb.onload = () => { lastDraw = -1e9; drawSig = NaN; }; } PA.co = new Image(); PA.co.src = PA.corner; PA.co.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.go = new Image(); PA.go.src = PA.gate; PA.go.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.po = new Image(); PA.po.src = PA.post; PA.po.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.pe = new Image(); PA.pe.src = PA.floor; PA.fe.onload = PA.pe.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (PA.pe.complete && PA.pe.naturalWidth && PA.fe.complete && PA.fe.naturalWidth) {
       const [T, Rr, Lf] = [PA.T, PA.R, PA.Lf], u = [Rr[0] - T[0], Rr[1] - T[1]], v = [Lf[0] - T[0], Lf[1] - T[1]], g0 = iso(x0, y0), gu = [iso(x1, y0).x - g0.x, iso(x1, y0).y - g0.y], gv = [iso(x0, y1).x - g0.x, iso(x0, y1).y - g0.y];
       const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
@@ -172,9 +181,11 @@ draw = (t) => {
   for (const f of flats) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   const list = [...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) })),
-    ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null) })))),
-      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].post).map(f => { const [, , x1, y1] = R(f), st = L.scale || 2, c = iso(x1, y1), q = iso(x1 - st, y1);   // угловой столб в нижнем углу загона
-        return { z: x1 + y1 + .01, r: R(f), f: () => penFence(L.penArt[f.n], c, { x: 2 * c.x - q.x, y: 2 * c.y - q.y }, L.penArt[f.n].po) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z);
+    ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
+      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).map(f => { const [, y0, x1, y1] = R(f), st = L.scale || 2, PA = L.penArt[f.n], K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо), каждое своим масштабом
+        return { z: x1 + y1 + .01, r: R(f), f: () => { penFence({ fe: PA.ra, A: K.S, B: K.V }, Pl, Pv, PA.ra); penFence({ fe: PA.rb, A: K.V, B: K.W }, Pv, Pw, PA.rb); } }; })),
+      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].corner && !L.penArt[f.n].runA).map(f => { const [, , x1, y1] = R(f), st = L.scale || 2;   // угловой узел забора (V): две секции + столб в нижнем углу
+        return { z: x1 + y1 + .01, r: R(f), f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z);
   const behind = e => !TOP && P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]);   // игрок за зданием — рисуется раньше него
   const fr = list.filter(e => !behind(e)), bh = list.filter(behind);
   fr.forEach(e => e.f());

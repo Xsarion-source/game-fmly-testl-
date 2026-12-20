@@ -31,11 +31,12 @@ Details:
 - Gable end (short wall): TWO nesting-box egg hatches with small shingled lids, a round vent in the gable.
 - Roof: individual terracotta shingles with colour variation, a brick chimney with an EMPTY top (no smoke, the game draws smoke), a weathervane on the ridge.
 - Soft ambient-occlusion darkening at the foot of the walls, INSIDE the silhouette only.
+- The ramp is raised: it rests on the door sill and its lower end touches the ground. Paint a soft, dark, semi-transparent CONTACT SHADOW on the ground directly UNDER the ramp (a tight dark wedge under its right side and under its lower end, fading out within a short distance, about one ramp width). This is the ONLY shadow allowed outside the building silhouette; it is part of the image with a soft alpha, on the transparent background.
 
 Camera: strict 2:1 dimetric isometric, orthographic, no perspective. Light from the upper-left.
 Style: warm hand-painted cartoon, rich material detail, soft coloured outlines (a darker shade of each colour, no black), golden daylight, violet-blue soft shadows.
 
-Output: ONLY the building, transparent PNG. No ground, no grass patch, no fence, no yard, no chickens, no smoke, no hay, barrels, crates or bowls, no cast shadow outside the silhouette, no text, no watermark. The lowest corner of the footprint is the lowest point of the image content.
+Output: ONLY the building, transparent PNG. No ground, no grass patch, no fence, no yard, no chickens, no smoke, no hay, barrels, crates or bowls, no cast shadow of the building on the ground (ONLY the small contact shadow under the ramp described above), no text, no watermark. The lowest corner of the footprint is the lowest point of the image content.
 ```
 
 Как вставлять в игру: найти в готовой картинке нижний, левый и правый углы основания (ромб участка), масштаб — по ширине участка; якорь — нижний угол. Пилотный код — `docs/pilot/pilot-style-coop.patch`.
