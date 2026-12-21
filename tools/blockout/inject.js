@@ -235,9 +235,9 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; }
-const FSHOW = { beds: [['wheat', 3], ['carrot', 3], ['wheat', 2], ['carrot', 2]], far: [['wheat', 0], ['carrot', 1], ['carrot', 0], ['wheat', 1]], bf: [['wheat', 3], ['carrot', 3], ['wheat', 2], ['carrot', 2]] };   // болванка: что растёт на грядках 1–4 и какая стадия
+const FSHOW = { beds: [['wheat', 3], ['tomato', 3], ['sunflower', 3], ['corn', 3], ['carrot', 3], ['wheat', 2]], far: [['corn', 2], ['tomato', 2], ['sunflower', 2], ['carrot', 2], ['wheat', 1], ['corn', 1]], bf: [['tomato', 3], ['corn', 3], ['sunflower', 3], ['wheat', 3]] };   // болванка: что растёт на грядках 1–4 и какая стадия
 // клетки полей: { it, x, y, crop, at } — at: когда посажено (мс); хранится в этом браузере
-const cellShow = it => (FSHOW[it.g] || [])[(+(it.n.match(/\d+/) || [1])[0] - 1) % 4], growMs = c => (CROP[c]?.grow || 15) * 1000, FK = 'blockout-fields', SEEDS = CROPS.map(c => c.id).filter(id => L.fields[id]);
+const cellShow = it => (FSHOW[it.g] || [])[(+(it.n.match(/\d+/) || [1])[0] - 1) % (FSHOW[it.g] || [1]).length], growMs = c => (CROP[c]?.grow || 15) * 1000, FK = 'blockout-fields', SEEDS = CROPS.map(c => c.id).filter(id => L.fields[id]);
 const FC = flats.filter(it => it.t === 'f').flatMap(it => { const [x0, y0, x1, y1] = R(it), cs = it.cs, sh = cellShow(it), o = []; for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) o.push({ it, x, y, cs, crop: sh ? sh[0] : null, at: sh ? Date.now() - growMs(sh[0]) * [.05, .4, .8, 1][sh[1]] : 0 }); return o; });
 const FAT = new Map(FC.map(c => [c.x + ',' + c.y, c])), cellOf = (tx, ty) => { const c = FC[0]; return c && FAT.get(Math.floor(tx / MS) * MS + ',' + Math.floor(ty / MS) * MS); };
 try { const sv = JSON.parse(localStorage.getItem(FK) || '{}'); for (const k in sv) { const c = FAT.get(k); if (c && (!sv[k][0] || L.fields[sv[k][0]])) [c.crop, c.at] = sv[k]; } } catch {}
