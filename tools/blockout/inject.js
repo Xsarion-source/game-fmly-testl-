@@ -114,6 +114,63 @@ function gameGround() {   // трава и тропинки — теми же ф
   for (const [x, y, k] of cells) if (k === 1 || k === 2) pathDeco(x, y, iso(x + .5, y + .5), k === 2 ? 'r' : 'p', gh(x, y));
 }
 
+// ---- земля «как в Hay Day»: трава одним полотном с мягкими пятнами и кустиками, дорожки с мягким краем.
+// Рисуется кусками 512×512 мира один раз и дальше только копируется в кадр (кэш сбрасывается при правке дорожек).
+const GCS = 512, GRES = 1.5, GCH = new Map();
+const wcell = (u, v) => [(u / 32 + v / 16) / 2, (v / 16 - u / 32) / 2];
+function groundChunk(ix, iy) {
+  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = GCS * GRES; const g = cv2.getContext('2d');
+  const ox = ix * GCS, oy = iy * GCS; g.setTransform(GRES, 0, 0, GRES, -ox * GRES, -oy * GRES);
+  const M = 160, u0 = ox - M, u1 = ox + GCS + M, v0 = oy - M, v1 = oy + GCS + M;
+  // граница карты
+  const a = iso(X0, Y0), b = iso(X1, Y0), c = iso(X1, Y1), d = iso(X0, Y1);
+  g.save(); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.closePath(); g.clip();
+  g.fillStyle = '#76bf3e'; g.fillRect(ox, oy, GCS, GCS);
+  // крупные мягкие пятна светлее/темнее (сетка 96 px мира — швов между кусками нет)
+  const S = 96;
+  for (let gy = Math.floor(v0 / S); gy <= Math.ceil(v1 / S); gy++) for (let gx = Math.floor(u0 / S); gx <= Math.ceil(u1 / S); gx++) {
+    const h = gh(gx * 3.1 + 7, gy * 5.7 + 1); if (h < .45) continue;
+    const px = (gx + gh(gx, gy * 2)) * S, py = (gy + gh(gx * 2, gy)) * S, r = 70 + 110 * gh(gx * 7, gy * 3), lite = gh(gx * 11, gy * 13) > .5;
+    const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, lite ? 'rgba(170,220,90,.38)' : 'rgba(60,130,40,.28)'); gr.addColorStop(1, lite ? 'rgba(170,220,90,0)' : 'rgba(60,130,40,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(px, py, r, r * .5, 0, 0, 7); g.fill();
+  }
+  // дорожки: кружки с неровным радиусом по каждой клетке — сначала тёмная кайма, потом заливка, потом светлая серединка
+  const [xa] = wcell(u0, v0), [, ya] = wcell(u1, v0), [xb] = wcell(u1, v1), [, yb] = wcell(u0, v1);
+  const cells = [];
+  for (let y = Math.floor(ya) - 1; y <= Math.ceil(yb) + 1; y++) for (let x = Math.floor(xa) - 1; x <= Math.ceil(xb) + 1; x++) {
+    if (!inG(x, y)) continue; const k = kind[gi(x, y)]; if (k === 1 || k === 2) { const p = iso(x + .5, y + .5); if (p.x > u0 - 60 && p.x < u1 + 60 && p.y > v0 - 40 && p.y < v1 + 40) cells.push([p.x, p.y, k, gh(x * 1.7, y * 2.3)]); }
+  }
+  const blob = (sc, col, dy) => { g.fillStyle = col; g.beginPath(); for (const [px, py, k, h] of cells) { const r = (k === 2 ? 50 : 47) * sc * (.94 + .12 * h); g.moveTo(px + r, py + dy); g.ellipse(px, py + dy, r, r * .52, 0, 0, 7); } g.fill(); };
+  blob(1.06, '#6f9a3a', 3);           // тень травы по краю
+  blob(1.0, '#b07a45', 0);            // кайма
+  blob(.9, '#d6a466', 0);             // земля
+  blob(.62, 'rgba(236,196,135,.55)', -1);   // светлая середина (протоптано)
+  for (const [px, py, k, h] of cells) for (let i = 0; i < 5; i++) {   // камешки и песчинки
+    const q = gh(px * .13 + i, py * .29 - i); if (q < .55) continue; const sx = px + (gh(px + i, py) - .5) * 50, sy = py + (gh(px, py + i) - .5) * 24;
+    g.fillStyle = q > .85 ? '#a98d72' : 'rgba(150,100,55,.45)'; g.beginPath(); g.ellipse(sx, sy, q > .85 ? 3.2 : 1.6, q > .85 ? 2 : 1, 0, 0, 7); g.fill();
+  }
+  // кустики травы (не на дорожке)
+  const T = 22;
+  for (let gy = Math.floor(v0 / T); gy <= Math.ceil(v1 / T); gy++) for (let gx = Math.floor(u0 / T); gx <= Math.ceil(u1 / T); gx++) {
+    const h = gh(gx * 1.3 + 3, gy * 2.9 + 5); if (h < .72) continue;
+    const px = (gx + gh(gx * 5, gy)) * T, py = (gy + gh(gx, gy * 5)) * T, [cx, cy] = wcell(px, py), X = Math.floor(cx), Y = Math.floor(cy);
+    if (!inG(X, Y) || kind[gi(X, Y)] !== 0) continue;
+    const big = h > .93, n = big ? 5 : 3, hgt = big ? 11 : 7, dark = gh(gx * 9, gy * 7) > .4;
+    g.lineCap = 'round'; g.lineWidth = big ? 2.2 : 1.7;
+    for (let i = 0; i < n; i++) { const t = (i / (n - 1) - .5); g.strokeStyle = i % 2 ? (dark ? '#4f8f2c' : '#5e9e33') : (dark ? '#62a536' : '#9ccf55'); g.beginPath(); g.moveTo(px + t * 5, py); g.quadraticCurveTo(px + t * 7, py - hgt * .6, px + t * 12, py - hgt * (1 - Math.abs(t) * .6)); g.stroke(); }
+    if (h > .985) { g.fillStyle = gh(gx, gy) > .5 ? '#fff4c8' : '#f6d24a'; g.beginPath(); g.arc(px, py - hgt - 1, 2.4, 0, 7); g.fill(); }
+  }
+  g.restore();
+  return cv2;
+}
+function newGround() {
+  const V = viewRect(0);
+  for (let iy = Math.floor(V.y0 / GCS); iy <= Math.floor(V.y1 / GCS); iy++) for (let ix = Math.floor(V.x0 / GCS); ix <= Math.floor(V.x1 / GCS); ix++) {
+    const key = ix + ',' + iy; let c = GCH.get(key); if (!c) { c = groundChunk(ix, iy); GCH.set(key, c); if (GCH.size > 60) GCH.delete(GCH.keys().next().value); }
+    ctx.drawImage(c, ix * GCS, iy * GCS, GCS, GCS);
+  }
+}
+
 const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 0); G.g2 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 1); G.p = mkPath((x, y, k) => k === 1); G.r = mkPath((x, y, k) => k === 2); G.w = mkPath((x, y, k) => k === 3 || k === 4); G.b = mkPath((x, y, k) => k === 5); G.key = lk.g[0]; };
 const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); } };
 const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
@@ -194,12 +251,12 @@ draw = (t) => {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height);
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
-  if (GAME_GROUND && !TOP) { ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); gameGround(); }
+  if (GAME_GROUND && !TOP) { newGround(); ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); }
   else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
   ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); }
-  for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
+  if (TOP) for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
   for (const f of flats) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   const list = [...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) })),
@@ -215,7 +272,7 @@ draw = (t) => {
   const pp = iso(P.x, P.y);
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f());
-  for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
+  if (TOP) for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
 };
 setZoom = z => { zoom = Math.max(0.2, Math.min(2.2, z)); userZoom = true; zoomTo = null; clampCam(); };
 snapZoom = () => {};
@@ -253,7 +310,7 @@ const applyEdit = (x, y, v) => { if (!inG(x, y)) return false; const k = gi(x, y
 for (const key in edits) { const [x, y] = key.split(',').map(Number); if (inG(x, y)) kind[gi(x, y)] = edits[key]; }
 let mode = 'walk', last = null, dirty = false;
 const cellAt = e => { const r = cv.getBoundingClientRect(); return cellAtScreen(e.clientX - r.left, e.clientY - r.top); };
-const paint = (c) => { let ch2 = false; const [x1, y1] = c, [x0, y0] = last || c, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) ch2 = applyEdit(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), mode === 'draw') || ch2; last = c; if (ch2) { dirty = true; build(); lastDraw = -1e9; drawSig = NaN; } };
+const paint = (c) => { let ch2 = false; const [x1, y1] = c, [x0, y0] = last || c, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) ch2 = applyEdit(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), mode === 'draw') || ch2; last = c; if (ch2) { dirty = true; GCH.clear(); build(); lastDraw = -1e9; drawSig = NaN; } };
 const ptr = e => { if (mode === 'walk' || e.target !== cv) return; e.stopImmediatePropagation(); e.preventDefault(); if (e.type === 'pointerdown') { last = null; cv.setPointerCapture?.(e.pointerId); paint(cellAt(e)); } else if (e.type === 'pointermove' && e.buttons) paint(cellAt(e)); else if (e.type !== 'pointermove') { last = null; if (dirty) { try { localStorage.setItem(PK, JSON.stringify(edits)); } catch {} dirty = false; } } };
 ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, ptr, true));
 window.addEventListener('click', e => { if (mode !== 'walk' && e.target === cv) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
