@@ -114,61 +114,68 @@ function gameGround() {   // трава и тропинки — теми же ф
   for (const [x, y, k] of cells) if (k === 1 || k === 2) pathDeco(x, y, iso(x + .5, y + .5), k === 2 ? 'r' : 'p', gh(x, y));
 }
 
-// ---- земля «как в Hay Day»: трава одним полотном с мягкими пятнами и кустиками, дорожки с мягким краем.
+// ---- земля картинкой: текстура травы плиткой, земля внутри дорожек с неровным краем, по краю — рваная кромка из кустиков (лист g_tufts).
 // Рисуется кусками 512×512 мира один раз и дальше только копируется в кадр (кэш сбрасывается при правке дорожек).
-const GCS = 512, GRES = 1.5, GCH = new Map();
+const GCS = 512, GCH = new Map(), GIMG = {};
+for (const k of ['grass', 'dirt', 'tufts']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
 const wcell = (u, v) => [(u / 32 + v / 16) / 2, (v / 16 - u / 32) / 2];
-function groundChunk(ix, iy) {
-  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = GCS * GRES; const g = cv2.getContext('2d');
-  const ox = ix * GCS, oy = iy * GCS; g.setTransform(GRES, 0, 0, GRES, -ox * GRES, -oy * GRES);
-  const M = 160, u0 = ox - M, u1 = ox + GCS + M, v0 = oy - M, v1 = oy + GCS + M;
-  // граница карты
+const isPath = (x, y) => { if (!inG(x, y)) return 0; const k = kind[gi(x, y)]; return k === 1 || k === 2 || k === 5 ? 1 : 0; };
+const lerp2 = (fn, x, y) => { const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (fn(X, Y) * (1 - a) + fn(X + 1, Y) * a) * (1 - b) + (fn(X, Y + 1) * (1 - a) + fn(X + 1, Y + 1) * a) * b; };
+const pathF = (u, v) => {   // 0 — трава, 1 — середина дорожки, .5 — край (с неровностью)
+  const [cx, cy] = wcell(u, v), f = lerp2(isPath, cx - .5, cy - .5); if (f <= 0 || f >= 1) return f;
+  return f + (lerp2(gh, u / 30, v / 17) - .5) * .5 * Math.min(1, 4 * f * (1 - f));
+};
+const offc = (w) => { const c = document.createElement('canvas'); c.width = c.height = w; return c; };
+function maskTex(F, n, lo, hi, w, tex) {   // картинка tex, вырезанная по полю F там, где оно от lo к hi
+  const m = offc(n), mg = m.getContext('2d'), d = mg.createImageData(n, n);
+  for (let i = 0; i < n * n; i++) d.data[i * 4 + 3] = 255 * Math.max(0, Math.min(1, (F[i] - lo) / (hi - lo)));
+  mg.putImageData(d, 0, 0); const c = offc(w), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, w, w); g.globalCompositeOperation = 'source-in';
+  if (typeof tex === 'string') { g.fillStyle = tex; g.fillRect(0, 0, w, w); } else g.drawImage(tex, 0, 0, w, w); return c;
+}
+const TUFT = [[2, 2, 128, 196], [202, 2, 183, 196], [402, 2, 196, 129], [602, 2, 167, 196], [802, 2, 196, 102], [1002, 2, 196, 135]];
+const stamp = (g, x, y, i, w, flip) => { const [sx, sy, sw, sh] = TUFT[i], h = w * sh / sw; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(GIMG.tufts, sx, sy, sw, sh, -w / 2, -h * (i > 3 ? .55 : .95), w, h); g.restore(); };
+function groundChunk(ix, iy, res) {
+  const w = GCS * res, cv2 = offc(w), g = cv2.getContext('2d'), ox = ix * GCS, oy = iy * GCS, all = () => g.setTransform(1, 0, 0, 1, 0, 0), wld = () => g.setTransform(res, 0, 0, res, -ox * res, -oy * res);
+  g.imageSmoothingQuality = 'high'; wld();
   const a = iso(X0, Y0), b = iso(X1, Y0), c = iso(X1, Y1), d = iso(X0, Y1);
-  g.save(); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.closePath(); g.clip();
-  g.fillStyle = '#76bf3e'; g.fillRect(ox, oy, GCS, GCS);
-  // крупные мягкие пятна светлее/темнее (сетка 96 px мира — швов между кусками нет)
-  const S = 96;
-  for (let gy = Math.floor(v0 / S); gy <= Math.ceil(v1 / S); gy++) for (let gx = Math.floor(u0 / S); gx <= Math.ceil(u1 / S); gx++) {
-    const h = gh(gx * 3.1 + 7, gy * 5.7 + 1); if (h < .45) continue;
-    const px = (gx + gh(gx, gy * 2)) * S, py = (gy + gh(gx * 2, gy)) * S, r = 70 + 110 * gh(gx * 7, gy * 3), lite = gh(gx * 11, gy * 13) > .5;
-    const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, lite ? 'rgba(170,220,90,.38)' : 'rgba(60,130,40,.28)'); gr.addColorStop(1, lite ? 'rgba(170,220,90,0)' : 'rgba(60,130,40,0)');
-    g.fillStyle = gr; g.beginPath(); g.ellipse(px, py, r, r * .5, 0, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.closePath(); g.clip();
+  g.drawImage(GIMG.grass, ox, oy, GCS, GCS);
+  const S = 210;   // крупные мягкие пятна поверх плитки — чтобы не был виден повтор
+  for (let gy = Math.floor((oy - S * 2) / S); gy <= (oy + GCS + S * 2) / S; gy++) for (let gx = Math.floor((ox - S * 2) / S); gx <= (ox + GCS + S * 2) / S; gx++) {
+    const px = (gx + gh(gx, gy * 2)) * S, py = (gy + gh(gx * 2, gy)) * S, r = S * (.8 + .8 * gh(gx * 7, gy * 3)), col = gh(gx * 11, gy * 13) > .5 ? '196,214,84' : '44,104,34';
+    g.save(); g.translate(px, py); g.scale(1, .55); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${col},.2)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
   }
-  // дорожки: кружки с неровным радиусом по каждой клетке — сначала тёмная кайма, потом заливка, потом светлая серединка
-  const [xa] = wcell(u0, v0), [, ya] = wcell(u1, v0), [xb] = wcell(u1, v1), [, yb] = wcell(u0, v1);
-  const cells = [];
-  for (let y = Math.floor(ya) - 1; y <= Math.ceil(yb) + 1; y++) for (let x = Math.floor(xa) - 1; x <= Math.ceil(xb) + 1; x++) {
-    if (!inG(x, y)) continue; const k = kind[gi(x, y)]; if (k === 1 || k === 2) { const p = iso(x + .5, y + .5); if (p.x > u0 - 60 && p.x < u1 + 60 && p.y > v0 - 40 && p.y < v1 + 40) cells.push([p.x, p.y, k, gh(x * 1.7, y * 2.3)]); }
+  const grass0 = offc(w); grass0.getContext('2d').drawImage(cv2, 0, 0);
+  const n = 256, F = new Float32Array(n * n); let any = false;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if ((F[j * n + i] = pathF(ox + (i + .5) * GCS / n, oy + (j + .5) * GCS / n)) > .2) any = true;
+  if (any) {
+    all(); g.drawImage(maskTex(F, n, .42, .52, w, GIMG.dirt), 0, 0);
+    const rim = maskTex(F, n, .42, .5, w, '#5a3a1c'), rg = rim.getContext('2d'); rg.globalCompositeOperation = 'destination-out'; rg.drawImage(maskTex(F, n, .5, .8, w, '#000'), 0, 0);   // мягкая тень от травы на землю
+    g.globalAlpha = .45; g.drawImage(rim, 0, 0); g.globalAlpha = 1; wld();
   }
-  const blob = (sc, col, dy) => { g.fillStyle = col; g.beginPath(); for (const [px, py, k, h] of cells) { const r = (k === 2 ? 50 : 47) * sc * (.94 + .12 * h); g.moveTo(px + r, py + dy); g.ellipse(px, py + dy, r, r * .52, 0, 0, 7); } g.fill(); };
-  blob(1.06, '#6f9a3a', 3);           // тень травы по краю
-  blob(1.0, '#b07a45', 0);            // кайма
-  blob(.9, '#d6a466', 0);             // земля
-  blob(.62, 'rgba(236,196,135,.55)', -1);   // светлая середина (протоптано)
-  for (const [px, py, k, h] of cells) for (let i = 0; i < 5; i++) {   // камешки и песчинки
-    const q = gh(px * .13 + i, py * .29 - i); if (q < .55) continue; const sx = px + (gh(px + i, py) - .5) * 50, sy = py + (gh(px, py + i) - .5) * 24;
-    g.fillStyle = q > .85 ? '#a98d72' : 'rgba(150,100,55,.45)'; g.beginPath(); g.ellipse(sx, sy, q > .85 ? 3.2 : 1.6, q > .85 ? 2 : 1, 0, 0, 7); g.fill();
+  const T = 11, ed = [], M = 40;
+  for (let gy = Math.floor((oy - M) / T); gy <= (oy + GCS + M) / T; gy++) for (let gx = Math.floor((ox - M) / T); gx <= (ox + GCS + M) / T; gx++) {
+    const u = (gx + gh(gx * 5, gy)) * T, v = (gy + gh(gx, gy * 5)) * T, h = gh(gx * 1.3 + 3, gy * 2.9 + 5), f = pathF(u, v);
+    if (f > .3 && f < .5) ed.push([u, v, h < .5 ? 5 : 4, 26 + 14 * gh(gx * 3, gy * 7), h * 10 % 1 > .5]);
   }
-  // кустики травы (не на дорожке)
-  const T = 22;
-  for (let gy = Math.floor(v0 / T); gy <= Math.ceil(v1 / T); gy++) for (let gx = Math.floor(u0 / T); gx <= Math.ceil(u1 / T); gx++) {
-    const h = gh(gx * 1.3 + 3, gy * 2.9 + 5); if (h < .72) continue;
-    const px = (gx + gh(gx * 5, gy)) * T, py = (gy + gh(gx, gy * 5)) * T, [cx, cy] = wcell(px, py), X = Math.floor(cx), Y = Math.floor(cy);
-    if (!inG(X, Y) || kind[gi(X, Y)] !== 0) continue;
-    const big = h > .93, n = big ? 5 : 3, hgt = big ? 11 : 7, dark = gh(gx * 9, gy * 7) > .4;
-    g.lineCap = 'round'; g.lineWidth = big ? 2.2 : 1.7;
-    for (let i = 0; i < n; i++) { const t = (i / (n - 1) - .5); g.strokeStyle = i % 2 ? (dark ? '#4f8f2c' : '#5e9e33') : (dark ? '#62a536' : '#9ccf55'); g.beginPath(); g.moveTo(px + t * 5, py); g.quadraticCurveTo(px + t * 7, py - hgt * .6, px + t * 12, py - hgt * (1 - Math.abs(t) * .6)); g.stroke(); }
-    if (h > .985) { g.fillStyle = gh(gx, gy) > .5 ? '#fff4c8' : '#f6d24a'; g.beginPath(); g.arc(px, py - hgt - 1, 2.4, 0, 7); g.fill(); }
+  ed.sort((p, q) => p[1] - q[1]); for (const e of ed) stamp(g, ...e);
+  if (any) { all(); g.drawImage(maskTex(F.map(q => 1 - q), n, .62, .8, w, grass0), 0, 0); wld(); }   // внутрь газона кромка сходит на нет
+  const Q = 74, tf = [];
+  for (let gy = Math.floor((oy - 90) / Q); gy <= (oy + GCS + 90) / Q; gy++) for (let gx = Math.floor((ox - 90) / Q); gx <= (ox + GCS + 90) / Q; gx++) {
+    const h = gh(gx * 2.3 + 9, gy * 4.1 + 2), u = (gx + gh(gx * 5 + 1, gy)) * Q, v = (gy + gh(gx, gy * 5 + 1)) * Q, f = pathF(u, v), near = f > .02 && f < .4; if (f >= .4 || h < (near ? .35 : .72)) continue;
+    const [cx, cy] = wcell(u, v), X = Math.floor(cx), Y = Math.floor(cy); if (!inG(X, Y) || kind[gi(X, Y)] !== 0 || blk[gi(X, Y)]) continue;
+    const q = gh(gx * 8, gy * 3), i = q < .4 ? 0 : q < .68 ? 1 : q < .88 ? 2 : 3; tf.push([u, v, i, [15, 24, 34, 24][i] * (.85 + .3 * gh(gy, gx)), h * 100 % 1 > .5]);
   }
-  g.restore();
+  tf.sort((p, q) => p[1] - q[1]); for (const e of tf) stamp(g, ...e);
   return cv2;
 }
 function newGround() {
-  const V = viewRect(0);
-  for (let iy = Math.floor(V.y0 / GCS); iy <= Math.floor(V.y1 / GCS); iy++) for (let ix = Math.floor(V.x0 / GCS); ix <= Math.floor(V.x1 / GCS); ix++) {
-    const key = ix + ',' + iy; let c = GCH.get(key); if (!c) { c = groundChunk(ix, iy); GCH.set(key, c); if (GCH.size > 60) GCH.delete(GCH.keys().next().value); }
-    ctx.drawImage(c, ix * GCS, iy * GCS, GCS, GCS);
-  }
+  if (!GIMG.grass.naturalWidth || !GIMG.dirt.naturalWidth || !GIMG.tufts.naturalWidth) return;
+  const V = viewRect(0), z = zoom * dpr, res = z < .7 ? .5 : z < 1.3 ? 1 : 2, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
+  let made = 0; const get = (ix, iy) => { const key = ix + ',' + iy + ',' + res; let c = GCH.get(key); if (c) GCH.delete(key); else { c = groundChunk(ix, iy, res); made++; } GCH.set(key, c); return c; };
+  for (let iy = j0; iy <= j1; iy++) for (let ix = i0; ix <= i1; ix++) ctx.drawImage(get(ix, iy), ix * GCS, iy * GCS, GCS + o, GCS + o);
+  for (let iy = j0 - 1; iy <= j1 + 1 && !made; iy++) for (let ix = i0 - 1; ix <= i1 + 1 && !made; ix++) if (!GCH.has(ix + ',' + iy + ',' + res)) get(ix, iy);   // соседние куски — заранее, по одному за кадр
+  const cap = (i1 - i0 + 3) * (j1 - j0 + 3) + 4; while (GCH.size > cap) GCH.delete(GCH.keys().next().value);
 }
 
 const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 0); G.g2 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 1); G.p = mkPath((x, y, k) => k === 1); G.r = mkPath((x, y, k) => k === 2); G.w = mkPath((x, y, k) => k === 3 || k === 4); G.b = mkPath((x, y, k) => k === 5); G.key = lk.g[0]; };
