@@ -79,8 +79,7 @@ findPath = (sx, sy, tx, ty) => {
   const out = []; for (let c = t; c !== st; c = prev[c]) { const x = c % CW + CX0, y = Math.floor(c / CW) + CY0; out.push([(x + .5) * MS - .5, (y + .5) * MS - .5]); } return out.reverse();   // центры крупных клеток (движок добавляет .5)
 };
 // открытая зона мира (прототип «мир открывается по зонам»): камера не уходит за неё, остальное затемнено
-const REG = (() => { const names = ['Дом', 'Грядка 1', 'Грядка 2', 'Грядка 3', 'Грядка 4', 'Курятник', 'Загон кур (3-й ур.)', 'Колодец', 'Качели', 'Клумба с гирляндой', 'Почтовый ящик', 'Будка', 'Клумба у дома'], rs = items.filter(i => names.includes(i.n)).map(R);
-  return [Math.max(X0, Math.min(...rs.map(r => r[0])) - 4), Math.max(Y0, Math.min(...rs.map(r => r[1])) - 4), Math.min(X1, Math.max(...rs.map(r => r[2])) + 4), Math.min(Y1, Math.max(...rs.map(r => r[3])) + 4)]; })();
+const REG = [X0, Y0, X1, Y1];
 clampCam = () => {
   if (TOP) { const hw = cw / 2 / zoom, hh = ch / 2 / zoom, minX = X0 * SC - 60, maxX = X1 * SC + 60, minY = Y0 * SC - 160, maxY = Y1 * SC + 160; cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x)); cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y)); return; }
   const hw = cw / 2 / zoom, hh = ch / 2 / zoom, a = iso(REG[0], REG[3]), b = iso(REG[2], REG[1]), c = iso(REG[0], REG[1]), d = iso(REG[2], REG[3]);
@@ -223,7 +222,7 @@ snapZoom = () => {};
 const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(600), p = [iso(REG[0], REG[1]), iso(REG[2], REG[1]), iso(REG[2], REG[3]), iso(REG[0], REG[3])];
   ctx.beginPath(); ctx.rect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = 'rgba(25,45,20,.55)'; ctx.fill('evenodd');
   ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.setLineDash([16, 10]); ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); };
-{ const d0 = draw; draw = t => { d0(t); fog(); }; }
+// затемнение и пунктир зоны убраны
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
 motionSig = () => cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1;
 try { closeNight(); } catch {} S.night = false; S.t = 40;
