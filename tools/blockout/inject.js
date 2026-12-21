@@ -232,7 +232,18 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
   const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
   ctx.save(); ctx.transform(a, b, cc, d, Pv.x - (a * K.V[0] + cc * K.V[1]), Pv.y - (b * K.V[0] + d * K.V[1])); ctx.drawImage(img, 0, 0); ctx.restore();
 }
+// поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
+const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; }
+const FSHOW = { beds: [['wheat', 3], ['carrot', 3], ['wheat', 2], ['carrot', 1]], far: [['wheat', 0], ['carrot', 2], ['carrot', 0], ['wheat', 1]], bf: [['wheat', 3], ['carrot', 3], ['wheat', 2], ['carrot', 2]] };   // болванка: что растёт на грядках 1–4 и какая стадия
+const fieldCrop = it => (FSHOW[it.g] || [])[(+(it.n.match(/\d+/) || [1])[0] - 1) % 4], fieldStage = it => (fieldCrop(it) || [0, -1])[1];
+function drawSoil(it) {
+  const [x0, y0, x1, y1] = R(it), cs = it.cs, st = fieldStage(it), wet = st === 0 || st === 1;
+  for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) { const q = iso(x + cs / 2, y + cs / 2), w = cs * 64; ctx.drawImage(FIMG.soil, wet ? 402 : 2, 2, 396, 201, q.x - w / 2, q.y - w / 4, w, w / 2); }
+}
+function drawCropCell(it, x, y) { if (!FIMG[fieldCrop(it)[0]].naturalWidth) return; const cs = it.cs, q = iso(x + cs / 2, y + cs / 2), w = cs * 64 * 1000 / 742, st = fieldStage(it); ctx.drawImage(FIMG[fieldCrop(it)[0]], st * 512, 0, 512, 512, q.x - w * .5, q.y - w * .752, w, w); }
+const cropCells = flats.filter(it => it.t === 'f' && fieldStage(it) >= 0).flatMap(it => { const [x0, y0, x1, y1] = R(it), o = []; for (let y = y0; y < y1; y += it.cs) for (let x = x0; x < x1; x += it.cs) o.push({ z: x + y + it.cs * 2 - .02, r: [x, y, x + it.cs, y + it.cs], f: () => drawCropCell(it, x, y) }); return o; });
 function drawFlat(it) {
+  if (it.t === 'f' && !TOP && FIMG.soil.naturalWidth) { drawSoil(it); return; }
   const [x0, y0, x1, y1] = R(it), c = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
   if (it.t === 'f') { poly(c, it.c || '#8d6b4b', '#6b4e33'); const cs = it.cs || 1; ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1.5;
     for (let x = x0; x <= x1; x += cs) { const a = iso(x, y0), b = iso(x, y1); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
@@ -273,7 +284,7 @@ draw = (t) => {
   if (TOP) for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
   for (const f of flats) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
-  const list = [...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) })),
+  const list = [...(TOP ? [] : cropCells), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) })),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: g.r || R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
       ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), st = L.scale || 2, PA = L.penArt[f.n], K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
         return [{ z: x1 + y1 + .01, r: [x1 - st, y1, x1, y1 + .3], f: () => penFence({ fe: PA.ra, A: K.S, B: K.V }, Pl, Pv, PA.ra) }, { z: x1 + y1 + .011, r: [x1, y0, x1 + .3, y1], f: () => penFence({ fe: PA.rb, A: K.V, B: K.W }, Pv, Pw, PA.rb) }]; })),
