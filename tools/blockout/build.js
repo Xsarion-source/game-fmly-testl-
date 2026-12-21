@@ -14,11 +14,11 @@ if (fs.existsSync(UP)) {
   console.log('расстановка из user.json:', L.items.length, 'блоков,', L.pa.length, '+/', L.pd.length, '− клеток дорожек');
 }
 // картинки зданий: имя блока → спрайт (пока курятник 2×1, растянутый до размера блока). Якорь — нижний угол основания (400,685 из 655×693), длинная сторона 2 клетки = 375 px
-const b64 = f => 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, f)).toString('base64');
+const b64 = f => 'data:image/webp;base64,' + fs.readFileSync(path.join(__dirname, f)).toString('base64');
 // загон кур: пол (картинка 3:2) и секции забора. Углы ромба пола и опорные точки забора — в пикселях картинки 1000×1000
-L.penArt = { 'Загон кур (3-й ур.)': { floor: b64('pen_floor.png'), fence: b64('fence.png'), post: b64('post.png'), gate: b64('gate.png'), corner: b64('corner.png'), runA: b64('runA.png'), runB: b64('runB.png'), rK: { S: [58, 608], V: [334, 743], W: [930, 450] }, cK: { L: [83, 709], V: [502, 919], R: [920, 708] }, T: [406, 251], R: [973, 549], Lf: [26, 450], A: [106, 545], B: [950, 968] } };
-const HS = [[1000, 1905], [1054, 1877], [1058, 1880]];   // нижний угол основания дома в картинках стадий (из 2000×2000)
-L.sprites = { 'Дом': { stages: HS.map(([x, y], i) => ({ img: b64('house' + i + '.png'), ax: x / 2000, ay: y / 2000 })), span: .381, ratio: 1 }, 'Курятник': { img: b64('coop.png'), ax: 1216 / 2000, ay: 1983 / 2000, span: 1056 / 2000, ratio: 1 } };
+L.penArt = { 'Загон кур (3-й ур.)': { floor: b64('pen_floor.webp'), fence: b64('fence.webp'), post: b64('post.webp'), gate: b64('gate.webp'), corner: b64('corner.webp'), runA: b64('runA.webp'), runB: b64('runB.webp'), rK: { S: [58, 608], V: [334, 743], W: [930, 450] }, cK: { L: [83, 709], V: [502, 919], R: [920, 708] }, T: [406, 251], R: [973, 549], Lf: [26, 450], A: [106, 545], B: [950, 968] } };
+const HS = [[980, 1797, .366], [1036, 1793, .366], [1058, 1785, .366]];   // нижний угол основания дома в картинках стадий (из 2000×2000)
+L.sprites = { 'Дом': { stages: HS.map(([x, y, sp], i) => ({ img: b64('house' + i + '.webp'), ax: x / 2000, ay: y / 2000, span: sp })), span: .381, ratio: 1 }, 'Курятник': { img: b64('coop.webp'), ax: 1216 / 2000, ay: 1983 / 2000, span: 1056 / 2000, ratio: 1 } };
 // дорога, река, озеро и мосты — блоки карты (t r/w/k): берём их размеры из блоков (в т.ч. из вашей правки) и убираем из списка зданий
 { const W = L.items.filter(i => 'rwk'.includes(i.t)), rd = W.find(i => i.t === 'r'), rv = W.find(i => i.t === 'w' && i.shape !== 'e'), lk = W.find(i => i.shape === 'e');
   if (rd) L.road = rd.fin; if (rv) L.river = rv.fin; if (lk) L.lake = { x: (lk.fin[0] + lk.fin[2]) / 2, y: (lk.fin[1] + lk.fin[3]) / 2, rx: (lk.fin[2] - lk.fin[0]) / 2, ry: (lk.fin[3] - lk.fin[1]) / 2 };

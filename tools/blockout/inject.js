@@ -78,9 +78,12 @@ findPath = (sx, sy, tx, ty) => {
   if (!done[t]) return null;
   const out = []; for (let c = t; c !== st; c = prev[c]) { const x = c % CW + CX0, y = Math.floor(c / CW) + CY0; out.push([(x + .5) * MS - .5, (y + .5) * MS - .5]); } return out.reverse();   // центры крупных клеток (движок добавляет .5)
 };
+// открытая зона мира (прототип «мир открывается по зонам»): камера не уходит за неё, остальное затемнено
+const REG = (() => { const names = ['Дом', 'Грядка 1', 'Грядка 2', 'Грядка 3', 'Грядка 4', 'Курятник', 'Загон кур (3-й ур.)', 'Колодец', 'Качели', 'Клумба с гирляндой', 'Почтовый ящик', 'Будка', 'Клумба у дома'], rs = items.filter(i => names.includes(i.n)).map(R);
+  return [Math.max(X0, Math.min(...rs.map(r => r[0])) - 4), Math.max(Y0, Math.min(...rs.map(r => r[1])) - 4), Math.min(X1, Math.max(...rs.map(r => r[2])) + 4), Math.min(Y1, Math.max(...rs.map(r => r[3])) + 4)]; })();
 clampCam = () => {
   if (TOP) { const hw = cw / 2 / zoom, hh = ch / 2 / zoom, minX = X0 * SC - 60, maxX = X1 * SC + 60, minY = Y0 * SC - 160, maxY = Y1 * SC + 160; cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x)); cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y)); return; }
-  const hw = cw / 2 / zoom, hh = ch / 2 / zoom, a = iso(X0, Y1), b = iso(X1, Y0), c = iso(X0, Y0), d = iso(X1, Y1);
+  const hw = cw / 2 / zoom, hh = ch / 2 / zoom, a = iso(REG[0], REG[3]), b = iso(REG[2], REG[1]), c = iso(REG[0], REG[1]), d = iso(REG[2], REG[3]);
   const minX = a.x - 40, maxX = b.x + 40, minY = c.y - 80, maxY = d.y + 80;
   cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x));
   cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y));
@@ -117,7 +120,7 @@ const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ?
 const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 const label = (txt, x, y) => { if (TOP) { const q = topOf(x, y); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); x = cw / 2 + (q.x - cam.x) * zoom; y = ch / 2 + (q.y - cam.y) * zoom; } ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = '#3a2a1a'; ctx.fillText(txt, x, y); if (TOP) ctx.restore(); };
 function drawBox(it) {
-  const SPR0 = L.sprites && L.sprites[it.n], HST = +((location.hash.match(/house([012])/) || [])[1] ?? 2), SPR = SPR0 && SPR0.stages ? Object.assign(SPR0.stages[HST], { span: SPR0.span, ratio: SPR0.ratio }) : SPR0;   // дом: стадия из ссылки #house0/1/2 (по умолчанию 2)
+  const SPR0 = L.sprites && L.sprites[it.n], HST = +((location.hash.match(/house([012])/) || [])[1] ?? 2), SPR = SPR0 && SPR0.stages ? Object.assign(SPR0.stages[HST], { span: SPR0.stages[HST].span || SPR0.span, ratio: SPR0.ratio }) : SPR0;   // дом: стадия из ссылки #house0/1/2 (по умолчанию 2)
   if (SPR && !TOP) { if (!SPR.el) { SPR.el = new Image(); SPR.el.src = SPR.img; SPR.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (SPR.el.complete && SPR.el.naturalWidth) { const [x0, y0, x1, y1] = R(it), len = x1 - x0, dw = len * 32 / SPR.span, dh = dw * SPR.ratio, S = iso(x1, y1);   // нижний угол основания — на углу (x1, y1)
       ctx.drawImage(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.beginPath(); [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)].forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); } const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
@@ -215,15 +218,35 @@ draw = (t) => {
   ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f());
   for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
 };
-setZoom = z => { zoom = Math.max(0.08, Math.min(2.2, z)); userZoom = true; zoomTo = null; clampCam(); };
+setZoom = z => { zoom = Math.max(0.2, Math.min(2.2, z)); userZoom = true; zoomTo = null; clampCam(); };
 snapZoom = () => {};
+const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(600), p = [iso(REG[0], REG[1]), iso(REG[2], REG[1]), iso(REG[2], REG[3]), iso(REG[0], REG[3])];
+  ctx.beginPath(); ctx.rect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = 'rgba(25,45,20,.55)'; ctx.fill('evenodd');
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.setLineDash([16, 10]); ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); };
+{ const d0 = draw; draw = t => { d0(t); fog(); }; }
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
 motionSig = () => cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1;
 try { closeNight(); } catch {} S.night = false; S.t = 40;
 { const h = items.find(i => i.n === 'Дом'); if (h) { const [x0, y0, x1, y1] = R(h); let sx = Math.floor((x0 + x1) / 2), sy = y1; while (!walkable(sx, sy) && sy < y1 + 6) sy++; P.x = (Math.floor(sx / MS) + .5) * MS; P.y = (Math.floor(sy / MS) + .5) * MS; } else { P.x = 3.5; P.y = 7.5; } }
-zoom = 0.75; userZoom = true; zoomTo = null;   // камера чуть ближе, чем в игре
+const LAND = () => innerWidth > innerHeight; zoom = LAND() ? 0.40 : 0.75; userZoom = true; zoomTo = null;   // камера чуть ближе, чем в игре; в горизонтали дом ≈ 22% ширины экрана
+addEventListener('resize', () => { if (LAND() && zoom === 0.75) zoom = 0.40; else if (!LAND() && zoom === 0.40) zoom = 0.75; lastDraw = -1e9; });
 cam.x = iso(P.x, P.y).x; cam.y = iso(P.x, P.y).y;
 
+// ---- горизонтальный кадр (прототип 2): одна тонкая верхняя строка, склад — по кнопке, действия столбцом слева, мини-карта справа внизу
+{ const st = document.createElement('style'); st.textContent = `@media (orientation: landscape) and (max-height: 560px) {
+  #hud { padding: calc(1px + env(safe-area-inset-top)) 4px 0 !important; }
+  #hud .hudrow { zoom: .6; }
+  #shelf { display: none !important; }
+  body.shopen #shelf { display: block !important; position: fixed; left: 70px; top: 66px; zoom: .62; z-index: 30; background: rgba(60,40,20,.55); border-radius: 12px; padding: 2px; }
+  #fairBtn, #goalBtn, #truckBtn { transform: scale(.85); transform-origin: 100% 0; }
+  #fairBtn { top: 46px !important; } #goalBtn { top: 100px !important; } #truckBtn { top: 154px !important; }
+  #actions { top: 46px !important; bottom: auto !important; left: 4px !important; right: auto !important; width: auto !important; height: auto !important; }
+  #actions .arow { flex-direction: column; gap: 6px; padding: 5px 3px; transform: scale(.7); transform-origin: 0 0; }
+  #toast, #bnote { display: none !important; }
+}`; document.head.appendChild(st);
+  const bt = document.createElement('button'); bt.textContent = '📦'; bt.id = 'shbtn'; Object.assign(bt.style, { position: 'fixed', left: '52px', top: '2px', width: '44px', height: '34px', border: '2px solid #c98f1c', borderRadius: '10px', background: 'linear-gradient(#ffe27a,#f4a92b)', font: '14px sans-serif', zIndex: 31, display: 'none', padding: 0 });
+  bt.onclick = () => document.body.classList.toggle('shopen'); document.body.appendChild(bt);
+  const sync = () => { bt.style.display = (innerWidth > innerHeight && innerHeight <= 560) ? 'block' : 'none'; }; sync(); addEventListener('resize', sync); }
 // ---- правка дорожек: рисовать / стирать (сохраняется в этом браузере)
 const PK = 'blockout-paths', edits = (() => { try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch { return {}; } })();
 const baseKind = new Uint8Array(kind);
@@ -244,5 +267,5 @@ const vb = mkb('🗺 Сверху', () => { const t = !TOP; if (t) { const q = t
 mkb('📋 Копия', () => { const t = JSON.stringify(edits); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Правки дорожек скопированы'), () => prompt('Правки дорожек:', t)); });
 mkb('↺ Сброс', () => { if (!confirm('Вернуть дорожки как на карте?')) return; for (const k in edits) { const [x, y] = k.split(',').map(Number); kind[gi(x, y)] = baseKind[gi(x, y)]; delete edits[k]; } try { localStorage.removeItem(PK); } catch {} build(); lastDraw = -1e9; });
 setMode('walk');   // левое меню (ходить/рисовать/сверху…) убрано по просьбе: bar не добавляется на страницу
-const hb = document.createElement('div'); hb.textContent = '🧱 Болванка: все здания на максимуме, размеры и места — по итоговой карте. Тап — идти.'; Object.assign(hb.style, { position: 'fixed', left: '50%', top: 'calc(150px + env(safe-area-inset-top))', transform: 'translateX(-50%)', background: 'rgba(0,0,0,.6)', color: '#fff', padding: '4px 10px', borderRadius: '10px', font: '12px sans-serif', zIndex: 5, pointerEvents: 'none', maxWidth: '90vw', textAlign: 'center' }); document.body.appendChild(hb);
+const hb = document.createElement('div'); hb.id = 'bnote'; hb.textContent = '🧱 Болванка: все здания на максимуме, размеры и места — по итоговой карте. Тап — идти.'; Object.assign(hb.style, { position: 'fixed', left: '50%', top: 'calc(150px + env(safe-area-inset-top))', transform: 'translateX(-50%)', background: 'rgba(0,0,0,.6)', color: '#fff', padding: '4px 10px', borderRadius: '10px', font: '12px sans-serif', zIndex: 5, pointerEvents: 'none', maxWidth: '90vw', textAlign: 'center' }); document.body.appendChild(hb);
 })();
