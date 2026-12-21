@@ -228,8 +228,8 @@ const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
 motionSig = () => cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1;
 try { closeNight(); } catch {} S.night = false; S.t = 40;
 { const h = items.find(i => i.n === 'Дом'); if (h) { const [x0, y0, x1, y1] = R(h); let sx = Math.floor((x0 + x1) / 2), sy = y1; while (!walkable(sx, sy) && sy < y1 + 6) sy++; P.x = (Math.floor(sx / MS) + .5) * MS; P.y = (Math.floor(sy / MS) + .5) * MS; } else { P.x = 3.5; P.y = 7.5; } }
-const LAND = () => innerWidth > innerHeight; zoom = LAND() ? 0.40 : 0.75; userZoom = true; zoomTo = null;   // камера чуть ближе, чем в игре; в горизонтали дом ≈ 22% ширины экрана
-addEventListener('resize', () => { if (LAND() && zoom === 0.75) zoom = 0.40; else if (!LAND() && zoom === 0.40) zoom = 0.75; lastDraw = -1e9; });
+const LAND = () => innerWidth > innerHeight; zoom = LAND() ? 0.7 : 0.75; userZoom = true; zoomTo = null;   // камера чуть ближе, чем в игре; в горизонтали дом ≈ 22% ширины экрана
+addEventListener('resize', () => { if (LAND() && zoom === 0.75) zoom = 0.7; else if (!LAND() && zoom === 0.7) zoom = 0.75; lastDraw = -1e9; });
 cam.x = iso(P.x, P.y).x; cam.y = iso(P.x, P.y).y;
 
 // ---- горизонтальный кадр (прототип 2): одна тонкая верхняя строка, склад — по кнопке, действия столбцом слева, мини-карта справа внизу
