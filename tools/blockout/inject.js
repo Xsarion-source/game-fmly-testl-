@@ -123,7 +123,7 @@ const isPath = (x, y) => { if (!inG(x, y)) return 0; const k = kind[gi(x, y)]; r
 const lerp2 = (fn, x, y) => { const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (fn(X, Y) * (1 - a) + fn(X + 1, Y) * a) * (1 - b) + (fn(X, Y + 1) * (1 - a) + fn(X + 1, Y + 1) * a) * b; };
 const pathF = (u, v) => {   // 0 — трава, 1 — середина дорожки, .5 — край (с неровностью)
   const [cx, cy] = wcell(u, v), f = lerp2(isPath, cx - .5, cy - .5); if (f <= 0 || f >= 1) return f;
-  return f + (lerp2(gh, u / 30, v / 17) - .5) * .5 * Math.min(1, 4 * f * (1 - f));
+  return f + (lerp2(gh, u / 60, v / 34) - .5) * .3 * Math.min(1, 4 * f * (1 - f));
 };
 const offc = (w) => { const c = document.createElement('canvas'); c.width = c.height = w; return c; };
 function maskTex(F, n, lo, hi, w, tex) {   // картинка tex, вырезанная по полю F там, где оно от lo к hi
@@ -149,17 +149,24 @@ function groundChunk(ix, iy, res) {
   const n = 256, F = new Float32Array(n * n); let any = false;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if ((F[j * n + i] = pathF(ox + (i + .5) * GCS / n, oy + (j + .5) * GCS / n)) > .2) any = true;
   if (any) {
-    all(); g.drawImage(maskTex(F, n, .42, .52, w, GIMG.dirt), 0, 0);
-    const rim = maskTex(F, n, .42, .5, w, '#5a3a1c'), rg = rim.getContext('2d'); rg.globalCompositeOperation = 'destination-out'; rg.drawImage(maskTex(F, n, .5, .8, w, '#000'), 0, 0);   // мягкая тень от травы на землю
-    g.globalAlpha = .45; g.drawImage(rim, 0, 0); g.globalAlpha = 1; wld();
+    all(); g.drawImage(maskTex(F, n, .44, .5, w, GIMG.dirt), 0, 0); wld();
+    // сплошная кромка: идём по границам клеток «дорожка — трава» и ставим мелкие кустики вплотную по линии края
+    const ed = [], M = 50, cs = [[ox - M, oy - M], [ox + GCS + M, oy - M], [ox - M, oy + GCS + M], [ox + GCS + M, oy + GCS + M]].map(q => wcell(...q)), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) {
+      if (!isPath(x, y)) continue; const c0 = iso(x + .5, y + .5); if (c0.x < ox - M - 40 || c0.x > ox + GCS + M + 40 || c0.y < oy - M - 20 || c0.y > oy + GCS + M + 20) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!isPath(x + dx, y + dy) && inG(x + dx, y + dy) && kind[gi(x + dx, y + dy)] === 0) for (let k = 0; k < 7; k++) {
+        const h = gh(x * 7 + k, y * 5 + dx * 3 + dy), t = (k + h) / 7 - .5, at = s => iso(x + .5 + dx * (.5 + s) + dy * t, y + .5 + dy * (.5 + s) + dx * t);
+        let lo = -1, hi = .5, q = at(lo); if (pathF(q.x, q.y) < .5) continue;
+        for (let n2 = 0; n2 < 7; n2++) { const m = (lo + hi) / 2; q = at(m); if (pathF(q.x, q.y) > .5) lo = m; else hi = m; }
+        q = at(hi + .06 + .08 * h); ed.push([q.x, q.y, gh(k, x + y * 3) < .75 ? 5 : 4, 17 + 9 * gh(x + k * 3, y), h > .5]);
+      }
+    }
+    ed.sort((p, q) => p[1] - q[1]);
+    const fr = offc(w), f2 = fr.getContext('2d'); f2.imageSmoothingQuality = 'high'; f2.setTransform(res, 0, 0, res, -ox * res, -oy * res); for (const e of ed) stamp(f2, ...e);
+    const sd = offc(w), s2 = sd.getContext('2d'); s2.drawImage(fr, 0, 0); s2.globalCompositeOperation = 'source-in'; s2.fillStyle = '#6b4420'; s2.fillRect(0, 0, w, w);   // короткая тень кромки на землю
+    all(); g.globalAlpha = .4; g.drawImage(sd, 1.5 * res, 3 * res); g.globalAlpha = 1; g.drawImage(fr, 0, 0);
+    g.drawImage(maskTex(F.map(q => 1 - q), n, .6, .85, w, grass0), 0, 0); wld();   // внутрь газона кромка сходит на нет
   }
-  const T = 11, ed = [], M = 40;
-  for (let gy = Math.floor((oy - M) / T); gy <= (oy + GCS + M) / T; gy++) for (let gx = Math.floor((ox - M) / T); gx <= (ox + GCS + M) / T; gx++) {
-    const u = (gx + gh(gx * 5, gy)) * T, v = (gy + gh(gx, gy * 5)) * T, h = gh(gx * 1.3 + 3, gy * 2.9 + 5), f = pathF(u, v);
-    if (f > .3 && f < .5) ed.push([u, v, h < .5 ? 5 : 4, 26 + 14 * gh(gx * 3, gy * 7), h * 10 % 1 > .5]);
-  }
-  ed.sort((p, q) => p[1] - q[1]); for (const e of ed) stamp(g, ...e);
-  if (any) { all(); g.drawImage(maskTex(F.map(q => 1 - q), n, .62, .8, w, grass0), 0, 0); wld(); }   // внутрь газона кромка сходит на нет
   const Q = 74, tf = [];
   for (let gy = Math.floor((oy - 90) / Q); gy <= (oy + GCS + 90) / Q; gy++) for (let gx = Math.floor((ox - 90) / Q); gx <= (ox + GCS + 90) / Q; gx++) {
     const h = gh(gx * 2.3 + 9, gy * 4.1 + 2), u = (gx + gh(gx * 5 + 1, gy)) * Q, v = (gy + gh(gx, gy * 5 + 1)) * Q, f = pathF(u, v), near = f > .02 && f < .4; if (f >= .4 || h < (near ? .35 : .72)) continue;
