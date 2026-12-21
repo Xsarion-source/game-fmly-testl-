@@ -26,6 +26,10 @@ def fat_root(pl, cx, k):   # корнеплод крупнее ботвы: ор�
     root = Image.fromarray(root); hole = Image.new('RGBA', root.size); ImageDraw.Draw(hole).ellipse((cx - 23, cy - 9, cx + 23, cy + 9), fill=(110, 44, 14, 255)); hole.alpha_composite(root)
     R = small(hole, int(pl.width * k), int(pl.height * k)); out = Image.new('RGBA', (pl.width, pl.height + 200))
     out.alpha_composite(R.crop((int(cx * k - cx), 0, int(cx * k - cx) + pl.width, R.height)).crop((0, int(cy * k - cy), pl.width, R.height)), (0, 0)); out.alpha_composite(Image.fromarray(leaf)); return out
+def gold(pl):   # спелая пшеница ярче: средние и светлые тона тянем к солнечному золоту, тёмный контур не трогаем
+    a = np.array(pl).astype(float); v = a[..., :3].max(2) / 255; t = np.clip((v - .34) / .36, 0, 1)
+    pal = np.stack([np.interp(v, (0, .35, .6, .8, .95, 1), c) for c in ((0, 110, 236, 255, 255, 255), (0, 60, 166, 212, 234, 246), (0, 16, 32, 56, 104, 160))], 2)
+    a[..., :3] += (pal - a[..., :3]) * (t * .92)[..., None]; return Image.fromarray(a.clip(0, 255).astype('uint8'))
 # листы «одно растение на стадию»: строки — культуры, столбцы — 4 стадии. На стадию: (масштаб, полуширина валика земли[, во сколько раз увеличить корнеплод[, на сколько px утопить в землю]])
 SHEETS = {'crops_wheat_carrot': {'wheat': ((1.25, 24), (1.15, 44), (1.2, 40), (1.25, 42)), 'carrot': ((1.2, 14), (1.3, 16), (1.2, 62, 1.3), (1.2, 104, 1.95, 92))}}
 for f, crops in SHEETS.items():
@@ -34,6 +38,7 @@ for f, crops in SHEETS.items():
         at = Image.new('RGBA', (2048, 512))
         for i, (k, m, *fat) in enumerate(st):
             pl = sh.crop((i * w, r * h, i * w + w, r * h + h)); cx = w // 2
+            if n == 'wheat' and i == 3: pl = gold(pl)
             if fat: pl = fat_root(pl, cx, fat[0])
             base = int(np.where(np.array(pl)[..., 3] > 200)[0].max()) - (10 if fat else 4)
             if len(fat) > 1:   # низ корня уходит в землю по дуге
