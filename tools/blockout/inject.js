@@ -87,9 +87,10 @@ clampCam = () => {
   cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x));
   cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y));
 };
-step = dt => { updatePlayer(dt); };
+step = dt => { updatePlayer(dt); stepJobs(dt); };
 onTap = (sx, sy) => {
   const [tx, ty] = cellAtScreen(sx, sy);
+  const fc = !TOP && cellOf(tx, ty); if (fc) { tapCell(fc); return; } closePick(); seed = null; JOBS.length = 0;
   P.work = 0; const p = findPath(Math.floor(P.x), Math.floor(P.y), tx, ty);
   if (!p) { toast('Сюда не пройти'); return; }
   path.length = 0; p.forEach(c => path.push(c)); camFree = true;
@@ -234,14 +235,54 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; }
-const FSHOW = { beds: [['wheat', 3], ['carrot', 3], ['wheat', 2], ['carrot', 1]], far: [['wheat', 0], ['carrot', 2], ['carrot', 0], ['wheat', 1]], bf: [['wheat', 3], ['carrot', 3], ['wheat', 2], ['carrot', 2]] };   // болванка: что растёт на грядках 1–4 и какая стадия
-const fieldCrop = it => (FSHOW[it.g] || [])[(+(it.n.match(/\d+/) || [1])[0] - 1) % 4], fieldStage = it => (fieldCrop(it) || [0, -1])[1];
+const FSHOW = { beds: [['wheat', 3], ['carrot', 3], ['wheat', 2], ['carrot', 2]], far: [['wheat', 0], ['carrot', 1], ['carrot', 0], ['wheat', 1]], bf: [['wheat', 3], ['carrot', 3], ['wheat', 2], ['carrot', 2]] };   // болванка: что растёт на грядках 1–4 и какая стадия
+// клетки полей: { it, x, y, crop, at } — at: когда посажено (мс); хранится в этом браузере
+const cellShow = it => (FSHOW[it.g] || [])[(+(it.n.match(/\d+/) || [1])[0] - 1) % 4], growMs = c => (CROP[c]?.grow || 15) * 1000, FK = 'blockout-fields', SEEDS = CROPS.map(c => c.id).filter(id => L.fields[id]);
+const FC = flats.filter(it => it.t === 'f').flatMap(it => { const [x0, y0, x1, y1] = R(it), cs = it.cs, sh = cellShow(it), o = []; for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) o.push({ it, x, y, cs, crop: sh ? sh[0] : null, at: sh ? Date.now() - growMs(sh[0]) * [.05, .4, .8, 1][sh[1]] : 0 }); return o; });
+const FAT = new Map(FC.map(c => [c.x + ',' + c.y, c])), cellOf = (tx, ty) => { const c = FC[0]; return c && FAT.get(Math.floor(tx / MS) * MS + ',' + Math.floor(ty / MS) * MS); };
+try { const sv = JSON.parse(localStorage.getItem(FK) || '{}'); for (const k in sv) { const c = FAT.get(k); if (c && (!sv[k][0] || L.fields[sv[k][0]])) [c.crop, c.at] = sv[k]; } } catch {}
+const saveF = () => { try { localStorage.setItem(FK, JSON.stringify(Object.fromEntries(FC.filter(c => c.it.g !== 'fl').map(c => [c.x + ',' + c.y, [c.crop, c.at]])))); } catch {} };
+const prog = c => (Date.now() - c.at) / growMs(c.crop), stageOf = c => { if (!c.crop) return -1; const q = prog(c); return q >= 1 ? 3 : q >= .75 ? 2 : q >= .35 ? 1 : 0; };
+const redraw = () => { lastDraw = -1e9; drawSig = NaN; };
 function drawSoil(it) {
-  const [x0, y0, x1, y1] = R(it), cs = it.cs, st = fieldStage(it), wet = st === 0 || st === 1;
-  for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) { const q = iso(x + cs / 2, y + cs / 2), w = cs * 64; ctx.drawImage(FIMG.soil, wet ? 402 : 2, 2, 396, 201, q.x - w / 2, q.y - w / 4, w, w / 2); }
+  const w = it.cs * 64; for (const c of FC) if (c.it === it) { const q = iso(c.x + c.cs / 2, c.y + c.cs / 2), st = stageOf(c); ctx.drawImage(FIMG.soil, st === 0 || st === 1 ? 402 : 2, 2, 396, 201, q.x - w / 2, q.y - w / 4, w, w / 2); }
 }
-function drawCropCell(it, x, y) { if (!FIMG[fieldCrop(it)[0]].naturalWidth) return; const cs = it.cs, q = iso(x + cs / 2, y + cs / 2), w = cs * 64 * 1000 / 742, st = fieldStage(it); ctx.drawImage(FIMG[fieldCrop(it)[0]], st * 512, 0, 512, 512, q.x - w * .5, q.y - w * .752, w, w); }
-const cropCells = flats.filter(it => it.t === 'f' && fieldStage(it) >= 0).flatMap(it => { const [x0, y0, x1, y1] = R(it), o = []; for (let y = y0; y < y1; y += it.cs) for (let x = x0; x < x1; x += it.cs) o.push({ z: x + y + it.cs * 2 - .02, r: [x, y, x + it.cs, y + it.cs], f: () => drawCropCell(it, x, y) }); return o; });
+function drawCropCell(c) { if (!c.crop || !FIMG[c.crop]?.naturalWidth) return; const q = iso(c.x + c.cs / 2, c.y + c.cs / 2), w = c.cs * 64 * 1000 / 742; ctx.drawImage(FIMG[c.crop], stageOf(c) * 512, 0, 512, 512, q.x - w * .5, q.y - w * .752, w, w); }
+const cropCells = FC.map(c => ({ z: c.x + c.y + c.cs * 2 - .02, r: [c.x, c.y, c.x + c.cs, c.y + c.cs], f: () => drawCropCell(c) }));
+// посадка и сбор: очередь дел фермера — дошёл до клетки, сделал, пошёл к следующей
+const JOBS = [], FLO = []; let seed = null, fsig = '';
+const say = (c, text, e) => { const q = iso(c.x + c.cs / 2, c.y + c.cs / 2); FLO.push({ x: q.x, y: q.y - 46, text, e, t: 0 }); };
+const doJob = j => { const c = j.c;
+  if (j.k === 'cut') { if (stageOf(c) !== 3) return; say(c, '+1', CROP[c.crop].e); c.crop = null; }
+  else { if (c.crop) return; c.crop = j.crop; c.at = Date.now(); }
+  P.work = .2; saveF(); redraw(); };
+const byWay = cs => { const o = [], left = [...cs]; let x = P.x, y = P.y; while (left.length) { let b = 0, d = 1e9; left.forEach((c, i) => { const q = Math.hypot(c.x + 1 - x, c.y + 1 - y); if (q < d) { d = q; b = i; } }); const c = left.splice(b, 1)[0]; o.push(c); x = c.x + 1; y = c.y + 1; } return o; };
+const sowable = c => c.it.g !== 'fl' && !c.crop;
+const stepJobs = dt => {
+  for (let i = FLO.length - 1; i >= 0; i--) if ((FLO[i].t += dt) > 1.3) FLO.splice(i, 1);
+  const sg = FC.map(stageOf).join(''); if (sg !== fsig || FLO.length) { fsig = sg; redraw(); }
+  if (!JOBS.length || path.length || P.work > 0) return;
+  const j = JOBS[0], c = j.c; if (cellOf(P.x, P.y) === c) { JOBS.shift(); doJob(j); return; }
+  const p = j.tried ? null : findPath(Math.floor(P.x), Math.floor(P.y), c.x, c.y); j.tried = true; if (!p || !p.length) { JOBS.shift(); return; } p.forEach(q => path.push(q));
+};
+const drawFlo = () => { for (const f of FLO) { const y = f.y - f.t * 34; ctx.save(); ctx.globalAlpha = Math.min(1, (1.3 - f.t) * 3); if (f.e) emoji(f.e, f.x + 20, y - 4, 26); ctx.font = 'bold 22px sans-serif'; ctx.textAlign = f.e ? 'right' : 'center'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#4a2f1a'; ctx.strokeText(f.text, f.x + (f.e ? 4 : 0), y + 4); ctx.fillStyle = '#fff'; ctx.fillText(f.text, f.x + (f.e ? 4 : 0), y + 4); ctx.restore(); } };
+// выбор семян: открывается кнопкой «Засеять» (сеет все пустые клетки) или тапом по пустой клетке (сеет её, семена остаются в руке)
+const pick = document.createElement('div'); pick.id = 'seedpick'; Object.assign(pick.style, { position: 'fixed', left: '50%', transform: 'translateX(-50%)', display: 'none', gap: '8px', padding: '8px', borderRadius: '16px', background: 'linear-gradient(#d9a566,#c08a4c)', border: '2px solid #8a5a2c', boxShadow: '0 4px 10px rgba(0,0,0,.3)', zIndex: 32 }); document.body.appendChild(pick);
+const closePick = () => { pick.style.display = 'none'; };
+const openPick = done => { pick.innerHTML = ''; pick.style.bottom = innerWidth > innerHeight ? '10px' : 'calc(120px + env(safe-area-inset-bottom))';
+  const add = (html, fn, on) => { const b = document.createElement('button'); b.innerHTML = html; Object.assign(b.style, { minWidth: '64px', minHeight: '56px', padding: '4px 8px', borderRadius: '12px', border: '2px solid #c98f1c', background: on ? 'linear-gradient(#ffe27a,#f4a92b)' : '#fff6df', color: '#3a2a1a', font: 'bold 12px sans-serif' }); b.onclick = e => { e.stopPropagation(); fn(); }; pick.appendChild(b); };
+  for (const id of SEEDS) { let ic = CROP[id].e; try { ic = `<img src="${iconCanvas(ic).toDataURL()}" style="width:28px;height:28px;display:block;margin:0 auto">`; } catch {} add(ic + CROP[id].name + '<br><span style="font-weight:400">' + Math.round(CROP[id].grow) + ' сек</span>', () => { seed = id; closePick(); done(id); }, seed === id); }
+  add('✕', () => { seed = null; closePick(); }); pick.style.display = 'flex'; };
+const tapCell = c => {
+  if (JOBS.some(j => j.c === c)) return; const go = j => { JOBS.push(j); };
+  if (c.it.g === 'fl') { say(c, 'Цветы — позже'); return; }
+  const st = stageOf(c); if (st === 3) { go({ k: 'cut', c }); return; }
+  if (st >= 0) { say(c, 'ещё ' + Math.max(1, Math.ceil((1 - prog(c)) * growMs(c.crop) / 1000)) + ' сек'); return; }
+  if (seed) go({ k: 'sow', c, crop: seed }); else openPick(id => go({ k: 'sow', c, crop: id }));
+};
+const stopJobs = () => { JOBS.length = 0; path.length = 0; };
+$('harvestAll').onclick = e => { e.stopPropagation(); closePick(); stopJobs(); byWay(FC.filter(c => stageOf(c) === 3)).forEach(c => JOBS.push({ k: 'cut', c })); if (!JOBS.length) FLO.push({ x: iso(P.x, P.y).x, y: iso(P.x, P.y).y - 90, text: 'Пока нечего собирать', t: 0 }); };
+$('plantAll').onclick = e => { e.stopPropagation(); if (pick.style.display !== 'none') { closePick(); return; } openPick(id => { stopJobs(); byWay(FC.filter(sowable)).forEach(c => JOBS.push({ k: 'sow', c, crop: id })); if (!JOBS.length) FLO.push({ x: iso(P.x, P.y).x, y: iso(P.x, P.y).y - 90, text: 'Пустых грядок нет', t: 0 }); }); };
 function drawFlat(it) {
   if (it.t === 'f' && !TOP && FIMG.soil.naturalWidth) { drawSoil(it); return; }
   const [x0, y0, x1, y1] = R(it), c = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
@@ -296,7 +337,7 @@ draw = (t) => {
   if (TOP) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const q = topOf(iso(P.x, P.y).x, iso(P.x, P.y).y), sx = cw / 2 + (q.x - cam.x) * zoom, sy = ch / 2 + (q.y - cam.y) * zoom; ctx.beginPath(); ctx.arc(sx, sy, Math.max(7, zoom * 12), 0, 7); ctx.fillStyle = '#e8604c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.font = Math.max(12, zoom * 18) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🧑‍🌾', sx, sy + 1); ctx.textBaseline = 'alphabetic'; for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); } return; }
   const pp = iso(P.x, P.y);
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f());
+  ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f()); drawFlo();
   if (TOP) for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
 };
 setZoom = z => { zoom = Math.max(0.2, Math.min(2.2, z)); userZoom = true; zoomTo = null; clampCam(); };
@@ -348,5 +389,5 @@ const vb = mkb('🗺 Сверху', () => { const t = !TOP; if (t) { const q = t
 mkb('📋 Копия', () => { const t = JSON.stringify(edits); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Правки дорожек скопированы'), () => prompt('Правки дорожек:', t)); });
 mkb('↺ Сброс', () => { if (!confirm('Вернуть дорожки как на карте?')) return; for (const k in edits) { const [x, y] = k.split(',').map(Number); kind[gi(x, y)] = baseKind[gi(x, y)]; delete edits[k]; } try { localStorage.removeItem(PK); } catch {} build(); lastDraw = -1e9; });
 setMode('walk');   // левое меню (ходить/рисовать/сверху…) убрано по просьбе: bar не добавляется на страницу
-const hb = document.createElement('div'); hb.id = 'bnote'; hb.textContent = '🧱 Болванка: все здания на максимуме, размеры и места — по итоговой карте. Тап — идти.'; Object.assign(hb.style, { position: 'fixed', left: '50%', top: 'calc(150px + env(safe-area-inset-top))', transform: 'translateX(-50%)', background: 'rgba(0,0,0,.6)', color: '#fff', padding: '4px 10px', borderRadius: '10px', font: '12px sans-serif', zIndex: 5, pointerEvents: 'none', maxWidth: '90vw', textAlign: 'center' }); document.body.appendChild(hb);
+const hb = document.createElement('div'); hb.id = 'bnote'; hb.textContent = '🧱 Болванка: все здания на максимуме, размеры и места — по итоговой карте. Тап по спелому — собрать, по пустой грядке — посадить.'; Object.assign(hb.style, { position: 'fixed', left: '50%', top: 'calc(150px + env(safe-area-inset-top))', transform: 'translateX(-50%)', background: 'rgba(0,0,0,.6)', color: '#fff', padding: '4px 10px', borderRadius: '10px', font: '12px sans-serif', zIndex: 5, pointerEvents: 'none', maxWidth: '90vw', textAlign: 'center' }); document.body.appendChild(hb);
 })();

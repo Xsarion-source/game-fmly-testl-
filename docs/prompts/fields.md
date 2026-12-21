@@ -83,3 +83,87 @@ Draw ONLY the plants with tiny soft contact shadows: no soil plot, no ground, no
 
 Output: PNG, 1024×1024 px, fully transparent background.
 ```
+
+---
+# Остальные культуры — по одному растению (рабочая схема)
+
+Генератор рисует ОДНО растение на стадию, рассаживает код (`cut_fields.py`, `plant22`: 2×2 на клетку; тыква — 1; пшеница остаётся листом 3×3). Морковь уже собрана так из листов `field_carrot*.webp`; раздел 3а больше не нужен.
+Прикладывать: `guide_crops_4x3.png`, лист моркови, лист пшеницы, дом, курятник.
+
+## Лист A: подсолнух, кукуруза, помидор
+```
+Sprite sheet of three farm crops for an isometric farm game: sunflower, corn, tomato. 2048×1536 px, 4 columns × 3 rows, every cell is 512×512 px. Each row is one crop, the four columns are its growth stages from left to right: 1 sprout, 2 young plant, 3 almost ripe, 4 ripe. Exactly ONE single plant in every cell, 12 plants in total.
+
+Use the attached guide image guide_crops_4x3.png: in every cell the plant grows from the short vertical mark in the middle of the red line. The red line is the ground level. Nothing goes below the red line and nothing touches the cell borders. All plants are drawn to one common scale, so small plants stay small.
+
+Camera: classic 2:1 isometric mobile farm game camera seen slightly from above, the same as the attached wheat and carrot sheets. No perspective.
+
+Style: exactly like the attached carrot sheet, wheat sheet, farmhouse and chicken coop — "WC3-cozy / hand-painted Hay Day": hand-painted brush strokes, baked light from the top-left, slightly muted warm palette, thin dark outline around the silhouette and the main parts. Same outline thickness on every plant. Not glossy, not plastic, not photorealistic, not pixel art, no neon glow.
+
+ROW 1 — SUNFLOWER.
+1: sprout with two round leaves, 70 px high. 2: straight green stem with 4 heart-shaped leaves, 190 px high. 3: stem 310 px high with a closed green bud showing a thin yellow rim. 4: stem 360 px high with one huge open flower head about 210 px wide, turned towards the viewer and slightly up: thick golden-yellow petals #f5bf35, large dark-brown centre #5a3420. Plant width up to 230 px.
+
+ROW 2 — CORN.
+1: sprout with 3 narrow blades, 80 px high. 2: young stalk with 5 long arching leaves, 200 px high. 3: stalk 340 px high with two closed green cobs and a small pale tassel on top. 4: stalk 370 px high with two big cobs, husks open, plump bright yellow kernels #f4c63a facing the viewer, golden tassel on top. Every open cob is about 150 px long. Plant width up to 240 px.
+
+ROW 3 — TOMATO.
+1: sprout with two small jagged leaves, 65 px high. 2: small bush, 160 px high, tied to a thin wooden stake. 3: bush 260 px high on the stake with 4 green tomatoes and 2 small yellow flowers. 4: same bush on the stake, 270 px high, with 5 big round red tomatoes #d9402e, each about 75 px wide with a small highlight on the top-left. Plant width up to 230 px.
+
+Readability: in the game one plant is only 30–50 px wide on screen. Use big simple shapes, few large leaves and large fruits instead of fine detail. The fruits of the ripe stage must be big (exaggerated, toy-like), sit at the front and on top of the leaves, and never be hidden by leaves. The ripe stage must differ from stage 3 at a glance by colour. Leaves of the ripe stage are compact and do not grow wider than described.
+
+Draw ONLY the plants: no soil, no mound, no garden bed, no ground, no shadow, no pots, no grid, no guide lines, no text, no numbers.
+
+Output: PNG, 2048×1536 px, fully transparent background (if impossible — flat plain light grey #d0d0d0).
+```
+
+## Лист B: картофель, свёкла, салат
+```
+Sprite sheet of three farm crops for an isometric farm game: potato, beet, lettuce. 2048×1536 px, 4 columns × 3 rows, every cell is 512×512 px. Each row is one crop, the four columns are its growth stages from left to right: 1 sprout, 2 young plant, 3 almost ripe, 4 ripe. Exactly ONE single plant in every cell, 12 plants in total.
+
+Use the attached guide image guide_crops_4x3.png: in every cell the plant grows from the short vertical mark in the middle of the red line. The red line is the ground level. Nothing goes below the red line and nothing touches the cell borders. All plants are drawn to one common scale, so small plants stay small.
+
+Camera: classic 2:1 isometric mobile farm game camera seen slightly from above, the same as the attached wheat and carrot sheets. No perspective.
+
+Style: exactly like the attached carrot sheet, wheat sheet, farmhouse and chicken coop — "WC3-cozy / hand-painted Hay Day": hand-painted brush strokes, baked light from the top-left, slightly muted warm palette, thin dark outline around the silhouette and the main parts. Same outline thickness on every plant. Not glossy, not plastic, not photorealistic, not pixel art, no neon glow.
+
+ROW 1 — POTATO.
+1: sprout with 3 rounded leaves, 60 px high. 2: low leafy bush, 130 px high. 3: full bush 180 px high with 3 small white flowers with yellow centres. 4: compact low yellowing bush, 140 px high, and in front of it 3 big potatoes half sticking out of the ground at the red line, each about 100 px wide, light golden-brown #cf9a56 with a few dark eyes. Plant width up to 260 px.
+
+ROW 2 — BEET.
+1: sprout with two narrow leaves on dark-red stems, 60 px high. 2: tuft of 5 green leaves with dark-red veins, 140 px high. 3: tuft 180 px high, a thin crimson top of the root just showing at the ground line. 4: big round crimson-purple beet root #9c2350 sticking half out of the ground, 170 px wide and 110 px high above the red line, with a highlight on the top-left; above it a compact tuft of 5 green leaves with red stems, no more than 130 px high. Plant width up to 220 px.
+
+ROW 3 — LETTUCE.
+1: sprout with 3 tiny light-green leaves, 45 px high. 2: small open rosette, 80 px high and 130 px wide. 3: rosette 110 px high and 190 px wide, medium green. 4: big round full head of lettuce, 150 px high and 230 px wide, very light fresh green-yellow heart #c9e36a in the middle, darker wavy ruffled outer leaves #6fae3a. Clearly lighter and fuller than stage 3.
+
+Readability: in the game one plant is only 30–50 px wide on screen. Use big simple shapes, few large leaves and large fruits instead of fine detail. The fruits of the ripe stage must be big (exaggerated, toy-like), sit at the front and on top of the leaves, and never be hidden by leaves. The ripe stage must differ from stage 3 at a glance by colour. Leaves of the ripe stage are compact and do not grow wider than described. Roots are cut by the red ground line: they sit IN the ground and do not stand on it.
+
+Draw ONLY the plants: no soil, no mound, no garden bed, no ground, no shadow, no pots, no grid, no guide lines, no text, no numbers.
+
+Output: PNG, 2048×1536 px, fully transparent background (if impossible — flat plain light grey #d0d0d0).
+```
+
+## Лист C: клубника, огурец, тыква
+```
+Sprite sheet of three farm crops for an isometric farm game: strawberry, cucumber, pumpkin. 2048×1536 px, 4 columns × 3 rows, every cell is 512×512 px. Each row is one crop, the four columns are its growth stages from left to right: 1 sprout, 2 young plant, 3 almost ripe, 4 ripe. Exactly ONE single plant in every cell, 12 plants in total.
+
+Use the attached guide image guide_crops_4x3.png: in every cell the plant grows from the short vertical mark in the middle of the red line. The red line is the ground level. Nothing goes below the red line and nothing touches the cell borders. All plants are drawn to one common scale, so small plants stay small.
+
+Camera: classic 2:1 isometric mobile farm game camera seen slightly from above, the same as the attached wheat and carrot sheets. No perspective.
+
+Style: exactly like the attached carrot sheet, wheat sheet, farmhouse and chicken coop — "WC3-cozy / hand-painted Hay Day": hand-painted brush strokes, baked light from the top-left, slightly muted warm palette, thin dark outline around the silhouette and the main parts. Same outline thickness on every plant. Not glossy, not plastic, not photorealistic, not pixel art, no neon glow.
+
+ROW 1 — STRAWBERRY.
+1: sprout with two small three-part leaves, 50 px high. 2: low bush with 6 three-part toothed leaves, 110 px high. 3: bush 140 px high with 3 white flowers with yellow centres and 2 small pale-green berries. 4: bush 150 px high with 5 big bright red berries #d8342f, each about 75 px long, with green caps and a few light seeds, hanging in front of the leaves close to the ground. Plant width up to 250 px.
+
+ROW 2 — CUCUMBER.
+1: sprout with two round leaves, 60 px high. 2: short vine with 4 broad leaves on a small wooden trellis of two crossed sticks, 170 px high. 3: vine 260 px high on the trellis with 4 yellow flowers and 2 tiny cucumbers. 4: the same vine 270 px high with 4 big hanging cucumbers in front of the leaves, each about 130 px long, fresh green #5fa23a with light stripes and pale tips, clearly different from the darker leaves. Plant width up to 230 px.
+
+ROW 3 — PUMPKIN (this plant is bigger, it takes the whole garden bed).
+1: sprout with two thick round leaves, 80 px high and 130 px wide. 2: spreading vine with 5 large leaves, 150 px high and 330 px wide. 3: vine 180 px high and 420 px wide with one orange-yellow flower and one green pumpkin about 150 px wide in the middle. 4: one huge ribbed ripe pumpkin in the middle, 330 px wide and 250 px high, warm orange #e8832a with darker grooves, highlight on the top-left and a thick green-brown stem; a few large leaves and a curl of the vine lie on the ground at its sides, total width 430 px.
+
+Readability: in the game one plant is only 30–50 px wide on screen. Use big simple shapes, few large leaves and large fruits instead of fine detail. The fruits of the ripe stage must be big (exaggerated, toy-like), sit at the front and on top of the leaves, and never be hidden by leaves. The ripe stage must differ from stage 3 at a glance by colour. Leaves of the ripe stage are compact and do not grow wider than described.
+
+Draw ONLY the plants: no soil, no mound, no garden bed, no ground, no shadow, no pots, no grid, no guide lines, no text, no numbers.
+
+Output: PNG, 2048×1536 px, fully transparent background (if impossible — flat plain light grey #d0d0d0).
+```
