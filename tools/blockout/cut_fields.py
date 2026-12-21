@@ -1,4 +1,4 @@
-"""Поля картинкой: python3 tools/blockout/cut_fields.py  (исходники docs/sprites/field_*.webp: soil 2×1, культуры 2×2 по 1000 px)"""
+"""Поля картинкой: python3 tools/blockout/cut_fields.py  (исходники docs/sprites: field_soil.webp 2×1, культуры — листы crops_*.webp)"""
 from PIL import Image
 from PIL import ImageDraw, ImageFilter
 import numpy as np, os, glob, math, random
@@ -10,13 +10,6 @@ def small(im, w, h):   # уменьшение с предумноженной а
 so = load(f'{S}/field_soil.webp'); at = Image.new('RGBA', (800, 210))
 for i in range(2): at.paste(small(so.crop((i * 1000 + 76, 314, i * 1000 + 924, 744)), 396, 201), (i * 400 + 2, 2))
 at.save(f'{D}/f_soil.webp', quality=88, method=6)
-def part(im, y, x, xmax=9999):   # одно растение с листа: связная область от точки (y, x)
-    a = np.array(im); solid = a[..., 3] > 200; seen = np.zeros(solid.shape, bool); st = [(y, x)]; seen[y, x] = True
-    while st:
-        y, x = st.pop()
-        for u, v in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-            if 0 <= u < solid.shape[0] and 0 <= v < min(xmax, solid.shape[1]) and solid[u, v] and not seen[u, v]: seen[u, v] = True; st.append((u, v))
-    a[~np.array(Image.fromarray(seen).filter(ImageFilter.MaxFilter(3)))] = 0; return a
 def mound(im, cx, y, w, n=1):   # валик земли у основания: дуга шириной 2w по передней стороне
     d = ImageDraw.Draw(im); r = random.Random(4)
     for col, N, lo, hi, dy in ((0x5c3a24, 46, 7, 13, 6), (0x94643e, 26, 3, 6, 4)):
@@ -26,23 +19,25 @@ def plant22(pl, ax, ay, k):   # посадка 2×2 по клетке: pl с т�
     pl = small(pl, int(pl.width * k), int(pl.height * k)); out = Image.new('RGBA', (2000, 2000))
     for x, y in ((0, -185), (-371, 0), (371, 0), (0, 185)): out.alpha_composite(pl, (int(1000 + x - ax * k), int(1504 + y + 14 - ay * k)))
     return out
-def carrot(sheet):   # четыре стадии моркови 2×2 из отдельных растений: росток с листа, дальше — одна и та же морковь, всё выше из земли
-    one = part(load(f'{S}/field_carrot_ripe.webp'), 1440, 475, 640); cx, base, top = 475, 1580, 1332
-    yy, xx = np.mgrid[0:2000, 0:2000]; res = []
-    sp = Image.fromarray(part(sheet, 745, 207)).crop((107, 640, 307, 790)); mound(sp, 100, 112, 22, .5); res.append(plant22(sp, 100, 118, 1.5))
-    for cut, k in ((None, 1.15), (base - top - 62, 1.5), (96, 1.5)):
-        a = one.copy(); f = a.astype(int)
-        if cut is None: a[(yy > 1362) | ((yy > top - 12) & (f[..., 0] > f[..., 1] - 4))] = 0; soil, w = 1356, 40
-        else:
-            soil = base - cut; w = 112 if cut < 150 else 98
-            a[yy > soil + 16 * np.sqrt(np.clip(1 - ((xx - cx) / 105.) ** 2, 0, 1)) + 3 * np.sin(xx * .21)] = 0
-        pl = Image.fromarray(a).crop((300, 1080, 660, 1620)); mound(pl, cx - 300, soil - 1080, w, .7 if cut is None else 1); res.append(plant22(pl, cx - 300, soil - 1080 + 8, k))
-    return res
-for f in glob.glob(f'{S}/field_*.webp'):
-    n = os.path.basename(f)[6:-5]
-    if n in ('soil', 'carrot_ripe'): continue
-    im = load(f); at = Image.new('RGBA', (2048, 512))
-    for i in range(4): at.paste(small(im.crop((i % 2 * 1000, i // 2 * 1000, i % 2 * 1000 + 1000, i // 2 * 1000 + 1000)), 512, 512), (i * 512, 0))
-    if n == 'carrot':
-        for i, q in enumerate(carrot(im)): at.paste(small(q, 512, 512), (i * 512, 0))
-    at.save(f'{D}/f_{n}.webp', quality=86, method=6); print(n, os.path.getsize(f'{D}/f_{n}.webp') // 1024, 'КБ')
+def fat_root(pl, cx, k):   # корнеплод крупнее ботвы: оранжевое отдельно увеличиваем в k раз вокруг середины шейки, зелень остаётся сверху
+    a = np.array(pl); r, g, al = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 3]
+    ys = np.where(((r > g + 60) & (al > 200)).sum(1) > 20)[0]; top = ys.min(); rows = np.arange(a.shape[0])[:, None]; red = (r > g + 12) & (rows >= top - 4) & (al > 0)
+    root = a.copy(); root[~red] = 0; leaf = a.copy(); leaf[red | (rows > top + 24)] = 0; cy = top + 16
+    root = Image.fromarray(root); hole = Image.new('RGBA', root.size); ImageDraw.Draw(hole).ellipse((cx - 23, cy - 9, cx + 23, cy + 9), fill=(110, 44, 14, 255)); hole.alpha_composite(root)
+    R = small(hole, int(pl.width * k), int(pl.height * k)); out = Image.new('RGBA', (pl.width, pl.height + 200))
+    out.alpha_composite(R.crop((int(cx * k - cx), 0, int(cx * k - cx) + pl.width, R.height)).crop((0, int(cy * k - cy), pl.width, R.height)), (0, 0)); out.alpha_composite(Image.fromarray(leaf)); return out
+# листы «одно растение на стадию»: строки — культуры, столбцы — 4 стадии. На стадию: (масштаб, полуширина валика земли[, во сколько раз увеличить корнеплод[, на сколько px утопить в землю]])
+SHEETS = {'crops_wheat_carrot': {'wheat': ((1.25, 24), (1.15, 44), (1.2, 40), (1.25, 42)), 'carrot': ((1.2, 14), (1.3, 16), (1.2, 62, 1.3), (1.2, 104, 1.95, 92))}}
+for f, crops in SHEETS.items():
+    sh = load(f'{S}/{f}.webp'); w, h = sh.width // 4, sh.height // len(crops)
+    for r, (n, st) in enumerate(crops.items()):
+        at = Image.new('RGBA', (2048, 512))
+        for i, (k, m, *fat) in enumerate(st):
+            pl = sh.crop((i * w, r * h, i * w + w, r * h + h)); cx = w // 2
+            if fat: pl = fat_root(pl, cx, fat[0])
+            base = int(np.where(np.array(pl)[..., 3] > 200)[0].max()) - (10 if fat else 4)
+            if len(fat) > 1:   # низ корня уходит в землю по дуге
+                base -= fat[1]; a = np.array(pl); yy, xx = np.mgrid[0:a.shape[0], 0:w]; a[yy > base - 14 + m * .13 * np.sqrt(np.clip(1 - ((xx - cx) / m) ** 2, 0, 1))] = 0; pl = Image.fromarray(a)
+            big = Image.new('RGBA', (w, base + 60)); big.alpha_composite(pl.crop((0, 0, w, base + 5))); mound(big, cx, base - int(m * .13), m, .6)
+            at.paste(small(plant22(big, cx, base, k), 512, 512), (i * 512, 0))
+        at.save(f'{D}/f_{n}.webp', quality=86, method=6); print(n, os.path.getsize(f'{D}/f_{n}.webp') // 1024, 'КБ')

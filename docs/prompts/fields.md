@@ -87,8 +87,34 @@ Output: PNG, 1024×1024 px, fully transparent background.
 ---
 # Остальные культуры — по одному растению (рабочая схема)
 
-Генератор рисует ОДНО растение на стадию, рассаживает код (`cut_fields.py`, `plant22`: 2×2 на клетку; тыква — 1; пшеница остаётся листом 3×3). Морковь уже собрана так из листов `field_carrot*.webp`; раздел 3а больше не нужен.
-Прикладывать: `guide_crops_4x3.png`, лист моркови, лист пшеницы, дом, курятник.
+Генератор рисует ОДНО растение на стадию, рассаживает код (`cut_fields.py`, таблица `SHEETS`: 2×2 на клетку; тыква — 1). Пшеница и морковь уже стоят из листа `docs/sprites/crops_wheat_carrot.webp`; разделы 2, 3 и 3а больше не нужны.
+Прикладывать: `guide_crops_4x3.png`, `crops_wheat_carrot.webp`, дом, курятник.
+
+## Лист W: пшеница и морковь заново (по одному растению)
+Прикладывать: `guide_crops_4x2.png`, дом, курятник, старые листы пшеницы и моркови (только для стиля).
+```
+Sprite sheet of two farm crops for an isometric farm game: wheat and carrot. 2048×1024 px, 4 columns × 2 rows, every cell is 512×512 px. Each row is one crop, the four columns are its growth stages from left to right: 1 sprout, 2 young plant, 3 almost ripe, 4 ripe. Exactly ONE single plant in every cell, standing alone in the middle of the cell, 8 plants in total.
+
+Use the attached guide image guide_crops_4x2.png: in every cell the plant grows from the short vertical mark in the middle of the red line. The red line is the ground level. Nothing goes below the red line and nothing touches the cell borders. All plants are drawn to one common scale, so small plants stay small.
+
+The attached old wheat and carrot sheets are a reference for STYLE and COLOUR only. They show groups of plants in one cell — do NOT repeat that layout. Never draw a group, a row or a patch of plants: one plant per cell.
+
+Camera: classic 2:1 isometric mobile farm game camera seen slightly from above. No perspective.
+
+Style: exactly like the attached farmhouse and chicken coop — "WC3-cozy / hand-painted Hay Day": hand-painted brush strokes, baked light from the top-left, slightly muted warm palette, thin dark outline around the silhouette and the main parts. Same outline thickness on every plant. Not glossy, not plastic, not photorealistic, not pixel art, no neon glow.
+
+ROW 1 — WHEAT. One plant is one thick tuft growing from a single narrow base.
+1: sprout with 4 narrow blades, 80 px high. 2: lush green tuft of 8 wide grass blades, no ears, 180 px high and 190 px wide. 3: green tuft with 4 plump light-green ears #a9c64a on green stems, 280 px high. 4: golden ripe tuft, 300 px high, with 5 big fat ears spread like a fan, each ear about 115 px long and 48 px wide, warm golden yellow #f0b93c with large simple grains and short awns; stems and a few curved leaves of darker straw gold #c98a2a, so the light ears stand out clearly against them. Plant width up to 240 px.
+
+ROW 2 — CARROT.
+1: sprout with two thin feathery leaves, 65 px high. 2: small tuft of 4 feathery green leaves, 130 px high. 3: tuft of 5 feathery leaves, 190 px high, with a thin orange top of the root just showing at the ground line. 4: big plump bright orange carrot root #ee8420 sticking out of the ground, 170 px wide and 130 px high above the red line, rounded shoulders, 2 or 3 short curved creases, a soft highlight on the top-left; above it a compact upright tuft of 5 green feathery leaves, no more than 150 px high. The leaves grow from the top of the root and never cover it. Plant width up to 210 px.
+
+Readability: in the game one plant is only 30–50 px wide on screen. Use big simple shapes, few large leaves, large ears and roots instead of fine detail. The ripe stage must differ from stage 3 at a glance by colour. The carrot root is cut by the red ground line: it sits IN the ground and does not stand on it, its pointed tip is not visible.
+
+Draw ONLY the plants: no soil, no mound, no garden bed, no ground, no shadow, no pots, no grid, no guide lines, no text, no numbers.
+
+Output: PNG, 2048×1024 px, fully transparent background (if impossible — flat plain light grey #d0d0d0).
+```
 
 ## Лист A: подсолнух, кукуруза, помидор
 ```
