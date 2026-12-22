@@ -17,10 +17,13 @@ if (fs.existsSync(UP)) {
 const b64 = f => 'data:image/webp;base64,' + fs.readFileSync(path.join(__dirname, f)).toString('base64');
 // загон кур: пол (картинка 3:2) и секции забора. Углы ромба пола и опорные точки забора — в пикселях картинки 1000×1000
 L.ground = { grass: b64('g_grass.webp'), dirt: b64('g_dirt.webp'), tufts: b64('g_tufts.webp') };   // земля картинкой (cut_ground.py)
-L.fields = { soil: b64('f_soil.webp'), wheat: b64('f_wheat.webp'), carrot: b64('f_carrot.webp'), sunflower: b64('f_sunflower.webp'), corn: b64('f_corn.webp'), tomato: b64('f_tomato.webp'), potato: b64('f_potato.webp'), beet: b64('f_beet.webp'), lettuce: b64('f_lettuce.webp') };   // поля картинкой (cut_fields.py)
+L.fields = { soil: b64('f_soil.webp'), wheat: b64('f_wheat.webp'), carrot: b64('f_carrot.webp'), sunflower: b64('f_sunflower.webp'), corn: b64('f_corn.webp'), tomato: b64('f_tomato.webp'), potato: b64('f_potato.webp'), beet: b64('f_beet.webp'), lettuce: b64('f_lettuce.webp'), strawberry: b64('f_strawberry.webp'), cucumber: b64('f_cucumber.webp'), pumpkin: b64('f_pumpkin.webp') };   // поля картинкой (cut_fields.py)
 L.penArt = { 'Загон кур (3-й ур.)': { floor: b64('pen_floor.webp'), fence: b64('fence.webp'), post: b64('post.webp'), gate: b64('gate.webp'), corner: b64('corner.webp'), runA: b64('runA.webp'), runB: b64('runB.webp'), rK: { S: [58, 608], V: [334, 743], W: [930, 450] }, cK: { L: [83, 709], V: [502, 919], R: [920, 708] }, T: [406, 251], R: [973, 549], Lf: [26, 450], A: [106, 545], B: [950, 968] } };
 const HS = [[980, 1797, .366], [1036, 1793, .366], [1058, 1785, .366]];   // нижний угол основания дома в картинках стадий (из 2000×2000)
 L.sprites = { 'Дом': { stages: HS.map(([x, y, sp], i) => ({ img: b64('house' + i + '.webp'), ax: x / 2000, ay: y / 2000, span: sp })), span: .381, ratio: 1 }, 'Курятник': { img: b64('coop.webp'), ax: 1216 / 2000, ay: 1983 / 2000, span: 1056 / 2000, ratio: 1 } };
+// предметы на клетку (cut_props.py): имя блока → картинка или картинки уровней
+const PROP = f => ({ img: b64('p_' + f + '.webp') });
+L.props = { 'Почтовый ящик': { key: 'mail', stages: [PROP('mail1'), PROP('mail2')] }, 'Будка': PROP('kennel'), 'Колодец': PROP('well'), 'Клумба у дома': PROP('bed'), 'Качели': PROP('swing'), 'Клумба с гирляндой': PROP('flowerbed'), 'Бак удобрений': { key: 'fert', stages: [1, 2, 3, 4, 5].map(i => PROP('fert' + i)) } };
 // дорога, река, озеро и мосты — блоки карты (t r/w/k): берём их размеры из блоков (в т.ч. из вашей правки) и убираем из списка зданий
 { const W = L.items.filter(i => 'rwk'.includes(i.t)), rd = W.find(i => i.t === 'r'), rv = W.find(i => i.t === 'w' && i.shape !== 'e'), lk = W.find(i => i.shape === 'e');
   if (rd) L.road = rd.fin; if (rv) L.river = rv.fin; if (lk) L.lake = { x: (lk.fin[0] + lk.fin[2]) / 2, y: (lk.fin[1] + lk.fin[3]) / 2, rx: (lk.fin[2] - lk.fin[0]) / 2, ry: (lk.fin[3] - lk.fin[1]) / 2 };

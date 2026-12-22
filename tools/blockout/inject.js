@@ -235,7 +235,7 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; }
-const FSHOW = { beds: [['wheat', 3], ['tomato', 3], ['sunflower', 3], ['corn', 3], ['carrot', 3], ['beet', 3]], far: [['potato', 3], ['beet', 3], ['lettuce', 3], ['potato', 2], ['beet', 2], ['lettuce', 2]], bf: [['beet', 3], ['corn', 3], ['potato', 3], ['wheat', 3]] };   // болванка: что растёт на грядках 1–4 и какая стадия
+const FSHOW = { beds: [['wheat', 3], ['tomato', 3], ['sunflower', 3], ['corn', 3], ['carrot', 3], ['beet', 3]], far: [['strawberry', 3], ['pumpkin', 3], ['lettuce', 3], ['cucumber', 3], ['potato', 3], ['strawberry', 2]], bf: [['beet', 3], ['corn', 3], ['pumpkin', 3], ['wheat', 3]] };   // болванка: что растёт на грядках 1–4 и какая стадия
 // клетки полей: { it, x, y, crop, at } — at: когда посажено (мс); хранится в этом браузере
 const cellShow = it => (FSHOW[it.g] || [])[(+(it.n.match(/\d+/) || [1])[0] - 1) % (FSHOW[it.g] || [1]).length], growMs = c => (CROP[c]?.grow || 15) * 1000, FK = 'blockout-fields', SEEDS = CROPS.map(c => c.id).filter(id => L.fields[id]);
 const FC = flats.filter(it => it.t === 'f').flatMap(it => { const [x0, y0, x1, y1] = R(it), cs = it.cs, sh = cellShow(it), o = []; for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) o.push({ it, x, y, cs, crop: sh ? sh[0] : null, at: sh ? Date.now() - growMs(sh[0]) * [.05, .4, .8, 1][sh[1]] : 0 }); return o; });
@@ -308,6 +308,9 @@ function drawSmall(it) {
   if (TOP) { const sq = (a, b, c, d, f) => poly([iso(a, b), iso(c, b), iso(c, d), iso(a, d)], f, 'rgba(0,0,0,.4)'); if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a']; for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) sq(x + .1, y + .1, x + .9, y + .9, (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]); } else sq(x0, y0, x1, y1, '#e8c898'); return; }
   if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a'];
     for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) { const p = iso(x + .5, y + .5), col = (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]; ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } return; }
+  const PR = L.props && L.props[it.n], pr = PR && (PR.stages ? PR.stages[+((location.hash.match(new RegExp(PR.key + '(\\d)')) || [])[1] || (PR.key === 'mail' ? (S.order ? 2 : 1) : PR.stages.length)) - 1] : PR);   // предмет картинкой: ромб клетки 500×250 в картинке 682, нижний угол (341, 625); уровень — из ссылки (#fert1…5), по умолчанию последний; флажок ящика поднят, когда есть заказ
+  if (pr) { if (!pr.el) { pr.el = new Image(); pr.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; pr.el.src = pr.img; }
+    if (pr.el.naturalWidth) { const w = (x1 - x0) * 64 * 682 / 500, q = iso(x1, y1); ctx.drawImage(pr.el, q.x - w * .5, q.y - w * 625 / 682, w, w); } return; }
   const [a, b, c2, d] = [iso(x0, y1), iso(x1, y1), iso(x1, y0), iso(x0, y0)], h = 16;
   const up = (p) => ({ x: p.x, y: p.y - h });
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');

@@ -196,7 +196,7 @@ Output: PNG, 2048×1536 px, fully transparent background (if impossible — flat
 
 ## Лист C: клубника, огурец, тыква
 ```
-Sprite sheet of three farm crops for an isometric farm game: strawberry, cucumber, pumpkin. 2048×1536 px, 4 columns × 3 rows, every cell is 512×512 px. Each row is one crop, the four columns are its growth stages from left to right: 1 sprout, 2 young plant, 3 almost ripe, 4 ripe. Exactly ONE single plant in every cell, standing alone in the middle of the cell, 12 plants in total — the same layout as the attached wheat-and-carrot sheet, only with three rows.
+Sprite sheet of three farm crops for an isometric farm game: strawberry, cucumber, pumpkin. 2048×1536 px, 4 columns × 3 rows, every cell is 512×512 px. Each row is one crop, the four columns are its growth stages from left to right: 1 sprout, 2 young plant, 3 almost ripe, 4 the ripe harvest. Columns 1–3: exactly ONE single plant in every cell. Column 4: NO plant at all, only one big picked fruit lying on the ground. Every object stands alone in the middle of its cell, 12 objects in total — the same layout as the attached wheat-and-carrot sheet, only with three rows.
 
 Use the attached guide image guide_crops_4x3.png: in every cell the plant grows from the short vertical mark in the middle of the red line. The red line is the ground level. Nothing goes below the red line and nothing touches the cell borders. All plants are drawn to one common scale, so small plants stay small.
 
@@ -205,17 +205,17 @@ Camera: classic 2:1 isometric mobile farm game camera seen slightly from above, 
 Style: exactly like the attached wheat-and-carrot sheet, farmhouse and chicken coop — "WC3-cozy / hand-painted Hay Day": hand-painted brush strokes, baked light from the top-left, slightly muted warm palette, thin dark outline around the silhouette and the main parts. Same outline thickness on every plant. Not glossy, not plastic, not photorealistic, not pixel art, no neon glow.
 
 ROW 1 — STRAWBERRY.
-1: sprout with two small three-part leaves, 50 px high. 2: low bush with 6 three-part toothed leaves, 110 px high. 3: bush 140 px high with 3 white flowers with yellow centres and 2 small pale-green berries. 4: bush 150 px high with 5 big bright red berries #d8342f, each about 75 px long, with green caps and a few light seeds, hanging in front of the leaves close to the ground. Plant width up to 250 px.
+1: sprout with two small three-part leaves, 50 px high. 2: low bush with 6 three-part toothed leaves, 110 px high. 3: bush 140 px high with 3 white flowers with yellow centres and 2 small pale-green berries. 4: NO bush — one huge plump heart-shaped strawberry, 300 px high and 270 px wide, bright red #e0332e, tilted slightly to the right, light yellow seeds in neat rows, a green leafy cap with a short stem on top. Plant width in stages 1–3 up to 240 px.
 
 ROW 2 — CUCUMBER.
-1: sprout with two round leaves, 60 px high. 2: short vine with 4 broad leaves on a small wooden trellis of two crossed sticks, 170 px high. 3: vine 260 px high on the trellis with 4 yellow flowers and 2 tiny cucumbers. 4: the same vine 270 px high with 4 big hanging cucumbers in front of the leaves, each about 130 px long, fresh green #5fa23a with light stripes and pale tips, clearly different from the darker leaves. Plant width up to 230 px.
+1: sprout with two round leaves, 60 px high. 2: short vine with 4 broad leaves on a small wooden trellis of two crossed sticks, 170 px high. 3: vine 260 px high on the trellis with 4 yellow flowers and 2 tiny cucumbers. 4: NO vine and no trellis — one huge plump cucumber lying diagonally from the bottom left to the top right, 380 px long and 130 px thick, fresh bright green #6db33f with light yellow-green stripes and a few small bumps, a short stem and one small yellow dried flower at the tip. Plant width in stages 1–3 up to 230 px.
 
-ROW 3 — PUMPKIN (this plant is bigger, it takes the whole garden bed).
-1: sprout with two thick round leaves, 80 px high and 130 px wide. 2: spreading vine with 5 large leaves, 150 px high and 330 px wide. 3: vine 180 px high and 420 px wide with one orange-yellow flower and one green pumpkin about 150 px wide in the middle. 4: one huge ribbed ripe pumpkin in the middle, 330 px wide and 250 px high, warm orange #e8832a with darker grooves, highlight on the top-left and a thick green-brown stem; a few large leaves and a curl of the vine lie on the ground at its sides, total width 430 px.
+ROW 3 — PUMPKIN.
+1: sprout with two thick round leaves, 75 px high. 2: small compact bush of 5 broad lobed leaves, 130 px high. 3: compact bush 170 px high with one orange-yellow flower and one small green pumpkin about 90 px wide at the front. 4: NO leaves around — one huge wide ribbed pumpkin, 380 px wide and 300 px high, warm bright orange #f08a2a with darker grooves, a thick curved green-brown stem with one small curl of vine. Plant width in stages 1–3 up to 250 px.
 
-Readability: in the game one plant is only 30–50 px wide on screen. Use big simple shapes, few large leaves and large fruits instead of fine detail. The fruits of the ripe stage must be big (exaggerated, toy-like), sit at the front and on top of the leaves, and never be hidden by leaves. The ripe stage must differ from stage 3 at a glance by colour: ripe fruits are bright, clean and saturated, never brownish or dull, because they stand on dark brown soil. Leaves of the ripe stage are compact and do not grow wider than described.
+Readability: in the game a growing plant is only 30–50 px wide on screen and the ripe fruit 70–100 px. Use big simple shapes and few large leaves instead of fine detail. The ripe fruit is exaggerated and toy-like and differs from stage 3 at a glance: bright, clean and saturated, never brownish or dull, because it lies on dark brown soil.
 
-Draw ONLY the plants: no soil, no mound, no garden bed, no ground, no shadow, no pots, no grid, no guide lines, no text, no numbers.
+Draw ONLY the plants and fruits: no soil, no mound, no garden bed, no ground, no shadow, no pots, no grid, no guide lines, no text, no numbers.
 
 Output: PNG, 2048×1536 px, fully transparent background (if impossible — flat plain light grey #d0d0d0).
 ```
