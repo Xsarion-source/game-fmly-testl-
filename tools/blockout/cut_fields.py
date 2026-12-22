@@ -35,8 +35,14 @@ def gold(pl):   # спелая пшеница ярче: средние и све
     a = np.array(pl).astype(float); v = a[..., :3].max(2) / 255; t = np.clip((v - .34) / .36, 0, 1)
     pal = np.stack([np.interp(v, (0, .35, .6, .8, .95, 1), c) for c in ((0, 110, 236, 255, 255, 255), (0, 60, 166, 212, 234, 246), (0, 16, 32, 56, 104, 160))], 2)
     a[..., :3] += (pal - a[..., :3]) * (t * .92)[..., None]; return Image.fromarray(a.clip(0, 255).astype('uint8'))
+def sheaf(pl, cx, base):   # густая пшеница: четыре куста вплотную (задние темнее, чтобы читались передние колосья) — один пышный объект на клетку
+    out = Image.new('RGBA', pl.size)
+    for dx, dy, k, v in ((0, -46, .97, .76), (-66, -26, .9, .87), (66, -26, .9, .87), (0, 0, .92, 1)):
+        q = small(pl if dx > 0 else pl.transpose(Image.FLIP_LEFT_RIGHT), int(pl.width * k), int(pl.height * k)); a = np.array(q).astype(float); a[..., :3] *= (v, v * .97, v * .9); q = Image.fromarray(a.astype('uint8'))
+        x, y = int(cx + dx - q.width / 2), int(base + dy - base * k); out.alpha_composite(q.crop((max(0, -x), max(0, -y), min(q.width, pl.width - x), min(q.height, pl.height - y))), (max(0, x), max(0, y)))
+    return out
 # листы «одно растение на стадию»: строки — культуры, столбцы — 4 стадии. На стадию: (масштаб, полуширина валика земли[, во сколько раз увеличить корнеплод[, на сколько px утопить в землю]])
-SHEETS = {'crops_wheat_carrot': {'wheat': ((1.25, 24), (1.15, 44), (1.2, 40), (1.25, 42)), 'carrot': ((1.2, 14), (1.3, 16), (1.2, 62, 1.3), (1.2, 104, 1.95, 92))},
+SHEETS = {'crops_wheat_carrot': {'wheat': ((1.25, 24), (1.15, 44), (1.2, 40), (1.25, 70)), 'carrot': ((1.2, 14), (1.3, 16), (1.2, 62, 1.3), (1.2, 104, 1.95, 92))},
           'crops_sunflower_corn_tomato': {'sunflower': ((1.4, 14), (1.35, 16), (1.3, 20), (1.35, 22)), 'corn': ((1.4, 16), (1.35, 18), (1.3, 20), (1.1, 30)), 'tomato': ((1.4, 14), (1.3, 28), (1.25, 30), (1.3, 32))}}
 for f, crops in SHEETS.items():
     sh = load(f'{S}/{f}.webp'); w, h = sh.width // 4, sh.height // len(crops)
@@ -44,7 +50,7 @@ for f, crops in SHEETS.items():
         at = Image.new('RGBA', (2048, 512))
         for i, (k, m, *fat) in enumerate(st):
             pl = sh.crop((i * w, r * h, i * w + w, r * h + h)); cx = w // 2
-            if n == 'wheat' and i == 3: pl = gold(pl)
+            if n == 'wheat' and i == 3: pl = sheaf(gold(pl), cx, 458)
             if fat: pl = fat_root(pl, cx, fat[0])
             base = int(np.where(np.array(pl)[..., 3] > 200)[0].max()) - (10 if fat else 4)
             if len(fat) > 1:   # низ корня уходит в землю по дуге
