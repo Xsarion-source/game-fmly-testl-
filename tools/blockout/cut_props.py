@@ -4,7 +4,7 @@ from PIL import Image, ImageFilter
 import numpy as np, os
 D = os.path.dirname(os.path.abspath(__file__)); S = os.path.join(D, '..', '..', 'docs', 'sprites'); N = 682
 # лист: по ячейкам — имя и линия земли (y в ячейке 682), от которой ложится тень; дальше, если надо: середина основания (x, y), масштаб, отразить
-SHEETS = {'props_fert': [(f'fert{i + 1}', y, (341, 500), 1.25) for i, y in enumerate((473, 478, 483, 483, 483))],
+SHEETS = {'props_fert': [(f'fert{i + 1}', y, (341, 500), 1.12) for i, y in enumerate((475, 480, 484, 484, 484))],
           'props_yard': [None, ('kennel', 530, (342, 503), .86), ('well', 529, (341, 547), .95), ('bed', 525, (341, 435), 1), ('swing', 514, (345, 505), 1, True), None]}
 # ящик: флажок отдельно (props_mail: ящик, поднятый, опущенный) — втулка флажка ставится на болт стенки; mail1 — опущен (заказа нет), mail2 — поднят
 def mail_sheet():
