@@ -223,7 +223,7 @@ const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Mat
 const label = (txt, x, y) => { if (TOP) { const q = topOf(x, y); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); x = cw / 2 + (q.x - cam.x) * zoom; y = ch / 2 + (q.y - cam.y) * zoom; } ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = '#3a2a1a'; ctx.fillText(txt, x, y); if (TOP) ctx.restore(); };
 // лавка: сзади продавец, потом картинка стадии (#stall1…6), лотки (#slots3…8) с товаром и надпись
 const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; ST.stages.forEach(q => STI.push(mk(q.img))); STI.tray = mk(ST.tray); }
-const SELL = ['wheat', 'carrot', 'tomato', 'corn', 'strawberry', 'egg', 'milk', 'pumpkin'], hashN = (k, d) => +((location.hash.match(new RegExp(k + '(\\d)')) || [])[1] || d);
+const SELL = ['wheat', 'carrot', 'burger', 'baconburger', 'milk', 'egg', 'borsch', 'fries'], hashN = (k, d) => +((location.hash.match(new RegExp(k + '(\\d)')) || [])[1] || d);
 function drawStall(it) {
   const im = STI[hashN('stall', 6) - 1]; if (!im || !im.naturalWidth) return;
   const [, , x1, y1] = R(it), K = ST.K, C = iso(x1, y1 - .15), O = { x: C.x - (ST.base[0] + 62) * K, y: C.y - (ST.base[1] - 31) * K }, X = v => O.x + v * K, Y = v => O.y + v * K;
@@ -233,7 +233,7 @@ function drawStall(it) {
   ST.sh.forEach(([ax, ay, bx, by, cx, cy], r) => { const len = bx - ax, Z = cx - bx, m = (Z - D) / 2, g = (len - 4 * A) / 5;
     for (let i = 0; i < 4; i++) { const k = (1 - r) * 4 + i; if (k >= n) continue;   // сначала заполняется нижняя полка
       const l = g + i * (A + g), x = ax + l + m - 3 * f, y = ay + l * (by - ay) / len + m * (cy - by) / Z - 49.7 * f;
-      if (STI.tray.naturalWidth) dimg(STI.tray, X(x), Y(y), 151 * f * K, 98 * f * K); const g0 = GOODS[SELL[k]] || CROP[SELL[k]]; emoji(g0.e, X(x + 151 * f / 2), Y(y + 98 * f / 2 - 12), 80 * K); } });
+      if (STI.tray.naturalWidth) dimg(STI.tray, X(x), Y(y), 151 * f * K, 98 * f * K); const g0 = GOODS[SELL[k]] || CROP[SELL[k]]; const gi = GSI[SELL[k]], v = 96 * K; if (gi && gi.naturalWidth) dimg(gi, X(x + 151 * f / 2) - v / 2, Y(y + 70 * f) - v, v, v); else emoji(g0.e, X(x + 151 * f / 2), Y(y + 98 * f / 2 - 12), 80 * K); } });
   const [sx, sy, fs] = ST.sign[hashN('stall', 6) - 1]; ctx.save(); ctx.transform(1, .47, 0, 1, X(sx), Y(sy)); ctx.font = `900 ${fs * K}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = hashN('stall', 6) === 1 ? '#fff2d4' : '#a8392c'; ctx.fillText('ФЕРМА', 0, 0); ctx.restore();
 }
 const manAt = (x, y, L2) => { ctx.save(); ctx.translate(x, y); ctx.scale(PSC, PSC); const z = iso(0, 0); ctx.translate(-z.x, -z.y); drawPerson({ x: 0, y: 0, z: 0, phase: 0, moving: false, flip: true, work: 0 }, L2); ctx.restore(); };
@@ -298,7 +298,7 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); }
-const FSHOW = { beds: [['wheat', 3], ['tomato', 3], ['sunflower', 3], ['corn', 3], ['carrot', 3], ['beet', 3]], far: [['strawberry', 3], ['pumpkin', 3], ['lettuce', 3], ['cucumber', 3], ['potato', 3], ['strawberry', 2]], bf: [['beet', 3], ['corn', 3], ['pumpkin', 3], ['wheat', 3]] };   // болванка: что растёт на грядках 1–4 и какая стадия
+const FSHOW = { beds: [['wheat', 3], ['tomato', 3], ['carrot', 3], ['corn', 3], ['sunflower', 3], ['beet', 3]], far: [['strawberry', 3], ['pumpkin', 3], ['lettuce', 3], ['cucumber', 3], ['potato', 3], ['strawberry', 2]], bf: [['beet', 3], ['corn', 3], ['pumpkin', 3], ['wheat', 3]] };   // болванка: что растёт на грядках 1–4 и какая стадия
 // клетки полей: { it, x, y, crop, at } — at: когда посажено (мс); хранится в этом браузере
 const cellShow = it => (FSHOW[it.g] || [])[(+(it.n.match(/\d+/) || [1])[0] - 1) % (FSHOW[it.g] || [1]).length], growMs = c => (CROP[c]?.grow || 15) * 1000, FK = 'blockout-fields', SEEDS = CROPS.map(c => c.id).filter(id => L.fields[id]);
 const FC = flats.filter(it => it.t === 'f').flatMap(it => { const [x0, y0, x1, y1] = R(it), cs = it.cs, sh = cellShow(it), o = []; for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) o.push({ it, x, y, cs, crop: sh ? sh[0] : null, at: sh ? Date.now() - growMs(sh[0]) * [.05, .4, .8, 1][sh[1]] : 0 }); return o; });

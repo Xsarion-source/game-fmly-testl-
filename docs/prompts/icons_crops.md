@@ -1,3 +1,51 @@
+# ИКОНКИ ТОВАРОВ, лист 1 — действует (старый промпт ниже не использовать)
+Кукуруза, картошка, клубника, свёкла, салат, огурец, тыква уже вырезаны из листов культур (`tools/blockout/cut_goods.py`).
+Приложить: `docs/sprites/goods_season.webp` и `docs/sprites/crops_strawberry_cucumber_pumpkin.webp`. Порядок: wheat carrot tomato sunflower / apple cherry egg milk / flour sugar oil tulip / glad dahlia fern rose. Дальше лист 2: сыр, масло, хлеб и остальные продукты.
+```
+A sheet of SIXTEEN farm goods for a cosy isometric farm game: fresh harvest, simple products and flowers that the farmer sells at the market stall. Canvas 2048×2048 px, 4 columns × 4 rows, sixteen equal cells 512×512 px, exactly ONE item in the middle of every cell.
+
+The attached pictures show the art style: paint the goods as if the same artist painted them for the same farm.
+
+THE GOODS, left to right, top row first:
+
+ROW 1, harvest:
+1. WHEAT. A thick bundle of big fat golden wheat ears, fanned out at the top, tied in the middle with a piece of brown rope, short cut stalks at the bottom. Bright sunny gold.
+2. CARROT. One whole plump bright orange carrot, freshly pulled out, with its full pointed tip, lying diagonally, with a few short creases and a bushy green top.
+3. TOMATO. Three big round ripe red tomatoes in a little pile, two behind and one in front, each with a green star-shaped leaf on top.
+4. SUNFLOWER. One big open sunflower head facing the viewer, golden-yellow petals, dark-brown centre, two green leaves peeking out below, no long stem.
+
+ROW 2, fruit and animals:
+5. APPLE. Two big shiny red apples side by side, one a little in front of the other, with short brown stems and one green leaf.
+6. CHERRY. Three big dark-red cherries on long green stems joined at the top, with one green leaf.
+7. EGGS. Three large smooth hen eggs in a little pile, two cream and one light brown.
+8. MILK. A round-bellied glass milk bottle full of white milk, with a light blue cap and a light blue ribbon around the neck.
+
+ROW 3, products from the mill, and the first flower:
+9. FLOUR. A small plump sack of light beige cloth, open at the top and full of soft white flour in a heap, with one small golden wheat ear painted on the front of the sack.
+10. SUGAR. A small plump sack of light blue cloth, open at the top and full of white sugar cubes, big cubes that are easy to see.
+11. SUNFLOWER OIL. A clear glass bottle with a cork, full of bright golden-yellow oil, with one small sunflower tied to its neck.
+12. TULIPS. A bunch of three tulips: pink, yellow and red, with a few green leaves and short stems.
+
+ROW 4, flowers:
+13. GLADIOLUS. One thick flower spike with big open pink blossoms with light yellow throats, closed buds at the top, one long green leaf.
+14. DAHLIA. One big round full flower with many petals, coral in the centre and light peach at the edges, two green leaves below.
+15. FERN. A small lush bunch of five arching fern leaves with large simple leaflets, fresh green with light tips.
+16. ROSE. One big open red rose with clear large petals, a short stem and two green leaves.
+
+HOW THEY LOOK
+- All the goods are seen from the front and slightly from above, like goods on a counter.
+- They are equally big and equally heavy: the longer side of every item is about 420 px, nothing touches the border of the cell.
+- Fresh, plump, rounded, slightly exaggerated toy-like shapes.
+- Hand-painted brush strokes, soft light from the top-left, soft shading at the lower right, rich warm clean colours. Dark-brown outline #4a2a14 around the silhouette, about 9 px thick and the same on all sixteen, thinner lines inside. Not photorealistic, not plastic, not flat vector, not pixel art.
+
+READABILITY: in the game every item is only 25–40 px in size and must be recognised at once. Each one is a single simple shape with a few large details and a strong contrast of light and dark. No hair-thin lines, no tiny decoration.
+
+Draw ONLY the goods: no background plate, no circles, no frames, no table, no shadow under the object, no letters, no numbers, no grid lines.
+
+Output: PNG, 2048×2048 px, fully transparent background (if impossible, one flat plain light grey #d0d0d0 everywhere).
+```
+
+---
 # Иконки культур и цветов (лист 4×4)
 Прикладывать: `guide_icons_4x4.png`, `icons_crops_now.png` (что в какой ячейке), `crops_wheat_carrot.webp`, `crops_sunflower_corn_tomato.webp`, дом. Порядок по строкам: wheat carrot corn potato / tomato strawberry beet lettuce / cucumber pumpkin sunflower tulip / glad dahlia fern rose.
 ```

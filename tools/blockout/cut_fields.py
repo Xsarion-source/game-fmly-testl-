@@ -32,10 +32,10 @@ def fat_root(pl, cx, k):   # корнеплод крупнее ботвы: ор�
     R = small(hole, int(pl.width * k), int(pl.height * k)); out = Image.new('RGBA', (pl.width, pl.height + 200))
     out.alpha_composite(R.crop((int(cx * k - cx), 0, int(cx * k - cx) + pl.width, R.height)).crop((0, int(cy * k - cy), pl.width, R.height)), (0, 0)); out.alpha_composite(Image.fromarray(leaf)); return out
 # спелый урожай отдельной картинкой docs/sprites/crop_ripe_<культура>.webp: (середина основания x, y, масштаб, яркость[, тень на земле: x, y, полуширина, полувысота])
-RIPE = {'wheat': (1035, 1815, .52, 1.16), 'corn': (1040, 1790, .5, 1.04, (860, 1700, 470, 110))}
+RIPE = {'wheat': (1035, 1815, .52, 1.16), 'corn': (1040, 1790, .5, 1.04, (860, 1700, 470, 110)), 'carrot': (215, 372, 2.0, 1.03, (175, 352, 120, 24))}   # морковь — та же картинка, что иконка товара
 def ripe(n):
     im = load(f'{S}/crop_ripe_{n}.webp'); r = RIPE[n]
-    if len(r) > 4: x, y, u, v = r[4]; sh = Image.new('RGBA', im.size); ImageDraw.Draw(sh).ellipse((x - u, y - v, x + u, y + v), fill=(38, 18, 8, 130)); sh = sh.filter(ImageFilter.GaussianBlur(26)); sh.alpha_composite(im); im = sh
+    if len(r) > 4: x, y, u, v = r[4]; sh = Image.new('RGBA', im.size); ImageDraw.Draw(sh).ellipse((x - u, y - v, x + u, y + v), fill=(38, 18, 8, 130)); sh = sh.filter(ImageFilter.GaussianBlur(26 * im.width / 2000 + 2)); sh.alpha_composite(im); im = sh
     return plant1(im, *r[:3])
 # листы «одно растение на стадию»: строки — культуры, столбцы — 4 стадии. На стадию: (масштаб, полуширина валика земли, минус — лежит на земле: мягкая тень вместо валика[, во сколько раз увеличить корнеплод[, на сколько px утопить в землю]])
 SHEETS = {'crops_wheat_carrot': {'wheat': ((1.25, 24), (1.15, 44), (1.2, 40), (1.25, 70)), 'carrot': ((1.2, 14), (1.3, 16), (1.2, 62, 1.3), (1.2, 104, 1.95, 92))},
