@@ -221,7 +221,39 @@ const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && (
 const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); } };
 const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 const label = (txt, x, y) => { if (TOP) { const q = topOf(x, y); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); x = cw / 2 + (q.x - cam.x) * zoom; y = ch / 2 + (q.y - cam.y) * zoom; } ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = '#3a2a1a'; ctx.fillText(txt, x, y); if (TOP) ctx.restore(); };
+// лавка: сзади продавец, потом картинка стадии (#stall1…6), лотки (#slots3…8) с товаром и надпись
+const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; ST.stages.forEach(q => STI.push(mk(q.img))); STI.tray = mk(ST.tray); }
+const SELL = ['wheat', 'carrot', 'tomato', 'corn', 'strawberry', 'egg', 'milk', 'pumpkin'], hashN = (k, d) => +((location.hash.match(new RegExp(k + '(\\d)')) || [])[1] || d);
+function drawStall(it) {
+  const im = STI[hashN('stall', 6) - 1]; if (!im || !im.naturalWidth) return;
+  const [, , x1, y1] = R(it), K = ST.K, C = iso(x1, y1 - .15), O = { x: C.x - (ST.base[0] + 62) * K, y: C.y - (ST.base[1] - 31) * K }, X = v => O.x + v * K, Y = v => O.y + v * K;
+  { const s0 = hashN('stall', 6), px = X(s0 === 1 ? 480 : s0 === 2 ? 500 : 553), py = Y(s0 === 1 ? 765 : s0 === 2 ? 775 : 814); ctx.save(); ctx.translate(px, py); ctx.scale(PSC, PSC); const z = iso(0, 0); ctx.translate(-z.x, -z.y); drawPerson({ x: 0, y: 0, z: 0, phase: 0, moving: false, flip: true, work: 0 }, { shirt: '#5a9a4a', shirtDark: '#467a3a', pants: '#6a5238', skin: '#f2c49b', hair: '#5a3a22', hat: 'straw', overalls: true }); ctx.restore(); }
+  dimg(im, O.x, O.y, 1000 * K, 1000 * K);
+  const f = .9, A = 89.5 * f, D = 55.5 * f, n = Math.min(8, Math.max(3, hashN('slots', 8)));
+  ST.sh.forEach(([ax, ay, bx, by, cx, cy], r) => { const len = bx - ax, Z = cx - bx, m = (Z - D) / 2, g = (len - 4 * A) / 5;
+    for (let i = 0; i < 4; i++) { const k = (1 - r) * 4 + i; if (k >= n) continue;   // сначала заполняется нижняя полка
+      const l = g + i * (A + g), x = ax + l + m - 3 * f, y = ay + l * (by - ay) / len + m * (cy - by) / Z - 49.7 * f;
+      if (STI.tray.naturalWidth) dimg(STI.tray, X(x), Y(y), 151 * f * K, 98 * f * K); const g0 = GOODS[SELL[k]] || CROP[SELL[k]]; emoji(g0.e, X(x + 151 * f / 2), Y(y + 98 * f / 2 - 12), 80 * K); } });
+  const [sx, sy, fs] = ST.sign[hashN('stall', 6) - 1]; ctx.save(); ctx.transform(1, .47, 0, 1, X(sx), Y(sy)); ctx.font = `900 ${fs * K}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = hashN('stall', 6) === 1 ? '#fff2d4' : '#a8392c'; ctx.fillText('ФЕРМА', 0, 0); ctx.restore();
+}
+const manAt = (x, y, L2) => { ctx.save(); ctx.translate(x, y); ctx.scale(PSC, PSC); const z = iso(0, 0); ctx.translate(-z.x, -z.y); drawPerson({ x: 0, y: 0, z: 0, phase: 0, moving: false, flip: true, work: 0 }, L2); ctx.restore(); };
+// сезонная лавка: два товара сезона (#season1…4 — весна, лето, осень, зима; по умолчанию — текущий)
+const SE = L.season, seImg = SE && new Image(); if (SE) { seImg.onload = () => { lastDraw = -1e9; drawSig = NaN; }; seImg.src = SE.img; warmUp(seImg); }
+const GSI = {}; if (SE) for (const g in SE.goods) { const im = GSI[g] = new Image(); im.onload = seImg.onload; im.src = SE.goods[g]; warmUp(im); }
+function drawSeason(it) {
+  if (!seImg.naturalWidth) return; const [, , x1, y1] = R(it), K = SE.K, C = iso(x1 - .1, y1 - .35), X = v => C.x + (v - SE.base[0]) * K, Y = v => C.y + (v - SE.base[1]) * K;
+  manAt(X(SE.man[0]), Y(SE.man[1]), { shirt: '#5b8fc0', shirtDark: '#46739e', pants: '#6a5238', skin: '#f2c49b', hair: '#7a4a2a', hat: 'straw', overalls: true });
+  dimg(seImg, X(0), Y(0), 2000 * K, 2000 * K);
+  const sid = ['spring', 'summer', 'autumn', 'winter'][hashN('season', 0) - 1] || season().id, gs = Object.keys(GOODS).filter(g => GOODS[g].season === sid), [ax, ay, bx, by, cx, cy] = SE.sh;
+  const q = ST.K * .84, A = 89.5 * q / K / (bx - ax), D = 55.5 * q / K / (cx - bx), w = SE.n1 - SE.n0, g = (w - 2 * A) / 3;
+  gs.slice(0, 2).forEach((id, i) => { const l = SE.n0 + g + i * (A + g), m = (1 - D) / 2, x = X(ax + l * (bx - ax) + m * (cx - bx)) - 3 * q, y = Y(ay + l * (by - ay) + m * (cy - by)) - 49.7 * q;
+    if (STI.tray.naturalWidth) dimg(STI.tray, x, y, 151 * q, 98 * q); const gi = GSI[id], v = 94 * ST.K; if (gi && gi.naturalWidth) dimg(gi, x + 75.5 * q - v / 2, y + 72 * q - v, v, v); });
+  ctx.save(); ctx.beginPath(); SE.post.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.clip(); dimg(seImg, X(0), Y(0), 2000 * K, 2000 * K); ctx.restore();   // правая стойка с колокольчиком — перед лотками
+  { const gi = GSI[gs[0]], [sx, sy, sz] = SE.sign, v = sz * K; if (gi && gi.naturalWidth) { ctx.save(); ctx.transform(1, .47, 0, 1, X(sx), Y(sy)); dimg(gi, -v / 2, -v / 2, v, v); ctx.restore(); } }
+}
 function drawBox(it) {
+  if (SE && it.n === SE.n && !TOP) { drawSeason(it); return; }
+  if (ST && it.n === ST.n && !TOP) { drawStall(it); return; }
   const SPR0 = L.sprites && L.sprites[it.n], HST = +((location.hash.match(/house([012])/) || [])[1] ?? 2), SPR = SPR0 && SPR0.stages ? Object.assign(SPR0.stages[HST], { span: SPR0.stages[HST].span || SPR0.span, ratio: SPR0.ratio }) : SPR0;   // дом: стадия из ссылки #house0/1/2 (по умолчанию 2)
   if (SPR && !TOP) { if (!SPR.el) { SPR.el = new Image(); SPR.el.src = SPR.img; warmUp(SPR.el); SPR.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (SPR.el.complete && SPR.el.naturalWidth) { const [x0, y0, x1, y1] = R(it), len = x1 - x0, dw = len * 32 / SPR.span, dh = dw * SPR.ratio, S = iso(x1, y1);   // нижний угол основания — на углу (x1, y1)
