@@ -177,6 +177,19 @@ function groundChunk(ix, iy, res) {
   tf.sort((p, q) => p[1] - q[1]); for (const e of tf) stamp(g, ...e);
   return cv2;
 }
+// картинка в кадр без «лесенки»: телефон сжимает крупную картинку за один шаг и теряет края — берём заранее уменьшенную копию (шаг √2), ближайшую к размеру на экране
+const MIPS = new WeakMap();
+function mipOf(im, n) {   // n — полушаги: 1 → ×0,71, 2 → ×0,5, 3 → ×0,35 …
+  let m = MIPS.get(im); if (!m) MIPS.set(im, m = [im]); if (m[n]) return m[n];
+  const from = mipOf(im, n % 2 ? n - 1 : n - 2), W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * 2 ** (-n / 2))); c.height = Math.max(1, Math.round(H * 2 ** (-n / 2)));
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, c.width, c.height); return m[n] = c;
+}
+function dimg(im, ...a) {
+  const W = im.naturalWidth, H = im.naturalHeight; if (!W) return;
+  const [sx, sy, sw, sh, dx, dy, dw, dh] = a.length === 8 ? a : [0, 0, W, H, a[0], a[1], a[2] ?? W, a[3] ?? H], T = ctx.getTransform(), k = Math.max(Math.hypot(T.a, T.b) * dw / sw, Math.hypot(T.c, T.d) * dh / sh);
+  const n = Math.min(8, Math.max(0, Math.floor(-2 * Math.log2(k) + .05))), c = mipOf(im, n), fx = n ? c.width / W : 1, fy = n ? c.height / H : 1;
+  ctx.drawImage(c, sx * fx, sy * fy, sw * fx, sh * fy, dx, dy, dw, dh);
+}
 function newGround() {
   if (!GIMG.grass.naturalWidth || !GIMG.dirt.naturalWidth || !GIMG.tufts.naturalWidth) return;
   const V = viewRect(0), z = zoom * dpr, res = z < .7 ? .5 : z < 1.3 ? 1 : 2, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
@@ -194,7 +207,7 @@ function drawBox(it) {
   const SPR0 = L.sprites && L.sprites[it.n], HST = +((location.hash.match(/house([012])/) || [])[1] ?? 2), SPR = SPR0 && SPR0.stages ? Object.assign(SPR0.stages[HST], { span: SPR0.stages[HST].span || SPR0.span, ratio: SPR0.ratio }) : SPR0;   // дом: стадия из ссылки #house0/1/2 (по умолчанию 2)
   if (SPR && !TOP) { if (!SPR.el) { SPR.el = new Image(); SPR.el.src = SPR.img; SPR.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (SPR.el.complete && SPR.el.naturalWidth) { const [x0, y0, x1, y1] = R(it), len = x1 - x0, dw = len * 32 / SPR.span, dh = dw * SPR.ratio, S = iso(x1, y1);   // нижний угол основания — на углу (x1, y1)
-      ctx.drawImage(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.beginPath(); [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)].forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); } const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
+      dimg(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.beginPath(); [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)].forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); } const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
   if (TOP) { const [x0, y0, x1, y1] = R(it), hs = hash(it.g || it.n); poly([iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)], ROOF[hs % ROOF.length], '#4a2f22'); const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, m.y + 4); return; }
   const [x0, y0, x1, y1] = R(it), area = (x1 - x0) * (y1 - y0), h = it.g === 'resto' ? 56 : 40 + Math.min(area, 24) * 1.3, hs = hash(it.g || it.n);
   const roof = ROOF[hs % ROOF.length], wall = WALL[(hs >> 3) % WALL.length];
@@ -225,13 +238,13 @@ function penFence(PA, P0, P1, img, nopost, ext) {
   const A = PA.A, B = PA.B, sy = Math.abs((P1.x - P0.x) / (B[0] - A[0]));
   if (ext) P0 = { x: P0.x - ext * (P1.x - P0.x), y: P0.y - ext * (P1.y - P0.y) };   // секция тянется к углу здания: ширина больше, высота прежняя
   const sx = (P1.x - P0.x) / (B[0] - A[0]), t = ((P1.y - P0.y) - sy * (B[1] - A[1])) / (B[0] - A[0]);
-  ctx.save(); ctx.transform(sx, t, 0, sy, P0.x - sx * A[0], P0.y - t * A[0] - sy * A[1]); { const I = img || PA.fe, cx = nopost ? Math.round(I.naturalWidth * .158) : 0; ctx.drawImage(I, cx, 0, I.naturalWidth - cx, I.naturalHeight, cx, 0, I.naturalWidth - cx, I.naturalHeight); } ctx.restore();   // nopost: без левого столба — секция упирается в угол здания
+  ctx.save(); ctx.transform(sx, t, 0, sy, P0.x - sx * A[0], P0.y - t * A[0] - sy * A[1]); { const I = img || PA.fe, cx = nopost ? Math.round(I.naturalWidth * .158) : 0; dimg(I, cx, 0, I.naturalWidth - cx, I.naturalHeight, cx, 0, I.naturalWidth - cx, I.naturalHeight); } ctx.restore();   // nopost: без левого столба — секция упирается в угол здания
 }
 function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла по трём точкам: левый конец, угол, правый конец (аффинно)
   img = img || PA.co; if (!img || !img.complete || !img.naturalWidth) return;
   const K = K0 || PA.cK, u = [K.R[0] - K.V[0], K.R[1] - K.V[1]], v = [K.L[0] - K.V[0], K.L[1] - K.V[1]], gu = [Pr.x - Pv.x, Pr.y - Pv.y], gv = [Pl.x - Pv.x, Pl.y - Pv.y];
   const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
-  ctx.save(); ctx.transform(a, b, cc, d, Pv.x - (a * K.V[0] + cc * K.V[1]), Pv.y - (b * K.V[0] + d * K.V[1])); ctx.drawImage(img, 0, 0); ctx.restore();
+  ctx.save(); ctx.transform(a, b, cc, d, Pv.x - (a * K.V[0] + cc * K.V[1]), Pv.y - (b * K.V[0] + d * K.V[1])); dimg(img, 0, 0); ctx.restore();
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; }
@@ -245,9 +258,9 @@ const saveF = () => { try { localStorage.setItem(FK, JSON.stringify(Object.fromE
 const prog = c => (Date.now() - c.at) / growMs(c.crop), stageOf = c => { if (!c.crop) return -1; const q = prog(c); return q >= 1 ? 3 : q >= .75 ? 2 : q >= .35 ? 1 : 0; };
 const redraw = () => { lastDraw = -1e9; drawSig = NaN; };
 function drawSoil(it) {
-  const w = it.cs * 64; for (const c of FC) if (c.it === it) { const q = iso(c.x + c.cs / 2, c.y + c.cs / 2), st = stageOf(c); ctx.drawImage(FIMG.soil, st === 0 || st === 1 ? 402 : 2, 2, 396, 201, q.x - w / 2, q.y - w / 4, w, w / 2); }
+  const w = it.cs * 64; for (const c of FC) if (c.it === it) { const q = iso(c.x + c.cs / 2, c.y + c.cs / 2), st = stageOf(c); dimg(FIMG.soil, st === 0 || st === 1 ? 402 : 2, 2, 396, 201, q.x - w / 2, q.y - w / 4, w, w / 2); }
 }
-function drawCropCell(c) { if (!c.crop || !FIMG[c.crop]?.naturalWidth) return; const q = iso(c.x + c.cs / 2, c.y + c.cs / 2), w = c.cs * 64 * 1000 / 742; ctx.drawImage(FIMG[c.crop], stageOf(c) * 512, 0, 512, 512, q.x - w * .5, q.y - w * .752, w, w); }
+function drawCropCell(c) { if (!c.crop || !FIMG[c.crop]?.naturalWidth) return; const q = iso(c.x + c.cs / 2, c.y + c.cs / 2), w = c.cs * 64 * 1000 / 742; dimg(FIMG[c.crop], stageOf(c) * 512, 0, 512, 512, q.x - w * .5, q.y - w * .752, w, w); }
 const cropCells = FC.map(c => ({ z: c.x + c.y + c.cs * 2 - .02, r: [c.x, c.y, c.x + c.cs, c.y + c.cs], f: () => drawCropCell(c) }));
 // посадка и сбор: очередь дел фермера — дошёл до клетки, сделал, пошёл к следующей
 const JOBS = [], FLO = []; let seed = null, fsig = '';
@@ -295,7 +308,7 @@ function drawFlat(it) {
     if (PA.pe.complete && PA.pe.naturalWidth && PA.fe.complete && PA.fe.naturalWidth) {
       const [T, Rr, Lf] = [PA.T, PA.R, PA.Lf], u = [Rr[0] - T[0], Rr[1] - T[1]], v = [Lf[0] - T[0], Lf[1] - T[1]], g0 = iso(x0, y0), gu = [iso(x1, y0).x - g0.x, iso(x1, y0).y - g0.y], gv = [iso(x0, y1).x - g0.x, iso(x0, y1).y - g0.y];
       const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
-      ctx.save(); ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); ctx.drawImage(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
+      ctx.save(); ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); dimg(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
     }
   }
   else if (it.t === 'p') { poly(c, 'rgba(210,190,120,.35)'); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
@@ -310,7 +323,7 @@ function drawSmall(it) {
     for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) { const p = iso(x + .5, y + .5), col = (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]; ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } return; }
   const PR = L.props && L.props[it.n], pr = PR && (PR.stages ? PR.stages[+((location.hash.match(new RegExp(PR.key + '(\\d)')) || [])[1] || (PR.key === 'mail' ? (S.order ? 2 : 1) : PR.stages.length)) - 1] : PR);   // предмет картинкой: ромб клетки 500×250 в картинке 682, нижний угол (341, 625); уровень — из ссылки (#fert1…5), по умолчанию последний; флажок ящика поднят, когда есть заказ
   if (pr) { if (!pr.el) { pr.el = new Image(); pr.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; pr.el.src = pr.img; }
-    if (pr.el.naturalWidth) { const w = (x1 - x0) * 64 * 682 / 500, q = iso(x1, y1); ctx.drawImage(pr.el, q.x - w * .5, q.y - w * 625 / 682, w, w); } return; }
+    if (pr.el.naturalWidth) { const w = (x1 - x0) * 64 * 682 / 500, q = iso(x1, y1); dimg(pr.el, q.x - w * .5, q.y - w * 625 / 682, w, w); } return; }
   const [a, b, c2, d] = [iso(x0, y1), iso(x1, y1), iso(x1, y0), iso(x0, y0)], h = 16;
   const up = (p) => ({ x: p.x, y: p.y - h });
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
