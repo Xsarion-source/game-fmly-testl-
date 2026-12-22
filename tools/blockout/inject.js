@@ -116,9 +116,9 @@ function gameGround() {   // трава и тропинки — теми же ф
 }
 
 // ---- земля картинкой: текстура травы плиткой, земля внутри дорожек с неровным краем, по краю — рваная кромка из кустиков (лист g_tufts).
-// Рисуется кусками 512×512 мира один раз и дальше только копируется в кадр (кэш сбрасывается при правке дорожек).
-const GCS = 512, GCH = new Map(), GIMG = {};
-for (const k of ['grass', 'dirt', 'tufts']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
+// Рисуется кусками 256×256 мира один раз и дальше только копируется в кадр (кэш сбрасывается при правке дорожек).
+const GCS = 256, TXS = 512, GCH = new Map(), GIMG = {};
+for (const k of ['grass', 'dirt', 'tufts']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); gLeft = null; lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
 const wcell = (u, v) => [(u / 32 + v / 16) / 2, (v / 16 - u / 32) / 2];
 const isPath = (x, y) => { if (!inG(x, y)) return 0; const k = kind[gi(x, y)]; return k === 1 || k === 2 || k === 5 ? 1 : 0; };
 const lerp2 = (fn, x, y) => { const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (fn(X, Y) * (1 - a) + fn(X + 1, Y) * a) * (1 - b) + (fn(X, Y + 1) * (1 - a) + fn(X + 1, Y + 1) * a) * b; };
@@ -126,12 +126,13 @@ const pathF = (u, v) => {   // 0 — трава, 1 — середина доро
   const [cx, cy] = wcell(u, v), f = lerp2(isPath, cx - .5, cy - .5); if (f <= 0 || f >= 1) return f;
   return f + (lerp2(gh, u / 60, v / 34) - .5) * .3 * Math.min(1, 4 * f * (1 - f));
 };
+const GTMP = {}, gtmp = (k, w) => { const c = GTMP[k + w] || (GTMP[k + w] = offc(w)), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, w); return c; };   // черновики для кусков земли — одни и те же, не плодим новые
 const offc = (w) => { const c = document.createElement('canvas'); c.width = c.height = w; return c; };
-function maskTex(F, n, lo, hi, w, tex) {   // картинка tex, вырезанная по полю F там, где оно от lo к hi
-  const m = offc(n), mg = m.getContext('2d'), d = mg.createImageData(n, n);
+function maskTex(F, n, lo, hi, w, tex, sx = 0, sy = 0, sw = 0) {   // картинка tex, вырезанная по полю F там, где оно от lo к hi
+  const m = gtmp('m', n), mg = m.getContext('2d'), d = mg.createImageData(n, n);
   for (let i = 0; i < n * n; i++) d.data[i * 4 + 3] = 255 * Math.max(0, Math.min(1, (F[i] - lo) / (hi - lo)));
-  mg.putImageData(d, 0, 0); const c = offc(w), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, w, w); g.globalCompositeOperation = 'source-in';
-  if (typeof tex === 'string') { g.fillStyle = tex; g.fillRect(0, 0, w, w); } else g.drawImage(tex, 0, 0, w, w); return c;
+  mg.putImageData(d, 0, 0); const c = gtmp('t', w), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, w, w); g.globalCompositeOperation = 'source-in';
+  if (typeof tex === 'string') { g.fillStyle = tex; g.fillRect(0, 0, w, w); } else if (sw) g.drawImage(tex, sx, sy, sw, sw, 0, 0, w, w); else g.drawImage(tex, 0, 0, w, w); return c;
 }
 const TUFT = [[2, 2, 128, 196], [202, 2, 183, 196], [402, 2, 196, 129], [602, 2, 167, 196], [802, 2, 196, 102], [1002, 2, 196, 135]];
 const stamp = (g, x, y, i, w, flip) => { const [sx, sy, sw, sh] = TUFT[i], h = w * sh / sw; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(GIMG.tufts, sx, sy, sw, sh, -w / 2, -h * (i > 3 ? .55 : .95), w, h); g.restore(); };
@@ -140,17 +141,18 @@ function groundChunk(ix, iy, res) {
   g.imageSmoothingQuality = 'high'; wld();
   const a = iso(X0, Y0), b = iso(X1, Y0), c = iso(X1, Y1), d = iso(X0, Y1);
   g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.closePath(); g.clip();
-  g.drawImage(GIMG.grass, ox, oy, GCS, GCS);
+  const tk = GIMG.grass.naturalWidth / TXS, tx = (ox - Math.floor(ox / TXS) * TXS) * tk, ty = (oy - Math.floor(oy / TXS) * TXS) * tk, dk = GIMG.dirt.naturalWidth / TXS;   // своя четверть плитки 512
+  g.drawImage(GIMG.grass, tx, ty, GCS * tk, GCS * tk, ox, oy, GCS, GCS);
   const S = 210;   // крупные мягкие пятна поверх плитки — чтобы не был виден повтор
   for (let gy = Math.floor((oy - S * 2) / S); gy <= (oy + GCS + S * 2) / S; gy++) for (let gx = Math.floor((ox - S * 2) / S); gx <= (ox + GCS + S * 2) / S; gx++) {
     const px = (gx + gh(gx, gy * 2)) * S, py = (gy + gh(gx * 2, gy)) * S, r = S * (.8 + .8 * gh(gx * 7, gy * 3)), col = gh(gx * 11, gy * 13) > .5 ? '196,214,84' : '44,104,34';
     g.save(); g.translate(px, py); g.scale(1, .55); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${col},.2)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
   }
-  const grass0 = offc(w); grass0.getContext('2d').drawImage(cv2, 0, 0);
-  const n = 256, F = new Float32Array(n * n); let any = false;
+  const grass0 = gtmp('g0', w); grass0.getContext('2d').drawImage(cv2, 0, 0);
+  const n = 128, F = new Float32Array(n * n); let any = false;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if ((F[j * n + i] = pathF(ox + (i + .5) * GCS / n, oy + (j + .5) * GCS / n)) > .2) any = true;
   if (any) {
-    all(); g.drawImage(maskTex(F, n, .44, .5, w, GIMG.dirt), 0, 0); wld();
+    all(); g.drawImage(maskTex(F, n, .44, .5, w, GIMG.dirt, tx / tk * dk, ty / tk * dk, GCS * dk), 0, 0); wld();
     // сплошная кромка: идём по границам клеток «дорожка — трава» и ставим мелкие кустики вплотную по линии края
     const ed = [], M = 50, cs = [[ox - M, oy - M], [ox + GCS + M, oy - M], [ox - M, oy + GCS + M], [ox + GCS + M, oy + GCS + M]].map(q => wcell(...q)), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
     for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) {
@@ -163,8 +165,8 @@ function groundChunk(ix, iy, res) {
       }
     }
     ed.sort((p, q) => p[1] - q[1]);
-    const fr = offc(w), f2 = fr.getContext('2d'); f2.imageSmoothingQuality = 'high'; f2.setTransform(res, 0, 0, res, -ox * res, -oy * res); for (const e of ed) stamp(f2, ...e);
-    const sd = offc(w), s2 = sd.getContext('2d'); s2.drawImage(fr, 0, 0); s2.globalCompositeOperation = 'source-in'; s2.fillStyle = '#6b4420'; s2.fillRect(0, 0, w, w);   // короткая тень кромки на землю
+    const fr = gtmp('fr', w), f2 = fr.getContext('2d'); f2.imageSmoothingQuality = 'high'; f2.setTransform(res, 0, 0, res, -ox * res, -oy * res); for (const e of ed) stamp(f2, ...e);
+    const sd = gtmp('sd', w), s2 = sd.getContext('2d'); s2.drawImage(fr, 0, 0); s2.globalCompositeOperation = 'source-in'; s2.fillStyle = '#6b4420'; s2.fillRect(0, 0, w, w);   // короткая тень кромки на землю
     all(); g.globalAlpha = .4; g.drawImage(sd, 1.5 * res, 3 * res); g.globalAlpha = 1; g.drawImage(fr, 0, 0);
     g.drawImage(maskTex(F.map(q => 1 - q), n, .6, .85, w, grass0), 0, 0); wld();   // внутрь газона кромка сходит на нет
   }
@@ -190,14 +192,30 @@ function dimg(im, ...a) {
   const n = Math.min(8, Math.max(0, Math.floor(-2 * Math.log2(k) + .05))), c = mipOf(im, n), fx = n ? c.width / W : 1, fy = n ? c.height / H : 1;
   ctx.drawImage(c, sx * fx, sy * fy, sw * fx, sh * fy, dx, dy, dw, dh);
 }
+// Два слоя: основа ×1 на всю карту (печётся заранее, по куску за кадр, и не выбрасывается) и чёткие куски ×2 под экраном.
+// Пока карта едет или меняется масштаб, новое не печём — показываем лучшее из готового; чёткое допекаем, когда всё остановилось.
+let gSig = NaN, gStill = 0, gLeft = null;
+const chunkOn = (ix, iy) => { const h = GCS / 2, [cx, cy] = wcell(ix * GCS + h, iy * GCS + h), m = (h / 32 + h / 16) / 2 + .1; return cx > X0 - m && cx < X1 + m && cy > Y0 - m && cy < Y1 + m; };
 function newGround() {
   if (!GIMG.grass.naturalWidth || !GIMG.dirt.naturalWidth || !GIMG.tufts.naturalWidth) return;
-  const V = viewRect(0), z = zoom * dpr, res = z < .7 ? .5 : z < 1.3 ? 1 : 2, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
-  let made = 0; const get = (ix, iy) => { const key = ix + ',' + iy + ',' + res; let c = GCH.get(key); if (c) GCH.delete(key); else { c = groundChunk(ix, iy, res); made++; } GCH.set(key, c); return c; };
-  for (let iy = j0; iy <= j1; iy++) for (let ix = i0; ix <= i1; ix++) ctx.drawImage(get(ix, iy), ix * GCS, iy * GCS, GCS + o, GCS + o);
-  for (let iy = j0 - 1; iy <= j1 + 1 && !made; iy++) for (let ix = i0 - 1; ix <= i1 + 1 && !made; ix++) if (!GCH.has(ix + ',' + iy + ',' + res)) get(ix, iy);   // соседние куски — заранее, по одному за кадр
-  const cap = (i1 - i0 + 3) * (j1 - j0 + 3) + 4; while (GCH.size > cap) GCH.delete(GCH.keys().next().value);
+  const V = viewRect(0), z = zoom * dpr, hi = z >= 1.3, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
+  const now = performance.now(), sig = cam.x * 7.13 + cam.y * 3.31 + zoom * 977; if (sig !== gSig) { gSig = sig; gStill = now; } const still = now - gStill > 140 && !pointers.size;
+  const id = (ix, iy, r) => ix + ',' + iy + ',' + r, bake = (ix, iy, r) => { const c = groundChunk(ix, iy, r); GCH.set(id(ix, iy, r), c); return c; };
+  let made = 0;
+  for (let iy = j0; iy <= j1; iy++) for (let ix = i0; ix <= i1; ix++) { if (!chunkOn(ix, iy)) continue;
+    let c = hi && GCH.get(id(ix, iy, 2)); if (c) { GCH.delete(id(ix, iy, 2)); GCH.set(id(ix, iy, 2), c); }   // свежие — в конец очереди
+    if (!c && hi && still && !made) { c = bake(ix, iy, 2); made++; }
+    ctx.drawImage(c || GCH.get(id(ix, iy, 1)) || bake(ix, iy, 1), ix * GCS, iy * GCS, GCS + o, GCS + o); }
+  if (!still || made) return;
+  if (GCH.size === 0 || !gLeft) { gLeft = []; const p = [iso(X0, Y0), iso(X1, Y0), iso(X1, Y1), iso(X0, Y1)], xs = p.map(q => q.x), ys = p.map(q => q.y); for (let iy = Math.floor(Math.min(...ys) / GCS); iy <= Math.max(...ys) / GCS; iy++) for (let ix = Math.floor(Math.min(...xs) / GCS); ix <= Math.max(...xs) / GCS; ix++) if (chunkOn(ix, iy)) gLeft.push([ix, iy]);
+    const mx = (i0 + i1) / 2, my = (j0 + j1) / 2; gLeft.sort((a, b) => Math.hypot(b[0] - mx, b[1] - my) - Math.hypot(a[0] - mx, a[1] - my)); }
+  while (gLeft.length) { const [ix, iy] = gLeft.pop(); if (!GCH.has(id(ix, iy, 1))) { bake(ix, iy, 1); return; } }
+  if (hi) for (let iy = j0 - 1; iy <= j1 + 1; iy++) for (let ix = i0 - 1; ix <= i1 + 1; ix++) if (chunkOn(ix, iy) && !GCH.has(id(ix, iy, 2))) { bake(ix, iy, 2); return; }   // соседние чёткие — заранее
+  let n2 = 0; for (const k of GCH.keys()) if (k.endsWith(',2')) n2++; const cap = (i1 - i0 + 3) * (j1 - j0 + 3) + 16; if (n2 > cap) for (const k of [...GCH.keys()]) if (n2 > cap && k.endsWith(',2')) { GCH.delete(k); n2--; }
 }
+// уменьшенные копии всех картинок — заранее, по одной за раз, чтобы первый зум не спотыкался
+const warm = [], warmUp = im => { for (let n = 1; n <= 5; n++) warm.push([im, n]); };
+setInterval(() => { if (pointers.size) return; const w = warm.findIndex(([im]) => im.naturalWidth); if (w >= 0) { const [[im, n]] = warm.splice(w, 1); mipOf(im, n); } }, 40);
 
 const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 0); G.g2 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 1); G.p = mkPath((x, y, k) => k === 1); G.r = mkPath((x, y, k) => k === 2); G.w = mkPath((x, y, k) => k === 3 || k === 4); G.b = mkPath((x, y, k) => k === 5); G.key = lk.g[0]; };
 const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); } };
@@ -205,7 +223,7 @@ const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Mat
 const label = (txt, x, y) => { if (TOP) { const q = topOf(x, y); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); x = cw / 2 + (q.x - cam.x) * zoom; y = ch / 2 + (q.y - cam.y) * zoom; } ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = '#3a2a1a'; ctx.fillText(txt, x, y); if (TOP) ctx.restore(); };
 function drawBox(it) {
   const SPR0 = L.sprites && L.sprites[it.n], HST = +((location.hash.match(/house([012])/) || [])[1] ?? 2), SPR = SPR0 && SPR0.stages ? Object.assign(SPR0.stages[HST], { span: SPR0.stages[HST].span || SPR0.span, ratio: SPR0.ratio }) : SPR0;   // дом: стадия из ссылки #house0/1/2 (по умолчанию 2)
-  if (SPR && !TOP) { if (!SPR.el) { SPR.el = new Image(); SPR.el.src = SPR.img; SPR.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
+  if (SPR && !TOP) { if (!SPR.el) { SPR.el = new Image(); SPR.el.src = SPR.img; warmUp(SPR.el); SPR.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (SPR.el.complete && SPR.el.naturalWidth) { const [x0, y0, x1, y1] = R(it), len = x1 - x0, dw = len * 32 / SPR.span, dh = dw * SPR.ratio, S = iso(x1, y1);   // нижний угол основания — на углу (x1, y1)
       dimg(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.beginPath(); [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)].forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); } const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
   if (TOP) { const [x0, y0, x1, y1] = R(it), hs = hash(it.g || it.n); poly([iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)], ROOF[hs % ROOF.length], '#4a2f22'); const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, m.y + 4); return; }
@@ -247,7 +265,7 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
   ctx.save(); ctx.transform(a, b, cc, d, Pv.x - (a * K.V[0] + cc * K.V[1]), Pv.y - (b * K.V[0] + d * K.V[1])); dimg(img, 0, 0); ctx.restore();
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
-const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; }
+const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); }
 const FSHOW = { beds: [['wheat', 3], ['tomato', 3], ['sunflower', 3], ['corn', 3], ['carrot', 3], ['beet', 3]], far: [['strawberry', 3], ['pumpkin', 3], ['lettuce', 3], ['cucumber', 3], ['potato', 3], ['strawberry', 2]], bf: [['beet', 3], ['corn', 3], ['pumpkin', 3], ['wheat', 3]] };   // болванка: что растёт на грядках 1–4 и какая стадия
 // клетки полей: { it, x, y, crop, at } — at: когда посажено (мс); хранится в этом браузере
 const cellShow = it => (FSHOW[it.g] || [])[(+(it.n.match(/\d+/) || [1])[0] - 1) % (FSHOW[it.g] || [1]).length], growMs = c => (CROP[c]?.grow || 15) * 1000, FK = 'blockout-fields', SEEDS = CROPS.map(c => c.id).filter(id => L.fields[id]);
@@ -322,8 +340,8 @@ function drawSmall(it) {
   if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a'];
     for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) { const p = iso(x + .5, y + .5), col = (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]; ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } return; }
   const PR = L.props && L.props[it.n], pr = PR && (PR.stages ? PR.stages[+((location.hash.match(new RegExp(PR.key + '(\\d)')) || [])[1] || (PR.key === 'mail' ? (S.order ? 2 : 1) : PR.stages.length)) - 1] : PR);   // предмет картинкой: ромб клетки 500×250 в картинке 682, нижний угол (341, 625); уровень — из ссылки (#fert1…5), по умолчанию последний; флажок ящика поднят, когда есть заказ
-  if (pr) { if (!pr.el) { pr.el = new Image(); pr.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; pr.el.src = pr.img; }
-    if (pr.el.naturalWidth) { const w = (x1 - x0) * 64 * 682 / 500, q = iso(x1, y1); dimg(pr.el, q.x - w * .5, q.y - w * 625 / 682, w, w); } return; }
+  if (pr) { if (!pr.el) { pr.el = new Image(); pr.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; pr.el.src = pr.img; warmUp(pr.el); }
+    if (pr.el.naturalWidth) { const w = (x1 - x0) * 64 * 682 / 500, q = iso(x1 + (PR.off || [0, 0])[0], y1 + (PR.off || [0, 0])[1]); dimg(pr.el, q.x - w * .5, q.y - w * 625 / 682, w, w); } return; }
   const [a, b, c2, d] = [iso(x0, y1), iso(x1, y1), iso(x1, y0), iso(x0, y0)], h = 16;
   const up = (p) => ({ x: p.x, y: p.y - h });
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
@@ -392,7 +410,7 @@ const applyEdit = (x, y, v) => { if (!inG(x, y)) return false; const k = gi(x, y
 for (const key in edits) { const [x, y] = key.split(',').map(Number); if (inG(x, y)) kind[gi(x, y)] = edits[key]; }
 let mode = 'walk', last = null, dirty = false;
 const cellAt = e => { const r = cv.getBoundingClientRect(); return cellAtScreen(e.clientX - r.left, e.clientY - r.top); };
-const paint = (c) => { let ch2 = false; const [x1, y1] = c, [x0, y0] = last || c, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) ch2 = applyEdit(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), mode === 'draw') || ch2; last = c; if (ch2) { dirty = true; GCH.clear(); build(); lastDraw = -1e9; drawSig = NaN; } };
+const paint = (c) => { let ch2 = false; const [x1, y1] = c, [x0, y0] = last || c, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) ch2 = applyEdit(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), mode === 'draw') || ch2; last = c; if (ch2) { dirty = true; GCH.clear(); gLeft = null; build(); lastDraw = -1e9; drawSig = NaN; } };
 const ptr = e => { if (mode === 'walk' || e.target !== cv) return; e.stopImmediatePropagation(); e.preventDefault(); if (e.type === 'pointerdown') { last = null; cv.setPointerCapture?.(e.pointerId); paint(cellAt(e)); } else if (e.type === 'pointermove' && e.buttons) paint(cellAt(e)); else if (e.type !== 'pointermove') { last = null; if (dirty) { try { localStorage.setItem(PK, JSON.stringify(edits)); } catch {} dirty = false; } } };
 ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, ptr, true));
 window.addEventListener('click', e => { if (mode !== 'walk' && e.target === cv) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);

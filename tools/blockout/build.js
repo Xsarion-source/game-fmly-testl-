@@ -23,7 +23,7 @@ const HS = [[980, 1797, .366], [1036, 1793, .366], [1058, 1785, .366]];   // н�
 L.sprites = { 'Дом': { stages: HS.map(([x, y, sp], i) => ({ img: b64('house' + i + '.webp'), ax: x / 2000, ay: y / 2000, span: sp })), span: .381, ratio: 1 }, 'Курятник': { img: b64('coop.webp'), ax: 1216 / 2000, ay: 1983 / 2000, span: 1056 / 2000, ratio: 1 } };
 // предметы на клетку (cut_props.py): имя блока → картинка или картинки уровней
 const PROP = f => ({ img: b64('p_' + f + '.webp') });
-L.props = { 'Почтовый ящик': { key: 'mail', stages: [PROP('mail1'), PROP('mail2')] }, 'Будка': PROP('kennel'), 'Колодец': PROP('well'), 'Клумба у дома': PROP('bed'), 'Качели': PROP('swing'), 'Клумба с гирляндой': PROP('flowerbed'), 'Бак удобрений': { key: 'fert', stages: [1, 2, 3, 4, 5].map(i => PROP('fert' + i)) } };
+L.props = { 'Почтовый ящик': { key: 'mail', stages: [PROP('mail1'), PROP('mail2')] }, 'Будка': PROP('kennel'), 'Колодец': PROP('well'), 'Клумба у дома': PROP('bed'), 'Качели': PROP('swing'), 'Клумба с гирляндой': { ...PROP('flowerbed'), off: [.1, .75] }, 'Бак удобрений': { key: 'fert', stages: [1, 2, 3, 4, 5].map(i => PROP('fert' + i)) } };
 // дорога, река, озеро и мосты — блоки карты (t r/w/k): берём их размеры из блоков (в т.ч. из вашей правки) и убираем из списка зданий
 { const W = L.items.filter(i => 'rwk'.includes(i.t)), rd = W.find(i => i.t === 'r'), rv = W.find(i => i.t === 'w' && i.shape !== 'e'), lk = W.find(i => i.shape === 'e');
   if (rd) L.road = rd.fin; if (rv) L.river = rv.fin; if (lk) L.lake = { x: (lk.fin[0] + lk.fin[2]) / 2, y: (lk.fin[1] + lk.fin[3]) / 2, rx: (lk.fin[2] - lk.fin[0]) / 2, ry: (lk.fin[3] - lk.fin[1]) / 2 };
@@ -32,6 +32,7 @@ const save = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/stages/l
 save.tut = { done: 1 }; save.seenBuild = (s.match(/const BUILD = '([^']+)'/) || [])[1]; save.started = true; save.night = false; save.t = 40;
 const rep = (a, b) => { if (!s.includes(a)) throw new Error('нет: ' + a); s = s.split(a).join(b); };
 rep('const walkable = (x, y) =>', 'let walkable = (x, y) =>');
+rep('dpr = Math.min(LOWRES ? 1 : ECO ? 1.5 : 2, window.devicePixelRatio || 1);', 'dpr = Math.min(LOWRES ? 1 : 3, window.devicePixelRatio || 1);');   // полная чёткость экрана: картинки не растягиваются
 rep('const SPEED = 3.2', 'let SPEED = 3.2');
 rep('const groundAt = (x, y) =>', 'let groundAt = (x, y) =>');   // болванка подставляет свою землю — для кромки тропинок
 rep('function findPath(', 'var findPath = function findPath0(');
