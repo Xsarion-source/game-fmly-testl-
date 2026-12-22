@@ -19,6 +19,11 @@ def plant22(pl, ax, ay, k):   # посадка 2×2 по клетке: pl с т�
     pl = small(pl, int(pl.width * k), int(pl.height * k)); out = Image.new('RGBA', (2000, 2000))
     for x, y in ((0, -185), (-371, 0), (371, 0), (0, 185)): out.alpha_composite(pl, (int(1000 + x - ax * k), int(1504 + y + 14 - ay * k)))
     return out
+def plant1(pl, ax, ay, k):   # созрело: один крупный урожай на всю клетку (одна клетка — одна единица), основание чуть ближе к зрителю от центра
+    pl = small(pl, int(pl.width * k), int(pl.height * k)); out = Image.new('RGBA', (2000, 2000)); x, y = int(1000 - ax * k), int(1504 + 100 - ay * k)
+    out.alpha_composite(pl.crop((max(0, -x), max(0, -y), pl.width, pl.height)), (max(0, x), max(0, y))); return out
+# во сколько раз спелый урожай крупнее растений предыдущих стадий
+BIG = {'wheat': 1.95, 'carrot': 1.85, 'sunflower': 2.0, 'corn': 2.1, 'tomato': 2.05}
 def fat_root(pl, cx, k):   # корнеплод крупнее ботвы: оранжевое отдельно увеличиваем в k раз вокруг середины шейки, зелень остаётся сверху
     a = np.array(pl); r, g, al = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 3]
     ys = np.where(((r > g + 60) & (al > 200)).sum(1) > 20)[0]; top = ys.min(); rows = np.arange(a.shape[0])[:, None]; red = (r > g + 12) & (rows >= top - 4) & (al > 0)
@@ -45,5 +50,5 @@ for f, crops in SHEETS.items():
             if len(fat) > 1:   # низ корня уходит в землю по дуге
                 base -= fat[1]; a = np.array(pl); yy, xx = np.mgrid[0:a.shape[0], 0:w]; a[yy > base - 14 + m * .13 * np.sqrt(np.clip(1 - ((xx - cx) / m) ** 2, 0, 1))] = 0; pl = Image.fromarray(a)
             big = Image.new('RGBA', (w, base + 60)); big.alpha_composite(pl.crop((0, 0, w, base + 5))); mound(big, cx, base - int(m * .13), m, .6)
-            at.paste(small(plant22(big, cx, base, k), 512, 512), (i * 512, 0))
+            at.paste(small(plant1(big, cx, base, BIG[n]) if i == 3 else plant22(big, cx, base, k), 512, 512), (i * 512, 0))
         at.save(f'{D}/f_{n}.webp', quality=86, method=6); print(n, os.path.getsize(f'{D}/f_{n}.webp') // 1024, 'КБ')
