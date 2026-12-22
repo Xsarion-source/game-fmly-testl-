@@ -23,7 +23,7 @@ def plant1(pl, ax, ay, k):   # созрело: один крупный урож�
     pl = small(pl, int(pl.width * k), int(pl.height * k)); out = Image.new('RGBA', (2000, 2000)); x, y = int(1000 - ax * k), int(1504 + 100 - ay * k)
     out.alpha_composite(pl.crop((max(0, -x), max(0, -y), pl.width, pl.height)), (max(0, x), max(0, y))); return out
 # во сколько раз спелый урожай крупнее растений предыдущих стадий
-BIG = {'wheat': 1.95, 'carrot': 1.85, 'sunflower': 2.0, 'corn': 2.1, 'tomato': 2.05}
+BIG = {'carrot': 1.85, 'sunflower': 2.0, 'tomato': 2.05, 'potato': 2.3, 'beet': 2.35, 'lettuce': 1.8}
 def fat_root(pl, cx, k):   # корнеплод крупнее ботвы: оранжевое отдельно увеличиваем в k раз вокруг середины шейки, зелень остаётся сверху
     a = np.array(pl); r, g, al = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 3]
     ys = np.where(((r > g + 60) & (al > 200)).sum(1) > 20)[0]; top = ys.min(); rows = np.arange(a.shape[0])[:, None]; red = (r > g + 12) & (rows >= top - 4) & (al > 0)
@@ -31,30 +31,31 @@ def fat_root(pl, cx, k):   # корнеплод крупнее ботвы: ор�
     root = Image.fromarray(root); hole = Image.new('RGBA', root.size); ImageDraw.Draw(hole).ellipse((cx - 23, cy - 9, cx + 23, cy + 9), fill=(110, 44, 14, 255)); hole.alpha_composite(root)
     R = small(hole, int(pl.width * k), int(pl.height * k)); out = Image.new('RGBA', (pl.width, pl.height + 200))
     out.alpha_composite(R.crop((int(cx * k - cx), 0, int(cx * k - cx) + pl.width, R.height)).crop((0, int(cy * k - cy), pl.width, R.height)), (0, 0)); out.alpha_composite(Image.fromarray(leaf)); return out
-def gold(pl):   # спелая пшеница ярче: средние и светлые тона тянем к солнечному золоту, тёмный контур не трогаем
-    a = np.array(pl).astype(float); v = a[..., :3].max(2) / 255; t = np.clip((v - .34) / .36, 0, 1)
-    pal = np.stack([np.interp(v, (0, .35, .6, .8, .95, 1), c) for c in ((0, 110, 236, 255, 255, 255), (0, 60, 166, 212, 234, 246), (0, 16, 32, 56, 104, 160))], 2)
-    a[..., :3] += (pal - a[..., :3]) * (t * .92)[..., None]; return Image.fromarray(a.clip(0, 255).astype('uint8'))
-def sheaf(pl, cx, base):   # густая пшеница: четыре куста вплотную (задние темнее, чтобы читались передние колосья) — один пышный объект на клетку
-    out = Image.new('RGBA', pl.size)
-    for dx, dy, k, v in ((0, -46, .97, .76), (-66, -26, .9, .87), (66, -26, .9, .87), (0, 0, .92, 1)):
-        q = small(pl if dx > 0 else pl.transpose(Image.FLIP_LEFT_RIGHT), int(pl.width * k), int(pl.height * k)); a = np.array(q).astype(float); a[..., :3] *= (v, v * .97, v * .9); q = Image.fromarray(a.astype('uint8'))
-        x, y = int(cx + dx - q.width / 2), int(base + dy - base * k); out.alpha_composite(q.crop((max(0, -x), max(0, -y), min(q.width, pl.width - x), min(q.height, pl.height - y))), (max(0, x), max(0, y)))
-    return out
-# листы «одно растение на стадию»: строки — культуры, столбцы — 4 стадии. На стадию: (масштаб, полуширина валика земли[, во сколько раз увеличить корнеплод[, на сколько px утопить в землю]])
+# спелый урожай отдельной картинкой docs/sprites/crop_ripe_<культура>.webp: (середина основания x, y, масштаб, яркость[, тень на земле: x, y, полуширина, полувысота])
+RIPE = {'wheat': (1035, 1815, .52, 1.16), 'corn': (1040, 1790, .5, 1.04, (860, 1700, 470, 110))}
+def ripe(n):
+    im = load(f'{S}/crop_ripe_{n}.webp'); r = RIPE[n]
+    if len(r) > 4: x, y, u, v = r[4]; sh = Image.new('RGBA', im.size); ImageDraw.Draw(sh).ellipse((x - u, y - v, x + u, y + v), fill=(38, 18, 8, 130)); sh = sh.filter(ImageFilter.GaussianBlur(26)); sh.alpha_composite(im); im = sh
+    return plant1(im, *r[:3])
+# листы «одно растение на стадию»: строки — культуры, столбцы — 4 стадии. На стадию: (масштаб, полуширина валика земли, минус — лежит на земле: мягкая тень вместо валика[, во сколько раз увеличить корнеплод[, на сколько px утопить в землю]])
 SHEETS = {'crops_wheat_carrot': {'wheat': ((1.25, 24), (1.15, 44), (1.2, 40), (1.25, 70)), 'carrot': ((1.2, 14), (1.3, 16), (1.2, 62, 1.3), (1.2, 104, 1.95, 92))},
-          'crops_sunflower_corn_tomato': {'sunflower': ((1.4, 14), (1.35, 16), (1.3, 20), (1.35, 22)), 'corn': ((1.4, 16), (1.35, 18), (1.3, 20), (1.1, 30)), 'tomato': ((1.4, 14), (1.3, 28), (1.25, 30), (1.3, 32))}}
+          'crops_sunflower_corn_tomato': {'sunflower': ((1.4, 14), (1.35, 16), (1.3, 20), (1.35, 22)), 'corn': ((1.4, 16), (1.35, 18), (1.3, 20), (1.1, 30)), 'tomato': ((1.4, 14), (1.3, 28), (1.25, 30), (1.3, 32))},
+          'crops_potato_beet_lettuce': {'potato': ((1.1, 14), (.98, 24), (.95, 30), (1, -130)), 'beet': ((1.1, 14), (1.15, 18), (1.05, 62), (1, -88)), 'lettuce': ((1.3, 12), (1.15, 34), (.98, -130), (1, -165))}}
 for f, crops in SHEETS.items():
     sh = load(f'{S}/{f}.webp'); w, h = sh.width // 4, sh.height // len(crops)
     for r, (n, st) in enumerate(crops.items()):
         at = Image.new('RGBA', (2048, 512))
         for i, (k, m, *fat) in enumerate(st):
+            if i == 3 and n in RIPE:
+                a = np.array(small(ripe(n), 512, 512)).astype(float); a[..., :3] = (a[..., :3] * RIPE[n][3]).clip(0, 255); at.paste(Image.fromarray(a.astype('uint8')), (i * 512, 0)); continue
             pl = sh.crop((i * w, r * h, i * w + w, r * h + h)); cx = w // 2
-            if n == 'wheat' and i == 3: pl = sheaf(gold(pl), cx, 458)
             if fat: pl = fat_root(pl, cx, fat[0])
             base = int(np.where(np.array(pl)[..., 3] > 200)[0].max()) - (10 if fat else 4)
             if len(fat) > 1:   # низ корня уходит в землю по дуге
                 base -= fat[1]; a = np.array(pl); yy, xx = np.mgrid[0:a.shape[0], 0:w]; a[yy > base - 14 + m * .13 * np.sqrt(np.clip(1 - ((xx - cx) / m) ** 2, 0, 1))] = 0; pl = Image.fromarray(a)
-            big = Image.new('RGBA', (w, base + 60)); big.alpha_composite(pl.crop((0, 0, w, base + 5))); mound(big, cx, base - int(m * .13), m, .6)
+            big = Image.new('RGBA', (w, base + 60))
+            if m < 0: ImageDraw.Draw(big).ellipse((cx + 8 + m, base - 4 + m * .3, cx + 14 - m, base + 12), fill=(38, 18, 8, 120)); big = big.filter(ImageFilter.GaussianBlur(7))
+            big.alpha_composite(pl.crop((0, 0, w, base + 5)))
+            if m > 0: mound(big, cx, base - int(m * .13), m, .6)
             at.paste(small(plant1(big, cx, base, BIG[n]) if i == 3 else plant22(big, cx, base, k), 512, 512), (i * 512, 0))
         at.save(f'{D}/f_{n}.webp', quality=86, method=6); print(n, os.path.getsize(f'{D}/f_{n}.webp') // 1024, 'КБ')

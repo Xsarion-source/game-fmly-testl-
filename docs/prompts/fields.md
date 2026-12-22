@@ -116,6 +116,32 @@ Draw ONLY the plants: no soil, no mound, no garden bed, no ground, no shadow, no
 Output: PNG, 2048×1024 px, fully transparent background (if impossible — flat plain light grey #d0d0d0).
 ```
 
+## Спелая пшеница — отдельной картинкой (густой куст на всю клетку)
+Прикладывать: `guide_crop_ripe.png`, `crops_wheat_carrot.webp`, дом, курятник. Готово: `docs/sprites/crop_ripe_wheat.webp` (таблица `RIPE` в `cut_fields.py`).
+```
+One single game sprite: a RIPE WHEAT CLUMP for an isometric farm game. 1024×1024 px, one object in the middle of the image, nothing else.
+
+What it is: one big, lush, dense clump of ripe golden wheat that fills a whole garden bed cell by itself. It must read as ONE solid rich object with one clear silhouette, not as a few separate thin plants. It is a growing plant rooted in the ground, NOT a cut sheaf: no rope, no ribbon, nothing tied around it.
+
+Use the attached guide image guide_crop_ripe.png: the red ellipse is the footprint on the ground, the clump grows from the whole ellipse. The grey frame is the maximum size: the clump fills it almost completely, about 780 px wide and 800 px high. Nothing goes outside the frame.
+
+Shape: a full rounded dome, like a big bouquet. The base is wide, about 480 px, made of many thick stems standing close together, with a rounded front edge that follows the red ellipse (not a flat cut line). The clump widens towards the top, the ears fan out softly to the left and right. No holes and no background visible through the middle of the clump.
+
+Ears: 13–15 big plump ears in three layers: 4 or 5 in the back row, higher; 5 in the middle row; 4 or 5 in the front row, lower and largest. Each front ear is about 210 px long and 90 px wide, with large simple rounded grains and only a few short awns. Every front ear is complete, clearly separated from its neighbours and not covered by anything. The ears lean at slightly different natural angles, no mirrored or copied ears.
+
+Colour: bright sunny gold. Front ears #ffd23f with highlights #ffe98a, middle ears #f0b429, back ears a deeper warm amber #d8922a, so the layers separate well. Stems and a few broad curved leaves are warm straw gold #d9a033, the gaps between the stems at the bottom are dark amber #8a5a1c. The whole clump must look bright and saturated on dark brown soil, never brownish, dull or grey.
+
+Camera: classic 2:1 isometric mobile farm game camera seen slightly from above, the same as the attached crop sheet. No perspective.
+
+Style: exactly like the attached wheat-and-carrot sheet, farmhouse and chicken coop — "WC3-cozy / hand-painted Hay Day": hand-painted brush strokes, baked light from the top-left, soft shading on the lower right, thin dark-brown outline around the silhouette and around every front ear. Not glossy, not plastic, not photorealistic, not pixel art, no neon glow. The attached sheet is a reference for style only: do not copy its thin wheat plant, draw a much denser and richer one.
+
+Readability: in the game this sprite is only 70–100 px wide on screen. Big simple shapes, large ears, no fine hair-like detail.
+
+Draw ONLY the wheat: no soil, no mound, no garden bed, no ground, no shadow, no grass, no pot, no frame, no guide lines, no text.
+
+Output: PNG, 1024×1024 px, fully transparent background (if impossible — flat plain light grey #d0d0d0).
+```
+
 ## Лист A: подсолнух, кукуруза, помидор
 ```
 Sprite sheet of three farm crops for an isometric farm game: sunflower, corn, tomato. 2048×1536 px, 4 columns × 3 rows, every cell is 512×512 px. Each row is one crop, the four columns are its growth stages from left to right: 1 sprout, 2 young plant, 3 almost ripe, 4 ripe. Exactly ONE single plant in every cell, standing alone in the middle of the cell, 12 plants in total — the same layout as the attached wheat-and-carrot sheet, only with three rows.
