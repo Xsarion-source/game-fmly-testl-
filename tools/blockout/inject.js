@@ -309,11 +309,14 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
 const feeders = (PR, x0, y0) => ['feed', 'water'].filter(k => PR[k] && (!PR[k].item || L.items.some(i => i.n === PR[k].item))).map(k => { const F = PR[k], B = F.item && L.items.find(i => i.n === F.item), b = B && R(B), X = b ? (b[0] + b[2] + F.size[0]) / 2 : x0 + F.at[0], Y = b ? (b[1] + b[3] + F.size[1]) / 2 : y0 + F.at[1];
   if (!F.el) F.el = F.imgs.map(u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; });
   return { z: X + Y, r: [X - F.size[0], Y - F.size[1], X, Y], f: () => { const h = location.hash.match(/feed([01])/), im = F.el[F.el.length > 1 ? (h ? +h[1] : cowsFedToday() > 0 ? 1 : 0) : 0]; if (!im.naturalWidth) return; const q = iso(X, Y), H = F.w * im.naturalHeight / im.naturalWidth; dimg(im, q.x - F.w * F.ax, q.y - H * F.ay, F.w, H); } }; });
+// #cows — девять коров из игры в будущем размере, чтобы проверить, хватает ли места (статичные, для примерки)
+const COWS = /cows/.test(location.hash) ? [[.16, .2], [.4, .14], [.13, .5], [.36, .42], [.58, .5], [.16, .8], [.4, .76], [.6, .82], [.9, .52]] : [], COWK = 1.9;
+const cowSegs = (x0, y0, x1, y1) => COWS.map(([u, v], i) => { const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * v; return { z: x + y + .4, r: [x - 1, y - 1, x + 1, y + 1], f: () => { const p = iso(x, y); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(COWK, COWK); ctx.translate(-p.x, -p.y); drawCow({ x, y, flip: i % 2 === 1, moving: false, phase: 0, i, id: i }, 0); ctx.restore(); } }; });
 function ringSegs(it) {   // забор цельной картинкой: левая сторона уходит ЗА угол здания, правый кусок упирается в его угол, передний слой — после животных
   const PR = L.penRing[it.n], [x0, y0, x1, y1] = R(it), b = L.items.find(i => i.g === it.g && i.t === 'b'), zb = b ? R(b)[2] + R(b)[3] : x0 + y0;
   for (const k of ['left', 'right', 'front', 'floor']) if (!PR['_' + k]) { const im = PR['_' + k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PR[k]; }
   const g = k => () => penCorner(PR, iso(x0, y1), iso(x0, y0), iso(x1, y0), PR['_' + k], PR.K);
-  return [{ z: zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], f: g('front') }, ...feeders(PR, x0, y0)];
+  return [{ z: zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], f: g('front') }, ...feeders(PR, x0, y0), ...cowSegs(x0, y0, x1, y1)];
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); }

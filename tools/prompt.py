@@ -19,7 +19,7 @@ if own: sys.exit('Солнце, тень и цвет заданы раз и на
 f = [p for p in h['guide']] + [[n, None] for n in ('ref_hayday.jpg', 'ref_wc3.jpg', 'style_buildings.png') + (() if h['kind'] == 'ground' else ('sun.png',))] + h['extra']
 for n, _ in f:
     if not any(os.path.exists(P + d + n) for d in ('sprite-guides/', 'sprites/')): sys.exit('нет файла ' + n)
-r = iter(B['refs'].splitlines()); L = [(f'{n} - {t}' if t else next(r)) for n, t in f]
+r = iter(B['refs'].splitlines()); L = [(f'{os.path.basename(n)} - {t}' if t else next(r)) for n, t in f]
 o = [body.split('\n\n', 1)[0].strip(), f'I attach {len(f)} pictures:\n' + '\n'.join(f'{i}) {t}' for i, t in enumerate(L, 1)), body.split('\n\n', 1)[1].strip(), B['camera']] + ([] if h['kind'] == 'ground' else [B['sun']]) + [B['color']]
 o += [B[k] for k in ('sign', 'variants') if h.get(k) == 'yes'] + [B['style'], B['out-' + h['kind']] + f' Picture format {h["canvas"]}.']
 print('ХОЛСТ', h['canvas'], '| ФАЙЛЫ ПО ПОРЯДКУ:', ', '.join(n for n, _ in f), '\n\n' + '\n\n'.join(o))
