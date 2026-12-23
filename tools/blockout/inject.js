@@ -305,11 +305,15 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
   const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
   ctx.save(); ctx.transform(a, b, cc, d, Pv.x - (a * K.V[0] + cc * K.V[1]), Pv.y - (b * K.V[0] + d * K.V[1])); dimg(img, 0, 0); ctx.restore();
 }
+// ясли и корыто с водой: ясли полные, когда коровы сегодня накормлены (#feed0/#feed1 — показать принудительно)
+const feeders = (PR, x0, y0) => ['feed', 'water'].filter(k => PR[k] && (!PR[k].item || L.items.some(i => i.n === PR[k].item))).map(k => { const F = PR[k], B = F.item && L.items.find(i => i.n === F.item), b = B && R(B), X = b ? (b[0] + b[2] + F.size[0]) / 2 : x0 + F.at[0], Y = b ? (b[1] + b[3] + F.size[1]) / 2 : y0 + F.at[1];
+  if (!F.el) F.el = F.imgs.map(u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; });
+  return { z: X + Y, r: [X - F.size[0], Y - F.size[1], X, Y], f: () => { const h = location.hash.match(/feed([01])/), im = F.el[F.el.length > 1 ? (h ? +h[1] : cowsFedToday() > 0 ? 1 : 0) : 0]; if (!im.naturalWidth) return; const q = iso(X, Y), H = F.w * im.naturalHeight / im.naturalWidth; dimg(im, q.x - F.w * F.ax, q.y - H * F.ay, F.w, H); } }; });
 function ringSegs(it) {   // забор цельной картинкой: левая сторона уходит ЗА угол здания, правый кусок упирается в его угол, передний слой — после животных
   const PR = L.penRing[it.n], [x0, y0, x1, y1] = R(it), b = L.items.find(i => i.g === it.g && i.t === 'b'), zb = b ? R(b)[2] + R(b)[3] : x0 + y0;
-  for (const k of ['left', 'right', 'front']) if (!PR['_' + k]) { const im = PR['_' + k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PR[k]; }
+  for (const k of ['left', 'right', 'front', 'floor']) if (!PR['_' + k]) { const im = PR['_' + k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PR[k]; }
   const g = k => () => penCorner(PR, iso(x0, y1), iso(x0, y0), iso(x1, y0), PR['_' + k], PR.K);
-  return [{ z: zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], f: g('front') }];
+  return [{ z: zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], f: g('front') }, ...feeders(PR, x0, y0)];
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); }
@@ -376,7 +380,7 @@ function drawFlat(it) {
       ctx.save(); ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); dimg(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
     }
   }
-  else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) poly(c, 'rgba(176,214,92,.35)', null);   // пол пастбища — пока заливка, ждём картинку
+  else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) { ringSegs(it); const PR = L.penRing[it.n]; penCorner(PR, c[3], c[0], c[1], PR._floor, PR.FK); }   // луг пастбища
   else if (it.t === 'p') { poly(c, 'rgba(210,190,120,.35)'); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
   else if (it.t === 's') poly(c, '#c9bfae', '#a89d88');
   else if (it.t === 'm') poly(c, '#7b5a3c', null);
@@ -385,6 +389,7 @@ function drawFlat(it) {
 function drawSmall(it) {
   const [x0, y0, x1, y1] = R(it);
   if (TOP) { const sq = (a, b, c, d, f) => poly([iso(a, b), iso(c, b), iso(c, d), iso(a, d)], f, 'rgba(0,0,0,.4)'); if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a']; for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) sq(x + .1, y + .1, x + .9, y + .9, (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]); } else sq(x0, y0, x1, y1, '#e8c898'); return; }
+  if (L.penRing && Object.values(L.penRing).some(p => p.water && p.water.item === it.n)) return;   // корыто рисуется вместе с загоном
   if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a'];
     for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) { const p = iso(x + .5, y + .5), col = (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]; ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } return; }
   const PR = L.props && L.props[it.n], pr = PR && (PR.stages ? PR.stages[+((location.hash.match(new RegExp(PR.key + '(\\d)')) || [])[1] || (PR.key === 'mail' ? (S.order ? 2 : 1) : PR.stages.length)) - 1] : PR);   // предмет картинкой: ромб клетки 500×250 в картинке 682, нижний угол (341, 625); уровень — из ссылки (#fert1…5), по умолчанию последний; флажок ящика поднят, когда есть заказ
