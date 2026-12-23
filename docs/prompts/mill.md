@@ -5,7 +5,7 @@
 - Попытка 2 (крашеные доски, красная черепица) — форма хорошая, но те же доски и черепица, что у дома: нет своего цвета.
 - Попытка 3 — ниже: цвета выбирает Gemini, четыре варианта на листе.
 
-Стадий нет. Крылья пока на картинке; для анимации потом попросить башню без крыльев и крылья отдельно. Новый чат, квадрат, приложить `style_house_coop.png` и `ref_hayday.jpg`. Выбранный вариант → `docs/sprites/mill.webp`.
+Стадий нет. Крылья пока на картинке; для анимации потом попросить башню без крыльев и крылья отдельно. Новый чат, квадрат, приложен `style_house_coop.png` (теперь `style_buildings.png`) и `ref_hayday.jpg`. Выбранный вариант → `docs/sprites/mill.webp`.
 
 ```
 Design a WINDMILL for a cosy isometric farm game. It is the pride of the farm: the building every player dreams of buying. It turns golden wheat into flour.
@@ -27,4 +27,16 @@ CAMERA: classic 2:1 isometric game view, exactly as in picture 1. Each windmill 
 ART STYLE (fixed art direction of the whole game): WC3-cozy / hand-painted Hay Day. Chunky stylized shapes with friendly slightly exaggerated proportions, visible soft brush strokes and painted texture on wood, shingles and stone, thick solid timber with visible wood grain, warm saturated colours, soft coloured outlines (a darker shade of each colour, never black), golden daylight from the upper-left, soft violet-blue shadows INSIDE the shapes. Not glossy, not plastic, not photorealistic, not pixel art. The game shows the building small on a phone screen: strong clear silhouette, big readable shapes, no tiny noisy details.
 
 OUTPUT: one square picture with four windmills. Each one is complete, with its sails, and stands directly on the empty background: the foundation and the posts are the lowest things. One plain flat light grey background.
+```
+
+## После выбора (в том же чате)
+
+```
+I choose version 2, the raspberry windmill with the cream wooden roof. Give me the same windmill again as one single large picture that fills the whole square canvas. Keep its design, colours, angle and proportions exactly as they are. Fully transparent background. The windmill stands on the empty background: the ground around it is clean and transparent, up to the edges of the stones, the sacks and the wooden platform.
+```
+
+Для анимации потом (в том же чате):
+
+```
+Now the same windmill at the same size and in the same place on the canvas, but with the four sails taken off: only the round wooden hub of the axle stays, and the wall, the roof and the gable behind the sails are fully painted. Everything else is unchanged. Fully transparent background.
 ```
