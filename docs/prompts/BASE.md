@@ -12,6 +12,7 @@ CAMERA: isometric game view from above, 2:1, orthographic, parallel lines stay p
 
 ## sun
 THE SUN on our farm never moves. It is the same for every object, as in sun.png:
+- ALWAYS PAINT THE SHADOW ON THE GROUND. It is a required part of the picture: a soft half-transparent shadow lies on the transparent background, to the right of the object, and touches its base.
 - The sun is on the left. Top surfaces are the brightest, sides that face the lower left are lit, sides that face the lower right are in shade.
 - Every shadow on the ground starts where the object touches the ground and goes straight to the RIGHT, horizontally across the picture.
 - The shadow is short: less than half as long as the object is high.
@@ -39,10 +40,33 @@ FOUR VERSIONS in one picture, in a 2 x 2 grid, same angle, same size, free space
 SIGN: a blank wooden sign hangs on an iron bracket at the corner of the building: large, light, with an empty smooth face and no picture on it.
 
 ## out-building
-OUTPUT: only the building itself with a few small props close against its walls. Its only shadow on the ground is the one described in THE SUN. Everything else around it is empty. The whole object is inside the canvas. Fully transparent background.
+OUTPUT: only the building itself with a few small props close against its walls. Together with the building, on the same transparent background, paint its soft shadow on the ground to the right of the walls and of the props, exactly as in THE SUN: the picture is not finished without it. Apart from the object and its shadow the background is fully transparent. The whole object and the whole shadow are inside the canvas.
 
 ## out-object
-OUTPUT: only what is described above. The only shadow on the ground is the one described in THE SUN. Everything else around is empty. Everything is whole and inside the canvas. Fully transparent background.
+OUTPUT: only what is described above. Together with each object, on the same transparent background, paint its soft shadow on the ground to its right, exactly as in THE SUN: the picture is not finished without it. Apart from the objects and their shadows the background is fully transparent. Everything is whole and inside the canvas.
 
 ## out-ground
 OUTPUT: only this flat patch of ground, nothing stands on it. Everything else around it is empty. Fully transparent background.
+
+## shadow-only
+Add one thing to a finished game picture: its soft shadow on the ground.
+
+I attach 5 pictures:
+1) The finished picture: {PICTURE}. It is approved and stays exactly as it is. It has no shadow on the ground yet, so it seems to float.
+2) A scheme of the shadow you paint. The flat grey areas show where the shadow lies and how large it is. The red arrows show its direction. The arrows, the hard edges and the white background are only marks, leave them out of the picture.
+3) A finished building of the same farm WITH its shadow: the soft dark strip on the ground to the right of its end wall. Paint the new shadow with the same softness and the same colour.
+4) A Hay Day screenshot: look how softly the buildings sit on the ground.
+5) A Warcraft 3 screenshot: look how the shadow at the base makes a building heavy and solid.
+
+YOUR TASK: give me picture 1 again with the ground shadow painted UNDER and to the RIGHT of it, as in the scheme.
+
+THE SHADOW:
+{PARTS}
+- It goes straight to the RIGHT, horizontally across the picture. To the left of the object the ground is empty.
+- It touches the base of the object with no gap. It is darkest right at the base and fades out smoothly towards its outer edge.
+- Colour: cool dark blue-grey, about half transparent, so the green grass of the game will show through it.
+- It lies flat on the ground, behind the object: it never covers the object itself.
+
+THE OBJECT STAYS THE SAME: the same shapes, lines, colours, details and brush strokes, the same size and the same place on the canvas. Laid on top of each other, the two pictures match line for line. The only difference is the new shadow.
+
+OUTPUT: the same object together with its ground shadow. The shadow is a required part: the picture is not finished without it. There is no floor, no grass and no white ground under the object: apart from the object and its half-transparent shadow the background is fully transparent. Sharp clean lines, 2000 x 2000 pixels.

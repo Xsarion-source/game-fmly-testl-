@@ -11,6 +11,11 @@ for l in head.splitlines():
     else: h[k] = v
 if h['kind'] == 'raw' and not ('Hay Day' in body and 'Warcraft 3' in body): sys.exit('В промпте должны быть ОБА референса: Hay Day и Warcraft 3')
 if h['kind'] == 'raw': print('ХОЛСТ', h['canvas'], '\n\n' + body.strip()); sys.exit()   # правка готовой картинки: общие блоки не нужны
+if h['kind'] == 'shadow':   # только тень к готовой картинке: шапка picture: файл | что это; scheme: файл со схемой тени. Тело — чем предмет касается земли
+    f = [h['picture'].split('|')[0].strip(), h['scheme'], 'barn.png', 'ref_hayday.jpg', 'ref_wc3.jpg']
+    for n in f:   # .png для Gemini делается из полного .webp в docs/sprites
+        if not any(os.path.exists(P + d + m) for m in (n, n.replace('.png', '.webp')) for d in ('sprite-guides/', 'sprites/')): sys.exit('нет файла ' + n)
+    print('ХОЛСТ', h['canvas'], '| ФАЙЛЫ ПО ПОРЯДКУ:', ', '.join(f), '\n\n' + B['shadow-only'].replace('{PICTURE}', h['picture'].split('|')[1].strip()).replace('{PARTS}', body.strip()) + f' Picture format {h["canvas"]}.'); sys.exit()
 if h['kind'] not in ('building', 'object', 'ground'): sys.exit('kind: building | object | ground')
 bad = re.findall(r'\b(?:warm|golden|dusty|cream|straw|beige|sun-faded|cosy|medieval|storybook)\b', body, re.I)
 if bad: sys.exit('Слова, которые уводят в жёлтый фильтр или средневековье, убрать: ' + ', '.join(bad))
