@@ -242,10 +242,11 @@ const SE = L.season, seImg = SE && new Image(); if (SE) { seImg.onload = () => {
 // новая картинка вместо старой иконки товара везде, где она рисуется по эмодзи: меню «Засеять», всплывающие значки, окна
 function newIcon(g, im) {
   let e = (GOODS[g] || CROP[g] || {}).e; if (!e) return; e = ICON_ALIAS[e] || e;
-  const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(im, 0, 0, 192, 192); iconCache[e] = c; delete iconURLs[e];
+  const c = document.createElement('canvas'); c.width = c.height = im.naturalWidth; c.getContext('2d').drawImage(im, 0, 0); iconCache[e] = c; delete iconURLs[e];
   document.querySelectorAll('img.ic').forEach(i => { if ((ICON_ALIAS[i.alt] || i.alt) === e) i.src = iconURL(e); });
 }
-const GSI = {}; if (SE) for (const g in SE.goods) { const im = GSI[g] = new Image(); im.onload = () => { seImg.onload(); newIcon(g, im); }; im.src = SE.goods[g]; warmUp(im); }
+for (const g in L.icons || {}) { const im = new Image(); im.onload = () => newIcon(g, im); im.src = L.icons[g]; }
+const GSI = {}; if (SE) for (const g in SE.goods) { const im = GSI[g] = new Image(); im.onload = seImg.onload; im.src = SE.goods[g]; warmUp(im); }
 function drawSeason(it) {
   if (!seImg.naturalWidth) return; const [, , x1, y1] = R(it), K = SE.K, C = iso(x1 - .1, y1 - .35), X = v => C.x + (v - SE.base[0]) * K, Y = v => C.y + (v - SE.base[1]) * K;
   manAt(X(SE.man[0]), Y(SE.man[1]), { shirt: '#5b8fc0', shirtDark: '#46739e', pants: '#6a5238', skin: '#f2c49b', hair: '#7a4a2a', hat: 'straw', overalls: true });

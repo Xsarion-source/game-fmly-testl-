@@ -31,5 +31,7 @@ for k, n in enumerate('bacon beef karas perch bream pike catfish wool yarn socks
     if n != '-': put(cell('goods_misc', k % 4, k // 4, 4, 4), n)
 for k, n in enumerate('bqTulip bqGlad bqDahlia bqRose gfTulip gfGlad gfDahlia gfRose bqMix gfMix bqBasket gfBasket sp_pumpkin sp_corn sp_strawberry sp_cheese'.split()): put(cell('goods_flowers', k % 4, k // 4, 4, 4), n)   # стебли — fix_stems.py
 put(cell('good_sp_pumpkin', 0, 0, 1, 1), 'sp_pumpkin')   # гигантская тыква на тележке
-with ThreadPoolExecutor(4) as ex: list(ex.map(lambda t: t[1].save(f'{D}/gs_{t[0]}.webp', quality=90, method=6), OUT.items()))   # сжатие медленное — в 4 потока
+def save(t):   # gs_ — 192 (прилавок), gm_ — 128 (окна)
+    n, o = t; o.save(f'{D}/gs_{n}.webp', quality=90, method=6); o.convert('RGBa').resize((128, 128), Image.LANCZOS).convert('RGBA').save(f'{D}/gm_{n}.webp', quality=84, method=6)
+with ThreadPoolExecutor(4) as ex: list(ex.map(save, OUT.items()))   # сжатие медленное — в 4 потока
 print(len(OUT), 'иконок')
