@@ -4,7 +4,7 @@
 ## refs
 A Hay Day screenshot: our target for COLOUR and mood. Clean, fresh, bright, every colour clear and separate on green grass.
 A Warcraft 3 screenshot: our target for VOLUME and character: strong light and shade, bold solid shapes, a clear silhouette. Take only the way of painting; our world is a present-day farm.
-style_buildings.png - finished buildings of our farm. Match exactly this camera angle, this outline, these brush strokes and this level of detail.
+style_buildings.png - finished buildings of our farm. Match exactly this camera angle, this outline, these brush strokes, these clean colours and this level of detail.
 
 ## camera
 CAMERA: isometric game view from above, 2:1, orthographic, parallel lines stay parallel, exactly the angle of the finished buildings.
