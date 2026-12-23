@@ -48,11 +48,19 @@ rep('const SPEED = 3.2', 'let SPEED = 3.2');
 rep('const groundAt = (x, y) =>', 'let groundAt = (x, y) =>');   // болванка подставляет свою землю — для кромки тропинок
 rep('function findPath(', 'var findPath = function findPath0(');
 rep("farm-save-v1", "farm-blockout-v1");
-const inj = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*LAYOUT*/{}', JSON.stringify(L));
+// Картинки — отдельными файлами рядом со страницей (blockout-a0.js, a1…): страницу больше 10 МБ айфон не догружает, и вместо болванки открывается обычная ферма.
+const A = [], AI = new Map(), art = q => { if (!AI.has(q)) { AI.set(q, A.length); A.push(q); } return AI.get(q); };
+const inj = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*LAYOUT*/{}', () => JSON.stringify(L).replace(/"data:image[^"]+"/g, q => 'BLOCK_A[' + art(q) + ']'));
+if (!A.length || inj.includes('data:image/webp')) throw new Error('картинки болванки не вынеслись');
+const parts = [[]]; let sz = 0; A.forEach((q, k) => { if (sz + q.length > 2.5e6) { parts.push([]); sz = 0; } sz += q.length; parts[parts.length - 1].push(`a[${k}]=${q};`); });
 const pre = `<script>try{localStorage.setItem('farm-blockout-v1',${JSON.stringify(JSON.stringify(save))})}catch(e){}</script>`;
 const i = s.lastIndexOf('</body>');
-s = s.slice(0, i) + '<script>' + inj + '</script>' + s.slice(i);
+s = s.slice(0, i) + parts.map((_, k) => `<script src="blockout-a${k}.js"></script>`).join('') + `<script>if ((window.BLOCK_A || []).filter(Boolean).length !== ${A.length}) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#7f8e42;color:#fff;font:700 20px sans-serif;text-align:center;padding:24px">Картинки болванки не загрузились. Обновите страницу.</div>');</script>` + '<script>' + inj + '</script>' + s.slice(i);
 const b = s.indexOf('<body>') + 6; s = s.slice(0, b) + pre + s.slice(b);
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+s = s.replace('</title>', '</title><meta name="claude:search" content="Болванка мобильной игры-фермы: изометрическая карта со зданиями, грядками, загонами и дорожками. Можно двигать и приближать карту, собирать урожай и засевать грядки. Рисованный мультяшный стиль.">');
+for (const f of fs.readdirSync(path.join(root, 'dist'))) if (/^blockout-a\d+\.js$/.test(f)) fs.unlinkSync(path.join(root, 'dist', f));
+parts.forEach((q, k) => fs.writeFileSync(path.join(root, `dist/blockout-a${k}.js`), '(a=>{' + q.join('\n') + '})(window.BLOCK_A=window.BLOCK_A||[]);'));
 fs.writeFileSync(path.join(root, 'dist/blockout.html'), s);
-console.log('built', s.length);
+const kb = f => Math.round(fs.statSync(path.join(root, 'dist', f)).size / 1000);
+console.log('страница', kb('blockout.html'), 'КБ, картинки', parts.map((_, k) => kb(`blockout-a${k}.js`)).join(' + '), 'КБ,', A.length, 'шт.');
