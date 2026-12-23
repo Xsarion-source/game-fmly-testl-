@@ -1,0 +1,23 @@
+# полный промпт для Gemini: python3 tools/prompt.py <задача>   (docs/prompts/tasks/<задача>.md)
+# В задаче — только сам предмет. Шапка: kind: building|object|ground; canvas: 16:9; variants: yes; sign: yes; guide: файл | описание; extra: файл | описание. Всё общее берётся из BASE.md.
+import os, re, sys
+P = os.path.dirname(os.path.abspath(__file__)) + '/../docs/'
+B = dict(re.findall(r'^## (\S+)\n(.*?)(?=\n## |\Z)', open(P + 'prompts/BASE.md').read(), re.S | re.M)); B = {k: v.strip() for k, v in B.items()}
+head, body = open(f'{P}prompts/tasks/{sys.argv[1]}.md').read().split('\n---\n', 1)
+h = {'guide': [], 'extra': []}
+for l in head.splitlines():
+    k, v = [q.strip() for q in l.split(':', 1)]
+    if k in ('guide', 'extra'): h[k].append([q.strip() for q in v.split('|', 1)])
+    else: h[k] = v
+if h['kind'] == 'raw' and not ('Hay Day' in body and 'Warcraft 3' in body): sys.exit('В промпте должны быть ОБА референса: Hay Day и Warcraft 3')
+if h['kind'] == 'raw': print('ХОЛСТ', h['canvas'], '\n\n' + body.strip()); sys.exit()   # правка готовой картинки: общие блоки не нужны
+if h['kind'] not in ('building', 'object', 'ground'): sys.exit('kind: building | object | ground')
+bad = re.findall(r'\b(?:warm|golden|dusty|cream|straw|beige|sun-faded|cosy|medieval|storybook)\b', body, re.I)
+if bad: sys.exit('Слова, которые уводят в жёлтый фильтр или средневековье, убрать: ' + ', '.join(bad))
+f = [p for p in h['guide']] + [[n, None] for n in ('ref_hayday.jpg', 'ref_wc3.jpg', 'style_buildings.png')] + h['extra']
+for n, _ in f:
+    if not any(os.path.exists(P + d + n) for d in ('sprite-guides/', 'sprites/')): sys.exit('нет файла ' + n)
+r = iter(B['refs'].splitlines()); L = [(f'{n} - {t}' if t else next(r)) for n, t in f]
+o = [body.split('\n\n', 1)[0].strip(), f'I attach {len(f)} pictures:\n' + '\n'.join(f'{i}) {t}' for i, t in enumerate(L, 1)), body.split('\n\n', 1)[1].strip(), B['camera'], B['color']]
+o += [B[k] for k in ('sign', 'variants') if h.get(k) == 'yes'] + [B['style'], B['out-' + h['kind']] + f' Picture format {h["canvas"]}.']
+print('ХОЛСТ', h['canvas'], '| ФАЙЛЫ ПО ПОРЯДКУ:', ', '.join(n for n, _ in f), '\n\n' + '\n\n'.join(o))

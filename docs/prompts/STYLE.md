@@ -1,4 +1,4 @@
-# Наш стиль — постоянные блоки для КАЖДОГО промпта здания
+# Наш стиль — решения по графике
 
 Правила (решения пользователя 23.12):
 - **Без золото-коричневого «ИИ-фильтра»**: не писать warm / golden / dusty / sun-faded / rich / cosy tones, не перечислять straw, cream, brown wood. Свет дневной, белый — чистый белый, тени холодные.
@@ -15,36 +15,8 @@
 - Без средневековья: не писать «old storybook», «hundred years», фахверк, арки, каменные стены.
 - Промпт короткий, описывать то, что должно быть. Каждый раз новый чат.
 
-## Приложения
+**Стиль — смесь двух игр, в каждом промпте ОБА референса** (решение 23.12): Hay Day — чистота и свежесть цвета, Warcraft 3 — глубина: насыщенная краска, сильный контраст света и тени, холодные глубокие тени, тяжёлые материалы. Касается и перекраски.
 
-```
-I attach four pictures:
-1) A Hay Day screenshot: our target for COLOUR and mood. Look how clean and fresh it is: pure white walls, bright red, cool grey stone, every colour clear and separate on green grass.
-2) A Warcraft 3 screenshot: our target for VOLUME and character: heavy roofs, thick beams and stones, strong light and shade, bold silhouettes. Take only the way of painting; our world is a present-day farm.
-3) style_buildings.png - finished buildings of our farm: the camera angle, the outline and the level of detail.
-4) NAME_now.png - how this building looks in our game today, in old simple graphics. Players know it by its colours and its idea. Keep these two things and redesign everything else: silhouette, roof, proportions, materials.
-```
-
-## Цвет и свет
-
-```
-COLOUR AND LIGHT: clear midday daylight with neutral white balance, like a photo with correct white. White paint is pure clean white. Metal and stone are cool grey. Shadows are cool blue-grey. The main colour of the building is pure and fresh, the same hue as in picture 4. Wood appears only in small parts and has its own natural colour. The colours stay clearly separate from each other, as in Hay Day.
-```
-
-## Варианты
-
-```
-FOUR VERSIONS on one square picture, in a 2 x 2 grid, same angle, same size, free space between them. All four have the same colours; they differ in silhouette, roof shape and details.
-```
-
-## Стиль
-
-```
-STYLE: WC3-cozy / hand-painted Hay Day. Chunky stylized shapes with friendly slightly exaggerated proportions, visible soft brush strokes and painted texture on wood, shingles and stone, soft coloured outlines (a darker shade of each colour). Hand-painted game art. The game shows the building small on a phone screen: strong clear silhouette, big readable shapes, few details.
-```
-
-## Вывод
-
-```
-OUTPUT: only the buildings. Each one is a single compact object: walls, roof and a few small props close against the walls. Each one casts one short soft cool-grey shadow on the ground to the right, like the red barn in picture 3: half-transparent, narrow, fading out smoothly, with the building's base still clearly visible. Everything else around it is empty. Fully transparent background.
-```
+**Сами блоки (приложения, цвет, стиль, тень, вывод) живут в `BASE.md`, промпт собирает `python3 tools/prompt.py <задача>`** — задача в `docs/prompts/tasks/`. Здесь только решения и почему.
+- Беж вместо белого идёт из самих готовых моделей: на всех жёлтый оттенок (светлое около 224, 208, 184 вместо нейтрального). Решение пользователя 23.12: пройти по моделям заново в Gemini промптом `python3 tools/prompt.py recolor` (рисунок тот же, только цвет) и вставить. **Мельница в новых цветах принята (23.12)** — образец цвета для остальных: `docs/sprite-guides/color_mill.png`, 4-м приложением. Белая краска в ней чуть тёплая, башня красно-малиновая, камень серый — пользователю нравится, не «исправлять». **Самому не отбеливать** ни модели, ни образец — выходит грубо. Потом пересобрать `tools/style_ref.py`.
+- Здание, у которого есть вид в игре: добавить в задачу `extra: now/<здание>.png | how this building looks in our game today, in old simple graphics. Players know it by its colours and its idea. Keep these two things and redesign everything else: silhouette, roof, proportions, materials.`

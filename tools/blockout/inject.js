@@ -222,11 +222,12 @@ const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ?
 const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 const label = (txt, x, y) => { if (TOP) { const q = topOf(x, y); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); x = cw / 2 + (q.x - cam.x) * zoom; y = ch / 2 + (q.y - cam.y) * zoom; } ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = '#3a2a1a'; ctx.fillText(txt, x, y); if (TOP) ctx.restore(); };
 // лавка: сзади продавец, потом картинка стадии (#stall1…6), лотки (#slots3…8) с товаром и надпись
-const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; ST.stages.forEach(q => STI.push(mk(q.img))); STI.tray = mk(ST.tray); }
+const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; ST.stages.forEach(q => { const im = mk(q.img); im.shade = mk(q.sh); STI.push(im); }); STI.tray = mk(ST.tray); }
 const SELL = ['wheat', 'carrot', 'burger', 'baconburger', 'milk', 'egg', 'borsch', 'fries'], hashN = (k, d) => +((location.hash.match(new RegExp(k + '(\\d)')) || [])[1] || d);
 function drawStall(it) {
   const im = STI[hashN('stall', 6) - 1]; if (!im || !im.naturalWidth) return;
   const [, , x1, y1] = R(it), K = ST.K, C = iso(x1, y1 - .15), O = { x: C.x - (ST.base[0] + 62) * K, y: C.y - (ST.base[1] - 31) * K }, X = v => O.x + v * K, Y = v => O.y + v * K;
+  if (im.shade.naturalWidth) dimg(im.shade, O.x, O.y, 1000 * K, 1000 * K);   // тень на земле — под продавцом
   { const s0 = hashN('stall', 6), px = X(s0 === 1 ? 480 : s0 === 2 ? 500 : 553), py = Y(s0 === 1 ? 765 : s0 === 2 ? 775 : 814); ctx.save(); ctx.translate(px, py); ctx.scale(PSC, PSC); const z = iso(0, 0); ctx.translate(-z.x, -z.y); drawPerson({ x: 0, y: 0, z: 0, phase: 0, moving: false, flip: true, work: 0 }, { shirt: '#5a9a4a', shirtDark: '#467a3a', pants: '#6a5238', skin: '#f2c49b', hair: '#5a3a22', hat: 'straw', overalls: true }); ctx.restore(); }
   dimg(im, O.x, O.y, 1000 * K, 1000 * K);
   const f = .9, A = 89.5 * f, D = 55.5 * f, n = Math.min(8, Math.max(3, hashN('slots', 8)));
@@ -238,7 +239,7 @@ function drawStall(it) {
 }
 const manAt = (x, y, L2) => { ctx.save(); ctx.translate(x, y); ctx.scale(PSC, PSC); const z = iso(0, 0); ctx.translate(-z.x, -z.y); drawPerson({ x: 0, y: 0, z: 0, phase: 0, moving: false, flip: true, work: 0 }, L2); ctx.restore(); };
 // сезонная лавка: два товара сезона (#season1…4 — весна, лето, осень, зима; по умолчанию — текущий)
-const SE = L.season, seImg = SE && new Image(); if (SE) { seImg.onload = () => { lastDraw = -1e9; drawSig = NaN; }; seImg.src = SE.img; warmUp(seImg); }
+const SE = L.season, seImg = SE && new Image(); if (SE) { seImg.onload = () => { lastDraw = -1e9; drawSig = NaN; }; seImg.src = SE.img; warmUp(seImg); seImg.shade = new Image(); seImg.shade.onload = seImg.onload; seImg.shade.src = SE.shade; warmUp(seImg.shade); }
 // новая картинка вместо старой иконки товара везде, где она рисуется по эмодзи: меню «Засеять», всплывающие значки, окна
 function newIcon(g, im) {
   let e = (GOODS[g] || CROP[g] || {}).e; if (!e) return; e = ICON_ALIAS[e] || e;
@@ -249,6 +250,7 @@ for (const g in L.icons || {}) { const im = new Image(); im.onload = () => newIc
 const GSI = {}; if (SE) for (const g in SE.goods) { const im = GSI[g] = new Image(); im.onload = seImg.onload; im.src = SE.goods[g]; warmUp(im); }
 function drawSeason(it) {
   if (!seImg.naturalWidth) return; const [, , x1, y1] = R(it), K = SE.K, C = iso(x1 - .1, y1 - .35), X = v => C.x + (v - SE.base[0]) * K, Y = v => C.y + (v - SE.base[1]) * K;
+  if (seImg.shade.naturalWidth) dimg(seImg.shade, X(0), Y(0), 2000 * K, 2000 * K);
   manAt(X(SE.man[0]), Y(SE.man[1]), { shirt: '#5b8fc0', shirtDark: '#46739e', pants: '#6a5238', skin: '#f2c49b', hair: '#7a4a2a', hat: 'straw', overalls: true });
   dimg(seImg, X(0), Y(0), 2000 * K, 2000 * K);
   const sid = ['spring', 'summer', 'autumn', 'winter'][hashN('season', 0) - 1] || season().id, gs = Object.keys(GOODS).filter(g => GOODS[g].season === sid), [ax, ay, bx, by, cx, cy] = SE.sh;
@@ -302,6 +304,12 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
   const K = K0 || PA.cK, u = [K.R[0] - K.V[0], K.R[1] - K.V[1]], v = [K.L[0] - K.V[0], K.L[1] - K.V[1]], gu = [Pr.x - Pv.x, Pr.y - Pv.y], gv = [Pl.x - Pv.x, Pl.y - Pv.y];
   const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
   ctx.save(); ctx.transform(a, b, cc, d, Pv.x - (a * K.V[0] + cc * K.V[1]), Pv.y - (b * K.V[0] + d * K.V[1])); dimg(img, 0, 0); ctx.restore();
+}
+function ringSegs(it) {   // забор цельной картинкой: левая сторона уходит ЗА угол здания, правый кусок упирается в его угол, передний слой — после животных
+  const PR = L.penRing[it.n], [x0, y0, x1, y1] = R(it), b = L.items.find(i => i.g === it.g && i.t === 'b'), zb = b ? R(b)[2] + R(b)[3] : x0 + y0;
+  for (const k of ['left', 'right', 'front']) if (!PR['_' + k]) { const im = PR['_' + k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PR[k]; }
+  const g = k => () => penCorner(PR, iso(x0, y1), iso(x0, y0), iso(x1, y0), PR['_' + k], PR.K);
+  return [{ z: zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], f: g('front') }];
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); }
@@ -368,6 +376,7 @@ function drawFlat(it) {
       ctx.save(); ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); dimg(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
     }
   }
+  else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) poly(c, 'rgba(176,214,92,.35)', null);   // пол пастбища — пока заливка, ждём картинку
   else if (it.t === 'p') { poly(c, 'rgba(210,190,120,.35)'); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
   else if (it.t === 's') poly(c, '#c9bfae', '#a89d88');
   else if (it.t === 'm') poly(c, '#7b5a3c', null);
@@ -399,6 +408,7 @@ draw = (t) => {
   for (const f of flats) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   const list = [...(TOP ? [] : cropCells), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) })),
+    ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penRing && L.penRing[f.n]).flatMap(ringSegs)),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: g.r || R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
       ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), st = L.scale || 2, PA = L.penArt[f.n], K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
         return [{ z: x1 + y1 + .01, r: [x1 - st, y1, x1, y1 + .3], f: () => penFence({ fe: PA.ra, A: K.S, B: K.V }, Pl, Pv, PA.ra) }, { z: x1 + y1 + .011, r: [x1, y0, x1 + .3, y1], f: () => penFence({ fe: PA.rb, A: K.V, B: K.W }, Pv, Pw, PA.rb) }]; })),
