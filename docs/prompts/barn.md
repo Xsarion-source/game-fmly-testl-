@@ -1,7 +1,7 @@
 # Коровник (23.12)
 
 Клеток карты 2×1, длинный фасад влево-вниз. Файл → `docs/sprites/barn_variants.webp`. Мясная пристройка (`butcher`) — потом, отдельным видом.
-- Попытка 1 («смелые цвета») — «цирк»; 2 — дорисовал загон; 3 — золото-коричневый фильтр. Попытка 4 — ниже: дневной свет, полные скриншоты.
+- Попытка 1 («смелые цвета») — «цирк»; 2 — дорисовал загон; 3 — золото-коричневый фильтр. Попытка 4 — ниже: дневной свет, полные скриншоты — **принята**, `docs/sprites/barn.webp` (`cut_barn.py`).
 - Приложить: `ref_hayday.jpg`, `ref_wc3.jpg`, `style_buildings.png`, `now/barn.png`.
 
 ```
@@ -24,4 +24,14 @@ CAMERA: classic 2:1 isometric game view, exactly as in picture 3. The long front
 STYLE: WC3-cozy / hand-painted Hay Day. Chunky stylized shapes with friendly slightly exaggerated proportions, visible soft brush strokes and painted texture on wood, shingles and stone, soft coloured outlines (a darker shade of each colour). Hand-painted game art. The game shows the building small on a phone screen: strong clear silhouette, big readable shapes, few details.
 
 OUTPUT: only the buildings. Each one is a single compact object: walls, roof and a few small props close against the walls. Everything around it is empty. Fully transparent background.
+```
+
+## С мясной лавкой (`butcher`) — в том же чате, приложить готовый коровник и `now/barn_butcher.png`
+
+```
+Keep this red barn exactly as it is: same drawing, same size, same place on the canvas, same colours. Add one thing: a small butcher's stall built onto the right wall, at the front half of that wall, near the front corner of the barn.
+
+The stall is a little wooden lean-to: a small sloping roof of the same dark shingles that starts at the barn wall below the hayloft window, white painted boards, an open front with a wooden counter facing lower-right. Sausages and two hams hang under the roof, on the counter lies a big fresh steak. A small round hanging sign with a painted steak. The second picture shows how this stall looks in our game today, take the idea from it.
+
+The milk cans now stand on the other side of the barn, by the front wall, right of the big doors. The hayloft window stays open and visible. Same clear daylight, clean white, cool shadows. Only the barn with its stall, the whole picture inside the canvas. Fully transparent background.
 ```
