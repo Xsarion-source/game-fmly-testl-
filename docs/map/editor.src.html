@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Карта фермы — редактор</title>
-<meta name="claude:search" content="Интерактивная схема вида сверху для игры-фермы: постройки, загоны и зоны можно перетаскивать, растягивать за углы и переименовывать. Красным подсвечиваются здания ближе трёх клеток друг к другу, дорожки к дверям пересчитываются сами. Есть сохранение в браузере и копирование результата.">
+<meta name="claude:search" content="Интерактивная схема вида сверху для игры-фермы: постройки, загоны и зоны можно перетаскивать, растягивать за углы и переименовывать. Красным подсвечиваются здания налезающие друг на друга, дорожки к дверям пересчитываются сами. Есть сохранение в браузере и копирование результата.">
 <style>
 *{box-sizing:border-box}body{font:14px system-ui,sans-serif;margin:0;background:#f6f3ea;color:#3b2a14;-webkit-user-select:none;user-select:none}
 .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#efe6cf;border-bottom:1px solid #d8d0b8;position:sticky;top:0;z-index:5}
@@ -32,7 +32,7 @@ table{border-collapse:collapse;margin:8px 10px;font-size:13px}td,th{padding:3px 
 <div class="wrap" id="wrap"><svg id="svg"></svg></div>
 <textarea id="out" readonly></textarea>
 <div class="panel" id="panel"><span id="none">Тяни пустое место — двигаешь карту; колесо мыши или щипок — масштаб. Нажми на блок или заголовок зоны: тяни — переместить, угловые кружки — растянуть.</span></div>
-<p class="help">Карта в изометрии, как в игре: клетка — ромб 2:1. Красная рамка — меньше 3 клеток до соседа (нужны отступ + дорожка + отступ). Изменения сохраняются в этом браузере; «Копировать» — текст, который можно прислать Claude.</p>
+<p class="help">Карта в изометрии, как в игре: клетка — ромб 2:1. Стоит то же, что сейчас в болванке; размеры — как у построек на ней. Красная рамка — блок налез на соседа или на дорожку. «Сброс» возвращает расстановку болванки. Изменения сохраняются в этом браузере; «Копировать» — текст, который можно прислать Claude.</p>
 <table id="tbl"></table>
 <div id="walk" style="display:none;position:fixed;inset:0;z-index:50;background:#5d8f40;-webkit-user-select:none;user-select:none">
  <canvas id="wc" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
@@ -48,12 +48,13 @@ table{border-collapse:collapse;margin:8px 10px;font-size:13px}td,th{padding:3px 
 </div>
 <script>
 const D = /*DATA*/;
-const S2 = D.scale || 1, [X0, Y0, WC, HC] = D.bounds || [-34, -24, 110, 78], GAPN = (D.gap || {}).n || 3, GAPD = (D.gap || {}).d || 1;   // S2 — во сколько раз клетка крупнее прежней (×2)
-const KEY = S2 > 1 ? 'farm-map-editor-x' + S2 + '-v1' : 'farm-map-editor-v5', A_ = 12 * S2, B_ = 6 * S2;   // клетка — ромб 24×12 (×S2), как в игре (2:1)
+const S2 = D.scale || 1, [X0, Y0, WC, HC] = D.bounds || [-34, -24, 110, 78], GAPN = (D.gap || {}).n ?? 3, GAPD = (D.gap || {}).d ?? 1;   // S2 — во сколько раз клетка крупнее прежней (×2)
+const KEY = S2 > 1 ? 'farm-map-editor-x' + S2 + '-' + (D.ver || 'v1') : 'farm-map-editor-v5', A_ = 12 * S2, B_ = 6 * S2;   // клетка — ромб 24×12 (×S2), как в игре (2:1)
 const $ = id => document.getElementById(id);
 const COL = { r: ['#b9b3a3', '#8a8472'], w: ['#a9d3ea', '#5a8fb0'], k: ['#b08050', '#6e4a2a'], b: ['#e9b872', '#8a5a26'], p: ['#cfe3a2', '#6c8f3a'], f: ['#b98a5a', '#6e4a2a'], s: ['#d9d3c4', '#8a8372'], d: ['#e6e0cf', '#9a9078'], a: ['#d6ecc0', '#6c8f3a'], m: ['#9a7b5a', '#6e4a2a'] }, TN = { b: 'постройка', p: 'загон/пастбище', f: 'грядки/поле', s: 'площадка', d: 'мелочь', a: 'сетка (деревья/ульи)', m: 'лужа', r: 'дорога', w: 'вода (река, озеро)', k: 'мост' };
 let M = null, sel = null, zoom = .8, uid = 100, drag = null;
-const fresh = () => ({ items: D.items.map((i, k) => ({ id: 'i' + k, n: i.n, t: i.t, g: i.g || '', c: i.c || '', mark: i.mark || 0, shape: i.shape || '', step: i.step || 0, rows: i.rows || null, col0: i.col0 || '', note: i.note || '', lv: i.lv || null, r: [...i.fin] })), zones: D.zones.map((z, k) => ({ id: 'z' + k, n: z.n, r: [...z.fin] })) });
+const fresh = () => ({ items: D.items.map((i, k) => ({ id: 'i' + k, n: i.n, t: i.t, g: i.g || '', c: i.c || '', mark: i.mark || 0, shape: i.shape || '', step: i.step || 0, rows: i.rows || null, col0: i.col0 || '', note: i.note || '', lv: i.lv || null, r: [...i.fin] })), zones: D.zones.map((z, k) => ({ id: 'z' + k, n: z.n, r: [...z.fin] })), pa: Object.fromEntries((D.pa || []).map(k => [k, 1])), pd: Object.fromEntries((D.pd || []).map(k => [k, 1])) });
+const r2 = v => Math.round(v * 100) / 100;   // размеры бывают дробные (2,25×3)
 try { M = JSON.parse(localStorage.getItem(KEY)); if (!M || !M.items || !M.zones) M = null; } catch (e) { M = null; }
 M = M || fresh();
 D.items.forEach(d => { if (!M.items.some(i => i.n === d.n)) M.items.push({ id: 'a' + uid++, n: d.n, t: d.t, g: d.g || '', c: d.c || '', step: d.step || 0, rows: d.rows || null, col0: d.col0 || '', note: d.note || '', lv: d.lv || null, shape: d.shape || '', r: [...d.fin] }); });   // новые объекты из layout.js доезжают и в старое сохранение
@@ -94,14 +95,14 @@ function syncSets() {
 function analyse() {
   syncSets();
   const Lc = LVL(), warn = new Set(), I = M.items.filter(i => vis(i.lv, Lc) && !'rwk'.includes(i.t)), pairs = [], sp = spCells(Lc);
-  for (const i of I) if (cellsOf(i.r).some(([x, y]) => sp.has(K(x, y)))) { warn.add(i.id); pairs.push([i.n, 'дорожка', -1]); }
+  for (const i of I) if (cellsOf([i.r[0] + .5, i.r[1] + .5, i.r[2] - .5, i.r[3] - .5]).some(([x, y]) => sp.has(K(x, y)))) { warn.add(i.id); pairs.push([i.n, 'дорожка', -1]); }
   for (let a = 0; a < I.length; a++) for (let b = a + 1; b < I.length; b++) { if (I[a].g && I[a].g === I[b].g) continue;
     const need = I[a].t === 'd' || I[b].t === 'd' ? GAPD : GAPN, g = ov(I[a].r, I[b].r) ? -1 : gap(I[a].r, I[b].r); if (g < need) { warn.add(I[a].id); warn.add(I[b].id); pairs.push([I[a].n, I[b].n, g]); } }
   const solid = new Set(); I.forEach(i => cellsOf(i.r).forEach(([x, y]) => solid.add(K(x, y))));
   const paths = new Set(), doors = [], lost = [];
   for (const i of I.filter(i => i.t === 'b')) {
-    const r = i.r; let sx = Math.floor((r[0] + r[2]) / 2), sy = r[3];
-    const pen = I.find(j => j !== i && (j.t === 'p' || j.t === 's') && inR(j.r, sx, sy)); if (pen) { sy = pen.r[3]; sx = Math.floor((pen.r[0] + pen.r[2]) / 2); }
+    const r = i.r; let sx = Math.floor((r[0] + r[2]) / 2), sy = Math.ceil(r[3]);
+    const pen = I.find(j => j !== i && (j.t === 'p' || j.t === 's') && inR(j.r, sx, sy)); if (pen) { sy = Math.ceil(pen.r[3]); sx = Math.floor((pen.r[0] + pen.r[2]) / 2); }
     doors.push([sx, sy, !!pen]);
     const q = [[sx, sy]], prev = new Map([[K(sx, sy), null]]); let head = 0, end = null;
     while (head < q.length) { const [x, y] = q[head++]; if (sp.has(K(x, y)) || roadSet.has(K(x, y))) { end = [x, y]; break; }
@@ -126,7 +127,7 @@ function render() {
     const w = 24 + z.n.length * 5.4; L.push(`<g class="zt" data-id="${z.id}"><rect x="${tp[0] - w / 2}" y="${tp[1] - 13}" width="${w}" height="14" rx="4" fill="${s ? '#ffe27a' : '#e6f0d0'}" stroke="${s ? '#c98f1c' : '#2f6b2a'}"/><text x="${tp[0]}" y="${tp[1] - 3}" font-size="9" fill="#2f4f20" font-weight="700" text-anchor="middle" pointer-events="none">${esc(z.n)}</text></g>`); }
   if ($('cHalo').checked) M.items.filter(i => i.t === 'b' && vis(i.lv)).forEach(i => L.push(poly([i.r[0] - 1, i.r[1] - 1, i.r[2] + 1, i.r[3] + 1], '#fff', 'fill-opacity=".3" stroke="#c0623a" stroke-width=".8" stroke-dasharray="2 2" pointer-events="none"')));
   for (const i of M.items.filter(i => vis(i.lv)).sort((p, q) => ('rwk'.includes(q.t) ? 'wrk'.indexOf(q.t) - 3 : 0) - ('rwk'.includes(p.t) ? 'wrk'.indexOf(p.t) - 3 : 0) || p.r[0] + p.r[1] + p.r[2] + p.r[3] - (q.r[0] + q.r[1] + q.r[2] + q.r[3]))) {
-    const wc0 = i.r[2] - i.r[0], hc0 = i.r[3] - i.r[1], kk = i.step || 1, lbl = i.n + (wc0 * hc0 >= 2 ? ` ${wc0}×${hc0}` : '') + (i.t === 'f' ? ` · ${wc0 * hc0} гр.` : i.t === 'a' ? ` · ${Math.floor(wc0 / kk) * Math.floor(hc0 / kk)} шт.` : '');
+    const wc0 = i.r[2] - i.r[0], hc0 = i.r[3] - i.r[1], kk = i.step || 1, lbl = i.n + (wc0 * hc0 >= 2 ? ` ${r2(wc0)}×${r2(hc0)}` : '') + (i.t === 'f' ? ` · ${r2(wc0 * hc0)} гр.` : i.t === 'a' ? ` · ${Math.floor(wc0 / kk) * Math.floor(hc0 / kk)} шт.` : '');
     const [fill0, st] = COL[i.t] || COL.b, fill = i.c || fill0, bad = A.warn.has(i.id), s = sel === i.id, [cx, cy] = cen(i.r), wc = i.r[2] - i.r[0], hc = i.r[3] - i.r[1], f = Math.max(6, Math.min(10, (wc + hc) * A_ * .8 / (lbl.length * .62)));
     let inner = '';
     if (i.t === 'f') for (let y = Math.ceil(i.r[1]) + 1; y < i.r[3]; y++) inner += `<line x1="${P(i.r[0], y)[0]}" y1="${P(i.r[0], y)[1]}" x2="${P(i.r[2], y)[0]}" y2="${P(i.r[2], y)[1]}" stroke="rgba(0,0,0,.2)"/>`;
@@ -145,8 +146,8 @@ function render() {
   const o = cur(); if (o) { const c0 = cen(o.r); for (const [h, hx, hy] of [['nw', o.r[0], o.r[1]], ['ne', o.r[2], o.r[1]], ['sw', o.r[0], o.r[3]], ['se', o.r[2], o.r[3]]]) { const q = P(hx, hy).map(Number), vx = q[0] - c0[0], vy = q[1] - c0[1], ln = Math.hypot(vx, vy) || 1, ox = q[0] + vx / ln * 8, oy = q[1] + vy / ln * 8; L.push(`<line x1="${q[0]}" y1="${q[1]}" x2="${ox}" y2="${oy}" stroke="#1d6fd1" stroke-width="1.2" pointer-events="none"/><circle class="hd" data-h="${h}" cx="${ox}" cy="${oy}" r="5.5" fill="#1d6fd1" stroke="#fff" stroke-width="1.5"/>`); } }
   const svg = $('svg'); svg.setAttribute('viewBox', `0 0 ${SW} ${SH}`); svg.setAttribute('width', SW * zoom); svg.setAttribute('height', SH * zoom); svg.innerHTML = L.join('');
   const st = $('status'); st.className = A.pairs.length || A.lost.length ? 'bad' : '';
-  st.textContent = A.pairs.length || A.lost.length ? `⚠ тесно: ${A.pairs.length} пар` + (A.pairs.length ? ' (' + A.pairs.slice(0, 3).map(p => p[0] + '↔' + p[1]).join(', ') + (A.pairs.length > 3 ? '…' : '') + ')' : '') + (A.lost.length ? ` · нет пути: ${A.lost.join(', ')}` : '') : `✓ ${M.items.filter(i => vis(i.lv)).length} объектов на этом этапе, отступы в норме, ко всем дверям есть путь`;
-  $('tbl').innerHTML = '<tr><th>Объект</th><th>Размер</th><th>Где (x,y)</th><th>Группа</th><th>⭐</th></tr>' + M.items.map(i => `<tr data-id="${i.id}" style="${vis(i.lv) ? '' : 'opacity:.4'}" class="${sel === i.id ? 'sel' : ''} ${A.warn.has(i.id) ? 'warn' : ''}"><td>${esc(i.n)}</td><td>${i.r[2] - i.r[0]}×${i.r[3] - i.r[1]}</td><td>${i.r[0]}, ${i.r[1]}</td><td>${esc(i.g || '')}</td><td>${i.lv ? i.lv[0] + '–' + (i.lv[1] >= 99 ? '∞' : i.lv[1]) : ''}</td></tr>`).join('');
+  st.textContent = A.pairs.length || A.lost.length ? `⚠ налезают: ${A.pairs.length}` + (A.pairs.length ? ' (' + A.pairs.slice(0, 3).map(p => p[0] + '↔' + p[1]).join(', ') + (A.pairs.length > 3 ? '…' : '') + ')' : '') + (A.lost.length ? ` · нет пути: ${A.lost.join(', ')}` : '') : `✓ ${M.items.filter(i => vis(i.lv)).length} объектов на этом этапе, ничего не налезает, ко всем дверям есть путь`;
+  $('tbl').innerHTML = '<tr><th>Объект</th><th>Размер</th><th>Где (x,y)</th><th>Группа</th><th>⭐</th></tr>' + M.items.map(i => `<tr data-id="${i.id}" style="${vis(i.lv) ? '' : 'opacity:.4'}" class="${sel === i.id ? 'sel' : ''} ${A.warn.has(i.id) ? 'warn' : ''}"><td>${esc(i.n)}</td><td>${r2(i.r[2] - i.r[0])}×${r2(i.r[3] - i.r[1])}</td><td>${i.r[0]}, ${i.r[1]}</td><td>${esc(i.g || '')}</td><td>${i.lv ? i.lv[0] + '–' + (i.lv[1] >= 99 ? '∞' : i.lv[1]) : ''}</td></tr>`).join('');
 }
 const ellPts = r => { const cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, a = (r[2] - r[0]) / 2, b = (r[3] - r[1]) / 2, o = []; for (let k = 0; k < 48; k++) { const t = k / 48 * Math.PI * 2; o.push(pt(cx + Math.cos(t) * a, cy + Math.sin(t) * b)); } return o.join(' '); };
 const shp = (i, f, ex) => i.shape === 'e' ? `<polygon points="${ellPts(i.r)}" fill="${f}" ${ex}/>` : poly(i.r, f, ex);
@@ -155,10 +156,10 @@ function panel() {
   const o = cur(), p = $('panel'); if (!o) { p.innerHTML = '<span>Тяни пустое место — двигаешь карту; колесо мыши или щипок — масштаб. Нажми на блок или заголовок зоны: тяни — переместить, угловые кружки — растянуть.</span>'; return; }
   const isI = !!o.t; const grp = isI && o.g ? M.items.filter(q => q.g === o.g).length : 0;
   p.innerHTML = `<input type="text" id="pn" value="${esc(o.n)}" placeholder="название">` + (isI ? `<select id="pt">${Object.keys(TN).map(k => `<option value="${k}" ${o.t === k ? 'selected' : ''}>${TN[k]}</option>`).join('')}</select>` : '') +
-    `<label>x<input type="number" id="px" value="${o.r[0]}"></label><label>y<input type="number" id="py" value="${o.r[1]}"></label><label>ширина<input type="number" id="pw" min="1" value="${o.r[2] - o.r[0]}"></label><label>глубина<input type="number" id="ph" min="1" value="${o.r[3] - o.r[1]}"></label>` + (isI ? `<label title="пусто = всегда">с ⭐<input type="number" id="plf" value="${o.lv ? o.lv[0] : ''}" style="width:46px"></label><label>до ⭐<input type="number" id="plt" value="${o.lv && o.lv[1] < 99 ? o.lv[1] : ''}" style="width:46px"></label>` : '') + (o.t === 'a' ? `<label>шаг<input type="number" id="pstep" min="1" value="${o.step || 1}"></label>` : '') + (isI ? '<button class="gray" id="pc">Копия</button>' : '') + '<button class="red" id="pd">Удалить</button>' + (o.note ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">ℹ ${esc(o.note)}</div>` : '') + (grp > 1 ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">Часть группы «${esc(o.g)}» (${grp} шт.): при переносе двигается вся группа, при растягивании — только эта часть.</div>` : '');
+    `<label>x<input type="number" id="px" step=".25" value="${o.r[0]}"></label><label>y<input type="number" id="py" step=".25" value="${o.r[1]}"></label><label>ширина<input type="number" id="pw" min=".25" step=".25" value="${r2(o.r[2] - o.r[0])}"></label><label>глубина<input type="number" id="ph" min=".25" step=".25" value="${r2(o.r[3] - o.r[1])}"></label>` + (isI ? `<label title="пусто = всегда">с ⭐<input type="number" id="plf" value="${o.lv ? o.lv[0] : ''}" style="width:46px"></label><label>до ⭐<input type="number" id="plt" value="${o.lv && o.lv[1] < 99 ? o.lv[1] : ''}" style="width:46px"></label>` : '') + (o.t === 'a' ? `<label>шаг<input type="number" id="pstep" min="1" value="${o.step || 1}"></label>` : '') + (isI ? '<button class="gray" id="pc">Копия</button>' : '') + '<button class="red" id="pd">Удалить</button>' + (o.note ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">ℹ ${esc(o.note)}</div>` : '') + (grp > 1 ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">Часть группы «${esc(o.g)}» (${grp} шт.): при переносе двигается вся группа, при растягивании — только эта часть.</div>` : '');
   $('pn').oninput = e => { o.n = e.target.value; save(); render(); };
   if (isI) $('pt').onchange = e => { o.t = e.target.value; save(); render(); };
-  const apply = () => { const x = +$('px').value, y = +$('py').value, w = Math.max(1, +$('pw').value), h = Math.max(1, +$('ph').value); o.r = [x, y, x + w, y + h]; save(); render(); };
+  const apply = () => { const x = +$('px').value, y = +$('py').value, w = Math.max(.25, +$('pw').value), h = Math.max(.25, +$('ph').value); o.r = [x, y, r2(x + w), r2(y + h)]; save(); render(); };
   ['px', 'py', 'pw', 'ph'].forEach(id => $(id).onchange = apply);
   if (isI) $('plf').onchange = $('plt').onchange = () => { const f = $('plf').value, t = $('plt').value; o.lv = f === '' && t === '' ? null : [f === '' ? 0 : +f, t === '' ? 99 : +t]; save(); render(); };
   if (o.t === 'a') $('pstep').onchange = e => { o.step = Math.max(1, +e.target.value); save(); render(); };
@@ -365,4 +366,6 @@ wc.addEventListener('wheel', e => { e.preventDefault(); wk.s = Math.max(.25, Mat
 
 window.claude?.hot?.snapshot?.(() => ({ M, zoom }));
 render(); panel();
+{ const b = wrap.getBoundingClientRect(), q = M.zones.flatMap(z => [[0, 1], [2, 1], [2, 3], [0, 3]].map(([a, c]) => P(z.r[a], z.r[c]).map(Number))), xs = q.map(p => p[0]), ys = q.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);   // при открытии — вся ферма в окне, а не пустой угол карты
+  zoom = Math.max(.25, Math.min(1.2, b.width / (x1 - x0 + 60), b.height / (y1 - y0 + 60))); render(); wrap.scrollLeft = (x0 + x1) / 2 * zoom - b.width / 2; wrap.scrollTop = (y0 + y1) / 2 * zoom - b.height / 2; }
 </script></body></html>
