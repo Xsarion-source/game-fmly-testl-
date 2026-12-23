@@ -117,8 +117,8 @@ function gameGround() {   // трава и тропинки — теми же ф
 
 // ---- земля картинкой: текстура травы плиткой, земля внутри дорожек с неровным краем, по краю — рваная кромка из кустиков (лист g_tufts).
 // Рисуется кусками 256×256 мира один раз и дальше только копируется в кадр (кэш сбрасывается при правке дорожек).
-const GCS = 256, TXS = 512, GCH = new Map(), GIMG = {};
-for (const k of ['grass', 'dirt', 'tufts']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); gLeft = null; lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
+const GCS = 256, TXS = 512, GCH = new Map(), GFAR = new Map(), GLOW = new Map(), GIMG = {};
+for (const k of ['grass', 'dirt', 'tufts']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
 const wcell = (u, v) => [(u / 32 + v / 16) / 2, (v / 16 - u / 32) / 2];
 const isPath = (x, y) => { if (!inG(x, y)) return 0; const k = kind[gi(x, y)]; return k === 1 || k === 2 || k === 5 ? 1 : 0; };
 const lerp2 = (fn, x, y) => { const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (fn(X, Y) * (1 - a) + fn(X + 1, Y) * a) * (1 - b) + (fn(X, Y + 1) * (1 - a) + fn(X + 1, Y + 1) * a) * b; };
@@ -149,8 +149,10 @@ function groundChunk(ix, iy, res) {
     g.save(); g.translate(px, py); g.scale(1, .55); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${col},.2)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
   }
   const grass0 = gtmp('g0', w); grass0.getContext('2d').drawImage(cv2, 0, 0);
-  const n = 128, F = new Float32Array(n * n); let any = false;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if ((F[j * n + i] = pathF(ox + (i + .5) * GCS / n, oy + (j + .5) * GCS / n)) > .2) any = true;
+  const n = 128; let any = false, F;
+  { const m = 220, q = [[ox - m, oy - m], [ox + GCS + m, oy - m], [ox - m, oy + GCS + m], [ox + GCS + m, oy + GCS + m]].map(v => wcell(...v)), xs = q.map(v => v[0]), ys = q.map(v => v[1]);   // дорожек рядом нет — маску не считаем: чистая трава печётся в разы быстрее
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys) && !any; y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) if (isPath(x, y)) { any = true; break; } }
+  if (any) { any = false; F = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if ((F[j * n + i] = pathF(ox + (i + .5) * GCS / n, oy + (j + .5) * GCS / n)) > .2) any = true; }
   if (any) {
     all(); g.drawImage(maskTex(F, n, .44, .5, w, GIMG.dirt, tx / tk * dk, ty / tk * dk, GCS * dk), 0, 0); wld();
     // сплошная кромка: идём по границам клеток «дорожка — трава» и ставим мелкие кустики вплотную по линии края
@@ -192,24 +194,31 @@ function dimg(im, ...a) {
   const n = Math.min(8, Math.max(0, Math.floor(-2 * Math.log2(k) + .05))), c = mipOf(im, n), fx = n ? c.width / W : 1, fy = n ? c.height / H : 1;
   ctx.drawImage(c, sx * fx, sy * fy, sw * fx, sh * fy, dx, dy, dw, dh);
 }
-// Два слоя: основа ×1 на всю карту (печётся заранее, по куску за кадр, и не выбрасывается) и чёткие куски ×2 под экраном.
+// Два слоя: основа ×1 и чёткие куски ×2 под экраном. Обжитая часть (CORE — всё, где что-то стоит, + 4 клетки) печётся заранее и не выбрасывается;
+// пустые края карты (GFAR) — только около экрана, давно не виденные выбрасываются, под ними — мелкая копия ×¼ (GLOW): иначе большая карта заняла бы сотни мегабайт.
 // Пока карта едет или меняется масштаб, новое не печём — показываем лучшее из готового; чёткое допекаем, когда всё остановилось.
+const CORE = (() => { const o = [1e9, 1e9, -1e9, -1e9]; for (const i of L.items) { if ('rw'.includes(i.t) || i.n === 'Рельсы и поезд') continue; const q = R(i); o[0] = Math.min(o[0], q[0]); o[1] = Math.min(o[1], q[1]); o[2] = Math.max(o[2], q[2]); o[3] = Math.max(o[3], q[3]); } const m = 4 * MS; return [Math.max(X0, o[0] - m), Math.max(Y0, o[1] - m), Math.min(X1, o[2] + m), Math.min(Y1, o[3] + m)]; })();
 let gSig = NaN, gStill = 0, gLeft = null;
-const chunkOn = (ix, iy) => { const h = GCS / 2, [cx, cy] = wcell(ix * GCS + h, iy * GCS + h), m = (h / 32 + h / 16) / 2 + .1; return cx > X0 - m && cx < X1 + m && cy > Y0 - m && cy < Y1 + m; };
+const chunkOn = (ix, iy, B = REG) => { const h = GCS / 2, [cx, cy] = wcell(ix * GCS + h, iy * GCS + h), m = (h / 32 + h / 16) / 2 + .1; return cx > B[0] - m && cx < B[2] + m && cy > B[1] - m && cy < B[3] + m; };
 function newGround() {
   if (!GIMG.grass.naturalWidth || !GIMG.dirt.naturalWidth || !GIMG.tufts.naturalWidth) return;
   const V = viewRect(0), z = zoom * dpr, hi = z >= 1.3, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
   const now = performance.now(), sig = cam.x * 7.13 + cam.y * 3.31 + zoom * 977; if (sig !== gSig) { gSig = sig; gStill = now; } const still = now - gStill > 140 && !pointers.size;
   const id = (ix, iy, r) => ix + ',' + iy + ',' + r, bake = (ix, iy, r) => { const c = groundChunk(ix, iy, r); GCH.set(id(ix, iy, r), c); return c; };
-  let made = 0;
+  let made = 0, seen = 0, wait = false; const low = (ix, iy) => { const k = id(ix, iy, 0); let c = GLOW.get(k); if (!c) GLOW.set(k, c = groundChunk(ix, iy, .25)); return c; };
+  const base = (ix, iy) => { const k = id(ix, iy, 1); let c = GCH.get(k); if (c) return c; if (chunkOn(ix, iy, CORE)) return bake(ix, iy, 1);
+    if (z <= .3) return low(ix, iy); seen++; c = GFAR.get(k); if (c) GFAR.delete(k); else if (performance.now() - now < 8) c = groundChunk(ix, iy, 1); if (c) GFAR.set(k, c); else wait = true; return c; };
   for (let iy = j0; iy <= j1; iy++) for (let ix = i0; ix <= i1; ix++) { if (!chunkOn(ix, iy)) continue;
     let c = hi && GCH.get(id(ix, iy, 2)); if (c) { GCH.delete(id(ix, iy, 2)); GCH.set(id(ix, iy, 2), c); }   // свежие — в конец очереди
     if (!c && hi && still && !made) { c = bake(ix, iy, 2); made++; }
-    ctx.drawImage(c || GCH.get(id(ix, iy, 1)) || bake(ix, iy, 1), ix * GCS, iy * GCS, GCS + o, GCS + o); }
+    if (!c) c = base(ix, iy);
+    ctx.drawImage(c || low(ix, iy), ix * GCS, iy * GCS, GCS + o, GCS + o); }   // край не успел допечься — пока его мелкая копия
+  if (GFAR.size > seen + 48) for (const k of GFAR.keys()) { if (GFAR.size <= seen + 48) break; GFAR.delete(k); }
+  if (wait) { lastDraw = -1e9; drawSig = NaN; return; }
   if (!still || made) return;
   if (GCH.size === 0 || !gLeft) { gLeft = []; const p = [iso(X0, Y0), iso(X1, Y0), iso(X1, Y1), iso(X0, Y1)], xs = p.map(q => q.x), ys = p.map(q => q.y); for (let iy = Math.floor(Math.min(...ys) / GCS); iy <= Math.max(...ys) / GCS; iy++) for (let ix = Math.floor(Math.min(...xs) / GCS); ix <= Math.max(...xs) / GCS; ix++) if (chunkOn(ix, iy)) gLeft.push([ix, iy]);
     const mx = (i0 + i1) / 2, my = (j0 + j1) / 2; gLeft.sort((a, b) => Math.hypot(b[0] - mx, b[1] - my) - Math.hypot(a[0] - mx, a[1] - my)); }
-  while (gLeft.length) { const [ix, iy] = gLeft.pop(); if (!GCH.has(id(ix, iy, 1))) { bake(ix, iy, 1); return; } }
+  while (gLeft.length) { const [ix, iy] = gLeft.pop(); if (!chunkOn(ix, iy, CORE)) { if (!GLOW.has(id(ix, iy, 0))) { low(ix, iy); return; } } else if (!GCH.has(id(ix, iy, 1))) { bake(ix, iy, 1); return; } }
   if (hi) for (let iy = j0 - 1; iy <= j1 + 1; iy++) for (let ix = i0 - 1; ix <= i1 + 1; ix++) if (chunkOn(ix, iy) && !GCH.has(id(ix, iy, 2))) { bake(ix, iy, 2); return; }   // соседние чёткие — заранее
   let n2 = 0; for (const k of GCH.keys()) if (k.endsWith(',2')) n2++; const cap = (i1 - i0 + 3) * (j1 - j0 + 3) + 16; if (n2 > cap) for (const k of [...GCH.keys()]) if (n2 > cap && k.endsWith(',2')) { GCH.delete(k); n2--; }
 }
@@ -284,7 +293,7 @@ function drawBox(it) {
 // секции забора загона кур — отдельные элементы с глубиной: ближние к зрителю рисуются поверх зданий (люки, свес крыши)
 const EXT_L = .14;
 function penSegs(it) {
-  const [x0, y0, x1, y1] = R(it), st = L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, cor = !!(L.penArt && L.penArt[it.n] && (L.penArt[it.n].corner || L.penArt[it.n].runA)), run = !!(L.penArt && L.penArt[it.n] && L.penArt[it.n].runA), o = [];
+  const [x0, y0, x1, y1] = R(it), st = (L.penArt && L.penArt[it.n] && L.penArt[it.n].st) || L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, cor = !!(L.penArt && L.penArt[it.n] && (L.penArt[it.n].corner || L.penArt[it.n].runA)), run = !!(L.penArt && L.penArt[it.n] && L.penArt[it.n].runA), o = [];
   for (let x = cx1; x < x1; x += st) o.push({ P0: iso(x, y0), P1: iso(x + st, y0), z: x + st + y0, np: x === cx1, r: [x, y0 - .3, x + st, y0] });   // задний: правее курятника
   for (let y = y0; y < y1; y += st) o.push({ P0: iso(x0, y), P1: iso(x0, y + st), z: y === y0 && coop ? R(coop)[2] + R(coop)[3] - .02 : x0 + y + st, np: y === y0, ext: y === y0 ? EXT_L : 0, r: [x0, y, x0 + .3, y + st] });   // левый; первая секция уходит ЗА курятник
   if (coop && !(L.penArt && L.penArt[it.n] && L.penArt[it.n].noPhantom)) o.push({ P0: iso(x0, y0 - st), P1: iso(x0, y0), z: R(coop)[2] + R(coop)[3] - .03, r: [x0, y0 - st, x0 + .3, y0] });   // продолжение забора за углом здания — целиком скрыто домом
@@ -418,9 +427,9 @@ draw = (t) => {
   const list = [...(TOP ? [] : cropCells), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) })),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penRing && L.penRing[f.n]).flatMap(ringSegs)),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: g.r || R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
-      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), st = L.scale || 2, PA = L.penArt[f.n], K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
+      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
         return [{ z: x1 + y1 + .01, r: [x1 - st, y1, x1, y1 + .3], f: () => penFence({ fe: PA.ra, A: K.S, B: K.V }, Pl, Pv, PA.ra) }, { z: x1 + y1 + .011, r: [x1, y0, x1 + .3, y1], f: () => penFence({ fe: PA.rb, A: K.V, B: K.W }, Pv, Pw, PA.rb) }]; })),
-      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].corner && !L.penArt[f.n].runA).map(f => { const [, , x1, y1] = R(f), st = L.scale || 2;   // угловой узел забора (V): две секции + столб в нижнем углу
+      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].corner && !L.penArt[f.n].runA).map(f => { const [, , x1, y1] = R(f), st = L.penArt[f.n].st || L.scale || 2;   // угловой узел забора (V): две секции + столб в нижнем углу
         return { z: x1 + y1 + .01, r: R(f), f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z);
   const behind = e => !TOP && P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]);   // игрок за зданием — рисуется раньше него
   const fr = list.filter(e => !behind(e)), bh = list.filter(behind);
