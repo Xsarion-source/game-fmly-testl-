@@ -30,3 +30,21 @@ for (sheet, st), P in SH.items():
             im = Image.fromarray(im); im.convert('RGBa').resize((round(im.width * K), round(im.height * K)), Image.LANCZOS).convert('RGBA').save(f'{D}/{f}.webp', quality=89, method=6); print(os.path.getsize(f'{D}/{f}.webp') // 1024, 'КБ', end=' ')
         print()
 json.dump(out, open(D + '/trees.json', 'w'))
+
+# другие сезоны диких деревьев: тот же холст и масштаб, что у лета, тень берётся летняя. Ель весной и осенью — летняя.
+# trees_wild_<сезон>.webp — лист 2x2; maples_autumn.webp — четыре расцветки клёна (maplea1…a4)
+SEAS = [f for f in ('trees_wild_spring', 'trees_wild_autumn', 'trees_wild_winter', 'maples_autumn') if not ONLY or f in ONLY]
+if SEAS:
+    sys.path.insert(0, D + '/..'); from grade_lib import load, shade
+    S0 = SH[('trees_wild_summer', 's')]; out = json.load(open(D + '/trees.json')); MK = 880 / 853   # клёны на своём листе крупнее в MK раз
+    for sheet in SEAS:
+        C, b, _ = shade(load(f'{D}/../../docs/sprites/{sheet}.webp')); full = np.dstack([C, b * 255]).round().clip(0, 255).astype('u1'); st = {'spring': 'p', 'autumn': 'a', 'winter': 'w'}[sheet.split('_')[-1]]
+        M = 'maples' in sheet
+        for i, n in enumerate(('oak', 'birch', 'spruce', 'maple')):
+            if n == 'spruce' and st != 'w' and not M: continue
+            cx, cy = i % 2, i // 2; k = 'maple' if M else n; s = out[k + 's']; y0, x0 = 1000 * cy + (40 if cy and not M else 0), 980 * cx + (20 * cx if M else 0)
+            q = full[y0:(1000 if not cy else 2000), x0:((1000 if M else 980) if not cx else 2000)]; wpx = s['w'] / (980 if S0[k][0] == 0 else 1020) / (MK if M else 1)
+            rx, ry = (512.5, 885) if M else (S0[k][2][0] - x0, S0[k][2][1] - y0); key = f'maple{st}{i + 1}' if M else n + st
+            out[key] = dict(ax=rx / q.shape[1], ay=ry / q.shape[1], w=round(q.shape[1] * wpx, 1)); im = Image.fromarray(q)
+            im.convert('RGBa').resize((round(im.width * K), round(im.height * K)), Image.LANCZOS).convert('RGBA').save(f'{D}/t_{key}.webp', quality=89, method=6); print(key, os.path.getsize(f'{D}/t_{key}.webp') // 1024, 'КБ')
+    json.dump(out, open(D + '/trees.json', 'w'))

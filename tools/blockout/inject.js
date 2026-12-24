@@ -400,7 +400,10 @@ function drawFlat(it) {
 }
 // посадки рядами (деревья, ульи): каждое дерево — своей картинкой и на своей глубине; L.treeArt[имя] — картинка на ряд (id, якорь у корней, ширина), тень отдельным слоем на земле
 // деревья окружения поодиночке: L.wild — [вид, x, y], картинки L.wildArt
-const wildOf = () => !L.wild || TOP ? [] : L.wild.flatMap(([k, mx, my]) => { const a = L.wildArt[k], X = mx * MS, Y = my * MS; return treeAt(a, X, Y, [X - 1, Y - 1, X + 1, Y + 1]); });
+// сезон — текущий в игре или ссылкой #season1…4 (весна, лето, осень, зима); соседние клёны осенью разных расцветок
+const wildOf = () => { if (!L.wild || TOP) return []; const s = ['p', '', 'a', 'w'][(hashN('season', 0) || ['spring', 'summer', 'autumn', 'winter'].indexOf(season().id) + 1) - 1] || ''; let m = 0;
+  return L.wild.flatMap(([k, mx, my]) => { const X = mx * MS, Y = my * MS, v = k === 'maple' && s === 'a' ? k + 'a' + ['', 2, 3, 1, 4][m++ % 5] : k + s, a = L.wildArt[v] || L.wildArt[k], box = [X - 1, Y - 1, X + 1, Y + 1];
+    return a === L.wildArt[k] ? treeAt(a, X, Y, box) : [...treeAt(L.wildArt[k], X, Y, box).slice(0, 1), ...treeAt(a, X, Y, box)]; }); };
 const treeAt = (a, X, Y, box) => [['sh', -1e6], ['img', X + Y]].filter(([k]) => a[k]).map(([k, z]) => { const e = a['_' + k] ||= Object.assign(new Image(), { onload: () => { lastDraw = -1e9; drawSig = NaN; }, src: a[k] }); if (!e.warm) { e.warm = 1; warmUp(e); }
   return { z, r: box, f: () => { if (!e.naturalWidth) return; const p = iso(X, Y); dimg(e, p.x - a.w * a.ax, p.y - a.w * a.ay, a.w, a.w * e.naturalHeight / e.naturalWidth); } }; });
 function gridOf(it) {
