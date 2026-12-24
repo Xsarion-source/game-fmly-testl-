@@ -25,6 +25,8 @@ L.penRing = { 'Пастбище (3-й ур., 9 коров)': { left: b64('past_l
 const kk = (...p) => p.map(v => v * .625);
 L.penRing['Загон свиней'] = { near: 1, left: b64('pig_left.webp'), right: b64('pig_right.webp'), front: b64('pig_front.webp'), K: { V: kk(830, 243), R: kk(1840, 746), L: kk(162, 573) }, floor: b64('pig_floor.webp'), FK: { V: [577.5, 154.7], R: [1309, 520], L: [91, 399] },
   feed: { imgs: [b64('pig_feed0.webp'), b64('pig_feed1.webp')], at: [3.6, 3.6], size: [3, 1], ax: 355 / 540, ay: 336 / 355, w: 540 * .284 } };
+// плодовые деревья (cut_trees.py): по виду на ряд, сверху вниз; стадии роста: 0 — саженец, 1 — молодое, 4 — спелое (посмотреть — ссылкой #tree0…4)
+{ const T = JSON.parse(fs.readFileSync(path.join(__dirname, 'trees.json'))); L.treeArt = { 'Деревья: 5 столбцов × 4 ряда': ['peach', 'pear', 'cherry', 'apple'].map(k => Object.fromEntries([0, 1, 4].map(n => [n, { ...T[k + n], img: b64(`t_${k}${n}.webp`), sh: b64(`t_${k}${n}_sh.webp`) }]))) }; }
 L.flatArt = { 'Грязевая лужа': { img: b64('pig_puddle.webp'), w: 730 * .284 } };   // плоское на земле: картинка по центру блока
     // забор пастбища одной картинкой в два слоя (cut_pasture.py): V — дальний угол, R — правый, L — левый
 L.penArt = { 'Загон кур (3-й ур.)': { st: 3, floor: b64('pen_floor.webp'), fence: b64('fence.webp'), post: b64('post.webp'), gate: b64('gate.webp'), corner: b64('corner.webp'), runA: b64('runA.webp'), runB: b64('runB.webp'), rK: { S: [58, 608], V: [334, 743], W: [930, 450] }, cK: { L: [83, 709], V: [502, 919], R: [920, 708] }, T: [406, 251], R: [973, 549], Lf: [26, 450], A: [106, 545], B: [950, 968] } };

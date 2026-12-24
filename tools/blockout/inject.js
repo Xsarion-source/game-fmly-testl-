@@ -46,7 +46,7 @@ for (const it of items) {
   } else if (it.t === 'a') {
     smalls.push(it);
     const st = it.step || 2;
-    for (let y = y0; y < y1; y += st) for (let x = x0; x < x1; x += st) if (inG(x, y)) blk[gi(x, y)] = 1;
+    for (let y = y0; y < y1; y += st) for (let x = x0; x < x1; x += st) { const X = Math.floor(x + st / 2), Y = Math.floor(y + st / 2); if (inG(X, Y)) blk[gi(X, Y)] = 1; }
   } else flats.push(it);
 }
 for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const k = kind[gi(x, y)]; if (k === 3 || k === 4) blk[gi(x, y)] = 1; }
@@ -398,12 +398,21 @@ function drawFlat(it) {
   else if (it.t === 'm') { const A = L.flatArt && L.flatArt[it.n]; if (!A || TOP) poly(c, '#7b5a3c', null); else { if (!A.el) { A.el = new Image(); A.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; A.el.src = A.img; warmUp(A.el); } const im = A.el; if (im.naturalWidth) { const h = A.w * im.naturalHeight / im.naturalWidth; dimg(im, (c[0].x + c[2].x) / 2 - A.w / 2, (c[0].y + c[2].y) / 2 - h / 2, A.w, h); } } }
   else poly(c, 'rgba(120,120,120,.3)');
 }
+// посадки рядами (деревья, ульи): каждое дерево — своей картинкой и на своей глубине; L.treeArt[имя] — картинка на ряд (id, якорь у корней, ширина), тень отдельным слоем на земле
+function gridOf(it) {
+  const [x0, y0, x1, y1] = R(it), st = it.step || 2, out = [], A = L.treeArt && L.treeArt[it.n]; let r = 0;
+  for (let y = y0; y + st <= y1 + .01; y += st, r++) for (let x = x0, cc = 0; x + st <= x1 + .01; x += st, cc++) {
+    const X = x + st / 2, Y = y + st / 2, box = [x, y, x + st, y + st], AA = A && A[r % A.length], a = AA && (AA[(location.hash.match(/tree(\d)/) || [])[1]] || AA[4]), col = (cc === 0 && it.col0) || (it.rows || ['#4a9a3a'])[r % (it.rows || [0]).length];
+    if (!a) { out.push({ z: X + Y, r: box, f: () => { const p = iso(X, Y); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } }); continue; }
+    for (const [k, z] of [['sh', -1e6], ['img', X + Y]]) if (a[k]) { const e = a['_' + k] ||= Object.assign(new Image(), { onload: () => { lastDraw = -1e9; drawSig = NaN; }, src: a[k] }); if (!e.warm) { e.warm = 1; warmUp(e); }
+      out.push({ z, r: box, f: () => { if (!e.naturalWidth) return; const p = iso(X, Y); dimg(e, p.x - a.w * a.ax, p.y - a.w * a.ay, a.w, a.w * e.naturalHeight / e.naturalWidth); } }); }
+  }
+  return out;
+}
 function drawSmall(it) {
   const [x0, y0, x1, y1] = R(it);
-  if (TOP) { const sq = (a, b, c, d, f) => poly([iso(a, b), iso(c, b), iso(c, d), iso(a, d)], f, 'rgba(0,0,0,.4)'); if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a']; for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) sq(x + .1, y + .1, x + .9, y + .9, (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]); } else sq(x0, y0, x1, y1, '#e8c898'); return; }
+  if (TOP) { const sq = (a, b, c, d, f) => poly([iso(a, b), iso(c, b), iso(c, d), iso(a, d)], f, 'rgba(0,0,0,.4)'); if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a']; for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) sq(x + st / 2 - .4, y + st / 2 - .4, x + st / 2 + .4, y + st / 2 + .4, (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]); } else sq(x0, y0, x1, y1, '#e8c898'); return; }
   if (L.penRing && Object.values(L.penRing).some(p => p.water && p.water.item === it.n)) return;   // корыто рисуется вместе с загоном
-  if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a'];
-    for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) { const p = iso(x + .5, y + .5), col = (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]; ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } return; }
   const PR = L.props && L.props[it.n], pr = PR && (PR.stages ? PR.stages[+((location.hash.match(new RegExp(PR.key + '(\\d)')) || [])[1] || (PR.key === 'mail' ? (S.order ? 2 : 1) : PR.stages.length)) - 1] : PR);   // предмет картинкой: ромб клетки 500×250 в картинке 682, нижний угол (341, 625); уровень — из ссылки (#fert1…5), по умолчанию последний; флажок ящика поднят, когда есть заказ
   if (pr) { if (!pr.el) { pr.el = new Image(); pr.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; pr.el.src = pr.img; warmUp(pr.el); }
     if (pr.el.naturalWidth) { const w = (x1 - x0) * 64 * 682 / 500, q = iso(x1 + (PR.off || [0, 0])[0], y1 + (PR.off || [0, 0])[1]); dimg(pr.el, q.x - w * .5, q.y - w * 625 / 682, w, w); } return; }
@@ -424,7 +433,7 @@ draw = (t) => {
   if (TOP) for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
   for (const f of flats) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
-  const list = [...(TOP ? [] : cropCells), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.map(s => ({ z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) })),
+  const list = [...(TOP ? [] : cropCells), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penRing && L.penRing[f.n]).flatMap(ringSegs)),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: g.r || R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
       ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной

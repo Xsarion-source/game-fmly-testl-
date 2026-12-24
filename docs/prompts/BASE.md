@@ -17,6 +17,7 @@ THE SUN on our farm never moves. It is the same for every object, as in sun.png:
 - Every shadow on the ground starts where the object touches the ground and goes straight to the RIGHT, horizontally across the picture.
 - The shadow is short: less than half as long as the object is high.
 - The shadow repeats the shape of the object: a post gives a thin strip, an open frame gives an open frame, and something that hangs above the ground gives a shadow a little to the right under it.
+- A tree or a bush gives one dense soft oval. It lies flat on the ground AT THE FOOT OF THE TRUNK, at the height of the roots, and stretches from the roots to the right. The trunk stands on its left end. It is a simple oval, without separate leaves and branches.
 - To the left of the object the ground is clean and empty.
 - The shadow is an even, half-transparent cool grey with soft edges.
 
