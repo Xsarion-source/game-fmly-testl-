@@ -31,6 +31,11 @@ const warp = (x, y) => { const [X, Y] = aff(x, y); let w = 0, dx = 0, dy = 0; fo
     let lost = 0, thin = 0; for (const [n, x, y, d] of TT) { if (near(x * MS, y * MS, d)) { thin++; continue; } let hit = 0; for (const [a, b] of OF) { if (Math.hypot(a, b) > (d ? 3.2 : 1.7)) break; const X = (x + a) * MS, Y = (y + b) * MS; if (X < X0 + 2 || Y < Y0 + 2 || X > X1 - 2 || Y > Y1 - 2) continue; if (!near(X, Y, d) && ok(X, Y)) { out.push([n, +(x + a).toFixed(1), +(y + b).toFixed(1)]); hit = 1; break; } } if (!hit) lost++; }
     return { out, lost, thin, B: [X0, Y0, X1, Y1] };
   }, T);
-  await b.close(); fs.unlinkSync(h); r.out.sort((a, b) => a[1] + a[2] - b[1] - b[2]);
+  await b.close(); fs.unlinkSync(h); 
+  // породы: дубов в игре две трети — разбавляем (просьба пользователя): где дубы кучкой, дуб становится той породой, которой рядом меньше всего
+  const WANT = { spruce: .23, birch: .23, maple: .22 }, cnt = k => r.out.filter(o => o[0] === k).length, by = (o, k) => r.out.reduce((s, q) => { const d = Math.hypot(q[1] - o[1], q[2] - o[2]); return q !== o && q[0] === k && d < 6 ? s + 1 / (1 + d) : s; }, 0);
+  for (;;) { const need = Object.keys(WANT).filter(k => cnt(k) < Math.round(WANT[k] * r.out.length)); if (!need.length) break;
+    const o = r.out.filter(q => q[0] === 'oak').sort((a, b) => by(b, 'oak') - by(a, 'oak') || rnd(a[1], a[2]) - rnd(b[1], b[2]))[0]; o[0] = need.sort((a, b) => by(o, a) - by(o, b) || cnt(a) - cnt(b))[0]; }
+  r.out.sort((a, b) => a[1] + a[2] - b[1] - b[2]);
   fs.writeFileSync(R0 + '/docs/map/wild_x2.json', '[\n' + r.out.map(o => JSON.stringify(o)).join(',\n') + '\n]\n'); const K = {}; for (const o of r.out) K[o[0]] = (K[o[0]] || 0) + 1; console.log('в игре', T.length, '→ на карте', r.out.length, K, 'слились с соседями', r.thin, 'не нашлось места', r.lost, 'границы', r.B);
 })();
