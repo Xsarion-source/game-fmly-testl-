@@ -399,13 +399,16 @@ function drawFlat(it) {
   else poly(c, 'rgba(120,120,120,.3)');
 }
 // посадки рядами (деревья, ульи): каждое дерево — своей картинкой и на своей глубине; L.treeArt[имя] — картинка на ряд (id, якорь у корней, ширина), тень отдельным слоем на земле
+// деревья окружения поодиночке: L.wild — [вид, x, y], картинки L.wildArt
+const wildOf = () => !L.wild || TOP ? [] : L.wild.flatMap(([k, mx, my]) => { const a = L.wildArt[k], X = mx * MS, Y = my * MS; return treeAt(a, X, Y, [X - 1, Y - 1, X + 1, Y + 1]); });
+const treeAt = (a, X, Y, box) => [['sh', -1e6], ['img', X + Y]].filter(([k]) => a[k]).map(([k, z]) => { const e = a['_' + k] ||= Object.assign(new Image(), { onload: () => { lastDraw = -1e9; drawSig = NaN; }, src: a[k] }); if (!e.warm) { e.warm = 1; warmUp(e); }
+  return { z, r: box, f: () => { if (!e.naturalWidth) return; const p = iso(X, Y); dimg(e, p.x - a.w * a.ax, p.y - a.w * a.ay, a.w, a.w * e.naturalHeight / e.naturalWidth); } }; });
 function gridOf(it) {
   const [x0, y0, x1, y1] = R(it), st = it.step || 2, out = [], A = L.treeArt && L.treeArt[it.n]; let r = 0;
   for (let y = y0; y + st <= y1 + .01; y += st, r++) for (let x = x0, cc = 0; x + st <= x1 + .01; x += st, cc++) {
     const X = x + st / 2, Y = y + st / 2, box = [x, y, x + st, y + st], AA = A && A[r % A.length], a = AA && (AA[(location.hash.match(/tree(\d)/) || [])[1]] || AA[4]), col = (cc === 0 && it.col0) || (it.rows || ['#4a9a3a'])[r % (it.rows || [0]).length];
     if (!a) { out.push({ z: X + Y, r: box, f: () => { const p = iso(X, Y); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } }); continue; }
-    for (const [k, z] of [['sh', -1e6], ['img', X + Y]]) if (a[k]) { const e = a['_' + k] ||= Object.assign(new Image(), { onload: () => { lastDraw = -1e9; drawSig = NaN; }, src: a[k] }); if (!e.warm) { e.warm = 1; warmUp(e); }
-      out.push({ z, r: box, f: () => { if (!e.naturalWidth) return; const p = iso(X, Y); dimg(e, p.x - a.w * a.ax, p.y - a.w * a.ay, a.w, a.w * e.naturalHeight / e.naturalWidth); } }); }
+    out.push(...treeAt(a, X, Y, box));
   }
   return out;
 }
@@ -433,7 +436,7 @@ draw = (t) => {
   if (TOP) for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
   for (const f of flats) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
-  const list = [...(TOP ? [] : cropCells), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
+  const list = [...(TOP ? [] : cropCells), ...wildOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penRing && L.penRing[f.n]).flatMap(ringSegs)),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: g.r || R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
       ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
