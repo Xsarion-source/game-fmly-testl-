@@ -118,7 +118,7 @@ function gameGround() {   // трава и тропинки — теми же ф
 // ---- земля картинкой: текстура травы плиткой, земля внутри дорожек с неровным краем, по краю — рваная кромка из кустиков (лист g_tufts).
 // Рисуется кусками 256×256 мира один раз и дальше только копируется в кадр (кэш сбрасывается при правке дорожек).
 const GCS = 256, TXS = 512, GCH = new Map(), GFAR = new Map(), GLOW = new Map(), GIMG = {};
-for (const k of ['grass', 'dirt', 'tufts']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
+for (const k of ['grass', 'dirt', 'tufts', 'grass_p', 'grass_a', 'grass_w', 'tufts_p', 'tufts_a', 'dirt_w', 'bank', 'spring']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
 const wcell = (u, v) => [(u / 32 + v / 16) / 2, (v / 16 - u / 32) / 2];
 const isPath = (x, y) => { if (!inG(x, y)) return 0; const k = kind[gi(x, y)]; return k === 1 || k === 2 || k === 5 ? 1 : 0; };
 const lerp2 = (fn, x, y) => { const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (fn(X, Y) * (1 - a) + fn(X + 1, Y) * a) * (1 - b) + (fn(X, Y + 1) * (1 - a) + fn(X + 1, Y + 1) * a) * b; };
@@ -135,17 +135,30 @@ function maskTex(F, n, lo, hi, w, tex, sx = 0, sy = 0, sw = 0) {   // карти
   if (typeof tex === 'string') { g.fillStyle = tex; g.fillRect(0, 0, w, w); } else if (sw) g.drawImage(tex, sx, sy, sw, sw, 0, 0, w, w); else g.drawImage(tex, 0, 0, w, w); return c;
 }
 const TUFT = [[2, 2, 128, 196], [202, 2, 183, 196], [402, 2, 196, 129], [602, 2, 167, 196], [802, 2, 196, 102], [1002, 2, 196, 135]];
-const stamp = (g, x, y, i, w, flip) => { const [sx, sy, sw, sh] = TUFT[i], h = w * sh / sw; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(GIMG.tufts, sx, sy, sw, sh, -w / 2, -h * (i > 3 ? .55 : .95), w, h); g.restore(); };
+const stamp = (g, x, y, i, w, flip) => { const [sx, sy, sw, sh] = TUFT[i], h = w * sh / sw; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(GIMG['tufts_' + gSeas] || GIMG.tufts, sx, sy, sw, sh, -w / 2, -h * (i > 3 ? .55 : .95), w, h); g.restore(); };
+const bank = (g, x, y, i, w, flip, near) => { const [sx, sy, sw, sh, dn] = L.ground.bankR[i], h = w * sh / sw; g.save(); g.translate(x, y); if (flip !== !!dn) g.scale(-1, 1); g.drawImage(GIMG.bank, sx, sy, sw, sh, -w * (near ? .44 : .56), -h * (near ? .3 : .74), w, h); g.restore(); };
+// сезон карты: p — весна, '' — лето, a — осень, w — зима; ссылка #season1…4 или день игры
+const seasKey = () => ['p', '', 'a', 'w'][(hashN('season', 0) || ['spring', 'summer', 'autumn', 'winter'].indexOf(season().id) + 1) - 1] || '';
+let gSeas = null;
+function springDeco(g, ox, oy) {   // остатки снега (первые 4 картинки) и одиночные цветы поверх травы, только на чистом газоне
+  const free = (u, v) => { const [cx, cy] = wcell(u, v), X = Math.floor(cx), Y = Math.floor(cy); return inG(X, Y) && kind[gi(X, Y)] === 0 && !blk[gi(X, Y)] && pathF(u, v) < .05; }, out = [];
+  const RS = L.ground.springR, each = (Q, m, f) => { for (let gy = Math.floor((oy - m) / Q); gy <= (oy + GCS + m) / Q; gy++) for (let gx = Math.floor((ox - m) / Q); gx <= (ox + GCS + m) / Q; gx++) f((gx + .15 + .7 * gh(gx * 5 + 3, gy)) * Q, (gy + .15 + .7 * gh(gx, gy * 5 + 3)) * Q, gh(gx * 3.1 + 7, gy * 2.7 + 5), gx, gy); };
+  const snow = []; each(190, 260, (u, v, h, gx, gy) => { const i = Math.floor(gh(gx * 9, gy) * 4), k = .75 + .4 * gh(gy, gx * 3), w = RS[i][4] * k; if (h <= .5 && ![[0, 0], [-.55, 0], [.55, 0], [0, -.35], [0, .35], [-.35, -.2], [.35, .2], [-.35, .2], [.35, -.2]].some(([a, b]) => !free(u + a * w, v + b * w))) snow.push([u, v, i, k, w]); });
+  for (const [u, v, i, k, w] of snow) out.push([u, v + w * .15, i, k]);
+  each(74, 60, (u, v, h, gx, gy) => { const d = lerp2(gh, u / 260 + 40, v / 150 + 9), q = gh(gx * 4 + 1, gy * 6), n = gh(gx + 2, gy * 7); if (h > .12 + .6 * d || !free(u, v) || snow.some(s => Math.abs(s[0] - u) < s[4] * .5 + 12 && Math.abs(s[1] - v + 6) < s[4] * .3 + 12)) return;
+    out.push([u, v, 4 + 4 * Math.floor(q * 3) + (n < .3 ? 0 : n < .6 ? 1 : n < .82 ? 2 : 3), .9 + .25 * gh(gy, gx)]); });   // один, один, два, три
+  out.sort((p, q) => p[1] - q[1]); for (const [u, v, i, k] of out) { const [sx, sy, sw, sh, w0, ax, ay] = RS[i], w = w0 * k, h = w * sh / sw; g.drawImage(GIMG.spring, sx, sy, sw, sh, u - w * ax, v - h * ay, w, h); }
+}
 function groundChunk(ix, iy, res) {
   const w = GCS * res, cv2 = offc(w), g = cv2.getContext('2d'), ox = ix * GCS, oy = iy * GCS, all = () => g.setTransform(1, 0, 0, 1, 0, 0), wld = () => g.setTransform(res, 0, 0, res, -ox * res, -oy * res);
   g.imageSmoothingQuality = 'high'; wld();
   const a = iso(X0, Y0), b = iso(X1, Y0), c = iso(X1, Y1), d = iso(X0, Y1);
   g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.closePath(); g.clip();
-  const tk = GIMG.grass.naturalWidth / TXS, tx = (ox - Math.floor(ox / TXS) * TXS) * tk, ty = (oy - Math.floor(oy / TXS) * TXS) * tk, dk = GIMG.dirt.naturalWidth / TXS;   // своя четверть плитки 512
-  g.drawImage(GIMG.grass, tx, ty, GCS * tk, GCS * tk, ox, oy, GCS, GCS);
+  const tk = GIMG.grass.naturalWidth / TXS, tx = (ox - Math.floor(ox / TXS) * TXS) * tk, ty = (oy - Math.floor(oy / TXS) * TXS) * tk, DR = GIMG['dirt_' + gSeas] || GIMG.dirt, dk = DR.naturalWidth / TXS;   // своя четверть плитки 512
+  const spr = gSeas === 'p', win = gSeas === 'w', GR = GIMG['grass_' + gSeas] || GIMG.grass, SP = { p: ['196,214,84', '92,158,56'], a: ['206,178,96', '112,116,44'], w: ['255,255,255', '176,202,228'] }[gSeas] || ['196,214,84', '44,104,34']; g.drawImage(GR, tx, ty, GCS * tk, GCS * tk, ox, oy, GCS, GCS);
   const S = 210;   // крупные мягкие пятна поверх плитки — чтобы не был виден повтор
   for (let gy = Math.floor((oy - S * 2) / S); gy <= (oy + GCS + S * 2) / S; gy++) for (let gx = Math.floor((ox - S * 2) / S); gx <= (ox + GCS + S * 2) / S; gx++) {
-    const px = (gx + gh(gx, gy * 2)) * S, py = (gy + gh(gx * 2, gy)) * S, r = S * (.8 + .8 * gh(gx * 7, gy * 3)), col = gh(gx * 11, gy * 13) > .5 ? '196,214,84' : '44,104,34';
+    const px = (gx + gh(gx, gy * 2)) * S, py = (gy + gh(gx * 2, gy)) * S, r = S * (.8 + .8 * gh(gx * 7, gy * 3)), col = gh(gx * 11, gy * 13) > .5 ? SP[0] : SP[1];
     g.save(); g.translate(px, py); g.scale(1, .55); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${col},.2)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
   }
   const grass0 = gtmp('g0', w); grass0.getContext('2d').drawImage(cv2, 0, 0);
@@ -154,23 +167,24 @@ function groundChunk(ix, iy, res) {
     for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys) && !any; y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) if (isPath(x, y)) { any = true; break; } }
   if (any) { any = false; F = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if ((F[j * n + i] = pathF(ox + (i + .5) * GCS / n, oy + (j + .5) * GCS / n)) > .2) any = true; }
   if (any) {
-    all(); g.drawImage(maskTex(F, n, .44, .5, w, GIMG.dirt, tx / tk * dk, ty / tk * dk, GCS * dk), 0, 0); wld();
+    all(); g.drawImage(maskTex(F, n, .44, .5, w, DR, tx / tk * dk, ty / tk * dk, GCS * dk), 0, 0); wld();
     // сплошная кромка: идём по границам клеток «дорожка — трава» и ставим мелкие кустики вплотную по линии края
-    const ed = [], M = 50, cs = [[ox - M, oy - M], [ox + GCS + M, oy - M], [ox - M, oy + GCS + M], [ox + GCS + M, oy + GCS + M]].map(q => wcell(...q)), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
+    const ed = [], M = win ? 64 : 50, NE = win ? 1 : 7, cs = [[ox - M, oy - M], [ox + GCS + M, oy - M], [ox - M, oy + GCS + M], [ox + GCS + M, oy + GCS + M]].map(q => wcell(...q)), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
     for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) {
       if (!isPath(x, y)) continue; const c0 = iso(x + .5, y + .5); if (c0.x < ox - M - 40 || c0.x > ox + GCS + M + 40 || c0.y < oy - M - 20 || c0.y > oy + GCS + M + 20) continue;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!isPath(x + dx, y + dy) && inG(x + dx, y + dy) && kind[gi(x + dx, y + dy)] === 0) for (let k = 0; k < 7; k++) {
-        const h = gh(x * 7 + k, y * 5 + dx * 3 + dy), t = (k + h) / 7 - .5, at = s => iso(x + .5 + dx * (.5 + s) + dy * t, y + .5 + dy * (.5 + s) + dx * t);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!isPath(x + dx, y + dy) && inG(x + dx, y + dy) && kind[gi(x + dx, y + dy)] === 0) for (let k = 0; k < NE; k++) {
+        const h = gh(x * 7 + k, y * 5 + dx * 3 + dy), t = win ? (h - .5) * .5 : (k + h) / NE - .5, at = s => iso(x + .5 + dx * (.5 + s) + dy * t, y + .5 + dy * (.5 + s) + dx * t);
         let lo = -1, hi = .5, q = at(lo); if (pathF(q.x, q.y) < .5) continue;
         for (let n2 = 0; n2 < 7; n2++) { const m = (lo + hi) / 2; q = at(m); if (pathF(q.x, q.y) > .5) lo = m; else hi = m; }
+        if (win) { q = at(hi); const near = dx + dy > 0; ed.push([q.x, q.y, (near ? 17 : 0) + Math.floor(((dx ? y : x) * .618 + 999 + gh((dx ? x : y) * 3 + dx, 7 + dy)) % 1 * (near ? 19 : 17)), (near ? 44 : 42) + 14 * gh(x + k * 3, y), dy !== 0, near]); continue; }   // сугробы: дальний ряд стоит за краем, ближний — перед ним; вдоль другой оси — зеркально; шаг .618 по листу — соседи всегда разные
         q = at(hi + .06 + .08 * h); ed.push([q.x, q.y, gh(k, x + y * 3) < .75 ? 5 : 4, 17 + 9 * gh(x + k * 3, y), h > .5]);
       }
     }
     ed.sort((p, q) => p[1] - q[1]);
-    const fr = gtmp('fr', w), f2 = fr.getContext('2d'); f2.imageSmoothingQuality = 'high'; f2.setTransform(res, 0, 0, res, -ox * res, -oy * res); for (const e of ed) stamp(f2, ...e);
-    const sd = gtmp('sd', w), s2 = sd.getContext('2d'); s2.drawImage(fr, 0, 0); s2.globalCompositeOperation = 'source-in'; s2.fillStyle = '#6b4420'; s2.fillRect(0, 0, w, w);   // короткая тень кромки на землю
-    all(); g.globalAlpha = .4; g.drawImage(sd, 1.5 * res, 3 * res); g.globalAlpha = 1; g.drawImage(fr, 0, 0);
-    g.drawImage(maskTex(F.map(q => 1 - q), n, .6, .85, w, grass0), 0, 0); wld();   // внутрь газона кромка сходит на нет
+    const fr = gtmp('fr', w), f2 = fr.getContext('2d'); f2.imageSmoothingQuality = 'high'; f2.setTransform(res, 0, 0, res, -ox * res, -oy * res); for (const e of ed) (win ? bank : stamp)(f2, ...e);
+    const sd = gtmp('sd', w), s2 = sd.getContext('2d'); if (win) { s2.setTransform(res, 0, 0, res, (3 - ox) * res, (2.5 - oy) * res); for (const e of ed) bank(s2, ...e); s2.setTransform(1, 0, 0, 1, 0, 0); s2.globalCompositeOperation = 'destination-in'; s2.drawImage(maskTex(F, n, .44, .5, w, '#000'), 0, 0); } else s2.drawImage(fr, 0, 0); s2.globalCompositeOperation = 'source-in'; s2.fillStyle = win ? '#4a3a34' : '#6b4420'; s2.fillRect(0, 0, w, w);   // короткая тень кромки на землю
+    all(); g.globalAlpha = .4; g.drawImage(sd, win ? 0 : 1.5 * res, win ? 0 : 3 * res); g.globalAlpha = 1; g.drawImage(fr, 0, 0);
+    if (!win) g.drawImage(maskTex(F.map(q => 1 - q), n, .6, .85, w, grass0), 0, 0); wld();   // внутрь газона кромка сходит на нет
   }
   const Q = 74, tf = [];
   for (let gy = Math.floor((oy - 90) / Q); gy <= (oy + GCS + 90) / Q; gy++) for (let gx = Math.floor((ox - 90) / Q); gx <= (ox + GCS + 90) / Q; gx++) {
@@ -178,7 +192,8 @@ function groundChunk(ix, iy, res) {
     const [cx, cy] = wcell(u, v), X = Math.floor(cx), Y = Math.floor(cy); if (!inG(X, Y) || kind[gi(X, Y)] !== 0 || blk[gi(X, Y)]) continue;
     const q = gh(gx * 8, gy * 3), i = q < .4 ? 0 : q < .68 ? 1 : q < .88 ? 2 : 3; tf.push([u, v, i, [15, 24, 34, 24][i] * (.85 + .3 * gh(gy, gx)), h * 100 % 1 > .5]);
   }
-  tf.sort((p, q) => p[1] - q[1]); for (const e of tf) stamp(g, ...e);
+  tf.sort((p, q) => p[1] - q[1]); if (!win) for (const e of tf) stamp(g, ...e);
+  if (spr) springDeco(g, ox, oy);
   return cv2;
 }
 // картинка в кадр без «лесенки»: телефон сжимает крупную картинку за один шаг и теряет края — берём заранее уменьшенную копию (шаг √2), ближайшую к размеру на экране
@@ -201,7 +216,8 @@ const CORE = (() => { const o = [1e9, 1e9, -1e9, -1e9]; for (const i of L.items)
 let gSig = NaN, gStill = 0, gLeft = null;
 const chunkOn = (ix, iy, B = REG) => { const h = GCS / 2, [cx, cy] = wcell(ix * GCS + h, iy * GCS + h), m = (h / 32 + h / 16) / 2 + .1; return cx > B[0] - m && cx < B[2] + m && cy > B[1] - m && cy < B[3] + m; };
 function newGround() {
-  if (!GIMG.grass.naturalWidth || !GIMG.dirt.naturalWidth || !GIMG.tufts.naturalWidth) return;
+  if (Object.values(GIMG).some(im => !im.naturalWidth)) return;
+  const sk = seasKey(); if (sk !== gSeas) { gSeas = sk; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; }   // сменился сезон — земля печётся заново
   const V = viewRect(0), z = zoom * dpr, hi = z >= 1.3, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
   const now = performance.now(), sig = cam.x * 7.13 + cam.y * 3.31 + zoom * 977; if (sig !== gSig) { gSig = sig; gStill = now; } const still = now - gStill > 140 && !pointers.size;
   const id = (ix, iy, r) => ix + ',' + iy + ',' + r, bake = (ix, iy, r) => { const c = groundChunk(ix, iy, r); GCH.set(id(ix, iy, r), c); return c; };
@@ -408,8 +424,9 @@ const treeAt = (a, X, Y, box) => [['sh', -1e6], ['img', X + Y]].filter(([k]) => 
   return { z, r: box, f: () => { if (!e.naturalWidth) return; const p = iso(X, Y); dimg(e, p.x - a.w * a.ax, p.y - a.w * a.ay, a.w, a.w * e.naturalHeight / e.naturalWidth); } }; });
 function gridOf(it) {
   const [x0, y0, x1, y1] = R(it), st = it.step || 2, out = [], A = L.treeArt && L.treeArt[it.n]; let r = 0;
+  if (A && A[0].sh) out.push(...treeAt(A[0].sh, x0 + st / 2, y0 + st / 2, [x0, y0, x1, y1]));   // общая тень всей посадки, якорь — первое место
   for (let y = y0; y + st <= y1 + .01; y += st, r++) for (let x = x0, cc = 0; x + st <= x1 + .01; x += st, cc++) {
-    const X = x + st / 2, Y = y + st / 2, box = [x, y, x + st, y + st], AA = A && A[r % A.length], a = AA && (AA[(location.hash.match(/tree(\d)/) || [])[1]] || AA[4]), col = (cc === 0 && it.col0) || (it.rows || ['#4a9a3a'])[r % (it.rows || [0]).length];
+    const X = x + st / 2, Y = y + st / 2, box = [x, y, x + st, y + st], AA = A && A[r % A.length], a = AA && (AA.mix ? AA.mix[cc % AA.mix.length] : AA[(location.hash.match(/tree(\d)/) || [])[1]] || AA[4]), col = (cc === 0 && it.col0) || (it.rows || ['#4a9a3a'])[r % (it.rows || [0]).length];
     if (!a) { out.push({ z: X + Y, r: box, f: () => { const p = iso(X, Y); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } }); continue; }
     out.push(...treeAt(a, X, Y, box));
   }
