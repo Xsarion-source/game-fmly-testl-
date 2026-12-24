@@ -827,10 +827,42 @@
   #shelf .more img.ic { width: 34px; height: 34px; }
   #need { margin: 8px 10px 0; }
   #fairBtn, #goalBtn, #truckBtn { right: 8px; border-radius: 16px; width: 50px; height: 50px; background: linear-gradient(#fffaf0, #f6e2b0); border: 2px solid #c99a62; }
-  #fairBtn { top: calc(132px + env(safe-area-inset-top)); } #goalBtn { top: calc(132px + env(safe-area-inset-top)); } #goalBtn.low { top: calc(198px + env(safe-area-inset-top)); }
+  #fairBtn, #goalBtn { top: calc(var(--sb, 132px) + env(safe-area-inset-top)); } #goalBtn.low { top: calc(var(--sb, 132px) + 66px + env(safe-area-inset-top)); }   /* --sb — верх столбика кнопок */
   #fairBtn .glow { border-radius: 16px; }
   #actions .arow { padding: 8px 6px; border-radius: 22px; background: linear-gradient(#d9a868, #b8834d); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 4px 0 #7a4a2a, 0 6px 12px rgba(0,0,0,.25); }
   .act { border-radius: 16px; background: linear-gradient(#fffaf0, #f6e2b0); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  /* ===== Телефон на боку (body.land, ставит resize): одна доска сверху, кнопки столбиком справа, ярмарка и цели слева, окна — панелью справа ===== */
+  .land { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --pw: calc(min(58vw, 520px) + var(--sr)); }
+  .land #hud { --sb: 70px; padding: calc(6px + env(safe-area-inset-top)) calc(8px + var(--sr)) 0 calc(8px + var(--sl)); }
+  .land #hud .hudrow { height: 50px; padding: 0 6px; border-radius: 16px; }
+  .land #profileBtn { width: 40px; height: 40px; line-height: 36px; }
+  .land #sunbox { flex: none; width: 160px; height: 42px; margin-left: 4px; } .land #sunbox svg { top: -6px; } .land #phase { font-size: 10px; }
+  .land #coins.pill, .land #menuBtn { height: 36px; line-height: 36px; } .land #menuBtn { width: 36px; }
+  .land #shelf { flex: 1; min-width: 0; height: 44px; margin: 0; border-radius: 12px; box-shadow: inset 0 3px 5px rgba(120,80,40,.35); }
+  .land #inv { padding-top: 2px; } .land #shelf .more { top: 2px; right: 3px; }
+  .land #need { margin: 10px 0 0 64px; }
+  .land #fairBtn, .land #goalBtn, .land #truckBtn { right: auto; left: calc(10px + var(--sl)); }
+  .land #actions { left: calc(70px + var(--sl)); right: 0; top: calc(62px + env(safe-area-inset-top)); padding: 0 calc(90px + var(--sr)) 10px 0; justify-content: flex-end; }
+  .land #actions .arow { position: absolute; right: calc(8px + var(--sr)); top: 0; bottom: 8px; margin: auto 0; height: max-content; flex-direction: column; gap: 6px !important; padding: 7px; border-radius: 20px; }
+  .land .act { --s: min(56px, calc((var(--ch, 390px) - 88px - (var(--n, 5) - 1) * 6px) / var(--n, 5))); width: 56px; font-size: clamp(8.5px, calc(var(--s) * .19), 9.5px); line-height: 1; } .land .act span { font-size: min(21px, calc(var(--s) * .44)); line-height: 1; margin-bottom: 0; }
+  .land #plantAll .chev, .land #bakeBtn .chev { top: 50%; left: -17px; transform: translateY(-50%) rotate(-90deg); font-size: 9px; }
+  .land #plantAll .pr { top: -7px; right: -4px; font-size: 10.5px; white-space: nowrap; }
+  .land #seedTray, .land #prodPop { width: 100%; max-width: 440px; margin: 0; align-self: flex-end; animation-name: landIn; }
+  .land #actions:has(#seedTray.show, #prodPop.show) :is(#dayBtn, #restBtn) { display: none !important; }   /* открыта полоска — кнопка дня не прыгает вверх, а ждёт */
+  .land #dayBtn, .land #restBtn { flex: none; margin-bottom: 0; } .land #tutBar { margin: 0; max-width: 460px; font-size: 13px; padding: 6px 10px; }
+  .land .act.tut-pulse::after { content: '▶'; left: -36px; top: 50%; transform: translateY(-50%); animation-name: tutl; } @keyframes tutl { to { left: -28px; } }
+  .land #goalBtn.tut-pulse::after { content: '◀'; left: 62px; top: 50%; transform: translateY(-50%); animation-name: tutr; } @keyframes tutr { to { left: 54px; } }
+  .land #toast { left: calc(50% - 10px); max-width: min(440px, calc(100% - 190px)); }
+  .land #overlay { justify-content: flex-end; background: rgba(10,15,35,.32); }
+  .land #overlay.show ~ #toast { left: calc((100vw - var(--pw)) / 2); max-width: calc(100vw - var(--pw) - 24px); }
+  .land #sheet { width: var(--pw); max-width: none; height: 100%; border-radius: 20px 0 0 20px; padding-right: calc(14px + var(--sr)); animation-name: landIn; }
+  .land .sh-head { border-radius: 20px 0 0 0; } .land .sh-grab { display: none; } .land .sh-head.titled { min-height: 46px; }
+  .land #sheetTitle { left: calc(100vw - var(--pw) / 2 - var(--sr) / 2); top: 4px; bottom: auto; max-width: calc(var(--pw) - 80px); animation-name: ribIn; }
+  .land #sheetTitle .rib { font-size: 16px; padding: 5px 22px 6px; } .land #sheetTitle .rib.long { font-size: 14px; padding: 6px 20px 7px; }
+  @keyframes landIn { from { transform: translateX(100%); } to { transform: none; } }
+  @keyframes ribIn { from { transform: translateX(calc(-50% + var(--pw))); } to { transform: translateX(-50%); } }
+  .land #infoBox, .land #lvlUp { padding: 10px; } .land #infoBox > div, .land .lu-card { max-height: 100%; overflow-y: auto; } .land .lu-card { max-width: 420px; padding: 10px 16px 12px; }
+  .land .lu-star { font-size: 46px; } .land .lu-n { font-size: 34px; } .land .lu-t { margin: 0 0 6px; }
 </style>
 </head>
 <body>
@@ -1882,7 +1914,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-19.296';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-24.297';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3279,7 +3311,7 @@ function renderTruckBtn() {
   const b = $('truckBtn'); if (!b) return;
   if (!truckOn() || !S.truck.c) { b.style.display = 'none'; return; }
   const d = S.truck.c.due - S.day, above = 1 + ($('fairBtn').style.display !== 'none' ? 1 : 0);
-  b.style.display = 'flex'; b.style.top = `calc(${132 + 66 * above}px + env(safe-area-inset-top))`;
+  b.style.display = 'flex'; b.style.top = `calc(var(--sb, 132px) + ${66 * above}px + env(safe-area-inset-top))`;
   b.innerHTML = `<img src="${TRUCK_SRC.front_loaded}" alt=""><small>${d <= 0 ? 'сегодня' : d === 1 ? 'завтра' : d + ' дн.'}</small>`;
   b.classList.toggle('hot', d <= 1 && !truckDone());
 }
@@ -3903,11 +3935,11 @@ function toggleProdPop(on = !prodPopOn) {   // полоска цехов — к�
   prodPopOn = on; const el = $('prodPop'), btn = $('bakeBtn');
   btn.classList.toggle('open', on); const ch = btn.querySelector('.chev'); if (ch) ch.textContent = on ? '▼' : '▲';
   if (!on) {
-    el.style.transition = 'transform .18s ease-in, opacity .18s'; el.style.transform = 'translateY(110%)'; el.style.opacity = '0';
+    el.style.transition = 'transform .18s ease-in, opacity .18s'; el.style.transform = LAND ? 'translateX(60%)' : 'translateY(110%)'; el.style.opacity = '0';
     setTimeout(() => { if (!prodPopOn) el.classList.remove('show'); el.style.transition = el.style.transform = el.style.opacity = ''; }, 180);
     return;
   }
-  closeTray();
+  closeTray(); if (LAND) placeToast();
   el.style.transition = el.style.transform = el.style.opacity = '';
   el.innerHTML = '<div class="grab"></div><div class="row">' + prodList().map(n => `<button onclick="toggleProdPop(false); goProd('${n.k}')"><span class="pe">${n.ico()}</span><small>${n.name()}</small>${n.ready() ? '<i class="pb ok">✔</i>' : n.idle() ? '<i class="pb">!</i>' : ''}</button>`).join('') + '</div>';
   el.classList.add('show');
@@ -7965,7 +7997,15 @@ const lift = (x, y, z) => { const p = iso(x, y); return { x: p.x, y: p.y - z }; 
 
 // Планшет и компьютер: вся ферма целиком помещается на экран (с запасом под верхние и нижние кнопки)
 const WORLD = { x0: -(H - 4) * TW / 2, x1: (W - 5) * TW / 2 + 40, y0: -60, y1: (W - 5 + H) * TH / 2 };   // ферма с мельницей; дальний лес справа в кадр не берём   // слева — пустой конец дороги, его можно обрезать
-let tablet = false;
+let tablet = false, LAND = false;   // LAND — телефон на боку: своя раскладка кнопок и окон (стили .land)
+const landMq = matchMedia('(orientation: landscape) and (max-height: 540px) and (min-width: 560px)');
+function setLand() {
+  $('stage').style.setProperty('--ch', ch + 'px');
+  if (LAND === landMq.matches) return;
+  LAND = landMq.matches; document.body.classList.toggle('land', LAND);
+  if (LAND) document.querySelector('.hudrow').insertBefore($('shelf'), document.querySelector('.hudrow .hr')); else document.querySelector('.hudrow').after($('shelf'));   // полка товаров — внутри доски
+  shelfFade(); if ($('toast').classList.contains('show')) placeToast();
+}
 const fitZoom = () => Math.max(0.5, Math.min(1.6, (cw - 150) / (WORLD.x1 - WORLD.x0), (ch - 240) / (WORLD.y1 - WORLD.y0)));
 function centerCam() { cam.x = (WORLD.x0 + WORLD.x1) / 2 + 40 / zoom; cam.y = (WORLD.y0 + WORLD.y1) / 2 - 10 / zoom; }
 function resize() {
@@ -7973,8 +8013,9 @@ function resize() {
   cw = Math.max(1, r.width); ch = Math.max(1, r.height);
   dpr = Math.min(LOWRES ? 1 : ECO ? 1.5 : 2, window.devicePixelRatio || 1);   // низкая чёткость — опыт: греется ли телефон от количества точек
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  const wasTablet = tablet; tablet = cw >= 700;
-  if (!userZoom) zoom = tablet ? nearLv(fitZoom(), true) : nearLv(Math.max(0.55, Math.min(1.2, Math.max(cw / 700, ch / 1080))));   // сразу на ступени
+  setLand();
+  const wasTablet = tablet; tablet = cw >= 700 && !LAND;
+  if (!userZoom) zoom = tablet ? nearLv(fitZoom(), true) : nearLv(Math.max(0.55, Math.min(1.2, LAND ? Math.max(ch / 700, cw / 1080) : Math.max(cw / 700, ch / 1080))));   // сразу на ступени
   if (tablet && (!wasTablet || !userZoom)) centerCam();
   clampCam();
 }
@@ -16032,6 +16073,11 @@ function prestigeInfo() {
 // подсказка висит тем дольше, чем она длиннее (≈ время прочитать), тап — закрыть сразу
 function placeToast() {   // над кнопками; если открыто меню — над его краем, а если меню почти во весь экран — у самого верха
   const t = $('toast');
+  if (LAND) {   // на боку кнопки справа — подсказка внизу, над кнопкой нового дня и заданием обучения
+    const top = $('overlay').classList.contains('show') ? innerHeight : ['tutBar', 'dayBtn', 'restBtn'].map($).filter(b => b?.offsetParent).reduce((m, b) => Math.min(m, b.getBoundingClientRect().top), innerHeight);
+    if (top === innerHeight && (trayOpen || prodPopOn) && !$('overlay').classList.contains('show')) { t.style.bottom = 'auto'; t.style.top = 'calc(66px + env(safe-area-inset-top))'; return; }   // полоска семян или цехов — подсказка под доской
+    t.style.top = 'auto'; t.style.bottom = `calc(${Math.round(innerHeight - top + 12)}px + ${top === innerHeight ? 'env(safe-area-inset-bottom)' : '0px'})`; return;
+  }
   let top = [...$('actions').querySelectorAll('button')].filter(b => b.offsetParent).reduce((m, b) => Math.min(m, b.getBoundingClientRect().top), innerHeight);
   if ($('tutBar')) top = Math.min(top, $('tutBar').getBoundingClientRect().top);   // в обучении — над плашкой задания
   if ($('overlay').classList.contains('show')) top = Math.min(top, $('sheet').offsetTop);   // offsetTop — без учёта анимации выезда меню
@@ -16091,7 +16137,7 @@ function decorateSheet() {
   const row = head.lastChild, first = sh.firstElementChild;
   const T = $('sheetTitle');
   if (first && first.tagName === 'H2') {
-    const opening = (sh.getAnimations?.() || []).some(a => a.animationName === 'up' && a.playState === 'running');
+    const opening = (sh.getAnimations?.() || []).some(a => (a.animationName === 'up' || a.animationName === 'landIn') && a.playState === 'running');
     T.style.animation = opening ? '' : 'none';
     T.innerHTML = `<div class="rib${first.textContent.trim().length > 19 ? ' long' : ''}">${first.innerHTML}</div>`; T.classList.add('show');
     first.remove(); row.innerHTML = '<span class="sp"></span>'; head.classList.add('titled');
@@ -16110,20 +16156,22 @@ function decorateSheet() {
 // и не по лентам, которые листаются вбок (портреты помощников, семена) — их можно листать, не боясь закрыть окно
 const hScroller = t => { for (let e = t; e && e !== document.body; e = e.parentElement) { if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; } return false; };
 { const sh = $('sheet'); let y0 = null, x0 = 0, dy = 0, fromHead = false, dir = null;
-  const start = (y, t, x = 0) => { fromHead = !!t.closest?.('.sh-head'); if (!fromHead && (sh.scrollTop > 0 || hScroller(t))) { y0 = null; return; } y0 = y; x0 = x; dy = 0; dir = null; };
-  const move = (y, e, x = x0) => { if (y0 == null) return; dy = y - y0;
-    if (!dir && Math.hypot(x - x0, dy) > 10) dir = dy > Math.abs(x - x0) * 1.5 ? 'v' : 'h';   // направление решается один раз
+  // на боку окно — панель справа: закрывается свайпом вправо (d — путь вдоль закрытия, k — поперёк)
+  const shift = d => { sh.style.transform = LAND ? `translateX(${d}px)` : `translateY(${d}px)`; $('sheetTitle').style.transform = LAND ? `translateX(calc(-50% + ${d}px))` : `translate(-50%, ${d}px)`; };
+  const start = (y, t, x = 0) => { fromHead = !!t.closest?.('.sh-head'); if (!fromHead && ((!LAND && sh.scrollTop > 0) || (LAND && t.closest?.('input, textarea, canvas')) || hScroller(t))) { y0 = null; return; } y0 = y; x0 = x; dy = 0; dir = null; };
+  const move = (y, e, x = x0) => { if (y0 == null) return; dy = LAND ? x - x0 : y - y0; const k = LAND ? y - y0 : x - x0;
+    if (!dir && Math.hypot(k, dy) > 10) dir = dy > Math.abs(k) * 1.5 ? 'v' : 'h';   // направление решается один раз
     if (dir === 'h') { y0 = null; sh.style.transform = ''; return; }
-    if (dy <= 0 && !fromHead) { y0 = null; sh.style.transform = ''; return; }
+    if (dy <= 0 && !fromHead && (!LAND || dir)) { y0 = null; sh.classList.remove('drag'); sh.style.transform = $('sheetTitle').style.transform = ''; return; }
     if (dir !== 'v') return;
-    if (dy > 6) { sh.classList.add('drag'); sh.style.transform = $('sheetTitle').style.transform = `translateY(${Math.max(0, dy)}px)`; $('sheetTitle').style.transform = `translate(-50%, ${Math.max(0, dy)}px)`; e.cancelable && e.preventDefault(); } };
+    if (dy > 6) { sh.classList.add('drag'); shift(Math.max(0, dy)); e.cancelable && e.preventDefault(); } };
   const end = () => { if (y0 == null) return; y0 = null; sh.classList.remove('drag');
-    if (dy > 90) { sh.style.transition = 'transform .18s'; sh.style.transform = 'translateY(110%)'; $('sheetTitle').style.opacity = 0; setTimeout(() => { sh.style.transition = ''; sh.style.transform = ''; $('sheetTitle').style.transform = ''; $('sheetTitle').style.opacity = ''; closeNight(); }, 170); }
+    if (dy > 90) { sh.style.transition = 'transform .18s'; sh.style.transform = LAND ? 'translateX(110%)' : 'translateY(110%)'; $('sheetTitle').style.opacity = 0; setTimeout(() => { sh.style.transition = ''; sh.style.transform = ''; $('sheetTitle').style.transform = ''; $('sheetTitle').style.opacity = ''; closeNight(); }, 170); }
     else { sh.style.transition = 'transform .15s'; sh.style.transform = ''; $('sheetTitle').style.transform = ''; setTimeout(() => sh.style.transition = '', 160); } };
   sh.addEventListener('touchstart', e => start(e.touches[0].clientY, e.target, e.touches[0].clientX), { passive: true });
   sh.addEventListener('touchmove', e => move(e.touches[0].clientY, e, e.touches[0].clientX), { passive: false });
   sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
-  sh.addEventListener('mousedown', e => { if (e.target.closest('.sh-head') && !e.target.closest('button')) { start(e.clientY, e.target); const mm = ev => move(ev.clientY, ev), mu = () => { end(); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); } });
+  sh.addEventListener('mousedown', e => { if (e.target.closest('.sh-head') && !e.target.closest('button')) { start(e.clientY, e.target, e.clientX); const mm = ev => move(ev.clientY, ev, LAND ? ev.clientX : undefined), mu = () => { end(); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); } });
 }
 $('toast').onclick = () => { clearTimeout(toastT); $('toast').classList.remove('show'); };
 
@@ -16195,10 +16243,10 @@ function renderTray() {
   A.disabled = !can;
 }
 function openTray() { toggleProdPop(false); trayOpen = true; if (noSow(S.sel)) { const g = isWinter() ? (S.gh.length ? GH_CROPS.find(id => S.unlocked.includes(id) && !noSow(id)) : null) : CROPS.find(c => S.unlocked.includes(c.id) && !noSow(c.id) && !GH_CROPS.includes(c.id))?.id; if (g) S.sel = g; }   // не сезон — сразу то, что сейчас сеют (зимой — теплица)
-  trayTab = S.up.grove && (groveIn(Math.floor(P.x), Math.floor(P.y)) || CROP[S.sel]?.fl) ? 'fl' : 'field'; trayRowKey = ''; $('seedTray').style.transform = ''; $('seedTray').classList.add('show'); renderSeedBtn(); const row = $('seedTray').querySelector('.row'), r = row.querySelector('.sd.sel'); if (r) row.scrollLeft = r.offsetLeft - row.clientWidth / 2 + r.offsetWidth / 2; }
+  trayTab = S.up.grove && (groveIn(Math.floor(P.x), Math.floor(P.y)) || CROP[S.sel]?.fl) ? 'fl' : 'field'; trayRowKey = ''; $('seedTray').style.transform = ''; $('seedTray').classList.add('show'); if (LAND) placeToast(); renderSeedBtn(); const row = $('seedTray').querySelector('.row'), r = row.querySelector('.sd.sel'); if (r) row.scrollLeft = r.offsetLeft - row.clientWidth / 2 + r.offsetWidth / 2; }
 function closeTray() {
   if (!trayOpen) return; trayOpen = false; renderSeedBtn();
-  const T = $('seedTray'); T.style.transition = 'transform .18s ease-in, opacity .18s'; T.style.transform = 'translateY(110%)'; T.style.opacity = '0';
+  const T = $('seedTray'); T.style.transition = 'transform .18s ease-in, opacity .18s'; T.style.transform = LAND ? 'translateX(60%)' : 'translateY(110%)'; T.style.opacity = '0';
   setTimeout(() => { if (!trayOpen) T.classList.remove('show'); T.style.transition = T.style.transform = T.style.opacity = ''; }, 180);
 }
 const WINTER_FLOWERS = '❄️ Зимой цветы не растут. Сажать снова можно весной.';
@@ -16336,6 +16384,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-24.297', t: 'Ферма на боку', items: [
+    ['🌾', 'Играй горизонтально', 'Поверни телефон — и ферма займёт почти весь экран. Кнопки действий встанут справа, под большим пальцем, а ярмарка, цели и грузовик — слева.'],
+    ['🏪', 'Окна сбоку', 'Когда телефон на боку, лавка, цеха и другие окна открываются панелью справа, а ферма остаётся на виду. Закрыть окно — тапни по ферме или смахни его вправо.'],
+  ] },
   { v: '2026-12-19.296', t: 'Новые значки', items: [
     ['🎨', 'Значки улучшений', 'У каждого улучшения теперь свой нарисованный значок: домики, амбары, мельница, пасека, холодильник, ресторан, станция, снасти и другие.'],
     ['🐔', 'Животные как на ферме', 'Курица, корова, свинья и овца на значках — такие же, как гуляют по ферме. Появились овца и цыплёнок.'],
