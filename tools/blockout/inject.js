@@ -463,21 +463,8 @@ const LAND = () => innerWidth > innerHeight; zoom = LAND() ? 0.7 : 0.75; userZoo
 addEventListener('resize', () => { if (LAND() && zoom === 0.75) zoom = 0.7; else if (!LAND() && zoom === 0.7) zoom = 0.75; lastDraw = -1e9; });
 cam.x = iso(P.x, P.y).x; cam.y = iso(P.x, P.y).y;
 
-// ---- горизонтальный кадр (прототип 2): одна тонкая верхняя строка, склад — по кнопке, действия столбцом слева, мини-карта справа внизу
-{ const st = document.createElement('style'); st.textContent = `@media (orientation: landscape) and (max-height: 560px) {
-  #hud { padding: calc(1px + env(safe-area-inset-top)) 4px 0 !important; }
-  #hud .hudrow { zoom: .6; }
-  #shelf { display: none !important; }
-  body.shopen #shelf { display: block !important; position: fixed; left: 70px; top: 66px; zoom: .62; z-index: 30; background: rgba(60,40,20,.55); border-radius: 12px; padding: 2px; }
-  #fairBtn, #goalBtn, #truckBtn { transform: scale(.85); transform-origin: 100% 0; }
-  #fairBtn { top: 46px !important; } #goalBtn { top: 100px !important; } #truckBtn { top: 154px !important; }
-  #actions { top: 46px !important; bottom: auto !important; left: 4px !important; right: auto !important; width: auto !important; height: auto !important; }
-  #actions .arow { flex-direction: column; gap: 6px; padding: 5px 3px; transform: scale(.7); transform-origin: 0 0; }
-  #toast, #bnote { display: none !important; }
-}`; document.head.appendChild(st);
-  const bt = document.createElement('button'); bt.textContent = '📦'; bt.id = 'shbtn'; Object.assign(bt.style, { position: 'fixed', left: '52px', top: '2px', width: '44px', height: '34px', border: '2px solid #c98f1c', borderRadius: '10px', background: 'linear-gradient(#ffe27a,#f4a92b)', font: '14px sans-serif', zIndex: 31, display: 'none', padding: 0 });
-  bt.onclick = () => document.body.classList.toggle('shopen'); document.body.appendChild(bt);
-  const sync = () => { bt.style.display = (innerWidth > innerHeight && innerHeight <= 560) ? 'block' : 'none'; }; sync(); addEventListener('resize', sync); }
+// горизонтальная раскладка — из самой игры (body.land, с версии 297); болванка только прячет подсказки
+{ const st = document.createElement('style'); st.textContent = '.land #toast, .land #bnote { display: none !important; }'; document.head.appendChild(st); }
 // ---- правка дорожек: рисовать / стирать (сохраняется в этом браузере)
 const PK = 'blockout-paths', edits = (() => { try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch { return {}; } })();
 const baseKind = new Uint8Array(kind);
