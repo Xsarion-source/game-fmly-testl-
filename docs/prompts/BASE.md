@@ -19,7 +19,7 @@ THE SUN on our farm never moves. It is the same for every object, as in sun.png:
 - The shadow repeats the shape of the object: a post gives a thin strip, an open frame gives an open frame, and something that hangs above the ground gives a shadow a little to the right under it.
 - A tree or a bush gives one dense soft oval. It lies flat on the ground AT THE FOOT OF THE TRUNK, at the height of the roots, and stretches from the roots to the right. The trunk stands on its left end. It is a simple oval, without separate leaves and branches.
 - To the left of the object the ground is clean and empty.
-- The shadow is an even, half-transparent cool grey with soft edges.
+- The shadow is one even, dark, cool navy blue #272F48, 42% opaque, with soft edges. On green grass it looks like a clearly darker green. It is not a pale grey haze and not solid black.
 
 ## color
 COLOUR: clear midday daylight, neutral white balance, like a photo with correct white: as clean as Hay Day, as rich and deep as Warcraft 3. There is no yellow-brown photo filter over the picture.
@@ -65,7 +65,7 @@ THE SHADOW:
 {PARTS}
 - It goes straight to the RIGHT, horizontally across the picture. To the left of the object the ground is empty.
 - It touches the base of the object with no gap. It is darkest right at the base and fades out smoothly towards its outer edge.
-- Colour: cool dark blue-grey, about half transparent, so the green grass of the game will show through it.
+- Colour: dark cool navy blue #272F48, 42% opaque, so the green grass of the game shows through it and looks clearly darker.
 - It lies flat on the ground, behind the object: it never covers the object itself.
 
 THE OBJECT STAYS THE SAME: the same shapes, lines, colours, details and brush strokes, the same size and the same place on the canvas. Laid on top of each other, the two pictures match line for line. The only difference is the new shadow.

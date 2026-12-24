@@ -32,7 +32,7 @@ THE COLOUR
 
 THE LIGHT AND THE SHADOW
 - The sun is on the left and a little above. The left side is lit, the right side is in shade.
-- On the ground lies one simple soft oval, light half-transparent grey, at the foot of the trunk. The trunk stands on its left end and the oval goes straight to the right. To the left of the trunk the ground is empty. A few blades of grass grow at the foot.
+- On the ground lies one simple soft oval, dark cool navy blue #272F48, 42% opaque, at the foot of the trunk. The trunk stands on its left end and the oval goes straight to the right. To the left of the trunk the ground is empty. A few blades of grass grow at the foot.
 
 MISTAKES WE HAD BEFORE, DO NOT REPEAT THEM
 - Single leaves lying far from each other like stickers, with a thick dark outline or a shadow under them.

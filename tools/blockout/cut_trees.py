@@ -1,9 +1,10 @@
-# плодовые деревья: python3 tools/blockout/cut_trees.py — docs/sprites/trees_sapling.webp (0 — саженец), trees_young.webp (1 — молодое), trees_fruit.webp (4 — спелое) → t_<вид><стадия>.webp (дерево) и t_<вид><стадия>_sh.webp (тень с картинки, отдельным слоем: лежит на земле под соседними деревьями); якоря и ширина — trees.json
+# плодовые деревья: python3 tools/blockout/cut_trees.py — docs/sprites/trees_sapling.webp (0 — саженец), trees_young.webp (1 — молодое), trees_bare.webp (2 — без плодов), trees_fruit.webp (4 — спелое) → t_<вид><стадия>.webp (дерево) и t_<вид><стадия>_sh.webp (тень с картинки, отдельным слоем: лежит на земле под соседними деревьями); якоря и ширина — trees.json
 import os, sys, json, numpy as np
 from PIL import Image, ImageFilter
-D = os.path.dirname(os.path.abspath(__file__)); K = .5
+D = os.path.dirname(os.path.abspath(__file__)); K = .5; SHADE = (39, 47, 72, 108)
 # лист, стадия; у вида — четверть листа, середина корней, ширина кроны в клетках карты
 SH = {('trees_fruit', 4): {'apple': (0, 0, (435, 880), 1.5), 'cherry': (1, 0, (1434, 880), 1.32), 'pear': (0, 1, (453, 1850), 1.12), 'peach': (1, 1, (1436, 1852), 1.6)},
+      ('trees_bare', 2): {'apple': (0, 0, (435, 880), 1.5), 'cherry': (1, 0, (1434, 880), 1.32), 'pear': (0, 1, (453, 1850), 1.12), 'peach': (1, 1, (1436, 1852), 1.6)},
       ('trees_young', 1): {'apple': (0, 0, (453, 880), .98), 'cherry': (1, 0, (1437, 878), .86), 'pear': (0, 1, (450, 1842), .74), 'peach': (1, 1, (1440, 1846), 1.06)},
       ('trees_sapling', 0): {'apple': (0, 0, (500, 830), .42), 'cherry': (1, 0, (1500, 830), .52), 'pear': (0, 1, (500, 1830), .42), 'peach': (1, 1, (1500, 1830), .49)},
       # деревья окружения: стадия = сезон (s — лето), все четыре в одном масштабе листа
@@ -20,6 +21,7 @@ for (sheet, st), P in SH.items():
         m = s[..., 3] > (90 if 'wild' not in sheet else 70); col = np.median(s[m], 0).astype('u1')
         for y in np.where(m.any(1))[0]:   # дыра под стволом закрывается ровной тенью
             xs = np.where(m[y])[0]; r = slice(xs[0], xs[-1] + 1); h = body[y, r]; s[y, r][h] = col
+        s[..., 3] = np.clip(s[..., 3] / col[3] * SHADE[3], 0, SHADE[3]); s[..., :3] = SHADE[:3]   # форма тени с картинки, цвет и плотность — одни у всех, как у коровника
         ys, xs = np.where(t[..., 3] > 60); crown = xs.max() - xs.min()
         W = q.shape[1] / crown * cw * 128
         out[f'{n}{st}'] = dict(ax=(rx - x0) / q.shape[1], ay=(ry - y0) / q.shape[1], w=round(W, 1)); print(n, 'крона', crown, 'тень', col, end=' ')
