@@ -51,6 +51,7 @@ for (const it of items) {
 }
 for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const k = kind[gi(x, y)]; if (k === 3 || k === 4) blk[gi(x, y)] = 1; }
 for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) blk[gi(x, y)] = 0;
+for (const [, x, y] of L.wild || []) { const X = Math.floor(x * MS), Y = Math.floor(y * MS); if (inG(X, Y)) blk[gi(X, Y)] = 1; }   // ствол дерева окружения не обходят насквозь
 // блоки на дорожках не стоят; вокруг пустого места — мир: ходить можно по всей сетке, кроме блоков и воды
 // ходьба — по крупным клеткам карты (MS×MS мелких): клетка занята, если занята любая мелкая в ней
 const CX0 = Math.floor(X0 / MS), CY0 = Math.floor(Y0 / MS), CW = Math.ceil(GW / MS), CH = Math.ceil(GH / MS), cbl = new Uint8Array(CW * CH), ckind = new Uint8Array(CW * CH);
@@ -418,7 +419,7 @@ function drawFlat(it) {
 // деревья окружения поодиночке: L.wild — [вид, x, y], картинки L.wildArt
 // сезон — текущий в игре или ссылкой #season1…4 (весна, лето, осень, зима); соседние клёны осенью разных расцветок
 const wildOf = () => { if (!L.wild || TOP) return []; const s = ['p', '', 'a', 'w'][(hashN('season', 0) || ['spring', 'summer', 'autumn', 'winter'].indexOf(season().id) + 1) - 1] || ''; let m = 0;
-  return L.wild.flatMap(([k, mx, my]) => { const X = mx * MS, Y = my * MS, v = k === 'maple' && s === 'a' ? k + 'a' + ['', 2, 3, 1, 4][m++ % 5] : k + s, a = L.wildArt[v] || L.wildArt[k], box = [X - 1, Y - 1, X + 1, Y + 1];
+  return L.wild.flatMap(([k, mx, my]) => { const X = mx * MS, Y = my * MS, v = k === 'maple' && s === 'a' ? k + 'a' + ['', 2, 3, 1, 4][m++ % 5] : k + s, a = L.wildArt[v] || L.wildArt[k], box = [X - .5, Y - .5, X + .5, Y + .5, 1];
     return a === L.wildArt[k] ? treeAt(a, X, Y, box) : [...treeAt(L.wildArt[k], X, Y, box).slice(0, 1), ...treeAt(a, X, Y, box)]; }); };
 const treeAt = (a, X, Y, box) => [['sh', -1e6], ['img', X + Y]].filter(([k]) => a[k]).map(([k, z]) => { const e = a['_' + k] ||= Object.assign(new Image(), { onload: () => { lastDraw = -1e9; drawSig = NaN; }, src: a[k] }); if (!e.warm) { e.warm = 1; warmUp(e); }
   return { z, r: box, f: () => { if (!e.naturalWidth) return; const p = iso(X, Y); dimg(e, p.x - a.w * a.ax, p.y - a.w * a.ay, a.w, a.w * e.naturalHeight / e.naturalWidth); } }; });
@@ -455,7 +456,7 @@ draw = (t) => {
   ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); }
   if (TOP) for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
   for (const f of flats) drawFlat(f);
-  const V = viewRect(160), vis = (r) => { if (TOP) return true; const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
+  const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   const list = [...(TOP ? [] : cropCells), ...wildOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penRing && L.penRing[f.n]).flatMap(ringSegs)),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: g.r || R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
