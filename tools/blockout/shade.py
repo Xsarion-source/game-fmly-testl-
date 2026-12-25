@@ -7,7 +7,7 @@ ONLY = [x for x in sys.argv[1:] if x[0] != '-']   # можно назвать к
 for f in sorted(glob.glob(D + '/*.webp')):
     n = os.path.basename(f)[:-5]
     if ONLY and n not in ONLY: continue
-    if n[:3] in ('gm_', 'gs_') or n[:2] in ('f_', 'g_', 't_') or n in ('pig_puddle',): continue
+    if n[:3] in ('gm_', 'gs_') or n[:2] in ('f_', 'g_', 't_') or n in ('pig_puddle', 'rails'): continue
     a = np.asarray(Image.open(f).convert('RGBA')).astype(float); c, A = a[..., :3], a[..., 3] / 255; L = c @ W
     m = (A > .06) & (A < .8) & (L < 165) & (c.max(-1) - c.min(-1) < 62)            # серое полупрозрачное: стекло светлее, листья и дерево цветнее
     core = nd.binary_opening(m, iterations=2)
