@@ -1,5 +1,5 @@
 // ярмарка крупно: суббота днём (FAIR=1) или будни; TAG — имя файла; LV — этап
-const GAME = 'file://' + (process.env.GAMEF || require('path').resolve(__dirname, '../index.html')), OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
+const GAME = 'file://' + (process.env.GAMEF || require('path').resolve(__dirname, '../index.html')) + '#play', OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: +(process.env.VW || 900), height: +(process.env.VH || 700) }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', e => errs.push(e.message));

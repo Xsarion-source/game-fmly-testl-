@@ -1,6 +1,6 @@
 const RESTO_W1 = 1500;   // RESTO.wage[1]
 // 🍽️ ресторан: покупка ночью, меню настоящими нажатиями, гости едят днём, вечером выручка в кошелёк, утром зарплаты, закрытый — треть
-const GAME = 'file://' + require('path').resolve(__dirname, '../index.html'), OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
+const GAME = 'file://' + require('path').resolve(__dirname, '../index.html') + '#play', OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));

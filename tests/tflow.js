@@ -1,5 +1,5 @@
 // помощник с цветами и другими местами: собирает все созревшие грядки цветов, а не одну ближайшую
-const GAME = 'file://' + require('path').resolve(__dirname, '../index.html'), OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
+const GAME = 'file://' + require('path').resolve(__dirname, '../index.html') + '#play', OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 const { chromium, devices } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();

@@ -1,5 +1,5 @@
 // переходы между зонами настоящими кликами: ферма → сад за домом → ресторан у дороги → склад (прежний шов ресторана и склада ушёл вместе с рестораном)
-const GAME = 'file://' + require('path').resolve(__dirname, '../index.html'), OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
+const GAME = 'file://' + require('path').resolve(__dirname, '../index.html') + '#play', OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 const { chromium } = require('playwright'), fs = require('fs');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 800, height: 700 } });
