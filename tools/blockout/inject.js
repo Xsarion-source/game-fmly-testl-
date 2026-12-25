@@ -313,13 +313,18 @@ function drawSeason(it) {
   ctx.save(); ctx.beginPath(); SE.post.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.clip(); dimg(seImg, X(0), Y(0), 2000 * K, 2000 * K); ctx.restore();   // правая стойка с колокольчиком — перед лотками
   { const gi = GSI[gs[0]], [sx, sy, sz] = SE.sign, v = sz * K; if (gi && gi.naturalWidth) { ctx.save(); ctx.transform(1, .47, 0, 1, X(sx), Y(sy)); dimg(gi, -v / 2, -v / 2, v, v); ctx.restore(); } }
 }
+function clockHands(x, y, r, k) {   // стрелки часов вокзала — по времени дня, как в игре (6:00…22:00); k — наклон стены
+  const hr = 6 + S.t / DAY_LEN * 16, hand = (a, l, w) => { ctx.lineWidth = r * w; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a) * l * r, -Math.cos(a) * l * r); ctx.stroke(); };
+  ctx.save(); ctx.translate(x, y); ctx.transform(.85, .85 * k, 0, 1, 0, 0); ctx.lineCap = 'round'; ctx.strokeStyle = '#33231c';
+  hand(hr % 12 / 12 * Math.PI * 2, .5, .15); hand(hr % 1 * Math.PI * 2, .78, .1); ctx.beginPath(); ctx.arc(0, 0, r * .12, 0, 7); ctx.fillStyle = '#b8862f'; ctx.fill(); ctx.restore();
+}
 function drawBox(it) {
   if (SE && it.n === SE.n && !TOP) { drawSeason(it); return; }
   if (ST && it.n === ST.n && !TOP) { drawStall(it); return; }
   const SPR0 = L.sprites && L.sprites[it.n], HST = SPR0 && SPR0.key ? +((location.hash.match(new RegExp(SPR0.key + '(\\d)')) || [])[1] ?? SPR0.stages.length - 1) : +((location.hash.match(/house([012])/) || [])[1] ?? 2), SPR = SPR0 && SPR0.stages ? Object.assign(SPR0.stages[HST], { span: SPR0.stages[HST].span || SPR0.span, ratio: SPR0.stages[HST].ratio || SPR0.ratio }) : SPR0;   // дом: стадия из ссылки #house0/1/2 (по умолчанию 2)
   if (SPR && !TOP) { if (!SPR.el) { SPR.el = new Image(); SPR.el.src = SPR.img; warmUp(SPR.el); SPR.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (SPR.el.complete && SPR.el.naturalWidth) { const [x0, y0, x1, y1] = R(it), len = x1 - x0, dw = len * 32 / SPR.span, dh = dw * SPR.ratio, S = iso(x1, y1);   // нижний угол основания — на углу (x1, y1)
-      dimg(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.beginPath(); [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)].forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); } const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
+      dimg(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); if (SPR.clocks) for (const [cx, cy, k] of SPR.clocks) clockHands(S.x + (cx - SPR.ax) * dw, S.y + (cy - SPR.ay) * dh, SPR.clockR * dw, k); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.beginPath(); [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)].forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); } const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
   if (TOP) { const [x0, y0, x1, y1] = R(it), hs = hash(it.g || it.n); poly([iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)], ROOF[hs % ROOF.length], '#4a2f22'); const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, m.y + 4); return; }
   const [x0, y0, x1, y1] = R(it), area = (x1 - x0) * (y1 - y0), h = it.g === 'resto' ? 56 : 40 + Math.min(area, 24) * 1.3, hs = hash(it.g || it.n);
   const roof = ROOF[hs % ROOF.length], wall = WALL[(hs >> 3) % WALL.length];
@@ -485,7 +490,8 @@ draw = (t) => {
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
   ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); }
   if (TOP) for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
-  for (const f of flats) drawFlat(f);
+  const up = f => +!!(L.padArt && L.padArt[f.n]);   // площадки и перрон — поверх рельсов
+  for (const f of [...flats].sort((a, b) => up(a) - up(b))) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   const list = [...(TOP ? [] : cropCells), ...wildOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => L.padArt && L.padArt[f.n] && L.padArt[f.n].park).map(f => { const T = L.padArt[f.n].park, r = R(f), x = r[0] + T.at[0], y = r[1] + T.at[1], b = L.items.find(i => i.g === f.g && i.t === 'b');   // машина на площадке — всегда поверх фасада
