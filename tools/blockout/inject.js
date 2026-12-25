@@ -22,9 +22,11 @@ const blk = new Uint8Array(GW * GH), kind = new Uint8Array(GW * GH);   // kind: 
 const gi = (x, y) => (y - Y0) * GW + (x - X0);
 const inG = (x, y) => x >= X0 && y >= Y0 && x < X1 && y < Y1;
 // русло реки: riverC(y) — [середина, половина ширины] в клетках карты; wet(x, y) — на сколько клеток точка внутри воды (меньше нуля — берег), река и озеро одной фигурой
-const riverC = y => { const B = L.bend; let i = 0; while (i < B.length - 2 && B[i + 1][0] <= y) i++; let k = Math.min(1, Math.max(0, (y - B[i][0]) / (B[i + 1][0] - B[i][0]))); k = k * k * (3 - 2 * k); return [B[i][1] + (B[i + 1][1] - B[i][1]) * k, B[i][2] + (B[i + 1][2] - B[i][2]) * k]; };
+const riverC = y => { const B = L.bend, n = B.length; y = Math.min(B[n - 1][0], Math.max(B[0][0], y)); let i = 0; while (i < n - 2 && B[i + 1][0] <= y) i++;
+  const d = (i, m) => i < 1 ? (B[1][m] - B[0][m]) / (B[1][0] - B[0][0]) : i > n - 2 ? (B[n - 1][m] - B[n - 2][m]) / (B[n - 1][0] - B[n - 2][0]) : (B[i + 1][m] - B[i - 1][m]) / (B[i + 1][0] - B[i - 1][0]), h = B[i + 1][0] - B[i][0], t = (y - B[i][0]) / h, a = t * t * t, b = t * t;
+  return [1, 2].map(m => (2 * a - 3 * b + 1) * B[i][m] + (a - 2 * b + t) * h * d(i, m) + (3 * b - 2 * a) * B[i + 1][m] + (a - b) * h * d(i + 1, m)); };   // гладкая кривая без изломов
 const wet = (x, y) => { let a = -9; const E = L.bend[L.bend.length - 1][0]; if (y < E) { const [c, h] = riverC(y), s = (riverC(y + .3)[0] - riverC(y - .3)[0]) / .6; a = (h - Math.abs(x - c)) / Math.hypot(1, s); }
-  const k = L.lake, rx = k.rx / MS, ry = k.ry / MS, u = (x - k.x / MS) / rx, v = (y - k.y / MS) / ry, b = (1 - Math.hypot(u, v)) * Math.min(rx, ry) + .07 * Math.sin(Math.atan2(v, u) * 5 + 1), d = Math.max(0, .7 - Math.abs(a - b)); return Math.max(a, b) + d * d / 2.8; };
+  const k = L.lake, rx = k.rx / MS, ry = k.ry / MS, u = (x - k.x / MS) / rx, v = (y - k.y / MS) / ry, b = (1 - Math.hypot(u, v)) * Math.min(rx, ry) + .3 * Math.sin(Math.atan2(v, u) * 2 + .6) + .16 * Math.sin(Math.atan2(v, u) * 3 + 2), d = Math.max(0, 1.6 - Math.abs(a - b)); return Math.max(a, b) + d * d / 6.4; };
 const [rx0, ry0, rx1, ry1] = L.river, [dx0, dy0, dx1, dy1] = L.road, lk = L.lake;
 for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
   const k = gi(x, y);
@@ -183,22 +185,22 @@ function springDeco(g, ox, oy) {   // остатки снега (первые 4 
 }
 // вода в кусок земли: цвета игры (WATER) — песок, у берега мелко и светло, к середине глубже; по краю — кустики травы
 const hex3 = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-const dropH = y => { const k = Math.min(1, Math.max(0, 1 - (Math.abs(y + 19) - 2.2) / 5)); return 32 + 30 * k * k * (3 - 2 * k); };   // на сколько вода ниже травы (пиксели мира): у моста глубже
+const dropH = (x, y) => { if (y < 18) return 60; const k = Math.min(1, Math.max(0, (Math.hypot((x - 32) * .8, y - 18) - 1.2) / 5.5)); return 60 - 54 * k * k * (3 - 2 * k); };   // на сколько вода ниже травы (пиксели мира): вдоль реки одинаково, у озера берег плавно сходит на нет
 const EARTH = ['#c49a66', '#a87a4a', '#8a6038', '#5c4028'].map(hex3), EARTHW = ['#d8dfe8', '#a89a90', '#80695a', '#584840'].map(hex3);
 function riverBake(g, ox, oy, res, put) {
   const inv = (u, v) => { const [x, y] = wcell(u, v); return [x / MS, y / MS]; }, at = (u, v) => wet(...inv(u, v)); let near = false; for (let j = 0; j <= 4 && !near; j++) for (let i = 0; i <= 4; i++) if (at(ox + i * 64, oy + j * 64) > -1) { near = true; break; } if (!near) return;
   const n = Math.max(64, Math.round(256 * Math.min(2, res))), q0 = 64, W = WATER({ p: 'spring', a: 'autumn', w: 'winter' }[gSeas] || 'summer'), win = gSeas === 'w', wc = W.w.map(hex3), sand = hex3(W.sand), er = win ? EARTHW : EARTH, c = offc(n), x2 = c.getContext('2d'), im = x2.createImageData(n, n), D = im.data, px = GCS / n / 64;
   const SL = .34, GF = new Float32Array((q0 + 1) ** 2), WF = new Float32Array((q0 + 1) ** 2);   // поля считаем редкой сеткой: G — от края травы, W — от края воды (она ниже, поэтому сдвинута по экрану)
-  for (let j = 0; j <= q0; j++) for (let i = 0; i <= q0; i++) { const u = ox + i * GCS / q0, v = oy + j * GCS / q0, [x, y] = inv(u, v), o = j * (q0 + 1) + i; GF[o] = wet(x, y); WF[o] = wet(...inv(u, v - dropH(y))) - SL; }
+  for (let j = 0; j <= q0; j++) for (let i = 0; i <= q0; i++) { const u = ox + i * GCS / q0, v = oy + j * GCS / q0, [x, y] = inv(u, v), o = j * (q0 + 1) + i; GF[o] = wet(x, y); WF[o] = wet(...inv(u, v - dropH(x, y))) - SL; }
   const bl = (F, i, j) => { const a = (i + .5) * q0 / n, b = (j + .5) * q0 / n, X = Math.floor(a), Y = Math.floor(b), p = a - X, r = b - Y, o = Y * (q0 + 1) + X; return (F[o] * (1 - p) + F[o + 1] * p) * (1 - r) + (F[o + q0 + 1] * (1 - p) + F[o + q0 + 2] * p) * r; }, cl = v => v < 0 ? 0 : v > 1 ? 1 : v, mix = (C, k) => { k = cl(k) * (C.length - 1); const i = Math.min(C.length - 2, Math.floor(k)), f = k - i; return [0, 1, 2].map(m => C[i][m] + (C[i + 1][m] - C[i][m]) * f); };
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let G = bl(GF, i, j); if (G < -.12) continue; const u = ox + (i + .5) * GCS / n, v = oy + (j + .5) * GCS / n, nz = lerp2(gh, u / 26, v / 15) - .5, o = (j * n + i) * 4; G += nz * .1; const w = bl(WF, i, j) + nz * .1; let C;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let G = bl(GF, i, j); if (G < -.12) continue; const u = ox + (i + .5) * GCS / n, v = oy + (j + .5) * GCS / n, nz = lerp2(gh, u / 26, v / 15) - .5, o = (j * n + i) * 4; G += nz * .05; const w = bl(WF, i, j) + (lerp2(gh, u / 70, v / 40) - .5) * .12; let C;
     if (w > .02) { C = mix(wc, Math.pow(Math.min(1, w / 1.3), .6)); if (w < .1 && !win) C = C.map(q => q + (255 - q) * .55 * (1 - Math.abs(w - .06) / .05 > 0 ? 1 : 0)); const sh = cl(1 - G / .16); C = C.map(q => q * (1 - .3 * sh)); }   // у ближнего берега вода уходит под траву — там темнее
     else if (w > -.2 + nz * .16) { const k = .9 + .1 * cl((w + .2) / .1) + nz * .1; C = sand.map(q => q * k * (w > -.03 ? .9 : 1)); }
-    else { const t = cl(G / Math.max(.05, G - w - .2)), st = lerp2(gh, u / 11 + v * .012, v / 60 + 3) - .5, st2 = lerp2(gh, u / 4.5 + 9, v / 34) - .5; C = mix(er, .42 + st * .75 + st2 * .3 + .35 * Math.max(0, 1 - t / .3) - .12 * t + .25 * Math.max(0, (t - .86) / .14)); }   // земля склона: струи сверху вниз, под нависшей травой темнее
+    else { const t = cl(G / Math.max(.05, G - w - .2)), st = lerp2(gh, u / 11 + v * .012, v / 60 + 3) - .5, st2 = lerp2(gh, u / 4.5 + 9, v / 34) - .5; C = mix(er, .42 + st * .75 + st2 * .3 + .35 * Math.max(0, 1 - t / .3) - .12 * t + .25 * Math.max(0, (t - .86) / .14)); const lo = cl(1.35 - dropH(...inv(u, v)) / 40); if (lo > 0) { const kk = .93 + nz * .12; C = C.map((q, m) => q + (sand[m] * kk - q) * lo); } }   // земля склона: струи сверху вниз, под нависшей травой темнее
     D[o] = C[0]; D[o + 1] = C[1]; D[o + 2] = C[2]; D[o + 3] = 255 * cl(G / px + .5); }
   x2.putImageData(im, 0, 0); put(c);
-  g.save(); g.lineCap = 'round'; g.lineWidth = 2; for (let y = -38; y < 18; y += .42) { const h = gh(7, Math.round(y * 9)), [c0, hw] = riverC(y), off = (h - .5) * 1.1 * hw, p = iso((c0 + off) * MS, y * MS), y2 = y + .3 + .25 * h; p.y += dropH(y); if (p.x < ox - 60 || p.x > ox + GCS + 60 || p.y < oy - 60 || p.y > oy + GCS + 60 || win) continue;   // струи по течению
-    const q = iso((riverC(y2)[0] + off) * MS, y2 * MS); q.y += dropH(y2); g.strokeStyle = h * 7 % 1 > .5 ? 'rgba(255,255,255,.55)' : 'rgba(30,90,150,.25)'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore();
+  g.save(); g.lineCap = 'round'; g.lineWidth = 2; for (let y = -38; y < 18; y += .42) { const h = gh(7, Math.round(y * 9)), [c0, hw] = riverC(y), off = (h - .5) * 1.1 * hw, p = iso((c0 + off) * MS, y * MS), y2 = y + .3 + .25 * h; p.y += dropH(c0, y); if (p.x < ox - 60 || p.x > ox + GCS + 60 || p.y < oy - 60 || p.y > oy + GCS + 60 || win) continue;   // струи по течению
+    const q = iso((riverC(y2)[0] + off) * MS, y2 * MS); q.y += dropH(c0, y2); g.strokeStyle = h * 7 % 1 > .5 ? 'rgba(255,255,255,.55)' : 'rgba(30,90,150,.25)'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore();
   if (win) return; const ed = [], S = 7;   // трава нависает над обрывом
   for (let j = Math.floor((oy - 40) / S); j <= (oy + GCS + 40) / S; j++) for (let i = Math.floor((ox - 40) / S); i <= (ox + GCS + 40) / S; i++) { const u = (i + gh(i, j * 3)) * S, v = (j + gh(i * 3, j)) * S, d = at(u, v); if (d > .02 || d < -.09 || pathF(u, v) > .1) continue; ed.push([u, v, gh(i * 5, j) < .75 ? 5 : 4, 15 + 9 * gh(i, j * 7), gh(j, i) > .5]); }
   ed.sort((p, q) => p[1] - q[1]); for (const e of ed) stamp(g, ...e);
@@ -489,6 +491,9 @@ function drawFlat(it) {
 const wildOf = () => { if (!L.wild || TOP) return []; const s = ['p', '', 'a', 'w'][(hashN('season', 0) || ['spring', 'summer', 'autumn', 'winter'].indexOf(season().id) + 1) - 1] || ''; let m = 0;
   return L.wild.flatMap(([k, mx, my]) => { const X = mx * MS, Y = my * MS, v = k === 'maple' && s === 'a' ? k + 'a' + ['', 2, 3, 1, 4][m++ % 5] : k + s, a = L.wildArt[v] || L.wildArt[k], box = [X - .5, Y - .5, X + .5, Y + .5, 1];
     return a === L.wildArt[k] ? treeAt(a, X, Y, box) : [...treeAt(L.wildArt[k], X, Y, box).slice(0, 1), ...treeAt(a, X, Y, box)]; }); };
+// мосты дорожек и дороги: нулевой слой — на земле, первый (передние перила) — в общей очереди с людьми
+const bridgeImg = (b, i) => { const A = L.bridgeArt[b[3] - b[1] > MS ? 1 : 0]; if (!A.el) A.el = A.imgs.map(u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }); const im = A.el[i], my = (b[1] + b[3]) / 2, q = iso((riverC(my / MS)[0] + .03) * MS, my), s = MS * 32 / A.cell; if (im.naturalWidth) dimg(im, q.x - A.c[0] * s, q.y - A.c[1] * s, im.naturalWidth * s, im.naturalHeight * s); };
+const railsOf = () => TOP ? [] : L.bridges.map(b => { const A = L.bridgeArt[b[3] - b[1] > MS ? 1 : 0], y = (b[1] + b[3]) / 2 + A.w * MS; return { z: b[0] + b[2] + y, r: [b[0], y - .1, b[2], y], f: () => bridgeImg(b, 1) }; });
 const treeAt = (a, X, Y, box) => [['sh', -1e6], ['img', X + Y]].filter(([k]) => a[k]).map(([k, z]) => { const e = a['_' + k] ||= Object.assign(new Image(), { onload: () => { lastDraw = -1e9; drawSig = NaN; }, src: a[k] }); if (!e.warm) { e.warm = 1; warmUp(e); }
   return { z, r: box, f: () => { if (!e.naturalWidth) return; const p = iso(X, Y); dimg(e, p.x - a.w * a.ax, p.y - a.w * a.ay, a.w, a.w * e.naturalHeight / e.naturalWidth); } }; });
 function gridOf(it) {
@@ -517,7 +522,7 @@ draw = (t) => {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height);
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
-  if (GAME_GROUND && !TOP) { newGround(); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); drawFeet(); }
+  if (GAME_GROUND && !TOP) { newGround(); for (const b of L.bridges) bridgeImg(b, 0); drawFeet(); }
   else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
@@ -526,7 +531,7 @@ draw = (t) => {
   const up = f => +!!(L.padArt && L.padArt[f.n]);   // площадки и перрон — поверх рельсов
   for (const f of [...flats].sort((a, b) => up(a) - up(b))) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
-  const list = [...(TOP ? [] : cropCells), ...wildOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
+  const list = [...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => L.padArt && L.padArt[f.n] && L.padArt[f.n].park).map(f => { const T = L.padArt[f.n].park, r = R(f), x = r[0] + T.at[0], y = r[1] + T.at[1], b = L.items.find(i => i.g === f.g && i.t === 'b');   // машина на площадке — всегда поверх фасада
       if (!T.el) { T.el = new Image(); T.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; T.el.src = T.img; warmUp(T.el); }
       return { z: Math.max(x + y + 1, b ? R(b)[2] + R(b)[3] + .02 : 0), r: [x - 1.5, y - .8, x + 1.5, y + .8], f: () => { if (!T.el.naturalWidth) return; const q = iso(x, y), h = T.w * T.el.naturalHeight / T.el.naturalWidth; dimg(T.el, q.x - T.w * T.ax, q.y - h * T.ay, T.w, h); } }; })),
