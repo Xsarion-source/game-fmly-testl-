@@ -60,7 +60,7 @@ L.season = { n: 'Сезонная лавка', img: b64('s_season.webp'), shade:
 // дорога, река, озеро и мосты — блоки карты (t r/w/k): берём их размеры из блоков (в т.ч. из вашей правки) и убираем из списка зданий
 { const W = L.items.filter(i => 'rwk'.includes(i.t)), rd = W.find(i => i.t === 'r'), rv = W.find(i => i.t === 'w' && i.shape !== 'e'), lk = W.find(i => i.shape === 'e');
   if (rd) L.road = rd.fin; if (rv) L.river = rv.fin; if (lk) L.lake = { x: (lk.fin[0] + lk.fin[2]) / 2, y: (lk.fin[1] + lk.fin[3]) / 2, rx: (lk.fin[2] - lk.fin[0]) / 2, ry: (lk.fin[3] - lk.fin[1]) / 2 };
-  L.bend = [[-40, 27.6, 1.95], [-31, 27.9, 1.9], [-22, 29.3, 1.86], [-17, 29.3, 1.86], [-8, 31.6, 2.05], [4, 31.35, 2.05], [9, 31.45, 2.05], [14, 32.1, 2.1], [20, 31.5, 2.3]];   // русло: [y, середина, половина ширины между краями травы] в клетках карты, между точками — плавно; у рельсов (−22…−17) прямо — под мост
+  L.bend = [[-40, 27.6, 1.95], [-31, 27.9, 1.9], [-22, 29.3, 1.86], [-17, 29.3, 1.86], [-8, 31.6, 2.05], [4, 31.35, 2.05], [9, 31.45, 2.05], [14, 32, 2.05], [18.5, 31.8, 2.1], [21, 31.5, 2.3]];   // русло: [y, середина, половина ширины между краями травы] в клетках карты, между точками — плавно; у рельсов (−22…−17) прямо — под мост
   L.bridges = W.filter(i => i.t === 'k').map(i => i.fin); L.items = L.items.filter(i => !'rwk'.includes(i.t)); }
 const save = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/stages/lv31.json'), 'utf8'));
 save.tut = { done: 1 }; save.seenBuild = (s.match(/const BUILD = '([^']+)'/) || [])[1]; save.started = true; save.night = false; save.t = 40;
