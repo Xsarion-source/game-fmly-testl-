@@ -438,6 +438,9 @@ function drawFlat(it) {
   }
   else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) { ringSegs(it); const PR = L.penRing[it.n]; penCorner(PR, c[3], c[0], c[1], PR._floor, PR.FK); }   // луг пастбища
   else if (it.t === 'p') { poly(c, 'rgba(210,190,120,.35)'); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
+  else if (it.t === 's' && !TOP && L.padArt && L.padArt[it.n]) { const PA = L.padArt[it.n], s = PA.imgs[seasKey()] ? seasKey() : '', E = PA.el ??= {};
+    if (!E[s]) { const im = E[s] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PA.imgs[s]; warmUp(im); }
+    penCorner(PA, c[3], c[0], c[1], E[s], PA.K); }
   else if (it.t === 's') poly(c, '#c9bfae', '#a89d88');
   else if (it.t === 'm') { const A = L.flatArt && L.flatArt[it.n]; if (!A || TOP) poly(c, '#7b5a3c', null); else { if (!A.el) { A.el = new Image(); A.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; A.el.src = A.img; warmUp(A.el); } const im = A.el; if (im.naturalWidth) { const h = A.w * im.naturalHeight / im.naturalWidth; dimg(im, (c[0].x + c[2].x) / 2 - A.w / 2, (c[0].y + c[2].y) / 2 - h / 2, A.w, h); } } }
   else poly(c, 'rgba(120,120,120,.3)');
@@ -464,7 +467,7 @@ function drawSmall(it) {
   const [x0, y0, x1, y1] = R(it);
   if (TOP) { const sq = (a, b, c, d, f) => poly([iso(a, b), iso(c, b), iso(c, d), iso(a, d)], f, 'rgba(0,0,0,.4)'); if (it.t === 'a') { const st = it.step || 2, rows = it.rows || ['#4a9a3a']; for (let y = y0, r = 0; y < y1; y += st, r++) for (let x = x0, cc = 0; x < x1; x += st, cc++) sq(x + st / 2 - .4, y + st / 2 - .4, x + st / 2 + .4, y + st / 2 + .4, (cc === 0 && it.col0) ? it.col0 : rows[r % rows.length]); } else sq(x0, y0, x1, y1, '#e8c898'); return; }
   if (L.penRing && Object.values(L.penRing).some(p => p.water && p.water.item === it.n)) return;   // корыто рисуется вместе с загоном
-  const PR = L.props && L.props[it.n], pr = PR && (PR.stages ? PR.stages[+((location.hash.match(new RegExp(PR.key + '(\\d)')) || [])[1] || (PR.key === 'mail' ? (S.order ? 2 : 1) : PR.stages.length)) - 1] : PR);   // предмет картинкой: ромб клетки 500×250 в картинке 682, нижний угол (341, 625); уровень — из ссылки (#fert1…5), по умолчанию последний; флажок ящика поднят, когда есть заказ
+  const PR = L.props && L.props[it.n], pr = PR && (PR.stages ? PR.stages[+((location.hash.match(new RegExp(PR.key + '(\\d)')) || [])[1] || (PR.key === 'mail' ? (S.order ? 2 : 1) : PR.stages.length)) - 1] : PR.win && seasKey() === 'w' ? PR.win : PR);   // предмет картинкой: ромб клетки 500×250 в картинке 682, нижний угол (341, 625); уровень — из ссылки (#fert1…5), по умолчанию последний; флажок ящика поднят, когда есть заказ
   if (pr) { if (!pr.el) { pr.el = new Image(); pr.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; pr.el.src = pr.img; warmUp(pr.el); }
     if (pr.el.naturalWidth) { const w = (x1 - x0) * 64 * 682 / 500, q = iso(x1 + (PR.off || [0, 0])[0], y1 + (PR.off || [0, 0])[1]); dimg(pr.el, q.x - w * .5, q.y - w * 625 / 682, w, w); } return; }
   const [a, b, c2, d] = [iso(x0, y1), iso(x1, y1), iso(x1, y0), iso(x0, y0)], h = 16;
@@ -485,6 +488,9 @@ draw = (t) => {
   for (const f of flats) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   const list = [...(TOP ? [] : cropCells), ...wildOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
+    ...(TOP ? [] : flats.filter(f => L.padArt && L.padArt[f.n] && L.padArt[f.n].park).map(f => { const T = L.padArt[f.n].park, r = R(f), x = r[0] + T.at[0], y = r[1] + T.at[1], b = L.items.find(i => i.g === f.g && i.t === 'b');   // машина на площадке — всегда поверх фасада
+      if (!T.el) { T.el = new Image(); T.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; T.el.src = T.img; warmUp(T.el); }
+      return { z: Math.max(x + y + 1, b ? R(b)[2] + R(b)[3] + .02 : 0), r: [x - 1.5, y - .8, x + 1.5, y + .8], f: () => { if (!T.el.naturalWidth) return; const q = iso(x, y), h = T.w * T.el.naturalHeight / T.el.naturalWidth; dimg(T.el, q.x - T.w * T.ax, q.y - h * T.ay, T.w, h); } }; })),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penRing && L.penRing[f.n]).flatMap(ringSegs)),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: g.r || R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
       ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной

@@ -28,6 +28,9 @@ L.penRing['Загон свиней'] = { near: 1, left: b64('pig_left.webp'), ri
 // загон овец (cut_fold.py): забор с тремя широкими досками; лужок с клевером, кормушка с сеном, корыто
 L.penRing['Загон овец'] = { near: 1, left: b64('fold_left.webp'), right: b64('fold_right.webp'), front: b64('fold_front.webp'), K: { V: kk(828, 249), R: kk(1866, 748), L: kk(135, 585) }, floor: b64('fold_floor.webp'), FK: { V: kk(826, 221), R: kk(1870, 743), L: kk(128, 570) },
   feed: { imgs: [b64('fold_feed0.webp'), b64('fold_feed1.webp')], at: [7.7, 1.5], size: [1.7, .7], ax: 380 / 640, ay: 472 / 490, w: 640 * .17 }, water: { imgs: [b64('fold_water.webp')], at: [5.7, 4], size: [1.5, .5], ax: 313 / 460, ay: 263 / 290, w: 460 * .17 } };
+// площадка у гаража (cut_garage.py): своя картинка на сезон, пока её нет — летняя
+L.padArt = { 'Площадка у гаража': { imgs: Object.fromEntries(['', '_p', '_a', '_w'].filter(s => fs.existsSync(__dirname + '/pad' + s + '.webp')).map(s => [s.slice(1), b64('pad' + s + '.webp')])), K: { V: [234, 38], R: [820, 331], L: [44, 133] },
+  park: { img: b64('tractor.webp'), at: [3.2, 1.05], ax: (1015 - 240) / 1540, ay: (1332 - 470) / 1170, w: 1540 * .103 } } };   // трактор стоит на площадке (клетки движка от её угла)
 // плодовые деревья (cut_trees.py): по виду на ряд, сверху вниз; стадии роста: 0 — саженец, 1 — молодое, 2 — без плодов, 3 — зелёные плоды, 4 — спелое (посмотреть — ссылкой #tree0…4)
 // деревья окружения: [вид, x, y] в клетках карты (точка корней) — docs/map/wild_x2.json, места как в игре (place_wild.js)
 { const T = JSON.parse(fs.readFileSync(path.join(__dirname, 'trees.json'))); L.wildArt = Object.fromEntries(['oak', 'birch', 'spruce', 'maple'].map(k => [k, { ...T[k + 's'], img: b64(`t_${k}s.webp`), sh: b64(`t_${k}s_sh.webp`) }])); const WS = { p: ['oak', 'birch', 'maple'], a: ['oak', 'birch', 'maple'], w: ['oak', 'birch', 'spruce', 'maple'] };
@@ -44,6 +47,7 @@ L.sprites = { 'Дом': { stages: HS.map(([x, y, sp], i) => ({ img: b64('house' 
 // предметы на клетку (cut_props.py): имя блока → картинка или картинки уровней
 const PROP = f => ({ img: b64('p_' + f + '.webp') });
 L.props = { 'Почтовый ящик': { key: 'mail', stages: [PROP('mail1'), PROP('mail2')] }, 'Будка': PROP('kennel'), 'Колодец': PROP('well'), 'Клумба у дома': PROP('bed'), 'Качели': PROP('swing'), 'Клумба с гирляндой': { ...PROP('flowerbed'), off: [.1, .75] }, 'Бак удобрений': { key: 'fert', off: [.55, .8], stages: [1, 2, 3, 4, 5].map(i => PROP('fert' + i)) } };
+L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bales_w.webp') ? PROP('bales_w') : null };   // тюки у гаража, зимой — в снегу
 // лавка (cut_stall.py): 6 стадий в общих координатах 1000×1000, полки — углы «передний левый, передний правый, задний правый» верхней и нижней полки; лотки, товар, продавца и надпись ставит inject.js
 L.stall = { n: 'Лавка', stages: [1, 2, 3, 4, 5, 6].map(i => ({ img: b64('s_stall' + i + '.webp'), sh: b64('s_stall' + i + '_sh.webp') })), tray: b64('s_tray.webp'), K: .31, base: [480, 928], sh: [[178.5, 602, 541, 781, 605.5, 746.5], [117.5, 677, 480, 857.5, 543.5, 825]],
   sign: [[416, 358, 58], [408, 302, 44], [514, 226, 44], [514, 222, 44], [514, 222, 44], [514, 222, 44]] };
