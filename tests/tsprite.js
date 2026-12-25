@@ -1,6 +1,6 @@
 // кэш построек картинками: у каждой постройки-картинки «отпечаток» рисунка (все команды холста) должен меняться только вместе с её ключом.
 // Иначе картинка устареет (ключ не заметил перемены) — тест скажет, у какой постройки. Прогон по этапам игры, дням, ночи, сезонам.
-const GAME = 'file://' + require('path').resolve(__dirname, '../index.html');
+const GAME = 'file://' + require('path').resolve(__dirname, '../index.html') + '#play';
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));

@@ -863,9 +863,102 @@
   @keyframes ribIn { from { transform: translateX(calc(-50% + var(--pw))); } to { transform: translateX(-50%); } }
   .land #infoBox, .land #lvlUp { padding: 10px; } .land #infoBox > div, .land .lu-card { max-height: 100%; overflow-y: auto; } .land .lu-card { max-width: 420px; padding: 10px 16px 12px; }
   .land .lu-star { font-size: 46px; } .land .lu-n { font-size: 34px; } .land .lu-t { margin: 0 0 6px; }
+  /* ===== Стартовый экран (#start): загрузка — рассвет и растущий подсолнух, потом меню поверх своей фермы. Вывеска у них общая ===== */
+  #start { position: fixed; inset: 0; z-index: 8; display: none; overflow: hidden; touch-action: none; }
+  .start #start, #start.gone { display: block; } #start.gone { pointer-events: none; }
+  .start #hud, .start #actions, .start #seeds { opacity: 0; pointer-events: none; } .start #hud * , .start #actions * { pointer-events: none !important; }
+  .start #hud { transform: translateY(-40px); } .start #actions { transform: translateY(40px); }
+  #hud, #actions { transition: opacity .45s, transform .45s; }
+  .st-sky { position: absolute; inset: 0; background: linear-gradient(#8fd0ef 0, #cfeaf0 34%, #ffe9bd 58%, #ffd58f 72%); transition: opacity .7s; }
+  .st-sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .st-sun { position: absolute; left: 15%; top: 38%; width: 92px; height: 92px; margin: -46px; }
+  .st-sun svg { position: absolute; inset: -45px; width: 182px; height: 182px; } .st-rays { animation: stSpin 40s linear infinite; will-change: transform; }
+  @keyframes stSpin { to { transform: rotate(360deg); } }
+  .st-shade { position: absolute; inset: 0; background: linear-gradient(rgba(20,30,15,.34), rgba(20,30,15,0) 38%, rgba(20,30,15,0) 56%, rgba(20,30,15,.5)); opacity: 0; transition: opacity .6s; }
+  #start.ready .st-shade { opacity: 1; }
+  .st-sign { position: absolute; left: 50%; top: 0; width: min(86vw, 380px); transform: translateX(-50%); transition: transform .6s cubic-bezier(.5,-.3,.7,.6); padding-top: env(safe-area-inset-top); }
+  .st-sign svg { display: block; width: 100%; height: auto; transform-origin: 50% 0; animation: stSwing 5s ease-in-out infinite alternate; will-change: transform; overflow: visible; }
+  @keyframes stSwing { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
+  /* подсолнух: части — отдельные слои, чтобы росток шевелился, даже пока телефон занят загрузкой */
+  .st-grow { position: absolute; left: 50%; bottom: calc(17% + 26px); width: 200px; height: 250px; margin-left: -100px; transition: opacity .4s; transform-origin: 50% 100%; }
+  .st-grow > div { position: absolute; inset: 0; animation: stSway 2.6s ease-in-out infinite alternate; transform-origin: 50% 95%; will-change: transform; }
+  .st-grow i { position: absolute; display: block; transition: transform .5s cubic-bezier(.3,1.3,.5,1), opacity .3s; will-change: transform; } .st-grow i svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  @keyframes stSway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+  .sf-stem { left: 90px; top: 70px; width: 20px; height: 170px; transform: scaleY(.18); transform-origin: 50% 100%; animation: sfStem 7s ease-out both; }
+  .sf-bud, .sf-head { left: 40px; top: 10px; width: 120px; height: 120px; }
+  .sf-bud { transform: translateY(139px) scale(.5); animation: sfBud 7s ease-out both; } .sf-head { transform: translateY(139px) scale(.1); opacity: 0; }
+  @keyframes sfStem { from { transform: scaleY(.18); } to { transform: scaleY(.42); } }
+  @keyframes sfBud { from { transform: translateY(139px) scale(.5); } to { transform: translateY(99px) scale(.62); } }
+  .sf-l1, .sf-l2 { width: 74px; height: 46px; transform: scale(0); } .sf-l1 { left: 29px; top: 164px; transform-origin: 96% 80%; } .sf-l2 { left: 97px; top: 134px; transform-origin: 4% 80%; }
+  .st-tip { position: absolute; left: 50%; bottom: calc(5% + env(safe-area-inset-bottom)); width: min(84vw, 380px); transform: translateX(-50%); text-align: center; color: #fffbe9; font: 800 15px/1.35 system-ui, sans-serif; text-shadow: 0 1px 0 #33591f, 0 0 6px rgba(30,60,15,.6); transition: opacity .4s; }
+  .st-tip small { display: block; font-size: 12px; opacity: .9; }
+  #start.ready .st-sky, #start.ready .st-grow, #start.ready .st-tip, #start.gone .st-sky, #start.gone .st-grow, #start.gone .st-tip, #start.gone .st-shade { opacity: 0; pointer-events: none; }
+  #start.idle .st-sky, #start.idle .st-grow { display: none; }   /* загрузка кончилась — ничего лишнего не анимируем */
+  .st-menu { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); width: min(86vw, 380px); transform: translate(-50%, 40px); opacity: 0; pointer-events: none; transition: opacity .4s, transform .45s; }
+  #start.ready .st-menu { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; transition-delay: .15s; }
+  #start.gone .st-sign { transform: translate(-50%, -115%); }
+  .st-play { display: block; width: 100%; padding: 13px 16px 14px; border-radius: 24px; border: 3px solid #c98f1c; background: linear-gradient(#ffe27a, #f4a92b); box-shadow: inset 0 3px 0 rgba(255,255,255,.45), 0 6px 0 #a87414, 0 12px 20px rgba(0,0,0,.3); color: #5a3416; font: 900 28px/1.1 system-ui, sans-serif; text-shadow: 0 1.5px 0 #fff3c4; }
+  .st-play small { display: block; margin-top: 4px; font: 800 14px/1.25 system-ui, sans-serif; color: #7a4a16; text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-play:active { transform: translateY(4px); box-shadow: inset 0 3px 0 rgba(255,255,255,.45), 0 2px 0 #a87414; }
+  .st-row { display: flex; gap: 10px; margin-top: 18px; } .st-row:empty { display: none; }
+  .st-b { position: relative; flex: 1 1 0; min-width: 0; padding: 9px 4px 8px; border-radius: 18px; border: 2.5px solid #c9b48c; background: linear-gradient(#fffaf0, #f0e2c2); box-shadow: 0 4px 0 #b09a70, 0 8px 14px rgba(0,0,0,.25); color: #5a3a24; font: 800 13px/1.15 system-ui, sans-serif; white-space: nowrap; }
+  .st-b span { display: block; font-size: 25px; line-height: 1.15; margin-bottom: 2px; } .st-b:active { transform: translateY(3px); box-shadow: 0 1px 0 #b09a70; }
+  .st-b i { position: absolute; right: -4px; top: -6px; width: 18px; height: 18px; border-radius: 50%; background: #e8453a; border: 2.5px solid #fffaf0; }
+  .land .st-sign { width: min(38vw, 270px); } .land .st-grow { bottom: 15%; scale: .62; } .land .st-tip { bottom: calc(8px + env(safe-area-inset-bottom)); width: 70vw; font-size: 13px; }
+  .land .st-menu { display: flex; gap: 14px; align-items: stretch; width: min(92vw - env(safe-area-inset-left) - env(safe-area-inset-right), 660px); bottom: calc(18px + env(safe-area-inset-bottom)); } .land .st-play { flex: 1 1 0; min-width: 0; font-size: 24px; padding: 8px 14px; } .land .st-row { flex: 1.1 1 0; margin: 0; }
+  .st-barn { transform: translate(-46px, 0); } .st-trees { transform: translate(52px, 6px); }
+  @media (orientation: landscape) { .st-barn { transform: translate(70px, 0); } .st-trees { transform: none; } }
+  @media (orientation: landscape) and (max-height: 540px) { .st-sun { left: 13%; top: 24%; } .st-sky > svg { top: 13%; } .st-sign { width: min(38vw, 270px); } .st-grow { bottom: 15%; scale: .62; } .st-tip { bottom: calc(8px + env(safe-area-inset-bottom)); width: 70vw; font-size: 13px; } }   /* пока игра не загрузилась, класса land ещё нет */
 </style>
 </head>
 <body>
+<div id="start">
+  <div class="st-sky">
+    <div class="st-sun"><svg class="st-rays" viewBox="-91 -91 182 182"><g fill="#ffd95e" opacity=".85"><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(0)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(30)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(60)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(90)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(120)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(150)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(180)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(210)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(240)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(270)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(300)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(330)"/></g></svg><svg viewBox="-91 -91 182 182"><defs><radialGradient id="stSn" cx=".38" cy=".32"><stop offset="0" stop-color="#fff6c4"/><stop offset=".6" stop-color="#ffd84f"/><stop offset="1" stop-color="#f8b52e"/></radialGradient></defs><circle r="44" fill="url(#stSn)" stroke="#d98f1a" stroke-width="3"/></svg></div>
+    <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMax slice"><defs>
+      <linearGradient id="stH1" x2="1" y2=".5"><stop offset="0" stop-color="#b9d98a"/><stop offset="1" stop-color="#93bf72"/></linearGradient>
+      <linearGradient id="stH2" x2="1" y2=".6"><stop offset="0" stop-color="#9fce62"/><stop offset="1" stop-color="#6ea94a"/></linearGradient>
+      <linearGradient id="stH3" x2=".6" y2="1"><stop offset="0" stop-color="#83bd4c"/><stop offset="1" stop-color="#4c8a35"/></linearGradient>
+      <linearGradient id="stW" x2="1"><stop offset="0" stop-color="#e0705a"/><stop offset="1" stop-color="#b8493a"/></linearGradient></defs>
+      <path d="M0 545 C130 480 250 500 370 535 C500 470 660 460 800 520 V800 H0Z" fill="url(#stH1)"/>
+      <path d="M0 600 C160 545 300 590 420 590 C560 545 690 540 800 580 V800 H0Z" fill="url(#stH2)"/>
+      <g stroke="#4a2e18" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <g class="st-barn"><path d="M604 566 L690 566 L664 578 L560 578Z" fill="rgba(40,70,20,.28)" stroke="none"/>
+        <path d="M508 570 V520 L540 492 L572 520 V570Z" fill="url(#stW)"/><path d="M572 520 H630 V570 H572Z" fill="#a33f33"/><path d="M540 490 H600 L634 522 H572Z" fill="#7a5a48"/><path d="M503 523 L540 490 L577 523" fill="none" stroke-width="6"/><path d="M503 523 L540 490 L577 523" fill="none" stroke="#fff4dc" stroke-width="2.4"/>
+        <path d="M527 570 V540 H553 V570Z" fill="#fff4dc"/><path d="M527 540 L553 570 M553 540 L527 570" stroke-width="2"/></g>
+        <g class="st-trees"><path d="M196 576 V548" stroke-width="7"/><circle cx="196" cy="528" r="27" fill="#6fae45"/><path d="M246 582 V562" stroke-width="6"/><circle cx="246" cy="546" r="20" fill="#7fbb50"/></g>
+      </g>
+      <path d="M0 668 C200 618 330 640 430 648 C560 626 690 622 800 660 V800 H0Z" fill="url(#stH3)"/>
+      <g fill="#fff4dc" stroke="#4a2e18" stroke-width="3" stroke-linejoin="round"><path d="M0 622 H262 V632 H0Z M538 622 H800 V632 H538Z M0 646 H262 V656 H0Z M538 646 H800 V656 H538Z"/><g transform="translate(30 640)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(130 634)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(230 630)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(570 630)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(670 634)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(770 640)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g></g>
+    </svg>
+  </div>
+  <div class="st-shade"></div>
+  <div class="st-grow"><div>
+    <i class="sf-stem"><svg viewBox="0 0 20 170" preserveAspectRatio="none"><path d="M5 170 C3 110 6 50 6 0 H14 C14 50 17 110 15 170Z" fill="#6fae45" stroke="#4a2e18" stroke-width="3"/><path d="M8.6 160 C7.6 110 9 50 9 6" stroke="#a5d873" stroke-width="2" fill="none"/></svg></i>
+    <i class="sf-l1"><svg viewBox="0 0 74 46"><defs><linearGradient id="stLf" x2="1" y2="1"><stop offset="0" stop-color="#9ed45f"/><stop offset="1" stop-color="#5d9c3a"/></linearGradient></defs><path d="M71 38 C52 46 14 40 3 10 C28 0 62 8 71 38Z" fill="url(#stLf)" stroke="#4a2e18" stroke-width="3" stroke-linejoin="round"/><path d="M68 36 C50 30 30 22 14 15" fill="none" stroke="#3f7f2c" stroke-width="2.2" stroke-linecap="round"/></svg></i>
+    <i class="sf-l2"><svg viewBox="0 0 74 46"><g transform="matrix(-1 0 0 1 74 0)"><path d="M71 38 C52 46 14 40 3 10 C28 0 62 8 71 38Z" fill="url(#stLf)" stroke="#4a2e18" stroke-width="3" stroke-linejoin="round"/><path d="M68 36 C50 30 30 22 14 15" fill="none" stroke="#3f7f2c" stroke-width="2.2" stroke-linecap="round"/></g></svg></i>
+    <i class="sf-bud"><svg viewBox="-60 -60 120 120"><path d="M0 20 C-34 14 -28 -22 0 -36 C28 -22 34 14 0 20Z" fill="#86c44f" stroke="#4a2e18" stroke-width="3.4" stroke-linejoin="round"/><path d="M-9 -26 C-4 -34 4 -34 9 -26 C6 -14 -6 -14 -9 -26Z" fill="#ffcf3f" stroke="#4a2e18" stroke-width="2.4"/><path d="M-13 8 C-18 -4 -12 -14 -6 -18 M0 14 V-6" stroke="#5d9c3a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></i>
+    <i class="sf-head"><svg viewBox="-60 -60 120 120"><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(15.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(45.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(75.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(105.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(135.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(165.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(195.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(225.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(255.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(285.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(315.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(345.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(0.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(30.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(60.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(90.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(120.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(150.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(180.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(210.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(240.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(270.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(300.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(330.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><circle r="23" fill="#7a4a24" stroke="#4a2e18" stroke-width="3"/><circle cx="-3" cy="-3" r="17" fill="#935c2e"/><g fill="#4f2d13"><circle cx="-2.5" cy="2.3" r="1.5"/><circle cx="0.4" cy="-4.7" r="1.5"/><circle cx="3.5" cy="4.6" r="1.5"/><circle cx="-6.6" cy="-1.2" r="1.5"/><circle cx="6.3" cy="-4.0" r="1.5"/><circle cx="-2.1" cy="7.9" r="1.5"/><circle cx="-4.1" cy="-7.9" r="1.5"/><circle cx="8.9" cy="3.3" r="1.5"/><circle cx="-9.3" cy="3.8" r="1.5"/><circle cx="4.5" cy="-9.6" r="1.5"/><circle cx="3.3" cy="10.6" r="1.5"/><circle cx="-10.0" cy="-5.8" r="1.5"/><circle cx="11.8" cy="-2.6" r="1.5"/><circle cx="-7.2" cy="10.3" r="1.5"/><circle cx="-1.7" cy="-12.9" r="1.5"/><circle cx="10.2" cy="8.6" r="1.5"/><circle cx="-13.8" cy="0.6" r="1.5"/><circle cx="10.1" cy="-10.0" r="1.5"/><circle cx="-0.7" cy="14.6" r="1.5"/><circle cx="-9.6" cy="-11.5" r="1.5"/><circle cx="15.2" cy="2.1" r="1.5"/><circle cx="-12.9" cy="9.0" r="1.5"/><circle cx="3.5" cy="-15.7" r="1.5"/><circle cx="8.1" cy="14.2" r="1.5"/><circle cx="-16.0" cy="-5.1" r="1.5"/><circle cx="15.5" cy="-7.1" r="1.5"/><circle cx="-6.7" cy="16.1" r="1.5"/><circle cx="-6.0" cy="-16.7" r="1.5"/><circle cx="16.0" cy="8.4" r="1.5"/><circle cx="-17.7" cy="4.7" r="1.5"/><circle cx="10.1" cy="-15.7" r="1.5"/><circle cx="3.2" cy="18.7" r="1.5"/><circle cx="-15.2" cy="-11.8" r="1.5"/></g></svg></i>
+  </div></div>
+  <svg class="st-grow st-hill" viewBox="0 0 200 250" aria-hidden="true"><path d="M110 246 C140 238 178 240 186 246 C176 253 140 254 110 250Z" fill="rgba(30,60,15,.3)"/><path d="M52 250 C58 226 84 220 100 220 C118 220 142 227 148 250 C120 258 80 258 52 250Z" fill="#8a5a34" stroke="#4a2e18" stroke-width="3" stroke-linejoin="round"/><path d="M66 242 C72 232 86 228 97 228" fill="none" stroke="#b27c4c" stroke-width="3" stroke-linecap="round"/></svg>
+  <div class="st-sign"><svg viewBox="0 0 380 206"><defs>
+      <linearGradient id="stPl" x2="1" y2="1"><stop offset="0" stop-color="#e2ae6c"/><stop offset="1" stop-color="#b27a43"/></linearGradient><linearGradient id="stTx" y2="1" x2="0"><stop offset="0" stop-color="#fffbe2"/><stop offset="1" stop-color="#ffd968"/></linearGradient></defs>
+    <g stroke="#4a2e18" stroke-width="9" stroke-linecap="round"><path d="M88 -60 V70 M292 -60 V70"/></g><g stroke="#d9b06a" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="7 4"><path d="M88 -60 V70 M292 -60 V70"/></g>
+    <g stroke="#4a2e18" stroke-width="4" stroke-linejoin="round"><path d="M22 66 L358 58 L364 126 L18 130Z" fill="url(#stPl)"/><path d="M56 128 L326 124 L322 188 L60 192Z" fill="url(#stPl)"/></g>
+    <g fill="none" stroke="#8a5a30" stroke-width="2.4" stroke-linecap="round" opacity=".55"><path d="M34 80 C110 76 170 84 250 74 M200 119 C260 114 310 120 350 113 M30 112 C60 108 90 114 118 110 M72 142 C130 138 160 144 200 139 M200 183 C250 178 290 182 312 178"/></g>
+    <path d="M26 70 L354 62" stroke="#f6d49b" stroke-width="3" stroke-linecap="round"/><path d="M60 132 L322 128" stroke="#f6d49b" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#6a4226"><circle cx="88" cy="74" r="5"/><circle cx="292" cy="70" r="5"/><circle cx="74" cy="160" r="4"/><circle cx="308" cy="157" r="4"/></g>
+    <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-weight="900" text-anchor="middle" fill="url(#stTx)" stroke="#4a2e18" stroke-width="9" stroke-linejoin="round" paint-order="stroke"><text x="190" y="115" font-size="51" textLength="292" lengthAdjust="spacingAndGlyphs">Солнечная</text><text x="190" y="177" font-size="50" textLength="176" lengthAdjust="spacingAndGlyphs">ферма</text></g>
+    <g transform="translate(338 178) scale(.62)"><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(15.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(45.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(75.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(105.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(135.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(165.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(195.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(225.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(255.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(285.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(315.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -16 C-13 -36 -9.1 -51 0 -57 C9.1 -51 13 -36 0 -16Z" transform="rotate(345.0)" fill="#f2a72e" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(0.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(30.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(60.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(90.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(120.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(150.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(180.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(210.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(240.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(270.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(300.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 C-13 -34 -9.1 -48 0 -54 C9.1 -48 13 -34 0 -14Z" transform="rotate(330.0)" fill="#ffd23f" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><circle r="23" fill="#7a4a24" stroke="#4a2e18" stroke-width="3"/><circle cx="-3" cy="-3" r="17" fill="#935c2e"/></g>
+  </svg></div>
+  <div class="st-tip"><small>Ферма просыпается…</small><span id="stTip"></span></div>
+  <div class="st-menu" id="stMenu"></div>
+</div>
+<script>
+// загрузочный экран виден раньше, чем разберётся вся игра; адрес с #play — сразу на ферму (для тестов)
+const ST_TIPS = ['Улучшения покупаются ночью, когда лавка закрыта', 'Семена подсолнуха всегда бесплатные', 'В дождь на поле всё растёт быстрее', 'В ветер мельница мелет быстрее', 'Смахни окно вниз — и оно закроется', 'Поверни телефон на бок — ферма займёт весь экран', 'За цели из тетради дают награды', 'Ферма сохраняется сама'];
+if (location.hash !== '#play') { document.body.classList.add('start'); document.getElementById('stTip').textContent = ST_TIPS[Math.floor(Math.random() * ST_TIPS.length)]; }
+</script>
 <div id="app">
   <div id="stage">
     <canvas id="cv"></canvas>
@@ -1789,7 +1882,10 @@ const slotKey = n => n === 1 ? 'farm-save-v1' : 'farm-save-v1-slot' + n;
 // window.name живёт в пределах вкладки и переживает перезагрузку — запасной канал, если Safari не даёт localStorage
 const WN = (() => { try { return window.name.startsWith('farm:') ? JSON.parse(window.name.slice(5)) : {}; } catch { return {}; } })();
 try { window.name = ''; } catch {}
-const wnSet = o => { try { window.name = 'farm:' + JSON.stringify(o); } catch {} };
+// стартовый экран: on — игрок ещё не нажал «Играть» (ферма ждёт), boot — идёт загрузка; q — окна, которые откроются уже на ферме
+const START = { on: location.hash !== '#play', boot: location.hash !== '#play', q: [], made: 0, left: 0, n: 0, p: 0, quiet: 0, t0: 0, fast: false, demo: false };
+const onPlay = fn => { if (START.on) START.q.push(fn); else fn(); };
+const wnSet = o => { try { window.name = 'farm:' + JSON.stringify({ play: START.on ? 0 : 1, ...o }); } catch {} };   // перезапуск посреди игры — потом сразу на ферму, без меню
 let SLOT = 1, slotKnown = false;
 try { const v = parseInt(localStorage.getItem('farm-slot')); if (v) { SLOT = v; slotKnown = true; } } catch {}
 if (WN.slot) { SLOT = WN.slot; slotKnown = true; }
@@ -1900,10 +1996,11 @@ S.barn ??= { fedDay: 0, fedCows: 0, milk: 0, milkT: 0 }; S.barn.beef ??= 0; S.up
 if (!S.unlocked.includes('sunflower')) S.unlocked.unshift('sunflower');
 S.started ??= S.night || S.t > 0;
 if (!S.player || blocked[Math.floor(S.player.y)]?.[Math.floor(S.player.x)] !== false) S.player = { x: 5.5, y: 8.5 };
+let DEMO = null;   // стартовое меню: копия фермы в разгаре дня (см. demoStart)
 let noSave = !!WN.test;   // ферма заменяется облачной — текущую не записываем поверх; тестовый этап из чит-меню не сохраняется вовсе
 function save() {
-  if (noSave) return;
-  S.player = { x: P.x, y: P.y }; S.savedAt = Date.now();
+  if (noSave || START.demo) return;   // копия фермы из стартового меню не сохраняется никогда
+  const me = DEMO ? DEMO.keep.P : P; S.player = { x: me.x, y: me.y }; S.savedAt = Date.now();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {}
   CLOUD.dirty = true;
 }
@@ -1914,7 +2011,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-24.297';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-25.299';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2478,6 +2575,7 @@ function beginClock() {
 }
 
 function endDay() {
+  if (START.demo) return;
   let fairRes = null;
   if (isFair()) {   // ярмарка закрылась — непроданное едет домой, показываем итоги
     const left = Object.entries(S.fair.stock).filter(([, n]) => n > 0);
@@ -7885,12 +7983,16 @@ function hmFade() { const T = document.querySelector('#sheet .hm-tabs'); if (!T)
 let last = performance.now(), saveAcc = 0;
 let timeScale = 1;   // чит-ускорение
 function tick(now) {
+  if (START.boot) bootStep(now); else if (DEMO) demoRun(() => frame(now)); else frame(now);   // в стартовом меню живёт копия фермы, а не она сама
+  requestAnimationFrame(tick);
+}
+function frame(now) {
   // как раньше: за кадр — не больше 0,1 с игрового времени (этот темп и привычен)
   const real = Math.min(1, Math.max(0, (now - last) / 1000)), dt = Math.min(0.1, real); last = now;
-  if (!FG) for (let k = 0; k < timeScale; k++) step(dt);   // на рыбалке ферма ждёт
+  if (DEMO) demoStep(dt); else if (!FG) for (let k = 0; k < timeScale; k++) step(dt);   // на рыбалке ферма ждёт
   floats.forEach(f => f.t += real); floats = floats.filter(f => f.t < 1.2);
-  saveAcc += real; if (saveAcc > 5) { saveAcc = 0; save(); }
-  updateCam(real);
+  saveAcc += real; if (saveAcc > 5 && !START.on) { saveAcc = 0; save(); }
+  if (!DEMO) updateCam(real);
   // Перерисовываем экран каждый кадр, только пока что-то движется (камера, люди, животные, всплывающие цифры).
   // Если сцена стоит (ночь, все на месте) — меняются лишь дым, крылья мельницы и полоски,
   // им хватает 20 кадров в секунду: телефон не греется, рисуя одну и ту же картинку 60 раз
@@ -7900,9 +8002,8 @@ function tick(now) {
   const gap = FPS30 && !pointers.size && !camMove ? 31 : 0;   // режим 30 кадров: рисуем через кадр (пока палец на экране — каждый кадр, чтобы карта ехала плавно)
   const trainDue = trainSig !== drawTrainSig && now - lastDraw >= 31;
   if (now - lastDraw >= gap && (sig !== drawSig || trainDue || pointers.size || now - lastDraw >= 48)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; drawTrainSig = trainSig; }
-  renderHud();
+  if (!DEMO) renderHud();
   }
-  requestAnimationFrame(tick);
 }
 let lastDraw = -1e9, drawSig = NaN, trainSig = 0, drawTrainSig = 0, lastCamSig = NaN;
 let FPS30 = true; try { FPS30 = localStorage.getItem('farm-fps30') !== '0'; } catch {}   // по умолчанию 30 кадров (телефон меньше греется); 60 — только если игрок сам выбрал
@@ -10821,12 +10922,14 @@ function drawBackdrop(now) {
   let budget = prev ? 1 : 2;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const id = i + ',' + j; let c = bgTiles.get(id);
-    if (!c) { if (prev && budget <= 0) continue; c = bgTile(i, j, k); bgTiles.set(id, c); budget--; }   // видимый квадрат рисуем сразу (если нечем закрыть)
+    if (!c && START.boot) { if (SP_T0 > 50) { START.left++; continue; } const t0 = performance.now(); c = bgTile(i, j, k); bgTiles.set(id, c); START.made++; SP_T0 += performance.now() - t0; }   // загрузка — порциями
+    else if (!c) { if (prev && budget <= 0) continue; c = bgTile(i, j, k); bgTiles.set(id, c); budget--; }   // видимый квадрат рисуем сразу (если нечем закрыть)
     else if (c.farm != null && c.farm !== fs) { c = bgTile(i, j, k); bgTiles.set(id, c); budget--; }   // на ферме — заново, только если там что-то поменялось
     else { bgTiles.delete(id); bgTiles.set(id, c); }   // свежий — в конец очереди
     const x0 = Math.floor(T.x + i * BG_TILE * sc), x1 = Math.floor(T.x + (i + 1) * BG_TILE * sc), y0 = Math.floor(T.y + j * BG_TILE * sc), y1 = Math.floor(T.y + (j + 1) * BG_TILE * sc);   // края — на целых пикселях: без щелей
     if (sc === 1) ctx.drawImage(c, x0, y0); else ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0);
   }
+  if (START.boot || now * 1000 < START.quiet) budget = 0;   // пока едет вывеска — соседние квадраты подождут
   for (let j = j0 - 1; j <= j1 + 1 && budget > 0; j++) for (let i = i0 - 1; i <= i1 + 1 && budget > 0; i++) {   // заранее — соседние, по одному-два за кадр
     const id = i + ',' + j; if (!bgTiles.has(id)) { bgTiles.set(id, bgTile(i, j, k)); budget--; }
   }
@@ -10933,11 +11036,12 @@ function drawSprite(d, fn, key, now, o, raw) {
   }
   const full = key + '|' + k + '|' + S.night + '|' + upKey;
   // ступень сменилась, а на перестройку в этом кадре уже ушло 12 мс — пока видна прежняя картинка, уменьшенная или растянутая
-  if (sp && sp.key !== full && !sp.empty && sp.k !== k && SP_T0 > 12) {
+  if (sp && sp.key !== full && !sp.empty && (sp.k !== k || now * 1000 < START.quiet) && SP_T0 > 12) {
     const s = K / sp.k, T = camT();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sp.cv, sp.ox * s + T.x, sp.oy * s + T.y, sp.cv.width * s, sp.cv.height * s); setWorld();
     spriteAnim(d, o, raw); return;
   }
+  if (!sp && START.boot) { if (SP_T0 > 50) { START.left++; return; } START.made++; }
   if (!sp || sp.key !== full) {
     const t0 = performance.now(), b = measure(fn);
     sp = d._sp = { key: full, k, cv: sp?.cv || document.createElement('canvas'), empty: !b };
@@ -14938,6 +15042,103 @@ function openEconomy() {
   $('sheet').dataset.view = ''; $('sheet').innerHTML = h;
   $('overlay').classList.add('show');
 }
+// ================== СТАРТОВЫЙ ЭКРАН ==================
+// Загрузка: первый кадр фермы рисуется порциями (квадраты фона и картинки построек, ~50 мс за кадр), подсолнух растёт вместе с готовым.
+function startGrow(p) {   // p 0…1: стебель, листья, бутон → цветок
+  const el = $('start'), q = c => el.querySelector(c), s = .3 + .7 * p, up = 170 * (1 - s), open = p > .62;
+  for (const c of ['.sf-stem', '.sf-bud']) { const e = q(c); if (e.style.animation) continue; const m = getComputedStyle(e).transform; e.style.animation = 'none'; e.style.transform = m; void e.offsetWidth; }   // подхватить с того места, куда росток дорос сам
+  q('.sf-stem').style.transform = `scaleY(${s})`;
+  q('.sf-l1').style.transform = `scale(${p > .25 ? .5 + .5 * p : 0})`; q('.sf-l2').style.transform = `scale(${p > .45 ? .5 + .5 * p : 0})`;
+  q('.sf-bud').style.transform = `translateY(${up}px) scale(${.55 + .35 * p})`; q('.sf-bud').style.opacity = open ? 0 : 1;
+  q('.sf-head').style.transform = `translateY(${up}px) scale(${open ? p : .25}) rotate(${(p - 1) * 60}deg)`; q('.sf-head').style.opacity = open ? 1 : 0;
+}
+// ---------- Живая ферма за вывеской ----------
+// Копия фермы (DEMO.S) в разгаре обычного дня живёт по настоящим правилам: помощники работают, покупатели идут к лавке.
+// S подменяется копией только на время шага и рисования кадра (demoRun) и тут же возвращается; сохранения, облако и окна видят настоящую ферму.
+// Люди, грузовик, поезд и фермер — в keep: по «Играть» всё встаёт ровно туда, где было.
+function demoRun(fn) {
+  const real = S, st = window.setTimeout; S = DEMO.S; START.demo = true; window.setTimeout = () => 0;   // отложенные окна и подсказки копии не нужны
+  try { return fn(); } finally { DEMO.S = S; S = real; START.demo = false; window.setTimeout = st; }
+}
+const DEMO_T = [.35, .62];   // какую часть дня показываем по кругу
+function demoStart() {
+  if (DEMO) return;
+  const sway = swayOn(), real = S;
+  DEMO = { S: JSON.parse(JSON.stringify(S)), fresh: S.day <= 1 && !S.life.harvested, w: 0, n: 0,
+    keep: { visitors, helpers, tasks, path, floats, truckCar, trainRun, trainPuffs, trainSeen, fairFolk, autoHarvest, P: { ...P }, clerk: { ...clerk } } };
+  visitors = []; helpers = []; tasks = []; path = []; floats = []; truckCar = null; trainRun = null; trainPuffs = []; fairFolk = []; autoHarvest = false; Object.assign(P, { work: 0, hold: false, moving: false });
+  demoRun(() => {
+    S.night = false; S.fairDay = 0; S.closing = false; S.picnic = 0;
+    const c = cal(real.day);   // будний день того же сезона, поближе; ветер — как сегодня (иначе фон перерисовался бы дважды)
+    for (const k of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6]) { const d = real.day + k, q = cal(d); if (d < 1 || q.si !== c.si || q.year !== c.year || q.dow > 4) continue; S.day = d; if (swayOn() === sway) break; }
+    syncHelpers();
+    for (const h of S.helpers) if (!h.stations.length) { h.stations = ['field']; h.zones = [freeZone() ?? 0]; }   // без дела в этот час никто не сидит
+    demoLoop(true);
+  });
+}
+function demoEnd() {
+  if (!DEMO) return; const K = DEMO.keep; DEMO = null;
+  ({ visitors, helpers, tasks, path, floats, truckCar, trainRun, trainPuffs, trainSeen, fairFolk, autoHarvest } = K);
+  for (const [o, was] of [[P, K.P], [clerk, K.clerk]]) { for (const k in o) if (!(k in was)) delete o[k]; Object.assign(o, was); }
+  camTarget = null; drawSig = NaN;
+}
+function demoLoop(first) {   // начало круга: те же часы, полная лавка, на пустых грядках что-то растёт
+  S.started = true; S.t = DAY_LEN * DEMO_T[0]; S.toSpawn = DEMO.fresh ? 0 : Math.max(10, visitorsPerDay()); S.spawned = Math.floor(S.toSpawn * DEMO_T[0] / 1.2);
+  if (DEMO.fresh) return;
+  if (first) DEMO.inv = JSON.stringify(S.inv); else S.inv = JSON.parse(DEMO.inv);
+  const can = S.unlocked.filter(id => CROP[id] && !CROP[id].fl && !GH_CROPS.includes(id) && cropInSeason(id));
+  if (can.length) S.plots.forEach((p, i) => { if (!p.crop) { p.crop = can[(zoneOf(i) + S.day) % can.length]; p.prog = first ? Math.min(1, .2 + Math.random()) : 0; } });
+}
+function demoSpot(x, y) {   // куда прогуляться: грядки, лавка, двор
+  const L = [COUNTER, HOME, at('coop', 6, 12), at('well', 4, 8), at('benchA', 8, 11), ...PLOT_SLOTS.slice(0, S.plots.length)];
+  for (let k = 0; k < 6; k++) { const q = L[Math.floor(Math.random() * L.length)], x1 = Math.floor(q.x), y1 = Math.floor(q.y); if ((x1 !== x || y1 !== y) && walkable(x1, y1)) { const r = findPath(x, y, x1, y1); if (r?.length) return r; } }
+  return null;
+}
+function demoStep(dt) {
+  if (S.t > DAY_LEN * DEMO_T[1]) demoLoop();
+  step(dt);
+  for (const h of helpers) if (!h.path.length && !h.target && h.work <= 0 && Math.floor(h.x) === REST.idle.x && Math.floor(h.y) === REST.idle.y) h.path = demoSpot(REST.idle.x, REST.idle.y) || [];   // нет работы — не стоит у дома, а гуляет
+  if (!path.length && !tasks.length && P.work <= 0 && (DEMO.w -= dt) <= 0) {   // фермер: собирает урожай, стоит за прилавком, ходит по ферме
+    DEMO.w = DEMO.fresh ? .6 + Math.random() : 1.5 + Math.random() * 3; const x = Math.floor(P.x), y = Math.floor(P.y), sell = visitors.some(v => v.state === 'waiting') && !S.helpers.some(h => h.stations.includes('stall'));
+    if (sell && (x !== COUNTER.x || y !== COUNTER.y)) path = findPath(x, y, COUNTER.x, COUNTER.y) || [];
+    else if (!sell && !(DEMO.n++ % 2 === 0 && harvestRoute(false))) path = demoSpot(x, y) || [];
+  }
+}
+let tipT = 0;
+const BOOT_MS = 3800;   // загрузка не короче: успеть прочитать совет и увидеть, как растёт подсолнух (тап — быстрее)
+function bootStep(now) {
+  START.t0 ||= now; tipT ||= now; if (now - tipT > 5000) { tipT = now; $('stTip').textContent = ST_TIPS[(ST_TIPS.indexOf($('stTip').textContent) + 1) % ST_TIPS.length]; }
+  if (!WN.play && !DEMO) demoStart();
+  if (START.left || !START.n) {
+    START.left = 0; const d = () => draw(now / 1000); DEMO ? demoRun(d) : d(); START.n++;
+    if (START.n >= 400) START.left = 0;
+    if (!START.left) renderHud();
+  } else if (DEMO && START.n < 400) { START.n++; demoRun(() => { const t = performance.now(); for (let i = 0; i < 6 && performance.now() - t < 8; i++) demoStep(.1); }); }   // к открытию все уже разошлись по делам
+  const need = START.fast ? 0 : WN.play ? 1200 : BOOT_MS, p = Math.min(START.made / Math.max(1, START.made + START.left), need ? (now - START.t0) / need : 1);
+  if (p - START.p > .025 || p >= 1) startGrow(START.p = Math.max(START.p, p));
+  if (START.left || p < 1) return;
+  START.boot = false; last = now; START.quiet = now + 1800;
+  setTimeout(() => { if (WN.play) startPlay(); else { startRender(); $('start').classList.add('ready'); } setTimeout(() => $('start').classList.add('idle'), 800); }, 700);   // цветок успевает раскрыться
+}
+$('start').addEventListener('pointerdown', () => { if (START.boot && START.t0 && performance.now() - START.t0 > 600) START.fast = true; });
+function startRender() {
+  const fresh = S.day <= 1 && !S.life.harvested && !S.started, others = Array.from({ length: SLOTS }, (_, i) => i + 1).some(n => n !== SLOT && slotInfo(n));
+  const b = (e, t, fn, dot) => `<button class="st-b" onclick="${fn}"><span>${e}</span>${t}${dot ? '<i></i>' : ''}</button>`;
+  $('stMenu').innerHTML = `<button class="st-play" onclick="startPlay()">${fresh ? 'Начать' : 'Играть'}${fresh ? '' : `<small>${esc(slotNames()[SLOT - 1])} · ⭐${farmLevel()} · ${dayShort(S.day)}</small>`}</button>
+    <div class="st-row">${fresh && !others ? '' : b('🏡', 'Мои фермы', 'openSaves()') + (fresh ? '' : b('⚙️', 'Настройки', 'openMenu()') + b('✨', 'Что нового', 'openWhatsNew(wnNew() ? S.seenBuild : undefined)', wnNew()))}</div>`;
+}
+function startPlay() {
+  if (!START.on || START.boot) return;
+  demoEnd(); START.on = false; START.quiet = performance.now() + 1500; last = performance.now(); renderUI();
+  const el = $('start'); el.classList.remove('ready'); el.classList.add('gone'); document.body.classList.remove('start');
+  setTimeout(() => { if (!START.on) el.classList.remove('gone'); }, 700);
+  START.q.splice(0).forEach(f => f());
+}
+function toStart() {   // из ☰: ферма сохраняется и ждёт
+  save(); START.on = true; closeNight(); demoStart(); demoRun(() => { for (let i = 0; i < 200; i++) demoStep(.1); }); START.quiet = performance.now() + 1500;
+  const el = $('start'); el.classList.add('gone', 'idle'); document.body.classList.add('start'); void el.offsetWidth; el.classList.remove('gone'); el.classList.add('ready');
+}
+
 function openMenu() {   // меню: карточка фермы, плитки главного, настройки-переключатели, игра, в самом низу — служебное
   const L = farmLevel(), xa = LVL_XP(L), xb = LVL_XP(L + 1), pct = Math.min(100, (S.xp - xa) / (xb - xa) * 100);
   const sub = t => `<small>${t}</small>`, badge = n => n ? `<i class="mt-n">${n}</i>` : '';
@@ -14952,20 +15153,20 @@ function openMenu() {   // меню: карточка фермы, плитки �
   ];
   const sw = (on, fn, ico, t, d) => `<button class="ms-row" onclick="swFlip(this, () => ${fn})"><span class="ms-e">${ico}</span><span class="ms-t">${t}${sub(d)}</span><span class="sw${on ? ' on' : ''}"><i></i></span></button>`;
   const row = (ico, t, d, fn, cls = '') => `<button class="ms-row ${cls}" onclick="${fn}"><span class="ms-e">${ico}</span><span class="ms-t">${t}${d ? sub(d) : ''}</span><span class="ms-go">›</span></button>`;
-  $('sheet').dataset.view = ''; $('sheet').innerHTML = `<h2>☰ Меню</h2>
-    <button class="m-card" onclick="openProfile()"><span class="mc-ava"><img src="${lookImg(PLAYER_LOOK, 'head')}" alt=""></span><span class="mc-t"><b>${esc(farmerName())}</b><small>${L} уровень · ${fmtCoins(S.coins)} монет</small><span class="mc-bar"><i style="width:${pct}%"></i></span></span><span class="ms-go">›</span></button>
+  $('sheet').dataset.view = ''; $('sheet').innerHTML = `<h2>${START.on ? '⚙️ Настройки' : '☰ Меню'}</h2>
+    ${START.on ? '' : `<button class="m-card" onclick="openProfile()"><span class="mc-ava"><img src="${lookImg(PLAYER_LOOK, 'head')}" alt=""></span><span class="mc-t"><b>${esc(farmerName())}</b><small>${L} уровень · ${fmtCoins(S.coins)} монет</small><span class="mc-bar"><i style="width:${pct}%"></i></span></span><span class="ms-go">›</span></button>
     <div class="m-tiles">${tiles.map(([e, t, d, fn, n]) => `<button class="m-tile" onclick="${fn}"><span class="mt-e">${e}</span><b>${t}</b><small>${d}</small>${badge(n)}</button>`).join('')}</div>
-    <div class="m-h">Настройки</div><div class="m-box">
+    <div class="m-h">Настройки</div>`}<div class="m-box">
       ${sw(ECO, 'toggleEco()', '🔋', 'Экономия батареи', ECO ? 'включена' : 'выключена')}
       ${sw(FPS30, 'toggleFps()', '🎞', '30 кадров в секунду', FPS30 ? 'меньше греется' : 'сейчас 60')}
       ${sw(LOWRES, 'toggleLowres()', '🔎', 'Пониженная чёткость', LOWRES ? 'включена (опыт)' : 'выключена')}
     </div>
     <div class="m-h">Игра</div><div class="m-box">
-      ${row('✨', 'Что нового', `версия ${BUILD.slice(-3)}`, 'openWhatsNew()')}
+      ${START.on ? '' : row('✨', 'Что нового', wnNew() ? 'есть непрочитанное' : `версия ${BUILD.slice(-3)}`, 'openWhatsNew(wnNew() ? S.seenBuild : undefined)')}
       ${row('📖', 'Как играть', '', 'openHelp()')}
-      ${row('💾', 'Сохранения', esc(slotNames()[SLOT - 1]), 'openSaves()')}
+      ${START.on ? '' : row('💾', 'Сохранения', esc(slotNames()[SLOT - 1]), 'openSaves()') + row('🏠', 'На стартовый экран', 'ферма подождёт', 'toStart()')}
     </div>
-    <div class="m-foot"><button onclick="openCheats()">🛠 Чит-меню</button><button class="danger" onclick="resetGame(this)">🔄 Начать заново</button></div>
+    ${START.on ? '' : `<div class="m-foot"><button onclick="openCheats()">🛠 Чит-меню</button><button class="danger" onclick="resetGame(this)">🔄 Начать заново</button></div>`}
     <button class="wide" style="width:100%;margin-top:12px" onclick="closeNight()">Закрыть</button>`;
   $('overlay').classList.add('show');
 }
@@ -15001,7 +15202,7 @@ function openSaves() {
   h += `<div style="background:#f6eedc;border:2px dashed #d9c49a;border-radius:14px;padding:10px 12px;margin-bottom:10px">
     <b>📋 Код фермы</b><div style="font-size:13px;color:#7a6650;margin:4px 0 8px">Запасная копия: скопируй код и сохрани в Заметки или пришли себе в сообщении. Вставишь — ферма вернётся, даже на другом устройстве.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="wide" style="flex:1" onclick="exportCode()">📤 Скопировать код</button><button class="wide" style="flex:1;background:#f0e5cb;color:#3b2416" onclick="importCodeUI()">📥 Вставить код</button></div></div>`;
-  h += `<button class="wide" style="width:100%;margin-top:2px" onclick="openMenu()">Назад</button>`;
+  h += `<button class="wide" style="width:100%;margin-top:2px" onclick="START.on ? closeNight() : openMenu()">Назад</button>`;
   $('sheet').dataset.view = 'saves'; $('sheet').innerHTML = h;
   $('overlay').classList.add('show');
 }
@@ -15148,7 +15349,7 @@ async function switchSlot(n) {
   if (CLOUD.ready) { toast('☁️ Сохраняем…'); try { await withTimeout(cloudPushActive(), 6000); } catch {} }
   try { localStorage.setItem('farm-slot', String(n)); } catch {}
   const old = SLOT; SLOT = n; await withTimeout(cloudMetaSave(), 4000).catch(() => {}); SLOT = old;
-  wnSet({ slot: n });
+  wnSet({ slot: n, play: 1 });
   location.reload();
 }
 function copyToSlot(n) {   // только в пустую ячейку — чужую ферму не затираем
@@ -16045,7 +16246,7 @@ $('sheet').addEventListener('click', e => {
   if (!b[0].disabled) b[0].click();
   else toast(row.dataset.why || 'Недостаточно средств');   // почему нельзя: нет денег, уже есть, максимум…
 });
-function closeNight() { $('overlay').classList.remove('show'); $('sheet').dataset.view = ''; }
+function closeNight() { $('overlay').classList.remove('show'); $('sheet').dataset.view = ''; if (START.on && !START.boot) startRender(); }
 function morning() {   // итог дня — в историю (последние 14 дней)
   S.hist ??= [];
   S.hist.push({ d: S.day, e: S.stats.earned || 0, s: spentSum(S.stats), sv: S.stats.served || 0, m: S.stats.missed || 0, so: S.stats.sold || {}, xp: S.stats.xp || 0 });
@@ -16086,6 +16287,8 @@ function placeToast() {   // над кнопками; если открыто м
   else { t.style.top = 'auto'; t.style.bottom = Math.max(90, bottom) + 'px'; }
 }
 function toast(msg) {
+  if (START.demo) return;
+  if (START.boot) { START.q.push(() => toast(msg)); return; }   // пока грузимся — подсказка подождёт до фермы
   const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT);
   placeToast();
   toastT = setTimeout(() => t.classList.remove('show'), Math.min(7000, Math.max(2500, 1200 + String(msg).length * 60)));
@@ -16384,6 +16587,16 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-25.299', t: 'Ферма живёт', items: [
+    ['🚜', 'Жизнь за вывеской', 'На стартовом экране теперь кипит работа: помощники заняты делом, покупатели идут к лавке, фермер собирает урожай. Твоя настоящая ферма при этом спокойно ждёт — всё останется как было.'],
+    ['🌻', 'Подсолнух растёт не спеша', 'Теперь видно, как росток тянется вверх и раскрывается цветок, и можно успеть прочитать совет. Спешишь — тапни по экрану.'],
+  ] },
+  { v: '2026-12-25.298', t: 'Добро пожаловать!', items: [
+    ['🌻', 'Загрузка с подсолнухом', 'Пока ферма просыпается, на холме растёт подсолнух. Распустился — можно играть! А под ним — полезные советы.'],
+    ['🏡', 'Стартовый экран', 'Теперь игра встречает вывеской, а за ней — твоя собственная ферма. Отсюда можно выбрать другую ферму или зайти в настройки. День начнётся, только когда нажмёшь «Играть».'],
+    ['✨', 'Новости без спешки', 'Окно «Что нового» больше не выскакивает само: если есть новости, на кнопке горит красная точка.'],
+    ['🏠', 'Вернуться в начало', 'На стартовый экран можно вернуться в любой момент из меню ☰ — ферма сохранится и подождёт.'],
+  ] },
   { v: '2026-12-24.297', t: 'Ферма на боку', items: [
     ['🌾', 'Играй горизонтально', 'Поверни телефон — и ферма займёт почти весь экран. Кнопки действий встанут справа, под большим пальцем, а ярмарка, цели и грузовик — слева.'],
     ['🏪', 'Окна сбоку', 'Когда телефон на боку, лавка, цеха и другие окна открываются панелью справа, а ферма остаётся на виду. Закрыть окно — тапни по ферме или смахни его вправо.'],
@@ -16886,20 +17099,21 @@ const WHATSNEW = [   // новое — сверху; v — версия, с ко
     ['🧃🍎', 'Соки и варенье', 'Домик в саду: пресс давит 5 соков, котёл варит 5 видов варенья с сахаром'],
     ['🍒', 'Новые рецепты', 'Вишнёвый пирог, персиковая тарталетка, вишнёвый йогурт, персиковый мусс'] ] },
 ];
+const wnNew = () => S.seenBuild !== BUILD && WHATSNEW.some(r => !S.seenBuild || r.v > S.seenBuild);   // есть непрочитанное
 function openWhatsNew(since) {
+  if (S.seenBuild !== BUILD) { S.seenBuild = BUILD; save(); }
   const list = WHATSNEW.filter(r => !since || r.v > since);
   let h = `<h2>✨ Что нового</h2>`;
   const relHead = v => { const [d, n] = v.split('.'), [y, m, dd] = d.split('-'); return `<span>Новое в обновлении ${n}<small>от ${dd}.${m}.${y}</small></span>`; };   // у каждой записи — номер и дата
   list.forEach((r, i) => h += `<div class="wn-rel${i ? '' : ' wn-first'}"><div class="wn-v">${relHead(r.v)}</div><div class="wn-t">${r.t}</div>${r.items.map(([e, b, t]) => e === '§' ? `<div class="wn-sec">${b}</div>` : `<div class="wn-i"><span class="wn-e">${e}</span><div><b>${b}</b><small>${t}</small></div></div>`).join('')}</div>`);
-  h += `<button class="wide" style="width:100%;margin-top:10px" onclick="closeNight()">🌙 К ферме</button>`;
+  h += `<button class="wide" style="width:100%;margin-top:10px" onclick="closeNight()">${START.on ? 'Назад' : '🌙 К ферме'}</button>`;
   $('sheet').dataset.view = 'whatsnew'; $('sheet').innerHTML = h; $('overlay').classList.add('show');
 }
 storeOpen(); if (S.store.open) save();   // склад с пределом: старой ферме — сразу при загрузке
-if (S.tut && !S.tut.done && !(S.tut.read || []).includes('hello')) setTimeout(() => openLetter('hello'), 900);   // новая ферма — первое письмо бабушки
+if (S.tut && !S.tut.done && !(S.tut.read || []).includes('hello')) onPlay(() => setTimeout(() => openLetter('hello'), 900));   // новая ферма — первое письмо бабушки
 else setTimeout(tutRender, 300);
-{ const seen = S.seenBuild; S.seenBuild = BUILD;
-  if (seen !== BUILD && (S.day > 1 || S.life?.harvested) && WHATSNEW.some(r => !seen || r.v > seen)) setTimeout(() => openWhatsNew(seen), 50);   // и утром до начала дня; совсем новой ферме — письмо бабушки вместо новинок   // обновилась игра — показываем новинки
-  else if (S.night) openCalendar(); }
+if (!(S.day > 1 || S.life?.harvested)) S.seenBuild = BUILD;   // новой ферме рассказывать не о чем; остальным — точка у «Что нового», само окно не выскакивает
+if (S.night) onPlay(openCalendar);
 // Приложение на экране «Домой» держит старую версию в памяти — проверяем сайт и обновляемся сами (ферма сохраняется до перезагрузки)
 let updBusy = false;
 async function checkUpdate() {
@@ -16919,9 +17133,9 @@ async function checkUpdate() {
 setTimeout(checkUpdate, 1500);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); cloudPushActive(); } else checkUpdate(); });   // свернули — сохраняемся сразу (и в облако)
 addEventListener('pagehide', save);
-if (WN.msg) setTimeout(() => toast(WN.msg), 600);
-if (isRest() && !S.night && S.picnic !== S.day) setTimeout(openSunday, 900);   // открыли игру в воскресенье — сразу предложить, чем заняться
-if (!WN.test) cloudInit();   // тестовый этап живёт только в памяти: ни ячейки, ни облако его не видят
+if (WN.msg) onPlay(() => setTimeout(() => toast(WN.msg), 600));
+if (isRest() && !S.night && S.picnic !== S.day) onPlay(() => setTimeout(openSunday, 900));   // открыли игру в воскресенье — сразу предложить, чем заняться
+if (!WN.test) cloudInit().then(() => { if (START.on && !START.boot) startRender(); });   // тестовый этап живёт только в памяти: ни ячейки, ни облако его не видят
 requestAnimationFrame(tick);
 </script>
 </body>

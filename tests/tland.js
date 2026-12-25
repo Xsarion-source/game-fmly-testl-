@@ -1,5 +1,5 @@
 // 📱 Телефон на боку: раскладка кнопок, окна панелью, свайп вбок, поворот туда-обратно (настоящие нажатия)
-const GAME = 'file://' + require('path').resolve(__dirname, '../index.html'), OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
+const GAME = 'file://' + require('path').resolve(__dirname, '../index.html') + '#play', OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 const { chromium } = require('playwright'); const fs = require('fs');
 const run = async (b, w, h, lv, errs) => {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(), tag = w + 'x' + h; p.on('pageerror', e => errs.push(tag + ' ' + e.message));
