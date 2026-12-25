@@ -1883,7 +1883,7 @@ const slotKey = n => n === 1 ? 'farm-save-v1' : 'farm-save-v1-slot' + n;
 const WN = (() => { try { return window.name.startsWith('farm:') ? JSON.parse(window.name.slice(5)) : {}; } catch { return {}; } })();
 try { window.name = ''; } catch {}
 // стартовый экран: on — игрок ещё не нажал «Играть» (ферма ждёт), boot — идёт загрузка; q — окна, которые откроются уже на ферме
-const START = { on: location.hash !== '#play', boot: location.hash !== '#play', q: [], made: 0, left: 0, n: 0, p: 0, quiet: 0 };
+const START = { on: location.hash !== '#play', boot: location.hash !== '#play', q: [], made: 0, left: 0, n: 0, p: 0, quiet: 0, t0: 0, fast: false, demo: false };
 const onPlay = fn => { if (START.on) START.q.push(fn); else fn(); };
 const wnSet = o => { try { window.name = 'farm:' + JSON.stringify({ play: START.on ? 0 : 1, ...o }); } catch {} };   // перезапуск посреди игры — потом сразу на ферму, без меню
 let SLOT = 1, slotKnown = false;
@@ -1996,10 +1996,11 @@ S.barn ??= { fedDay: 0, fedCows: 0, milk: 0, milkT: 0 }; S.barn.beef ??= 0; S.up
 if (!S.unlocked.includes('sunflower')) S.unlocked.unshift('sunflower');
 S.started ??= S.night || S.t > 0;
 if (!S.player || blocked[Math.floor(S.player.y)]?.[Math.floor(S.player.x)] !== false) S.player = { x: 5.5, y: 8.5 };
+let DEMO = null;   // стартовое меню: копия фермы в разгаре дня (см. demoStart)
 let noSave = !!WN.test;   // ферма заменяется облачной — текущую не записываем поверх; тестовый этап из чит-меню не сохраняется вовсе
 function save() {
-  if (noSave) return;
-  S.player = { x: P.x, y: P.y }; S.savedAt = Date.now();
+  if (noSave || START.demo) return;   // копия фермы из стартового меню не сохраняется никогда
+  const me = DEMO ? DEMO.keep.P : P; S.player = { x: me.x, y: me.y }; S.savedAt = Date.now();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {}
   CLOUD.dirty = true;
 }
@@ -2010,7 +2011,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-25.298';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-25.299';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2574,6 +2575,7 @@ function beginClock() {
 }
 
 function endDay() {
+  if (START.demo) return;
   let fairRes = null;
   if (isFair()) {   // ярмарка закрылась — непроданное едет домой, показываем итоги
     const left = Object.entries(S.fair.stock).filter(([, n]) => n > 0);
@@ -5038,7 +5040,7 @@ let sheepState = [];
 function updateSheep(dt) {
   if (!S.up.fold) { sheepState.length = 0; return; }
   syncSheep();
-  if (!S.night && S.started && !START.on) S.fold.w.forEach((w, i) => { S.fold.w[i] = Math.min(1, w + dt / WOOL_T); });
+  if (!S.night && S.started) S.fold.w.forEach((w, i) => { S.fold.w[i] = Math.min(1, w + dt / WOOL_T); });
   while (sheepState.length < sheepN()) sheepState.push({ ...penPick('fold', () => ({ x: PEN.x0 + .6 + Math.random() * (PEN.x1 - PEN.x0 - 1.2), y: PEN.y0 + .7 + Math.random() * 2.6 })), tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 });
   sheepState.length = sheepN();
   sheepState.forEach((c, i) => {
@@ -7981,14 +7983,16 @@ function hmFade() { const T = document.querySelector('#sheet .hm-tabs'); if (!T)
 let last = performance.now(), saveAcc = 0;
 let timeScale = 1;   // чит-ускорение
 function tick(now) {
+  if (START.boot) bootStep(now); else if (DEMO) demoRun(() => frame(now)); else frame(now);   // в стартовом меню живёт копия фермы, а не она сама
+  requestAnimationFrame(tick);
+}
+function frame(now) {
   // как раньше: за кадр — не больше 0,1 с игрового времени (этот темп и привычен)
   const real = Math.min(1, Math.max(0, (now - last) / 1000)), dt = Math.min(0.1, real); last = now;
-  if (START.boot) { bootStep(now); requestAnimationFrame(tick); return; }
-  if (START.on) { updateHens(dt); updateCows(dt); updatePigs(dt); updateSheep(dt); }   // в стартовом меню день стоит — гуляют только животные
-  else if (!FG) for (let k = 0; k < timeScale; k++) step(dt);   // на рыбалке ферма ждёт
+  if (DEMO) demoStep(dt); else if (!FG) for (let k = 0; k < timeScale; k++) step(dt);   // на рыбалке ферма ждёт
   floats.forEach(f => f.t += real); floats = floats.filter(f => f.t < 1.2);
   saveAcc += real; if (saveAcc > 5 && !START.on) { saveAcc = 0; save(); }
-  updateCam(real);
+  if (!DEMO) updateCam(real);
   // Перерисовываем экран каждый кадр, только пока что-то движется (камера, люди, животные, всплывающие цифры).
   // Если сцена стоит (ночь, все на месте) — меняются лишь дым, крылья мельницы и полоски,
   // им хватает 20 кадров в секунду: телефон не греется, рисуя одну и ту же картинку 60 раз
@@ -7998,9 +8002,8 @@ function tick(now) {
   const gap = FPS30 && !pointers.size && !camMove ? 31 : 0;   // режим 30 кадров: рисуем через кадр (пока палец на экране — каждый кадр, чтобы карта ехала плавно)
   const trainDue = trainSig !== drawTrainSig && now - lastDraw >= 31;
   if (now - lastDraw >= gap && (sig !== drawSig || trainDue || pointers.size || now - lastDraw >= 48)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; drawTrainSig = trainSig; }
-  renderHud();
+  if (!DEMO) renderHud();
   }
-  requestAnimationFrame(tick);
 }
 let lastDraw = -1e9, drawSig = NaN, trainSig = 0, drawTrainSig = 0, lastCamSig = NaN;
 let FPS30 = true; try { FPS30 = localStorage.getItem('farm-fps30') !== '0'; } catch {}   // по умолчанию 30 кадров (телефон меньше греется); 60 — только если игрок сам выбрал
@@ -11033,7 +11036,7 @@ function drawSprite(d, fn, key, now, o, raw) {
   }
   const full = key + '|' + k + '|' + S.night + '|' + upKey;
   // ступень сменилась, а на перестройку в этом кадре уже ушло 12 мс — пока видна прежняя картинка, уменьшенная или растянутая
-  if (sp && sp.key !== full && !sp.empty && sp.k !== k && SP_T0 > 12) {
+  if (sp && sp.key !== full && !sp.empty && (sp.k !== k || now * 1000 < START.quiet) && SP_T0 > 12) {
     const s = K / sp.k, T = camT();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sp.cv, sp.ox * s + T.x, sp.oy * s + T.y, sp.cv.width * s, sp.cv.height * s); setWorld();
     spriteAnim(d, o, raw); return;
@@ -15049,16 +15052,75 @@ function startGrow(p) {   // p 0…1: стебель, листья, бутон �
   q('.sf-bud').style.transform = `translateY(${up}px) scale(${.55 + .35 * p})`; q('.sf-bud').style.opacity = open ? 0 : 1;
   q('.sf-head').style.transform = `translateY(${up}px) scale(${open ? p : .25}) rotate(${(p - 1) * 60}deg)`; q('.sf-head').style.opacity = open ? 1 : 0;
 }
-let tipT = 0;
-function bootStep(now) {
-  tipT ||= now; if (now - tipT > 3500) { tipT = now; $('stTip').textContent = ST_TIPS[(ST_TIPS.indexOf($('stTip').textContent) + 1) % ST_TIPS.length]; }
-  START.left = 0; draw(now / 1000); START.n++;
-  const p = START.made / Math.max(1, START.made + START.left);
-  if (p - START.p > .04 || !START.left) startGrow(START.p = Math.max(START.p, p));
-  if (START.left && START.n < 400) return;
-  renderHud(); START.boot = false; last = now; START.quiet = now + 1800;
-  setTimeout(() => { if (WN.play) startPlay(); else { startRender(); $('start').classList.add('ready'); } setTimeout(() => $('start').classList.add('idle'), 800); }, 550);   // цветок успевает раскрыться
+// ---------- Живая ферма за вывеской ----------
+// Копия фермы (DEMO.S) в разгаре обычного дня живёт по настоящим правилам: помощники работают, покупатели идут к лавке.
+// S подменяется копией только на время шага и рисования кадра (demoRun) и тут же возвращается; сохранения, облако и окна видят настоящую ферму.
+// Люди, грузовик, поезд и фермер — в keep: по «Играть» всё встаёт ровно туда, где было.
+function demoRun(fn) {
+  const real = S, st = window.setTimeout; S = DEMO.S; START.demo = true; window.setTimeout = () => 0;   // отложенные окна и подсказки копии не нужны
+  try { return fn(); } finally { DEMO.S = S; S = real; START.demo = false; window.setTimeout = st; }
 }
+const DEMO_T = [.35, .62];   // какую часть дня показываем по кругу
+function demoStart() {
+  if (DEMO) return;
+  const sway = swayOn(), real = S;
+  DEMO = { S: JSON.parse(JSON.stringify(S)), fresh: S.day <= 1 && !S.life.harvested, w: 0, n: 0,
+    keep: { visitors, helpers, tasks, path, floats, truckCar, trainRun, trainPuffs, trainSeen, fairFolk, autoHarvest, P: { ...P }, clerk: { ...clerk } } };
+  visitors = []; helpers = []; tasks = []; path = []; floats = []; truckCar = null; trainRun = null; trainPuffs = []; fairFolk = []; autoHarvest = false; Object.assign(P, { work: 0, hold: false, moving: false });
+  demoRun(() => {
+    S.night = false; S.fairDay = 0; S.closing = false; S.picnic = 0;
+    const c = cal(real.day);   // будний день того же сезона, поближе; ветер — как сегодня (иначе фон перерисовался бы дважды)
+    for (const k of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6]) { const d = real.day + k, q = cal(d); if (d < 1 || q.si !== c.si || q.year !== c.year || q.dow > 4) continue; S.day = d; if (swayOn() === sway) break; }
+    syncHelpers();
+    for (const h of S.helpers) if (!h.stations.length) { h.stations = ['field']; h.zones = [freeZone() ?? 0]; }   // без дела в этот час никто не сидит
+    demoLoop(true);
+  });
+}
+function demoEnd() {
+  if (!DEMO) return; const K = DEMO.keep; DEMO = null;
+  ({ visitors, helpers, tasks, path, floats, truckCar, trainRun, trainPuffs, trainSeen, fairFolk, autoHarvest } = K);
+  for (const [o, was] of [[P, K.P], [clerk, K.clerk]]) { for (const k in o) if (!(k in was)) delete o[k]; Object.assign(o, was); }
+  camTarget = null; drawSig = NaN;
+}
+function demoLoop(first) {   // начало круга: те же часы, полная лавка, на пустых грядках что-то растёт
+  S.started = true; S.t = DAY_LEN * DEMO_T[0]; S.toSpawn = DEMO.fresh ? 0 : Math.max(10, visitorsPerDay()); S.spawned = Math.floor(S.toSpawn * DEMO_T[0] / 1.2);
+  if (DEMO.fresh) return;
+  if (first) DEMO.inv = JSON.stringify(S.inv); else S.inv = JSON.parse(DEMO.inv);
+  const can = S.unlocked.filter(id => CROP[id] && !CROP[id].fl && !GH_CROPS.includes(id) && cropInSeason(id));
+  if (can.length) S.plots.forEach((p, i) => { if (!p.crop) { p.crop = can[(zoneOf(i) + S.day) % can.length]; p.prog = first ? Math.min(1, .2 + Math.random()) : 0; } });
+}
+function demoSpot(x, y) {   // куда прогуляться: грядки, лавка, двор
+  const L = [COUNTER, HOME, at('coop', 6, 12), at('well', 4, 8), at('benchA', 8, 11), ...PLOT_SLOTS.slice(0, S.plots.length)];
+  for (let k = 0; k < 6; k++) { const q = L[Math.floor(Math.random() * L.length)], x1 = Math.floor(q.x), y1 = Math.floor(q.y); if ((x1 !== x || y1 !== y) && walkable(x1, y1)) { const r = findPath(x, y, x1, y1); if (r?.length) return r; } }
+  return null;
+}
+function demoStep(dt) {
+  if (S.t > DAY_LEN * DEMO_T[1]) demoLoop();
+  step(dt);
+  for (const h of helpers) if (!h.path.length && !h.target && h.work <= 0 && Math.floor(h.x) === REST.idle.x && Math.floor(h.y) === REST.idle.y) h.path = demoSpot(REST.idle.x, REST.idle.y) || [];   // нет работы — не стоит у дома, а гуляет
+  if (!path.length && !tasks.length && P.work <= 0 && (DEMO.w -= dt) <= 0) {   // фермер: собирает урожай, стоит за прилавком, ходит по ферме
+    DEMO.w = DEMO.fresh ? .6 + Math.random() : 1.5 + Math.random() * 3; const x = Math.floor(P.x), y = Math.floor(P.y), sell = visitors.some(v => v.state === 'waiting') && !S.helpers.some(h => h.stations.includes('stall'));
+    if (sell && (x !== COUNTER.x || y !== COUNTER.y)) path = findPath(x, y, COUNTER.x, COUNTER.y) || [];
+    else if (!sell && !(DEMO.n++ % 2 === 0 && harvestRoute(false))) path = demoSpot(x, y) || [];
+  }
+}
+let tipT = 0;
+const BOOT_MS = 3800;   // загрузка не короче: успеть прочитать совет и увидеть, как растёт подсолнух (тап — быстрее)
+function bootStep(now) {
+  START.t0 ||= now; tipT ||= now; if (now - tipT > 5000) { tipT = now; $('stTip').textContent = ST_TIPS[(ST_TIPS.indexOf($('stTip').textContent) + 1) % ST_TIPS.length]; }
+  if (!WN.play && !DEMO) demoStart();
+  if (START.left || !START.n) {
+    START.left = 0; const d = () => draw(now / 1000); DEMO ? demoRun(d) : d(); START.n++;
+    if (START.n >= 400) START.left = 0;
+    if (!START.left) renderHud();
+  } else if (DEMO && START.n < 400) { START.n++; demoRun(() => { const t = performance.now(); for (let i = 0; i < 6 && performance.now() - t < 8; i++) demoStep(.1); }); }   // к открытию все уже разошлись по делам
+  const need = START.fast ? 0 : WN.play ? 1200 : BOOT_MS, p = Math.min(START.made / Math.max(1, START.made + START.left), need ? (now - START.t0) / need : 1);
+  if (p - START.p > .025 || p >= 1) startGrow(START.p = Math.max(START.p, p));
+  if (START.left || p < 1) return;
+  START.boot = false; last = now; START.quiet = now + 1800;
+  setTimeout(() => { if (WN.play) startPlay(); else { startRender(); $('start').classList.add('ready'); } setTimeout(() => $('start').classList.add('idle'), 800); }, 700);   // цветок успевает раскрыться
+}
+$('start').addEventListener('pointerdown', () => { if (START.boot && START.t0 && performance.now() - START.t0 > 600) START.fast = true; });
 function startRender() {
   const fresh = S.day <= 1 && !S.life.harvested && !S.started, others = Array.from({ length: SLOTS }, (_, i) => i + 1).some(n => n !== SLOT && slotInfo(n));
   const b = (e, t, fn, dot) => `<button class="st-b" onclick="${fn}"><span>${e}</span>${t}${dot ? '<i></i>' : ''}</button>`;
@@ -15067,13 +15129,13 @@ function startRender() {
 }
 function startPlay() {
   if (!START.on || START.boot) return;
-  START.on = false; START.quiet = performance.now() + 700; last = performance.now();
+  demoEnd(); START.on = false; START.quiet = performance.now() + 1500; last = performance.now(); renderUI();
   const el = $('start'); el.classList.remove('ready'); el.classList.add('gone'); document.body.classList.remove('start');
   setTimeout(() => { if (!START.on) el.classList.remove('gone'); }, 700);
   START.q.splice(0).forEach(f => f());
 }
 function toStart() {   // из ☰: ферма сохраняется и ждёт
-  save(); START.on = true; closeNight();
+  save(); START.on = true; closeNight(); demoStart(); demoRun(() => { for (let i = 0; i < 200; i++) demoStep(.1); }); START.quiet = performance.now() + 1500;
   const el = $('start'); el.classList.add('gone', 'idle'); document.body.classList.add('start'); void el.offsetWidth; el.classList.remove('gone'); el.classList.add('ready');
 }
 
@@ -16225,6 +16287,7 @@ function placeToast() {   // над кнопками; если открыто м
   else { t.style.top = 'auto'; t.style.bottom = Math.max(90, bottom) + 'px'; }
 }
 function toast(msg) {
+  if (START.demo) return;
   if (START.boot) { START.q.push(() => toast(msg)); return; }   // пока грузимся — подсказка подождёт до фермы
   const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT);
   placeToast();
@@ -16524,6 +16587,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else renderUI();
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-25.299', t: 'Ферма живёт', items: [
+    ['🚜', 'Жизнь за вывеской', 'На стартовом экране теперь кипит работа: помощники заняты делом, покупатели идут к лавке, фермер собирает урожай. Твоя настоящая ферма при этом спокойно ждёт — всё останется как было.'],
+    ['🌻', 'Подсолнух растёт не спеша', 'Теперь видно, как росток тянется вверх и раскрывается цветок, и можно успеть прочитать совет. Спешишь — тапни по экрану.'],
+  ] },
   { v: '2026-12-25.298', t: 'Добро пожаловать!', items: [
     ['🌻', 'Загрузка с подсолнухом', 'Пока ферма просыпается, на холме растёт подсолнух. Распустился — можно играть! А под ним — полезные советы.'],
     ['🏡', 'Стартовый экран', 'Теперь игра встречает вывеской, а за ней — твоя собственная ферма. Отсюда можно выбрать другую ферму или зайти в настройки. День начнётся, только когда нажмёшь «Играть».'],
