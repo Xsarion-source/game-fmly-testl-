@@ -88,7 +88,34 @@ clampCam = () => {
   cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x));
   cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y));
 };
-step = dt => { updatePlayer(dt); stepJobs(dt); };
+step = dt => { const x = P.x, y = P.y; updatePlayer(dt); footStep(x, y); stepJobs(dt); };
+// ---- следы на снегу: зимой, только на чистом снегу — не на дорожках, не в сугробах по их краю, не на грядках и в загонах. Через FT_LIFE секунд следы заметает
+const FEET = [], FT_GAP = .7, FT_LIFE = 45, FT_FADE = 15, FT_MAX = 400, FT_ANG = 32, FT_K = 4, FT_IMG = [];
+let ftLeft = 0, ftSide = 1;
+const onSnow = (x, y) => { const X = Math.floor(x), Y = Math.floor(y); if (!inG(X, Y) || kind[gi(X, Y)] !== 0 || flats.some(f => { const r = R(f); return x > r[0] - .15 && y > r[1] - .15 && x < r[2] + .15 && y < r[3] + .15; })) return false; const c = iso(x, y); return pathF(c.x, c.y) < .2; };
+function footStep(x0, y0) {
+  const dx = P.x - x0, dy = P.y - y0, d = Math.hypot(dx, dy); if (!d || d > 3 || seasKey() !== 'w') return;
+  ftLeft -= d; if (ftLeft > 0) return; ftLeft = FT_GAP; ftSide = -ftSide;
+  const x = P.x - dy / d * .19 * ftSide, y = P.y + dx / d * .19 * ftSide; if (!onSnow(x, y)) return;
+  FEET.push({ x, y, a: (Math.round(Math.atan2(dy, dx) / (2 * Math.PI) * FT_ANG) + FT_ANG) % FT_ANG, s: ftSide, t: performance.now() }); if (FEET.length > FT_MAX) FEET.shift();
+}
+function footImg(a, s) {   // отпечаток ботинка, лежащий на земле: рисуется один раз на направление и ногу, дальше копируется
+  const k = a * 2 + (s > 0 ? 1 : 0); if (FT_IMG[k]) return FT_IMG[k];
+  const c = FT_IMG[k] = document.createElement('canvas'), g = c.getContext('2d'), q = a / FT_ANG * 2 * Math.PI, C = Math.cos(q), N = Math.sin(q); c.width = 36 * FT_K; c.height = 24 * FT_K;
+  const sole = new Path2D(); sole.ellipse(.055, .008 * s, .115, .068, 0, 0, 7); const heel = new Path2D(); heel.ellipse(-.115, 0, .055, .052, 0, 0, 7);
+  const at = (ox, oy) => { g.setTransform(FT_K, 0, 0, FT_K, (18 + ox) * FT_K, (12 + oy) * FT_K); g.transform(32, 16, -32, 16, 0, 0); g.transform(C * 1.5, N * 1.5, -N * 1.5, C * 1.5, 0, 0); }, both = f => { g.fillStyle = f; g.fill(sole); g.fill(heel); };
+  at(1.2, .8); both('#ffffff');   // освещённый край ямки: солнце слева
+  at(0, 0); both('#7b9aba');   // стенка в тени
+  g.save(); g.clip((() => { const p = new Path2D(sole); p.addPath(heel); return p; })()); at(1.3, .7); both('#a3bdd6'); g.restore();   // дно
+  return c;
+}
+function drawFeet() {
+  if (seasKey() !== 'w') { FEET.length = 0; return; }
+  const now = performance.now(), V = viewRect(20); while (FEET.length && now - FEET[0].t > FT_LIFE * 1000) FEET.shift();
+  for (const f of FEET) { const c = iso(f.x, f.y); if (c.x < V.x0 || c.x > V.x1 || c.y < V.y0 || c.y > V.y1) continue; ctx.globalAlpha = Math.max(0, Math.min(1, (FT_LIFE - (now - f.t) / 1000) / FT_FADE)); ctx.drawImage(footImg(f.a, f.s), c.x - 18, c.y - 12, 36, 24); }
+  ctx.globalAlpha = 1;
+}
+window.FEET_DBG = () => ({ n: FEET.length, bad: FEET.filter(f => !onSnow(f.x, f.y)).length, feet: FEET, onSnow, flats: flats.map(f => f.t + ':' + f.n) });
 onTap = (sx, sy) => {
   const [tx, ty] = cellAtScreen(sx, sy);
   const fc = !TOP && cellOf(tx, ty); if (fc) { tapCell(fc); return; } closePick(); seed = null; JOBS.length = 0;
@@ -449,7 +476,7 @@ draw = (t) => {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height);
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
-  if (GAME_GROUND && !TOP) { newGround(); ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); }
+  if (GAME_GROUND && !TOP) { newGround(); ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); drawFeet(); }
   else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
