@@ -296,8 +296,8 @@ const CORE = (() => { const o = [1e9, 1e9, -1e9, -1e9]; for (const i of L.items)
 let gSig = NaN, gStill = 0, gLeft = null, gDone = false, gNext = () => {};   // gDone — всё, что видно на экране, испечено; gNext — испечь один следующий кусок впрок
 const chunkBack = (ix, iy) => (iy + 1) * GCS < Math.min(crestV(ix * GCS), crestV((ix + .5) * GCS), crestV((ix + 1) * GCS)) - 470;   // целиком за кромкой — там только даль
 const chunkOn = (ix, iy, B = REG) => { if (chunkBack(ix, iy)) return false; const h = GCS / 2, [cx, cy] = wcell(ix * GCS + h, iy * GCS + h), m = (h / 32 + h / 16) / 2 + .1; return cx > B[0] - m && cx < B[2] + m && cy > B[1] - m && cy < B[3] + m; };
-function newGround() {
-  gDone = false;
+function newGround() { gDone = false; bakeGround(); if (START.boot && !gDone) START.left++; }   // загрузочный экран ждёт, пока земля в кадре готова
+function bakeGround() {
   if (Object.values(GIMG).some(im => !im.naturalWidth)) return;
   const sk = seasKey(); if (sk !== gSeas) { gSeas = sk; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; }   // сменился сезон — земля печётся заново
   const V = viewRect(0), z = zoom * dpr, hi = z >= 1.3, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
@@ -577,9 +577,11 @@ draw = (t) => {
   ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f()); drawFlo();
   if (TOP) for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
 };
-const ZMIN = .45;   // дальше камера не отъезжает: за краем карты видно только холм с лесом (вид «Сверху» — редакторский, ему можно всё)
-setZoom = z => { zoom = Math.max(TOP ? .2 : ZMIN, Math.min(2.2, z)); userZoom = true; zoomTo = null; clampCam(); };
-snapZoom = () => {};
+const ZMAX = 2.2, ZSOFT = .14, zEnd = z => Math.max(ZMIN, Math.min(ZMAX, z));   // за пределом масштаб тянется всё туже (не дальше 14 %), отпустил — мягко возвращается
+const zSoft = z => { const e = zEnd(z), o = Math.log(z / e); return e * Math.exp(Math.sign(o) * ZSOFT * (1 - Math.exp(-Math.abs(o) / ZSOFT))); };
+const ZMIN = .38;   // дальше камера не отъезжает: за краем карты видно только холм с лесом (вид «Сверху» — редакторский, ему можно всё)
+setZoom = z => { zoom = TOP ? Math.max(.2, Math.min(ZMAX, z)) : zSoft(z); userZoom = true; zoomTo = null; clampCam(); };
+snapZoom = () => { if (!TOP && zEnd(zoom) !== zoom) zoomTo = zEnd(zoom); };
 const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(600), p = [iso(REG[0], REG[1]), iso(REG[2], REG[1]), iso(REG[2], REG[3]), iso(REG[0], REG[3])];
   ctx.beginPath(); ctx.rect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = 'rgba(25,45,20,.55)'; ctx.fill('evenodd');
   ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.setLineDash([16, 10]); ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); };

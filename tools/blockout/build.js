@@ -73,6 +73,11 @@ const rep = (a, b) => { if (!s.includes(a)) throw new Error('нет: ' + a); s =
 rep('const walkable = (x, y) =>', 'let walkable = (x, y) =>');
 rep('dpr = Math.min(LOWRES ? 1 : ECO ? 1.5 : 2, window.devicePixelRatio || 1);', 'dpr = Math.min(LOWRES ? 1 : 3, window.devicePixelRatio || 1);');   // полная чёткость экрана: картинки не растягиваются
 rep('const SPEED = 3.2', 'let SPEED = 3.2');
+// пока картинки не догрузились (window.BLK ставит последний скрипт страницы) — держим загрузочный экран: иначе за вывеской видна обычная ферма со старой графикой и по ней можно нажать «Играть»
+rep('function bootStep(now) {', `function bootStep(now) {
+  if (!window.BLK) { const n = (window.BLOCK_A || []).filter(Boolean).length / BLK_N; START.t0 ||= now; tipT ||= now; if (now - tipT > 5000) { tipT = now; $('stTip').textContent = ST_TIPS[(ST_TIPS.indexOf($('stTip').textContent) + 1) % ST_TIPS.length]; }
+    $('stTip').previousElementSibling.textContent = 'Загружаю картинки… ' + Math.round(n * 100) + ' %'; if (n * .9 - START.p > .025) startGrow(START.p = n * .9); return; }`);
+rep('START.made / Math.max(1, START.made + START.left)', '(START.made + 1) / (START.made + START.left + 1)');   // своих порций у болванки может не быть вовсе
 rep('const groundAt = (x, y) =>', 'let groundAt = (x, y) =>');   // болванка подставляет свою землю — для кромки тропинок
 rep('function findPath(', 'var findPath = function findPath0(');
 rep("farm-save-v1", "farm-blockout-v1");
@@ -81,9 +86,9 @@ const A = [], AI = new Map(), art = q => { if (!AI.has(q)) { AI.set(q, A.length)
 const inj = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*WATER*/', () => fs.readFileSync(path.join(__dirname, 'water.js'), 'utf8')).replace('/*EDGE*/', () => fs.readFileSync(path.join(__dirname, 'edge.js'), 'utf8')).replace('/*LAYOUT*/{}', () => JSON.stringify(L).replace(/"data:image[^"]+"/g, q => 'BLOCK_A[' + art(q) + ']'));
 if (!A.length || inj.includes('data:image/webp')) throw new Error('картинки болванки не вынеслись');
 const parts = [[]]; let sz = 0; A.forEach((q, k) => { if (sz + q.length > 2.5e6) { parts.push([]); sz = 0; } sz += q.length; parts[parts.length - 1].push(`a[${k}]=${q};`); });
-const pre = `<script>try{localStorage.setItem('farm-blockout-v1',${JSON.stringify(JSON.stringify(save))})}catch(e){}</script>`;
+const pre = `<script>const BLK_N = ${A.length};try{localStorage.setItem('farm-blockout-v1',${JSON.stringify(JSON.stringify(save))})}catch(e){}</script>`;
 const i = s.lastIndexOf('</body>');
-s = s.slice(0, i) + parts.map((_, k) => `<script src="blockout-a${k}.js"></script>`).join('') + `<script>if ((window.BLOCK_A || []).filter(Boolean).length !== ${A.length}) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#7f8e42;color:#fff;font:700 20px sans-serif;text-align:center;padding:24px">Картинки болванки не загрузились. Обновите страницу.</div>');</script>` + '<script>' + inj + '</script>' + s.slice(i);
+s = s.slice(0, i) + parts.map((_, k) => `<script src="blockout-a${k}.js"></script>`).join('') + '<script>' + inj + '\nif (window.BLOCK_A.filter(Boolean).length === BLK_N) window.BLK = 1;</script>' + `<script>if (!window.BLK) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#7f8e42;color:#fff;font:700 20px sans-serif;text-align:center;padding:24px">' + ((window.BLOCK_A || []).filter(Boolean).length < BLK_N ? 'Картинки болванки не загрузились' : 'Болванка не запустилась') + '. Обновите страницу.</div>');</script>` + s.slice(i);
 const b = s.indexOf('<body>') + 6; s = s.slice(0, b) + pre + s.slice(b);
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 s = s.replace('</title>', '</title><meta name="claude:search" content="Болванка мобильной игры-фермы: изометрическая карта со зданиями, грядками, загонами и дорожками. Можно двигать и приближать карту, собирать урожай и засевать грядки. Рисованный мультяшный стиль.">');
