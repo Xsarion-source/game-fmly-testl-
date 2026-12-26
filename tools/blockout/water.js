@@ -1,6 +1,6 @@
 // живая вода: рисует видеокарта (WebGL2) на отдельном холсте ПОД холстом игры; в кусках земли на месте воды дырка (riverBake), сквозь неё воду и видно.
 // Чтобы телефон не грелся: всё тяжёлое посчитано заранее — поле воды (глубина, край травы, течение), шум и 32 кадра сетки света лежат текстурами, в кадре только выборки;
-// слой в точках CSS (не в 3× экрана), только прямоугольник с водой, 20 кадров в секунду (пока карта едет — вместе с ней). Копировать этот холст в основной (drawImage) нельзя — на айфоне это дорого.
+// слой в точках CSS (не в 3× экрана), только прямоугольник с водой, 15 кадров в секунду (пока карта едет — вместе с ней). Копировать этот холст в основной (drawImage) нельзя — на айфоне это дорого.
 // Нет WebGL2 или зима — остаётся вода, запечённая в землю.
 const LIVE = (() => {
   const cv3 = document.createElement('canvas'), gl = !TOP && !/still/.test(location.hash) && cv3.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
@@ -9,7 +9,7 @@ const LIVE = (() => {
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`, HD = `#version 300 es
 precision highp float; precision highp sampler3D; out vec4 O; float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 `, NET = HD + `uniform float t; const float N = 10.;   // один кадр сетки света: бесшовный квадрат 10×10 ячеек, за 32 кадра точки проходят полный круг
-void main() { vec2 p = gl_FragCoord.xy / 256. * N, i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), c = mod(i + g, N), d = g + .5 + .42 * sin(t * 6.28318 + 6.28318 * vec2(h1(c + 1.), h1(c + 58.))) - f; float r = length(d); if (r < a) { b = a; a = r; } else if (r < b) b = r; } O = vec4(1. - smoothstep(0., .2, b - a)); }`, FS = HD + `uniform vec4 V, R; uniform float H, t; uniform sampler2D F, T, N, B; uniform sampler3D K; uniform vec3 S; uniform vec2 P[8];
+void main() { vec2 p = gl_FragCoord.xy / 256. * N, i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), c = mod(i + g, N), d = g + .5 + .42 * sin(t * 6.28318 + 6.28318 * vec2(h1(c + 1.), h1(c + 58.))) - f; float r = length(d); if (r < a) { b = a; a = r; } else if (r < b) b = r; } O = vec4(1. - smoothstep(0., .2, b - a)); }`, FS = HD + `uniform vec4 V, R; uniform float H, t; uniform sampler2D F, T, N, B; uniform sampler3D K; uniform vec3 S; uniform vec2 P[8]; uniform vec4 E;
 void main() {
   vec2 W = V.xy + vec2(gl_FragCoord.x, H - gl_FragCoord.y) * V.zw; vec4 f = texture(F, (W - R.xy) / R.zw); float w = f.r, G = f.g; if (w < -.25 || G < -.25) discard; vec2 fl = f.ba;
   float lake = 1. - smoothstep(.2, .8, length(fl)); vec2 q = (W + vec2(7.8, -4.4) * t) * vec2(1., 1.9);   // вода лежит: по вертикали всё сжато вдвое
@@ -26,19 +26,35 @@ void main() {
   // пена: полоска у берега дышит, следом накатывает вторая
   if (w < .5) { float fo = (1. - smoothstep(.012, .034, abs(w - .045 - .022 * sin(t * 1.1 + mi.g * 7.)))) * (.75 + .25 * wa.r), pw = fract(t * .11 + lo.g * 1.5), f2 = (1. - smoothstep(.008, .03 + .02 * mi.g, abs(w - mix(.40, .07, pw) - .03 * (mi.g - .5)))) * sin(pw * 3.14159) * smoothstep(.35, .6, wa.g);
     C = mix(C, vec3(.97, .99, 1.), clamp(fo * .85 + f2 * (.35 + .35 * lake), 0., 1.)); }
+  // пена под водопадом: кипит у подножия и клочьями уплывает по течению
+  if (abs(W.x - E.x) < 520. && W.y < E.y + 420.) { vec2 e = E.zw - E.xy, r = W - E.xy; float D = length((r - e * clamp(dot(r, e) / dot(e, e), 0., 1.) - vec2(-14., 10.)) * vec2(1., 1.6)); if (D < 260.) {
+    float a = texture(N, (W - vec2(-7., 40.) * t) * vec2(1., 1.9) / 10. / 32.).r, b2 = texture(N, (W - vec2(-12., 27.) * t) * vec2(1., 1.9) / 23. / 32. + .3).g, n = a * .5 + b2 * .5, th = mix(.30, .80, sqrt(D / 260.)), boil = 1. - smoothstep(10., 46., D + 16. * (texture(N, (W * vec2(1., 1.9) + vec2(0., t * 26.)) / 7. / 32.).b - .5));
+    C = mix(C, vec3(.80, .92, .98), smoothstep(th - .12, th + .02, n) * .45 * (1. - smoothstep(150., 260., D))); C = mix(C, vec3(.97, .99, 1.), max(boil * (.62 + .38 * a), smoothstep(th, th + .10, n) * .85 * (1. - smoothstep(130., 250., D)))); } }
   // круги у свай
   for (int i = 0; i < 8; i++) { vec2 d = (W - P[i]) * vec2(1., 2.) - fl * 6.; float r2 = dot(d, d); if (r2 < 2200.) { float r = sqrt(r2), s = fract(t * .3 + float(i) * .37), k = fract(s + .5); C = mix(C, vec3(.85, .95, 1.), ((1. - smoothstep(.8, 2.6, abs(r - 13. - 30. * s))) * (1. - s) + (1. - smoothstep(.8, 2.6, abs(r - 13. - 30. * k))) * (1. - k)) * .5 * smoothstep(.02, .15, w)); } }
   // искры на солнце
   vec2 g = floor(W / vec2(74., 40.)); float hh = h1(g + 17.); if (hh > .45) { vec2 d = abs(W - (g + .2 + .6 * vec2(h1(g + 3.), h1(g + 71.))) * vec2(74., 40.)); if (d.x < 9. && d.y < 2.) C = mix(C, vec3(1), pow(max(0., sin(t * (.7 + .5 * h1(g + 9.)) + 40. * hh)), 14.) * (1. - smoothstep(.6, 1., length(d / vec2(8., 1.6)))) * smoothstep(.15, .4, w)); }
   O = vec4(C * (1. - .36 * (1. - smoothstep(0., .22, G))), 1.);   // под нависшей травой темнее
 }`;
+  // падающая вода: рисунок пользователя (g_fall) едет вниз двумя сменяющими друг друга слоями, у каждой струи своя фаза; поверх бегут светлые и тёмные нити, на уступе и внизу кипит пена. p — точки картинки
+  const FF = HD + `uniform vec4 V, Q, E; uniform float H, t, k; uniform sampler2D A, N;
+void main() { vec2 W = V.xy + vec2(gl_FragCoord.x, H - gl_FragCoord.y) * V.zw, p = (W - Q.xy) / k; if (p.x < 0. || p.y < 0. || p.x > Q.z || p.y > Q.w) discard;
+  float c1 = 104. + (p.x - 150.) * .36, f1 = 352. + (p.x - 120.) * .42, c2 = 436. + (p.x - 20.) * .30, fo = E.y + (p.x - E.x) * (E.w - E.y) / (E.z - E.x);   // линии: верхний перегиб, подножие верхней струи, нижний перегиб, подножие
+  float up = smoothstep(c1 - 14., c1 + 46., p.y) * (1. - smoothstep(f1 - 46., f1 - 6., p.y)), lo = smoothstep(c2 - 10., c2 + 50., p.y), fa = max(up, lo);   // где вода падает, а где лежит
+  float ph = t * 1.35 + texture(N, vec2(p.x / 15., .7) / 32.).r * 3., p0 = fract(ph), p1 = fract(ph + .5); vec2 dr = mix(vec2(-13., 9.), vec2(0., 78.), fa);
+  vec3 C = mix(texture(A, (p - dr * (p0 - .5)) / Q.zw).rgb, texture(A, (p - dr * (p1 - .5)) / Q.zw).rgb, abs(p0 * 2. - 1.));
+  float s1 = texture(N, vec2(p.x / 8., (p.y - 300. * t) / 85.) / 32.).r, s2 = texture(N, vec2(p.x / 4.5 + 9., (p.y - 410. * t) / 120.) / 32.).g, l = texture(N, (p + vec2(34., -22.) * t) / vec2(16., 9.) / 32.).a;
+  C += (s1 - .5) * vec3(.16, .15, .12) * fa + (l - .5) * .09 * (1. - fa); C = mix(C, vec3(.93, .98, 1.), smoothstep(.60, .84, s1 * .45 + s2 * .55) * .62 * fa);
+  float b = texture(N, (p + vec2(6., 34.) * t) / 13. / 32.).b * .55 + texture(N, (p + vec2(-19., 21.) * t) / 7. / 32. + .5).r * .45, d1 = p.y - f1, d2 = p.y - fo;
+  float w1 = exp(-d1 * d1 / 620.), w2 = exp(-d2 * d2 / 900.); C = mix(C, vec3(.97, .99, 1.), max(smoothstep(.72 - .40 * w1, .86 - .40 * w1, b) * w1, smoothstep(.72 - .52 * w2, .84 - .52 * w2, b) * w2) * .9);
+  O = vec4(C, 1. - smoothstep(-6., 8., d2 + (b - .5) * 22.)); }`;
   const prog = fs => { const pr = gl.createProgram(); for (const [ty, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const q = gl.createShader(ty); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) console.warn('вода:', gl.getShaderInfoLog(q)); gl.attachShader(pr, q); } gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); return gl.getProgramParameter(pr, gl.LINK_STATUS) && pr; };
-  const pr = prog(FS), net = prog(NET); if (!pr || !net) return o;
+  const pr = prog(FS), net = prog(NET), pf = prog(FF); if (!pr || !net || !pf) return o; let FB = null; const UF = n => gl.getUniformLocation(pf, n), fV = UF('V'), fH = UF('H'), ft = UF('t');
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const U = n => gl.getUniformLocation(pr, n), uV = U('V'), uH = U('H'), ut = U('t'), uS = U('S'), ST = 10, R = [-420, -420, 4800, 2900], NX = R[2] / ST, NY = R[3] / ST;
+  const U = n => gl.getUniformLocation(pr, n), uV = U('V'), uH = U('H'), ut = U('t'), uS = U('S'), ST = 10, R = [-900, -900, 6400, 3700], NX = R[2] / ST, NY = R[3] / ST;
   let FD = null, tex = false;
   const field = () => { FD = new Float32Array(NX * NY * 4); const D = FD;
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const u = R[0] + (i + .5) * ST, v = R[1] + (j + .5) * ST, m = (a, b) => { const q = wcell(a, b); return [q[0] / MS, q[1] / MS]; }, [x, y] = m(u, v), k = (j * NX + i) * 4; if (x < 22 || x > 46 || y > 36) { D[k] = D[k + 1] = -2; continue; }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const u = R[0] + (i + .5) * ST, v = R[1] + (j + .5) * ST, m = (a, b) => { const q = wcell(a, b); return [q[0] / MS, q[1] / MS]; }, [x, y] = m(u, v), k = (j * NX + i) * 4; if (x < 20 || x > 50 || y > 42) { D[k] = D[k + 1] = -2; continue; }
       D[k + 1] = Math.max(-2, wet(x, y)); D[k] = Math.max(-2, wet(...m(u, v - dropH(x, y))) - .34 + (lerp2(gh, u / 70, v / 40) - .5) * .12);
       const s = (riverC(y + .3)[0] - riverC(y - .3)[0]) / .6, a = s - 1, b = (s + 1) / 2, l = Math.hypot(a, b), z = Math.min(1, Math.max(0, (22.5 - y) / 4)); D[k + 2] = a / l * z; D[k + 3] = b / l * z; } };
   const tx = (u, f) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); f(); };
@@ -55,17 +71,21 @@ void main() {
     gl.useProgram(pr); gl.uniform1i(U('F'), 0); gl.uniform1i(U('T'), 1); gl.uniform1i(U('N'), 2); gl.uniform1i(U('K'), 3); gl.uniform1i(U('B'), 4); gl.uniform4f(U('R'), ...R);
     // основания свай на картинках мостов (cut_bridges2.py, px 1932) → мир
     const P = []; for (const b of L.bridges) { const big = b[3] - b[1] > MS, my = (b[1] + b[3]) / 2, q = iso((riverC(my / MS)[0] + .03) * MS, my), [cx, cy, C, l] = big ? [983, 985, 181, [[690, 1172], [980, 1322]]] : [1018, 1023, 212, [[655, 1178], [848, 1282], [1044, 1386]]]; for (const [x, y] of l) P.push(q.x + (x - cx) / C * 64, q.y + (y - cy) / C * 64); }
-    while (P.length < 16) P.push(-9e5, 0); gl.uniform2fv(U('P'), P.slice(0, 16)); tex = true; };
+    while (P.length < 16) P.push(-9e5, 0); gl.uniform2fv(U('P'), P.slice(0, 16));
+    const F = L.fall, q = fallAt(), X = x => q.x + (x - F.at[0]) * F.k, Y = y => q.y + (y - F.at[1]) * F.k, l = F.line; gl.uniform4f(U('E'), X(l[0]), Y(l[1]), X(l[2]), Y(l[3])); FB = [X(F.w[0]), Y(F.w[1]), F.w[2] * F.k, F.w[3] * F.k];
+    tx(5, () => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, GIMG.fall); gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); });
+    gl.useProgram(pf); gl.uniform1i(UF('A'), 5); gl.uniform1i(UF('N'), 2); gl.uniform1f(UF('k'), F.k); gl.uniform4f(UF('Q'), FB[0], FB[1], F.w[2], F.w[3]); gl.uniform4f(UF('E'), l[0] - F.w[0], l[1] - F.w[1], l[2] - F.w[0], l[3] - F.w[1]); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); tex = true; };
   cv3.addEventListener('webglcontextlost', e => { e.preventDefault(); o.ok = false; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; lastDraw = -1e9; });   // телефон отобрал видеокарту — возвращаемся к запечённой воде
   o.ok = true; o.time = null; o.res = 1; let box = '', bg = '', lt = -1e9, lc = '', shown = null;
   cv3.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; cv.before(cv3); const show = v => { if (v !== shown) { shown = v; cv3.style.visibility = v ? '' : 'hidden'; } };
-  o.draw = () => { const L2 = o.on() && GIMG.water.naturalWidth && GIMG.bed.naturalWidth; if (!L2) { show(false); return; } if (!tex) init();
+  o.draw = () => { const L2 = o.on() && GIMG.water.naturalWidth && GIMG.bed.naturalWidth && GIMG.fall.naturalWidth; if (!L2) { show(false); return; } if (!tex) init();
     const T = ctx.getTransform(), W = cv.width, H = cv.height, k = Math.min(1, o.res / dpr), w = Math.round(W * k), h = Math.round(H * k), x0 = -T.e / T.a, y0 = -T.f / T.d, dx = W / T.a, dy = H / T.d, now = performance.now(), c = [x0, y0, dx, w, h].join();
-    if (c === lc && now - lt < 45 && o.time === null) return; lt = now;   // карта стоит — хватает 20 кадров в секунду
+    if (c === lc && now - lt < 62 && o.time === null) return; lt = now;   // карта стоит — хватает 15 кадров в секунду
     if (c !== lc) { lc = c; let i0 = 99, j0 = 99, i1 = -1, j1 = -1; const n = 24; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const a = Math.floor((x0 + dx * i / n - R[0]) / ST), b = Math.floor((y0 + dy * j / n - R[1]) / ST); if (a >= 0 && b >= 0 && a < NX && b < NY && FD[(b * NX + a) * 4] > -1 && FD[(b * NX + a) * 4 + 1] > -1) { i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); } }
       box = i1 < 0 ? null : [Math.floor(w * Math.max(0, i0 - 1) / n), Math.floor(h * (1 - Math.min(n, j1 + 1) / n)), Math.ceil(w * (Math.min(n, i1 + 1) - Math.max(0, i0 - 1)) / n) + 1, Math.ceil(h * (Math.min(n, j1 + 1) - Math.max(0, j0 - 1)) / n) + 1]; }
-    show(!!box); if (!box) return;   // воды на экране нет — не тратим ни кадра
+    const fx = (FB[0] - x0) / dx * w, fy = (FB[1] - y0) / dy * h, fw = FB[2] / dx * w, fh = FB[3] / dy * h, fall = fx < w && fy < h && fx + fw > 0 && fy + fh > 0; show(!!box || fall); if (!box && !fall) return;   // воды на экране нет — не тратим ни кадра
     if (cv3.width !== w || cv3.height !== h) { cv3.width = w; cv3.height = h; }
-    gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(...box); gl.uniform4f(uV, x0, y0, dx / w, dy / h); gl.uniform1f(uH, h); gl.uniform1f(ut, (o.time ?? now / 1000) % 3600); gl.uniform3f(uS, .84, .96, 1.04); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); const tm = (o.time ?? now / 1000) % 3600; if (box) { gl.useProgram(pr); gl.scissor(...box); gl.uniform4f(uV, x0, y0, dx / w, dy / h); gl.uniform1f(uH, h); gl.uniform1f(ut, tm); gl.uniform3f(uS, .84, .96, 1.04); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    if (fall) { const a = Math.max(0, Math.floor(fx)), b = Math.max(0, Math.floor(h - fy - fh)); gl.useProgram(pf); gl.enable(gl.BLEND); gl.scissor(a, b, Math.max(0, Math.min(w, Math.ceil(fx + fw)) - a), Math.max(0, Math.min(h, Math.ceil(h - fy)) - b)); gl.uniform4f(fV, x0, y0, dx / w, dy / h); gl.uniform1f(fH, h); gl.uniform1f(ft, tm); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); } };
   return window.LIVE = o;
 })();
