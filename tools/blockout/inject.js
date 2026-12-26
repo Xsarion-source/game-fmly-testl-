@@ -52,13 +52,14 @@ for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if (behindWall(x + .
 if (L.wild) L.wild = L.wild.filter(([, x, y]) => !behindWall(x * MS, y * MS, 60));
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 const ROOF = ['#c8553d', '#b5483a', '#9a5a3c', '#7d6aa8', '#3f7fa8', '#b8863a'], WALL = ['#f0e0c0', '#e8d4a8', '#f4e8d0', '#e6cfa0'];
-const boxes = [], flats = [], smalls = [];
+const boxes = [], flats = [], smalls = [], gates = [];
 for (const it of items) {
   const [x0, y0, x1, y1] = R(it);
   if (it.t === 'b') {
     boxes.push(it);
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inG(x, y)) blk[gi(x, y)] = 1;
-  } else if (it.t === 'd' && /^арка/.test(it.n)) flats.push(it);   // арка — проход: пока она не нарисована, её место помечено на земле, под ней ходят и ездят
+  } else if (L.gateArt[it.n]) { gates.push(it);   // ворота — проход: заняты только клетки столбов; щиты и скамейки (solid) — вся длина
+    const A = L.gateArt[it.n], [x, y] = A.at, h = Math.max(0, A.stages[A.stages.length - 1].half * 2 - .3), a = Math.floor(x - h), b = Math.floor(x + h), Y = Math.floor(y); for (let X = a; X <= b; X++) if ((A.solid || X === a || X === b) && inG(X, Y)) blk[gi(X, Y)] = 1; }
   else if (it.t === 'd') {
     smalls.push(it);
     for (let y = Math.floor(y0); y < Math.ceil(y1); y++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) if (inG(x, y)) blk[gi(x, y)] = 1;
@@ -567,6 +568,11 @@ function drawSmall(it) {
   const up = (p) => ({ x: p.x, y: p.y - h });
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
 }
+// ворота фермы, арка ярмарки, флажки: картинка по середине между столбами, надпись на доске ставим сами
+const gateOf = it => { const A = L.gateArt[it.n], g = A.stages[+((A.key && location.hash.match(new RegExp(A.key + '(\\d)')) || [])[1] || A.stages.length) - 1], [x, y] = A.at, hx = g.half * 2; return { z: x + y + 1, r: [x - hx - .45, y - .25, x + hx + .45, y + .25], f: () => {
+  if (!g.el) { g.el = new Image(); g.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; g.el.src = g.img; warmUp(g.el); } if (!g.el.naturalWidth) return;
+  const e = A.e ?? .45, q = iso(x + e, y + e), X = v => q.x + (v - g.a[0]) * g.s, Y = v => q.y + (v - g.a[1]) * g.s; dimg(g.el, X(0), Y(0), g.el.naturalWidth * g.s, g.el.naturalHeight * g.s);
+  if (g.sign && A.text) { const h = g.sign[2] * g.s; ctx.save(); ctx.transform(1, .47, 0, 1, X(g.sign[0]), Y(g.sign[1])); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = A.ink; for (const [t, k, dy] of A.text) { ctx.font = `900 ${h * k}px Nunito, sans-serif`; ctx.fillText(t, 0, dy * h); } ctx.restore(); } } }; };
 // предметы и фермер: то, за чем он стоит, рисуется после него
 function folk(list, me) {
   if (!me) { list.forEach(e => e.f()); return; } const behind = e => P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]), bh = []; for (const e of list) if (behind(e)) bh.push(e); else e.f();
@@ -588,7 +594,7 @@ draw = (t) => {
   const up = f => +!!(L.padArt && L.padArt[f.n]);   // площадки и перрон — поверх рельсов
   const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   for (const f of [...flats].sort((a, b) => up(a) - up(b))) if (!PASS || vis(R(f))) drawFlat(f);
-  const still = PASS ? SCN.filter(e => vis(e.r)) : [...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
+  const still = PASS ? SCN.filter(e => vis(e.r)) : [...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...(TOP ? [] : gates.map(gateOf)), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => L.padArt && L.padArt[f.n] && L.padArt[f.n].park).map(f => { const T = L.padArt[f.n].park, r = R(f), x = r[0] + T.at[0], y = r[1] + T.at[1], b = L.items.find(i => i.g === f.g && i.t === 'b');   // машина на площадке — всегда поверх фасада
       if (!T.el) { T.el = new Image(); T.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; T.el.src = T.img; warmUp(T.el); }
       return { z: Math.max(x + y + 1, b ? R(b)[2] + R(b)[3] + .02 : 0), r: [x - 1.5, y - .8, x + 1.5, y + .8], f: () => { if (!T.el.naturalWidth) return; const q = iso(x, y), h = T.w * T.el.naturalHeight / T.el.naturalWidth; dimg(T.el, q.x - T.w * T.ax, q.y - h * T.ay, T.w, h); } }; })),
