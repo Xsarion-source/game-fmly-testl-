@@ -185,7 +185,7 @@ function springDeco(g, ox, oy) {   // остатки снега (первые 4 
 }
 // вода в кусок земли: цвета игры (WATER) — песок, у берега мелко и светло, к середине глубже; по краю — кустики травы
 const hex3 = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-const dropH = (x, y) => { if (y < 18) return 60; const k = Math.min(1, Math.max(0, (Math.hypot((x - 32) * .8, y - 18) - 1.2) / 5.5)); return 60 - 54 * k * k * (3 - 2 * k); };   // на сколько вода ниже травы (пиксели мира): вдоль реки одинаково, у озера берег плавно сходит на нет
+const dropH = (x, y) => { const s = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }; return y < 20 ? 60 + 32 * s((-3.5 - y) / 14) : 60 - 54 * s((Math.hypot((x - 32) * .8, y - 20) - 1.2) / 5.5); };   // на сколько вода ниже травы (пиксели мира): вдоль фермы одинаково, к большому мосту поезда глубже, у озера берег сходит на нет
 const EARTH = ['#c49a66', '#a87a4a', '#8a6038', '#5c4028'].map(hex3), EARTHW = ['#d8dfe8', '#a89a90', '#80695a', '#584840'].map(hex3);
 function riverBake(g, ox, oy, res, put) {
   const inv = (u, v) => { const [x, y] = wcell(u, v); return [x / MS, y / MS]; }, at = (u, v) => wet(...inv(u, v)); let near = false; for (let j = 0; j <= 4 && !near; j++) for (let i = 0; i <= 4; i++) if (at(ox + i * 64, oy + j * 64) > -1) { near = true; break; } if (!near) return;
@@ -478,7 +478,7 @@ function drawFlat(it) {
   else if (it.t === 's' && !TOP && L.railArt && it.n === L.railArt.n) { const A = L.railArt, [x0, y0, x1, y1] = R(it), W = y1 - y0, T = A.T * W;   // рельсы: один кусок повторяется, рисуем только то, что в кадре
     if (!A.el) { A.el = new Image(); A.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; A.el.src = A.img; warmUp(A.el); }
     const B = A.bridge, bim = i => { if (!B.el) B.el = B.imgs.map(u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }); const im = B.el[i], q = iso(B.at * MS, (y0 + y1) / 2), s = W * 32 / B.cell; if (im.naturalWidth) dimg(im, q.x - B.c[0] * s, q.y - B.c[1] * s, im.naturalWidth * s, im.naturalHeight * s); };
-    bim(0);   // мост целиком, с берегами; русло у моста прямое (L.bend)
+    bim(0); if (!gSeas) bim(2);   // мост целиком, с берегами; русло у моста прямое (L.bend)
     const V = viewRect(200); for (let x = x0; x < x1; x += T) { const p = iso(x, y0), q = iso(x + T, y0); if (q.x < V.x0 || p.x > V.x1 || q.y < V.y0 || p.y > V.y1) continue; penCorner(null, iso(x, y1), p, iso(x + W, y0), A.el, A.K); }
     bim(1); }
   else if (it.t === 's') poly(c, '#c9bfae', '#a89d88');
@@ -522,7 +522,7 @@ draw = (t) => {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height);
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
-  if (GAME_GROUND && !TOP) { newGround(); for (const b of L.bridges) bridgeImg(b, 0); drawFeet(); }
+  if (GAME_GROUND && !TOP) { newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
   else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
