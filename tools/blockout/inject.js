@@ -588,7 +588,7 @@ draw = (t) => {
   ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f()); drawFlo();
   if (TOP) for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
 };
-const ZMAX = 2.2, ZSOFT = .14, zEnd = z => Math.max(ZMIN, Math.min(ZMAX, z));   // за пределом масштаб тянется всё туже (не дальше 14 %), отпустил — мягко возвращается
+const ZMAX = .786, ZSOFT = .14, zEnd = z => Math.max(ZMIN, Math.min(ZMAX, z));   // ZMAX — по скриншотам пользователя (склад и грядки, айфон). За пределом масштаб тянется всё туже (не дальше 14 %), отпустил — мягко возвращается
 const zSoft = z => { const e = zEnd(z), o = Math.log(z / e); return e * Math.exp(Math.sign(o) * ZSOFT * (1 - Math.exp(-Math.abs(o) / ZSOFT))); };
 const ZMIN = .26;   // дальше камера не отъезжает: за краем карты видно только холм с лесом (вид «Сверху» — редакторский, ему можно всё)
 setZoom = z => { zoom = TOP ? Math.max(.2, Math.min(ZMAX, z)) : zSoft(z); userZoom = true; zoomTo = null; clampCam(); };
