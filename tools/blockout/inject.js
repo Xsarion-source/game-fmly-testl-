@@ -152,7 +152,7 @@ function gameGround() {   // трава и тропинки — теми же ф
 // ---- земля картинкой: текстура травы плиткой, земля внутри дорожек с неровным краем, по краю — рваная кромка из кустиков (лист g_tufts).
 // Рисуется кусками 256×256 мира один раз и дальше только копируется в кадр (кэш сбрасывается при правке дорожек).
 const GCS = 256, TXS = 512, GCH = new Map(), GFAR = new Map(), GLOW = new Map(), GIMG = {};
-for (const k of ['grass', 'dirt', 'tufts', 'grass_p', 'grass_a', 'grass_w', 'tufts_p', 'tufts_a', 'dirt_w', 'bank', 'spring', 'water']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
+for (const k of ['grass', 'dirt', 'tufts', 'grass_p', 'grass_a', 'grass_w', 'tufts_p', 'tufts_a', 'dirt_w', 'bank', 'spring', 'water', 'bed']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
 const wcell = (u, v) => [(u / 32 + v / 16) / 2, (v / 16 - u / 32) / 2];
 const isPath = (x, y) => { if (!inG(x, y)) return 0; const k = kind[gi(x, y)]; return k === 1 || k === 2 || k === 5 ? 1 : 0; };
 const lerp2 = (fn, x, y) => { const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (fn(X, Y) * (1 - a) + fn(X + 1, Y) * a) * (1 - b) + (fn(X, Y + 1) * (1 - a) + fn(X + 1, Y + 1) * a) * b; };
@@ -278,9 +278,10 @@ function dimg(im, ...a) {
 // пустые края карты (GFAR) — только около экрана, давно не виденные выбрасываются, под ними — мелкая копия ×¼ (GLOW): иначе большая карта заняла бы сотни мегабайт.
 // Пока карта едет или меняется масштаб, новое не печём — показываем лучшее из готового; чёткое допекаем, когда всё остановилось.
 const CORE = (() => { const o = [1e9, 1e9, -1e9, -1e9]; for (const i of L.items) { if ('rw'.includes(i.t) || i.n === 'Рельсы и поезд') continue; const q = R(i); o[0] = Math.min(o[0], q[0]); o[1] = Math.min(o[1], q[1]); o[2] = Math.max(o[2], q[2]); o[3] = Math.max(o[3], q[3]); } const m = 4 * MS; return [Math.max(X0, o[0] - m), Math.max(Y0, o[1] - m), Math.min(X1, o[2] + m), Math.min(Y1, o[3] + m)]; })();
-let gSig = NaN, gStill = 0, gLeft = null;
+let gSig = NaN, gStill = 0, gLeft = null, gDone = false, gNext = () => {};   // gDone — всё, что видно на экране, испечено; gNext — испечь один следующий кусок впрок
 const chunkOn = (ix, iy, B = REG) => { const h = GCS / 2, [cx, cy] = wcell(ix * GCS + h, iy * GCS + h), m = (h / 32 + h / 16) / 2 + .1; return cx > B[0] - m && cx < B[2] + m && cy > B[1] - m && cy < B[3] + m; };
 function newGround() {
+  gDone = false;
   if (Object.values(GIMG).some(im => !im.naturalWidth)) return;
   const sk = seasKey(); if (sk !== gSeas) { gSeas = sk; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; }   // сменился сезон — земля печётся заново
   const V = viewRect(0), z = zoom * dpr, hi = z >= 1.3, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
@@ -297,10 +298,12 @@ function newGround() {
   if (GFAR.size > seen + 48) for (const k of GFAR.keys()) { if (GFAR.size <= seen + 48) break; GFAR.delete(k); }
   if (wait) { lastDraw = -1e9; drawSig = NaN; return; }
   if (!still || made) return;
+  gDone = true; gNext = () => {
   if (GCH.size === 0 || !gLeft) { gLeft = []; const p = [iso(X0, Y0), iso(X1, Y0), iso(X1, Y1), iso(X0, Y1)], xs = p.map(q => q.x), ys = p.map(q => q.y); for (let iy = Math.floor(Math.min(...ys) / GCS); iy <= Math.max(...ys) / GCS; iy++) for (let ix = Math.floor(Math.min(...xs) / GCS); ix <= Math.max(...xs) / GCS; ix++) if (chunkOn(ix, iy)) gLeft.push([ix, iy]);
     const mx = (i0 + i1) / 2, my = (j0 + j1) / 2; gLeft.sort((a, b) => Math.hypot(b[0] - mx, b[1] - my) - Math.hypot(a[0] - mx, a[1] - my)); }
   while (gLeft.length) { const [ix, iy] = gLeft.pop(); if (!chunkOn(ix, iy, CORE)) { if (!GLOW.has(id(ix, iy, 0))) { low(ix, iy); return; } } else if (!GCH.has(id(ix, iy, 1))) { bake(ix, iy, 1); return; } }
   if (hi) for (let iy = j0 - 1; iy <= j1 + 1; iy++) for (let ix = i0 - 1; ix <= i1 + 1; ix++) if (chunkOn(ix, iy) && !GCH.has(id(ix, iy, 2))) { bake(ix, iy, 2); return; }   // соседние чёткие — заранее
+  }; gNext();
   let n2 = 0; for (const k of GCH.keys()) if (k.endsWith(',2')) n2++; const cap = (i1 - i0 + 3) * (j1 - j0 + 3) + 16; if (n2 > cap) for (const k of [...GCH.keys()]) if (n2 > cap && k.endsWith(',2')) { GCH.delete(k); n2--; }
 }
 // уменьшенные копии всех картинок — заранее, по одной за раз, чтобы первый зум не спотыкался
@@ -527,7 +530,7 @@ function drawSmall(it) {
 }
 draw = (t) => {
   if (!G.g1) build();
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); if (LIVE.on() && GAME_GROUND && !TOP && ctx === MAIN_CTX) { ctx.clearRect(0, 0, cv.width, cv.height); const bg = look().bg; if (LIVE.bg !== bg) cv.parentElement.style.background = LIVE.bg = bg; } else { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // живая вода видна сквозь холст: фон не закрашиваем
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
   if (GAME_GROUND && !TOP) { LIVE.draw(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
@@ -566,6 +569,8 @@ const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(
 // затемнение и пунктир зоны убраны
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
 motionSig = () => cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1;
+// ничего не двигается — всю карту заново не рисуем, живёт только слой воды; два раза в секунду — полный кадр (следы тают, всходы растут)
+{ const full = draw; let ft = -1e9; draw = t => { const now = performance.now(); if (lastDraw > 0 && now - ft < 500 && gDone && LIVE.on() && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !JOBS.length && !FLO.length && !(P.work > 0)) { setWorld(); LIVE.draw(); gNext(); return; } full(t); ft = now; }; }
 try { closeNight(); } catch {} S.night = false; S.t = 40;
 { const h = items.find(i => i.n === 'Дом'); if (h) { const [x0, y0, x1, y1] = R(h); let sx = Math.floor((x0 + x1) / 2), sy = y1; while (!walkable(sx, sy) && sy < y1 + 6) sy++; P.x = (Math.floor(sx / MS) + .5) * MS; P.y = (Math.floor(sy / MS) + .5) * MS; } else { P.x = 3.5; P.y = 7.5; } }
 const LAND = () => innerWidth > innerHeight; zoom = LAND() ? 0.7 : 0.75; userZoom = true; zoomTo = null;   // камера чуть ближе, чем в игре; в горизонтали дом ≈ 22% ширины экрана
