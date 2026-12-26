@@ -1,5 +1,5 @@
 # полный промпт для Gemini: python3 tools/prompt.py <задача>   (docs/prompts/tasks/<задача>.md)
-# В задаче — только сам предмет. Шапка: kind: building|object|ground; canvas: 16:9; variants: yes; sign: yes; guide: файл | описание; extra: файл | описание. Всё общее берётся из BASE.md.
+# В задаче — только сам предмет. Шапка: kind: building|object|ground|scene; canvas: 16:9; variants: yes; sign: yes; guide: файл | описание; extra: файл | описание. Всё общее берётся из BASE.md.
 import os, re, sys
 P = os.path.dirname(os.path.abspath(__file__)) + '/../docs/'
 B = dict(re.findall(r'^## (\S+)\n(.*?)(?=\n## |\Z)', open(P + 'prompts/BASE.md').read(), re.S | re.M)); B = {k: v.strip() for k, v in B.items()}
@@ -16,15 +16,16 @@ if h['kind'] == 'shadow':   # только тень к готовой карти
     for n in f:   # .png для Gemini делается из полного .webp в docs/sprites
         if not any(os.path.exists(P + d + m) for m in (n, n.replace('.png', '.webp')) for d in ('sprite-guides/', 'sprites/')): sys.exit('нет файла ' + n)
     print('ХОЛСТ', h['canvas'], '| ФАЙЛЫ ПО ПОРЯДКУ:', ', '.join(f), '\n\n' + B['shadow-only'].replace('{PICTURE}', h['picture'].split('|')[1].strip()).replace('{PARTS}', body.strip()) + f' Picture format {h["canvas"]}.'); sys.exit()
-if h['kind'] not in ('building', 'object', 'ground'): sys.exit('kind: building | object | ground')
+scene = h['kind'] == 'scene'   # дорисовать пустое место на куске карты (guide — снимок карты, место залито серым): своё солнце, ответ — вся картинка без прозрачности
+if h['kind'] not in ('building', 'object', 'ground', 'scene'): sys.exit('kind: building | object | ground | scene')
 bad = re.findall(r'\b(?:warm|golden|dusty|cream|straw|beige|sun-faded|cosy|medieval|storybook)\b', body, re.I)
 if bad: sys.exit('Слова, которые уводят в жёлтый фильтр или средневековье, убрать: ' + ', '.join(bad))
 own = re.findall(r'\b(?:shadows?|sun|sunlight|daylight|white balance|saturated|the light|light comes)\b', body, re.I)
 if own: sys.exit('Солнце, тень и цвет заданы раз и навсегда в BASE.md, из задачи убрать: ' + ', '.join(own))
-f = [p for p in h['guide']] + [[n, None] for n in ('ref_hayday.jpg', 'ref_wc3.jpg', 'style_buildings.png') + (() if h['kind'] == 'ground' else ('sun.png',))] + h['extra']
+f = [p for p in h['guide']] + [[n, None] for n in ('ref_hayday.jpg', 'ref_wc3.jpg', 'style_buildings.png') + (() if h['kind'] in ('ground', 'scene') else ('sun.png',))] + h['extra']
 for n, _ in f:
     if not any(os.path.exists(P + d + n) for d in ('sprite-guides/', 'sprites/')): sys.exit('нет файла ' + n)
 r = iter(B['refs'].splitlines()); L = [(f'{os.path.basename(n)} - {t}' if t else next(r)) for n, t in f]
-o = [body.split('\n\n', 1)[0].strip(), f'I attach {len(f)} pictures:\n' + '\n'.join(f'{i}) {t}' for i, t in enumerate(L, 1)), body.split('\n\n', 1)[1].strip(), B['camera']] + ([] if h['kind'] == 'ground' else [B['sun']]) + [B['color']]
+o = [body.split('\n\n', 1)[0].strip(), f'I attach {len(f)} pictures:\n' + '\n'.join(f'{i}) {t}' for i, t in enumerate(L, 1)), body.split('\n\n', 1)[1].strip(), B['camera']] + ([] if h['kind'] == 'ground' else [B['sun-scene' if scene else 'sun']]) + [B['color']]
 o += [B[k] for k in ('sign', 'variants') if h.get(k) == 'yes'] + [B['style'], B['out-' + h['kind']] + f' Picture format {h["canvas"]}.']
 print('ХОЛСТ', h['canvas'], '| ФАЙЛЫ ПО ПОРЯДКУ:', ', '.join(n for n, _ in f), '\n\n' + '\n\n'.join(o))

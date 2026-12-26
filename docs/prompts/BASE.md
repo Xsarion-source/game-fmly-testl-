@@ -71,3 +71,9 @@ THE SHADOW:
 THE OBJECT STAYS THE SAME: the same shapes, lines, colours, details and brush strokes, the same size and the same place on the canvas. Laid on top of each other, the two pictures match line for line. The only difference is the new shadow.
 
 OUTPUT: the same object together with its ground shadow. The shadow is a required part: the picture is not finished without it. There is no floor, no grass and no white ground under the object: apart from the object and its half-transparent shadow the background is fully transparent. Sharp clean lines, 2000 x 2000 pixels.
+
+## sun-scene
+THE SUN on our farm never moves. It is on the left, exactly as on the trees in picture 1. What faces the upper left and the lower left is lit, what faces the lower right is in shade. A slope that faces the lower right lies as a whole in calm, clear shade and throws one narrow, soft shadow on the meadow along its foot. Every shadow is short, soft, cool navy blue #272F48, 42% opaque, and goes straight to the right.
+
+## out-scene
+OUTPUT: the whole picture 1 with the new part painted in: the same size, the same framing, the same camera, filled with colour from edge to edge. Laid on top of picture 1, all the grass and all the objects outside the empty area match it exactly. Nothing of the grey colour is left. There is no frame and no lettering.
