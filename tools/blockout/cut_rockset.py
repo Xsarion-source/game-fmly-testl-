@@ -22,3 +22,4 @@ for k in sorted(range(len(G)), key=lambda k: -G[k][0].height):
 o = Image.new('RGBA', (W, y + h)); R = [None] * len(G)
 for k, x, y in put: o.paste(G[k][0], (x, y)); R[k] = [x, y, x + G[k][0].width, y + G[k][0].height, x + G[k][1], y + G[k][2]]
 o.save(D + '/rockset.webp', quality=88, method=4, exact=True); json.dump(R, open(D + '/rockset.json', 'w')); print(o.size, os.path.getsize(D + '/rockset.webp') // 1024, 'КБ', R)
+x0, y0, x1, y1 = R[8][:4]; assert (x0, y0) == (0, 0); o.crop((0, 0, x1, y1)).save(D + '/rockset8.webp', quality=88, method=4, exact=True)   # на карте стоит только группа 8 (rockRows в edge.js) — весь лист телефону не нужен

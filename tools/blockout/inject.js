@@ -2,6 +2,7 @@
 (() => {
 const L = /*LAYOUT*/{};
 noSave = true;
+const PEND = new Set(), Image = function () { const im = new window.Image(); PEND.add(im); for (const e of ['load', 'error']) im.addEventListener(e, () => PEND.delete(im)); return im; };   // картинки в пути: загрузочный экран ждёт, пока придут все, что в кадре
 const MS = L.scale || 1;   // клетка карты крупнее прежней в MS раз: ниже всё переводим в «мелкие» клетки движка (пиксели зданий те же), а клетка карты остаётся блоком MS×MS
 if (MS > 1) {
   const m = r => r.map(v => v * MS);
@@ -164,7 +165,11 @@ function gameGround() {   // трава и тропинки — теми же ф
 // ---- земля картинкой: текстура травы плиткой, земля внутри дорожек с неровным краем, по краю — рваная кромка из кустиков (лист g_tufts).
 // Рисуется кусками 256×256 мира один раз и дальше только копируется в кадр (кэш сбрасывается при правке дорожек).
 const GCS = 256, TXS = 512, GCH = new Map(), GFAR = new Map(), GLOW = new Map(), GIMG = {};
-for (const k of ['grass', 'dirt', 'tufts', 'grass_p', 'grass_a', 'grass_w', 'tufts_p', 'tufts_a', 'dirt_w', 'bank', 'spring', 'water', 'bed', 'pano', 'slope_r', 'slope_r2', 'slope_l2', 'slope_l3', 'forest', 'fields', 'fall', 'fallmask']) { const im = GIMG[k] = new Image(); im.onload = () => { GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; }
+const GSE = { grass_p: 'p', tufts_p: 'p', spring: 'p', grass_a: 'a', tufts_a: 'a', grass_w: 'w', dirt_w: 'w' };   // нужны только в свой сезон — грузим, когда он наступит
+const GFR = ['pano', 'slope_r', 'slope_r2', 'slope_l2', 'slope_l3', 'forest', 'fields'];   // край мира: у дома его не видно — придёт позже, тогда перепечём только куски у края
+const gimg = k => { if (GIMG[k]) return; const far = GFR.includes(k), im = GIMG[k] = far ? new window.Image() : new Image(); im.onload = far ? () => edgeAgain() : () => { GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; lastDraw = -1e9; drawSig = NaN; }; im.src = L.ground[k]; };
+for (const k of ['grass', 'dirt', 'tufts', 'bank', 'water', 'bed', 'pano', 'slope_r', 'slope_r2', 'slope_l2', 'slope_l3', 'forest', 'fields', 'fall', 'fallmask']) gimg(k);
+const groundSeas = () => { const s = seasKey(); for (const k in GSE) if (GSE[k] === s) gimg(k); return Object.keys(GIMG).every(k => GIMG[k].naturalWidth || GFR.includes(k)) ? s : gSeas; };   // какой сезон можно печь: пока картинки нового не пришли — прежний
 const wcell = (u, v) => [(u / 32 + v / 16) / 2, (v / 16 - u / 32) / 2];
 const isPath = (x, y) => { if (!inG(x, y)) return y >= dy0 && y < dy1 && rimD(x, y) < 30 ? 1 : 0; const k = kind[gi(x, y)]; return k === 1 || k === 2 || k === 5 ? 1 : 0; };
 const lerp2 = (fn, x, y) => { const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (fn(X, Y) * (1 - a) + fn(X + 1, Y) * a) * (1 - b) + (fn(X, Y + 1) * (1 - a) + fn(X + 1, Y + 1) * a) * b; };
@@ -296,10 +301,15 @@ const CORE = (() => { const o = [1e9, 1e9, -1e9, -1e9]; for (const i of L.items)
 let gSig = NaN, gStill = 0, gLeft = null, gDone = false, gNext = () => {};   // gDone — всё, что видно на экране, испечено; gNext — испечь один следующий кусок впрок
 const chunkBack = (ix, iy) => (iy + 1) * GCS < Math.min(crestV(ix * GCS), crestV((ix + .5) * GCS), crestV((ix + 1) * GCS)) - 470;   // целиком за кромкой — там только даль
 const chunkOn = (ix, iy, B = REG) => { if (chunkBack(ix, iy)) return false; const h = GCS / 2, [cx, cy] = wcell(ix * GCS + h, iy * GCS + h), m = (h / 32 + h / 16) / 2 + .1; return cx > B[0] - m && cx < B[2] + m && cy > B[1] - m && cy < B[3] + m; };
-function newGround() { gDone = false; bakeGround(); if (START.boot && !gDone) START.left++; }   // загрузочный экран ждёт, пока земля в кадре готова
-function bakeGround() {
-  if (Object.values(GIMG).some(im => !im.naturalWidth)) return;
-  const sk = seasKey(); if (sk !== gSeas) { gSeas = sk; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; }   // сменился сезон — земля печётся заново
+function bootGround() {   // загрузочный экран: печём землю под кадром порциями, самих кадров не рисуем
+  const sk = groundSeas(); if (sk === null) return false; if (sk !== gSeas) { gSeas = sk; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; }
+  const V = viewRect(0), r = zoom * dpr >= 1.3 ? 2 : 1, t0 = performance.now();
+  for (let iy = Math.floor(V.y0 / GCS); iy <= Math.floor(V.y1 / GCS); iy++) for (let ix = Math.floor(V.x0 / GCS); ix <= Math.floor(V.x1 / GCS); ix++) { const k = ix + ',' + iy + ',' + r, M = r > 1 || chunkOn(ix, iy, CORE) ? GCH : GFAR; if (chunkBack(ix, iy) || M.has(k)) continue; if (performance.now() - t0 > 40) return false; M.set(k, groundChunk(ix, iy, r)); }
+  return true;
+}
+function newGround() {
+  gDone = false;
+  const sk = groundSeas(); if (sk === null) return; if (sk !== gSeas) { gSeas = sk; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; }   // сменился сезон — земля печётся заново
   const V = viewRect(0), z = zoom * dpr, hi = z >= 1.3, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
   const now = performance.now(), sig = cam.x * 7.13 + cam.y * 3.31 + zoom * 977; if (sig !== gSig) { gSig = sig; gStill = now; } const still = now - gStill > 140 && !pointers.size;
   const id = (ix, iy, r) => ix + ',' + iy + ',' + r, bake = (ix, iy, r) => { const c = groundChunk(ix, iy, r); GCH.set(id(ix, iy, r), c); return c; };
@@ -324,15 +334,15 @@ function bakeGround() {
 }
 // уменьшенные копии всех картинок — заранее, по одной за раз, чтобы первый зум не спотыкался
 const warm = [], warmUp = im => { for (let n = 1; n <= 5; n++) warm.push([im, n]); };
-setInterval(() => { if (pointers.size) return; const w = warm.findIndex(([im]) => im.naturalWidth); if (w >= 0) { const [[im, n]] = warm.splice(w, 1); mipOf(im, n); } }, 40);
+setInterval(() => { if (pointers.size || START.boot) return; const w = warm.findIndex(([im]) => im.naturalWidth); if (w >= 0) { const [[im, n]] = warm.splice(w, 1); mipOf(im, n); } }, 40);
 
 const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 0); G.g2 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 1); G.p = mkPath((x, y, k) => k === 1); G.r = mkPath((x, y, k) => k === 2); G.w = mkPath((x, y, k) => k === 3 || k === 4); G.b = mkPath((x, y, k) => k === 5); G.key = lk.g[0]; };
 const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); } };
 const shade = (c, k) => { const n = parseInt(c.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 const label = (txt, x, y) => { if (TOP) { const q = topOf(x, y); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); x = cw / 2 + (q.x - cam.x) * zoom; y = ch / 2 + (q.y - cam.y) * zoom; } ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(txt, x, y); ctx.fillStyle = '#3a2a1a'; ctx.fillText(txt, x, y); if (TOP) ctx.restore(); };
 // лавка: сзади продавец, потом картинка стадии (#stall1…6), лотки (#slots3…8) с товаром и надпись
-const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; ST.stages.forEach(q => { const im = mk(q.img); im.shade = mk(q.sh); STI.push(im); }); STI.tray = mk(ST.tray); }
 const SELL = ['wheat', 'carrot', 'burger', 'baconburger', 'milk', 'egg', 'borsch', 'fries'], hashN = (k, d) => +((location.hash.match(new RegExp(k + '(\\d)')) || [])[1] || d);
+const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; ST.stages.forEach((q, i) => { if (i !== hashN('stall', 6) - 1) { STI.push(null); return; } const im = mk(q.img); im.shade = mk(q.sh); STI.push(im); }); STI.tray = mk(ST.tray); }
 function drawStall(it) {
   const im = STI[hashN('stall', 6) - 1]; if (!im || !im.naturalWidth) return;
   const [, , x1, y1] = R(it), K = ST.K, C = iso(x1, y1 - .15), O = { x: C.x - (ST.base[0] + 62) * K, y: C.y - (ST.base[1] - 31) * K }, X = v => O.x + v * K, Y = v => O.y + v * K;
@@ -355,7 +365,7 @@ function newIcon(g, im) {
   const c = document.createElement('canvas'); c.width = c.height = im.naturalWidth; c.getContext('2d').drawImage(im, 0, 0); iconCache[e] = c; delete iconURLs[e];
   document.querySelectorAll('img.ic').forEach(i => { if ((ICON_ALIAS[i.alt] || i.alt) === e) i.src = iconURL(e); });
 }
-for (const g in L.icons || {}) { const im = new Image(); im.onload = () => newIcon(g, im); im.src = L.icons[g]; }
+window.BLK_ICON = (g, u) => { const im = new window.Image(); im.onload = () => newIcon(g, im); im.src = u; };   // иконки товаров приходят отдельным файлом уже во время игры
 const GSI = {}; if (SE) for (const g in SE.goods) { const im = GSI[g] = new Image(); im.onload = seImg.onload; im.src = SE.goods[g]; warmUp(im); }
 function drawSeason(it) {
   if (!seImg.naturalWidth) return; const [, , x1, y1] = R(it), K = SE.K, C = iso(x1 - .1, y1 - .35), X = v => C.x + (v - SE.base[0]) * K, Y = v => C.y + (v - SE.base[1]) * K;
@@ -433,7 +443,7 @@ function ringSegs(it) {   // забор цельной картинкой: ле�
   return [{ z: PR.near ? zb + .01 : zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], f: g('front') }, ...feeders(PR, x0, y0), ...(it.g === 'cow' ? cowSegs(x0, y0, x1, y1) : [])];
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
-const FIMG = {}; for (const k in L.fields) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); }
+const FIMG = {}, fimg = k => { if (!FIMG[k] && L.fields[k]) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); } return FIMG[k]; };
 const FSHOW = { beds: [['wheat', 3], ['tomato', 3], ['carrot', 3], ['corn', 3], ['sunflower', 3], ['beet', 3]], far: [['strawberry', 3], ['pumpkin', 3], ['lettuce', 3], ['cucumber', 3], ['potato', 3], ['strawberry', 2]], bf: [['beet', 3], ['corn', 3], ['pumpkin', 3], ['wheat', 3]] };   // болванка: что растёт на грядках 1–4 и какая стадия
 // клетки полей: { it, x, y, crop, at } — at: когда посажено (мс); хранится в этом браузере
 const cellShow = it => (FSHOW[it.g] || [])[(+(it.n.match(/\d+/) || [1])[0] - 1) % (FSHOW[it.g] || [1]).length], growMs = c => (CROP[c]?.grow || 15) * 1000, FK = 'blockout-fields', SEEDS = CROPS.map(c => c.id).filter(id => L.fields[id]);
@@ -446,7 +456,7 @@ const redraw = () => { lastDraw = -1e9; drawSig = NaN; };
 function drawSoil(it) {
   const w = it.cs * 64; for (const c of FC) if (c.it === it) { const q = iso(c.x + c.cs / 2, c.y + c.cs / 2), st = stageOf(c); dimg(FIMG.soil, st === 0 || st === 1 ? 402 : 2, 2, 396, 201, q.x - w / 2, q.y - w / 4, w, w / 2); }
 }
-function drawCropCell(c) { if (!c.crop || !FIMG[c.crop]?.naturalWidth) return; const q = iso(c.x + c.cs / 2, c.y + c.cs / 2), w = c.cs * 64 * 1000 / 742; dimg(FIMG[c.crop], stageOf(c) * 512, 0, 512, 512, q.x - w * .5, q.y - w * .752, w, w); }
+function drawCropCell(c) { if (!c.crop || !fimg(c.crop)?.naturalWidth) return; const q = iso(c.x + c.cs / 2, c.y + c.cs / 2), w = c.cs * 64 * 1000 / 742; dimg(FIMG[c.crop], stageOf(c) * 512, 0, 512, 512, q.x - w * .5, q.y - w * .752, w, w); }
 const cropCells = FC.map(c => ({ z: c.x + c.y + c.cs * 2 - .02, r: [c.x, c.y, c.x + c.cs, c.y + c.cs], f: () => drawCropCell(c) }));
 // посадка и сбор: очередь дел фермера — дошёл до клетки, сделал, пошёл к следующей
 const JOBS = [], FLO = []; let seed = null, fsig = '';
@@ -483,7 +493,7 @@ const stopJobs = () => { JOBS.length = 0; path.length = 0; };
 $('harvestAll').onclick = e => { e.stopPropagation(); closePick(); stopJobs(); byWay(FC.filter(c => stageOf(c) === 3)).forEach(c => JOBS.push({ k: 'cut', c })); if (!JOBS.length) FLO.push({ x: iso(P.x, P.y).x, y: iso(P.x, P.y).y - 90, text: 'Пока нечего собирать', t: 0 }); };
 $('plantAll').onclick = e => { e.stopPropagation(); if (pick.style.display !== 'none') { closePick(); return; } openPick(id => { stopJobs(); byWay(FC.filter(sowable)).forEach(c => JOBS.push({ k: 'sow', c, crop: id })); if (!JOBS.length) FLO.push({ x: iso(P.x, P.y).x, y: iso(P.x, P.y).y - 90, text: 'Пустых грядок нет', t: 0 }); }); };
 function drawFlat(it) {
-  if (it.t === 'f' && !TOP && FIMG.soil.naturalWidth) { drawSoil(it); return; }
+  if (it.t === 'f' && !TOP && fimg('soil').naturalWidth) { drawSoil(it); return; }
   const [x0, y0, x1, y1] = R(it), c = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
   if (it.t === 'f') { poly(c, it.c || '#8d6b4b', '#6b4e33'); const cs = it.cs || 1; ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1.5;
     for (let x = x0; x <= x1; x += cs) { const a = iso(x, y0), b = iso(x, y1); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
@@ -545,7 +555,8 @@ function drawSmall(it) {
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
 }
 draw = (t) => {
-  if (!G.g1) build();
+  if (START.boot && GAME_GROUND && !TOP && !bootGround()) { START.left++; return; }
+  if (!G.g1 && (TOP || !GAME_GROUND)) build();   // клетчатая земля нужна только виду сверху
   ctx.setTransform(1, 0, 0, 1, 0, 0); if (LIVE.on() && GAME_GROUND && !TOP && ctx === MAIN_CTX) { ctx.clearRect(0, 0, cv.width, cv.height); const bg = look().bg; if (LIVE.bg !== bg) cv.parentElement.style.background = LIVE.bg = bg; } else { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // живая вода видна сквозь холст: фон не закрашиваем
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
@@ -579,7 +590,7 @@ draw = (t) => {
 };
 const ZMAX = 2.2, ZSOFT = .14, zEnd = z => Math.max(ZMIN, Math.min(ZMAX, z));   // за пределом масштаб тянется всё туже (не дальше 14 %), отпустил — мягко возвращается
 const zSoft = z => { const e = zEnd(z), o = Math.log(z / e); return e * Math.exp(Math.sign(o) * ZSOFT * (1 - Math.exp(-Math.abs(o) / ZSOFT))); };
-const ZMIN = .38;   // дальше камера не отъезжает: за краем карты видно только холм с лесом (вид «Сверху» — редакторский, ему можно всё)
+const ZMIN = .26;   // дальше камера не отъезжает: за краем карты видно только холм с лесом (вид «Сверху» — редакторский, ему можно всё)
 setZoom = z => { zoom = TOP ? Math.max(.2, Math.min(ZMAX, z)) : zSoft(z); userZoom = true; zoomTo = null; clampCam(); };
 snapZoom = () => { if (!TOP && zEnd(zoom) !== zoom) zoomTo = zEnd(zoom); };
 const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(600), p = [iso(REG[0], REG[1]), iso(REG[2], REG[1]), iso(REG[2], REG[3]), iso(REG[0], REG[3])];
@@ -589,7 +600,7 @@ const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
 motionSig = () => cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1;
 // ничего не двигается — всю карту заново не рисуем, живёт только слой воды; два раза в секунду — полный кадр (следы тают, всходы растут)
-{ const full = draw; let ft = -1e9, idle = false; draw = t => { const now = performance.now(); if (lastDraw > 0 && now - ft < 500 && gDone && LIVE.on() && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !JOBS.length && !FLO.length && !(P.work > 0)) { idle = true; gNext(); return; } idle = false; full(t); ft = now; };
+{ const full = draw; let ft = -1e9, idle = false; draw = t => { const now = performance.now(); if (START.boot && PEND.size) { START.left++; return; } if (!START.boot && lastDraw > 0 && now - ft < 500 && gDone && LIVE.on() && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !JOBS.length && !FLO.length && !(P.work > 0)) { idle = true; gNext(); return; } idle = false; full(t); ft = now; if (START.boot && PEND.size) START.left++; };
   const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); LIVE.draw(); } }; tick(); }
 try { closeNight(); } catch {} S.night = false; S.t = 40;
 { const h = items.find(i => i.n === 'Дом'); if (h) { const [x0, y0, x1, y1] = R(h); let sx = Math.floor((x0 + x1) / 2), sy = y1; while (!walkable(sx, sy) && sy < y1 + 6) sy++; P.x = (Math.floor(sx / MS) + .5) * MS; P.y = (Math.floor(sy / MS) + .5) * MS; } else { P.x = 3.5; P.y = 7.5; } }
