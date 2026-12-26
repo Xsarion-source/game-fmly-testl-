@@ -11,6 +11,7 @@ function trainGo(dt) {
   if (T.st === 'off') { if ((T.w -= dt) <= 0) { T.st = 'in'; T.x = TUNX - 3; T.v = RIDE.tv; } return; }
   if (T.st === 'stop') { if ((T.w -= dt) <= 0) T.st = 'out'; return; }
   if (T.st === 'in') { const d = TSTOP - T.x; T.v = Math.min(RIDE.tv, Math.sqrt(2 * RIDE.ta * Math.max(0, d))); if (d < .03) { T.x = TSTOP; T.v = 0; T.st = 'stop'; T.w = 26; return; } } else T.v = Math.min(RIDE.tv, T.v + RIDE.ta * dt);
+  { const o = P.y - RIDE.ty, m = (o < 0 ? -1 : 1) * Math.min(6.4 * dt, 1.8 - Math.abs(o)); if (Math.abs(o) < 1.8 && P.x > T.x - TLEN - 1 && P.x < T.x + 5 && walkable(P.x, P.y + m)) P.y += m; }   // фермер на рельсах — отходит
   T.x += Math.max(.05, T.v) * dt; T.ph -= T.v * dt * 64 / RIDE.tk / 18; const hx = T.x - (TRAIN_CARS[0].f - 78) / 64 * RIDE.tk;
   if ((T.puff -= dt) <= 0 && hx > TUNX + 1) { T.puff = .18; T.smoke.push({ x: hx, y: RIDE.ty, z: 64 * RIDE.tk, age: 0, r: (4 + Math.random() * 2) * RIDE.tk }); }
   if (T.x - TLEN > RIDE.gone[1]) { T.st = 'off'; T.w = 30; T.smoke = []; }
@@ -53,24 +54,49 @@ let DKC = null; function carDeep(c, x) {   // вагон в глубине то�
 }
 // место в очереди рисования: после всего, что дальше от нас и закрывается этой машиной
 function rideZ(list, r, z) { const u0 = (r[0] - r[3]) * 32 - 40, u1 = (r[2] - r[1]) * 32 + 40; for (const e of list) { const q = e.r; if (e.z > z && (q[2] <= r[0] + .3 || q[3] <= r[1] + .3) && (q[2] - q[1]) * 32 + 90 > u0 && (q[0] - q[3]) * 32 - 90 < u1) z = e.z + .001; } return z; }
+const railBack = e => e.r[3] <= RIDE.ty - .8;   // предмет за рельсами — поезд рисуется после него
+function trainList(list) {
+  const add = [], y = RIDE.ty; if (TR.st === 'off') return add;
+  for (const c of TCARS) { const x = TR.x - c.d; if (x + c.h <= TUNX - 9) continue; const r = [x - c.h, y - 1.1, x + c.h, y + 1.1]; add.push({ z: rideZ(list, r, x + y), r, f: () => (x - c.h < TUNX + 6 ? carDeep : carDraw)(c, x) }); }
+  if (PLAT) { const r = R(PLAT); if (TR.x > r[0] && TR.x - TLEN < r[2]) add.push({ z: Math.max(...add.filter(e => e.r[0] < r[2]).map(e => e.z), r[0] + r[1]) + .001, r, f: platEdge }); }   // перрон ближе к нам, чем поезд: его край закрывает колёса
+  if (TR.smoke.length) add.push({ z: 1e6, r: [TR.x, y, TR.x + .1, y + .1], f: smokeDraw }); return add;
+}
+function smokeDraw() { for (const p of TR.smoke) { const q = lift(p.x, p.y, p.z), k = p.age / 1.6; ctx.globalAlpha = .75 * (1 - k); circle(q.x, q.y, puffR(p), '#f4f4f2'); } ctx.globalAlpha = 1; }
+function platEdge() {   // только ближний к рельсам край плиты: целиком второй раз нельзя — тень перрона стала бы вдвое темнее
+  const [x0, y0, x1] = R(PLAT), a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y0 + 2), d = iso(x0, y0 + 2); ctx.save(); ctx.beginPath(); ctx.moveTo(a.x, a.y - 45); ctx.lineTo(b.x + 6, b.y - 45); ctx.lineTo(b.x + 6, b.y - 3); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.clip(); drawFlat(PLAT); ctx.restore();
+}
+const puffR = p => p.r + p.age * 9 * RIDE.tk;
 function rideList(list) {
-  if (TOP) return list; const add = [], y = RIDE.ty;
-  if (TR.st !== 'off') { const cs = TCARS.map(c => ({ c, x: TR.x - c.d })).filter(q => q.x + q.c.h > TUNX - 9); 
-    for (const { c, x } of cs) { const r = [x - c.h, y - 1.1, x + c.h, y + 1.1], in0 = x - c.h < TUNX + 6; add.push({ z: rideZ(list, r, x + y), r, f: () => (in0 ? carDeep : carDraw)(c, x) }); }
-    if (PLAT) { const r = R(PLAT); if (TR.x > r[0] && TR.x - TLEN < r[2]) add.push({ z: Math.max(...add.filter(e => e.r[0] < r[2]).map(e => e.z), r[0] + r[1]) + .001, r, f: () => drawFlat(PLAT) }); }   // перрон ближе к нам, чем поезд: его край закрывает колёса
-    if (TR.smoke.length) add.push({ z: 1e6, r: [TR.x, y, TR.x + .1, y + .1], f: () => { for (const p of TR.smoke) { const q = lift(p.x, p.y, p.z), k = p.age / 1.6; ctx.globalAlpha = .75 * (1 - k); circle(q.x, q.y, p.r + p.age * 9 * RIDE.tk, '#f4f4f2'); } ctx.globalAlpha = 1; } }); }
+  if (TOP) return list; const add = PASS ? [] : trainList(list);
   const T = truckCar; if (T) { const l = T.mir ? .8 : 1.9, w = T.mir ? 1.9 : .8, r = [T.x - l, T.y - w, T.x + l, T.y + w], z = rideZ(list, r, T.x + T.y); add.push({ z, r, f: truckDraw }); if (iso(T.x, T.y).x < -3000) add.push({ z: z + .001, r, f: gateOver }); }
   return add.length ? [...list, ...add].sort((a, b) => a.z - b.z) : list;
 }
-// что занимает место на экране и сдвинулось ли с прошлого кадра: стоит карта — перерисовывается только прямоугольник вокруг поезда или грузовика, а не весь экран
-const rideBox = { train: () => { if (TR.st === 'off') return null; const a = iso(Math.max(TUNX - 9, TR.x - TLEN), RIDE.ty), b = iso(TR.x, RIDE.ty), s = TR.smoke.length ? 330 : 190; return [a.x - 60, a.y - s, b.x + 70, b.y + 80, TR.x + TR.smoke.length * 1e-3 + (TR.smoke[0]?.age || 0)]; },
-  truck: () => { const T = truckCar; if (!T) return null; const q = iso(T.x, T.y); return [q.x - 130, q.y - 130, q.x + 130, q.y + 90, T.x + T.y * 1.7 + (T.loaded ? .01 : 0)]; } }, rideOld = {};
-const inView = b => { const V = viewRect(0); return b[2] > V.x0 && b[0] < V.x1 && b[3] > V.y0 && b[1] < V.y1; };
-const rideSig = () => { let s = 0; for (const k in rideBox) { const b = rideBox[k](), o = rideOld[k]; if (b && inView(b) || o && inView(o)) s += (b ? b[4] : 1e3) * (k === 'train' ? 1 : 2.3); } return s; };
+// Что едет и где это на экране. Поезд — лесенкой из столбиков шириной SW вдоль рельсов (рельсы наискосок: общий прямоугольник был бы втрое больше), грузовик — одним прямоугольником. Ключ k меняется, когда картинка сдвинулась
+const SW = 160, railV = u => u / 2 + RIDE.ty * 32;
+const rideBox = { train: () => { if (TR.st === 'off') return null; const o = [], P2 = TR.smoke.map(p => [lift(p.x, p.y, p.z), puffR(p) + 3]), a = Math.min(iso(Math.max(TUNX - 9, TR.x - TLEN), RIDE.ty).x - 60, ...P2.map(([q, r]) => q.x - r)), b = Math.max(iso(TR.x, RIDE.ty).x + 70, ...P2.map(([q, r]) => q.x + r));
+    for (let i = Math.floor(a / SW); i * SW < b; i++) { let t = railV(i * SW) - 175; for (const [q, r] of P2) if (q.x + r > i * SW && q.x - r < i * SW + SW) t = Math.min(t, q.y - r); o.push([i * SW, t, i * SW + SW, railV(i * SW + SW) + 75]); } return { k: TR.x + TR.smoke.length * 1e-3 + (TR.smoke[0]?.age || 0), b: o }; },
+  truck: () => { const T = truckCar; if (!T) return null; const q = iso(T.x, T.y); return { k: T.x + T.y * 1.7 + (T.loaded ? .01 : 0), b: [[q.x - 130, q.y - 130, q.x + 130, q.y + 90]] }; } }, rideOld = {};
+const inView = o => { if (!o) return false; const V = viewRect(0); return o.b.some(b => b[2] > V.x0 && b[0] < V.x1 && b[3] > V.y0 && b[1] < V.y1); };
+const rideSig = () => { let s = 0; for (const k in rideBox) { const b = rideBox[k](); if (inView(b) || inView(rideOld[k])) s += (b ? b.k : 1e3) * (k === 'train' ? 1 : 2.3); } return s; };
 const rideSeen = () => { for (const k in rideBox) rideOld[k] = rideBox[k](); };
-function ridePart(full, t) {   // кадр только вокруг того, что едет
-  const vr = viewRect, m = dpr * zoom, C = camT(); for (const k in rideBox) { const b = rideBox[k](), o = rideOld[k]; if ((b && b[4]) === (o && o[4]) || !(b && inView(b) || o && inView(o))) continue;
-    const q = [b, o].filter(Boolean), X0 = Math.max(0, Math.floor(C.x + Math.min(...q.map(e => e[0])) * m)), Y0 = Math.max(0, Math.floor(C.y + Math.min(...q.map(e => e[1])) * m)), X1 = Math.min(cv.width, Math.ceil(C.x + Math.max(...q.map(e => e[2])) * m)), Y1 = Math.min(cv.height, Math.ceil(C.y + Math.max(...q.map(e => e[3])) * m)); if (X1 <= X0 || Y1 <= Y0) { rideOld[k] = b; continue; }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(X0, Y0, X1 - X0, Y1 - Y0); ctx.clip(); viewRect = (p = 0) => ({ x0: (X0 - C.x) / m - p, x1: (X1 - C.x) / m + p, y0: (Y0 - C.y) / m - p, y1: (Y1 - C.y) / m + p });
-    try { full(t); } finally { viewRect = vr; ctx.restore(); } rideOld[k] = b; }
+// Кадр только вокруг того, что едет. Поезд: из снимка BK (всё, что за рельсами, один раз на положение камеры) копируются столбики, сверху — вагоны и то, что перед ними. Грузовик: маленький клочок обычным рисованием
+let BK = null, BKkey = '';
+function clipTo(bs, fn) {   // границы столбиков — на целых пикселях, без полутонов по краю; viewRect на это время — их общий прямоугольник
+  const m = dpr * zoom, C = camT(), W = cv.width, H = cv.height, c = (v, M) => Math.max(0, Math.min(M, v)); let q = null; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath();
+  for (const b of bs) { const x0 = c(Math.round(C.x + b[0] * m), W), y0 = c(Math.floor(C.y + b[1] * m), H), x1 = c(Math.round(C.x + b[2] * m), W), y1 = c(Math.ceil(C.y + b[3] * m), H); if (x1 <= x0 || y1 <= y0) continue; ctx.rect(x0, y0, x1 - x0, y1 - y0); q = q ? [Math.min(q[0], x0), Math.min(q[1], y0), Math.max(q[2], x1), Math.max(q[3], y1)] : [x0, y0, x1, y1]; }
+  if (q) { ctx.clip(); const vr = viewRect; viewRect = (p = 0) => ({ x0: (q[0] - C.x) / m - p, x1: (q[2] - C.x) / m + p, y0: (q[1] - C.y) / m - p, y1: (q[3] - C.y) / m + p }); try { fn(q); } finally { viewRect = vr; } } ctx.restore();
+}
+function railShot(full, t) {   // снимок полосы вдоль рельсов без поезда; вся полоса, что попала на экран
+  const V = viewRect(0), key = [cam.x, cam.y, zoom, cv.width, cv.height, gSeas, P.x, P.y, BKn].join(); if (key === BKkey) return; BKkey = key; BK ??= document.createElement('canvas'); if (BK.width !== cv.width || BK.height !== cv.height) { BK.width = cv.width; BK.height = cv.height; }
+  const o = [], main = ctx; for (let i = Math.floor(V.x0 / SW); i * SW < V.x1; i++) o.push([i * SW, railV(i * SW) - 345, i * SW + SW, railV(i * SW + SW) + 75]);
+  ctx = BK.getContext('2d'); PASS = 'back'; try { clipTo(o, () => full(t)); } finally { ctx = main; PASS = ''; }
+}
+let BKn = 0;   // номер полного кадра: после него снимок берётся заново
+function ridePart(full, t) {
+  for (const k in rideBox) { const b = rideBox[k](), o = rideOld[k]; if (b?.k === o?.k || !inView(b) && !inView(o)) { rideOld[k] = b; continue; } const bs = [...(b ? b.b : []), ...(o ? o.b : [])];
+    if (k === 'truck') { PASS = 'truck'; try { clipTo(bs, () => full(t)); } finally { PASS = ''; } }
+    else { railShot(full, t); clipTo(bs, q => { ctx.clearRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); ctx.drawImage(BK, q[0], q[1], q[2] - q[0], q[3] - q[1], q[0], q[1], q[2] - q[0], q[3] - q[1]); setWorld();
+      const hit = r => bs.some(e => (r[2] - r[1]) * 32 + 130 > e[0] && (r[0] - r[3]) * 32 - 130 < e[2] && (r[0] + r[1]) * 16 - 420 < e[3] && (r[2] + r[3]) * 16 + 60 > e[1]), T = trainList([]).sort((a, b) => a.z - b.z), S = T.length && T.at(-1).z === 1e6 ? T.pop() : null;
+      T.forEach(e => e.f()); folk(SCN.filter(e => !railBack(e) && hit(e.r)), P.y >= RIDE.ty); S?.f(); }); }
+    rideOld[k] = b; }
 }

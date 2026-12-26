@@ -314,7 +314,12 @@ function bootGround() {   // загрузочный экран: печём зе�
   for (let iy = Math.floor(V.y0 / GCS); iy <= Math.floor(V.y1 / GCS); iy++) for (let ix = Math.floor(V.x0 / GCS); ix <= Math.floor(V.x1 / GCS); ix++) { const k = ix + ',' + iy + ',' + r, M = r > 1 || chunkOn(ix, iy, CORE) ? GCH : GFAR; if (chunkBack(ix, iy) || M.has(k)) continue; if (performance.now() - t0 > 40) return false; M.set(k, groundChunk(ix, iy, r)); }
   return true;
 }
+let PASS = '', SCN = [];   // какой проход рисуем: '' — весь кадр; 'truck' — клочок вокруг грузовика; 'back' — снимок всего, что за рельсами (ride.js). SCN — неподвижные предметы последнего полного кадра
+function showGround() {   // только готовые куски: ничего не печём, не выбрасываем и не меняем в запасе
+  const V = viewRect(0), z = zoom * dpr, o = .6 / z; for (let iy = Math.floor(V.y0 / GCS); iy <= Math.floor(V.y1 / GCS); iy++) for (let ix = Math.floor(V.x0 / GCS); ix <= Math.floor(V.x1 / GCS); ix++) { if (chunkBack(ix, iy)) continue; const k = ix + ',' + iy + ',', c = z >= 1.3 && GCH.get(k + 2) || GCH.get(k + 1) || (z > .3 && GFAR.get(k + 1)) || GLOW.get(k + 0); if (c) ctx.drawImage(c, ix * GCS, iy * GCS, GCS + o, GCS + o); }
+}
 function newGround() {
+  if (PASS) return showGround();
   gDone = false;
   const sk = groundSeas(); if (sk === null) return; if (sk !== gSeas) { gSeas = sk; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; }   // сменился сезон — земля печётся заново
   const V = viewRect(0), z = zoom * dpr, hi = z >= 1.3, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
@@ -562,22 +567,28 @@ function drawSmall(it) {
   const up = (p) => ({ x: p.x, y: p.y - h });
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
 }
+// предметы и фермер: то, за чем он стоит, рисуется после него
+function folk(list, me) {
+  if (!me) { list.forEach(e => e.f()); return; } const behind = e => P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]), bh = []; for (const e of list) if (behind(e)) bh.push(e); else e.f();
+  const pp = iso(P.x, P.y); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f());
+}
 draw = (t) => {
   if (START.boot && GAME_GROUND && !TOP && !bootGround()) { START.left++; return; }
   if (!G.g1 && (TOP || !GAME_GROUND)) build();   // клетчатая земля нужна только виду сверху
-  ctx.setTransform(1, 0, 0, 1, 0, 0); if (LIVE.on() && GAME_GROUND && !TOP && ctx === MAIN_CTX) { ctx.clearRect(0, 0, cv.width, cv.height); const bg = look().bg; if (LIVE.bg !== bg) cv.parentElement.style.background = LIVE.bg = bg; } else { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // живая вода видна сквозь холст: фон не закрашиваем
+  ctx.setTransform(1, 0, 0, 1, 0, 0); if (LIVE.on() && GAME_GROUND && !TOP && (PASS || ctx === MAIN_CTX)) { ctx.clearRect(0, 0, cv.width, cv.height); const bg = look().bg; if (LIVE.bg !== bg) cv.parentElement.style.background = LIVE.bg = bg; } else { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // живая вода видна сквозь холст: фон не закрашиваем
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
-  if (GAME_GROUND && !TOP) { LIVE.draw(); drawPano(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
+  if (GAME_GROUND && !TOP) { if (!PASS) LIVE.draw(); drawPano(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
   else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
   ctx.fillStyle = '#5aa8d8'; ctx.fill(G.w); ctx.fillStyle = '#a07a4a'; ctx.fill(G.b); }
   if (TOP) for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
   const up = f => +!!(L.padArt && L.padArt[f.n]);   // площадки и перрон — поверх рельсов
-  for (const f of [...flats].sort((a, b) => up(a) - up(b))) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
-  const list = rideList([...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
+  for (const f of [...flats].sort((a, b) => up(a) - up(b))) if (!PASS || vis(R(f))) drawFlat(f);
+  const still = PASS ? SCN.filter(e => vis(e.r)) : [...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => L.padArt && L.padArt[f.n] && L.padArt[f.n].park).map(f => { const T = L.padArt[f.n].park, r = R(f), x = r[0] + T.at[0], y = r[1] + T.at[1], b = L.items.find(i => i.g === f.g && i.t === 'b');   // машина на площадке — всегда поверх фасада
       if (!T.el) { T.el = new Image(); T.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; T.el.src = T.img; warmUp(T.el); }
       return { z: Math.max(x + y + 1, b ? R(b)[2] + R(b)[3] + .02 : 0), r: [x - 1.5, y - .8, x + 1.5, y + .8], f: () => { if (!T.el.naturalWidth) return; const q = iso(x, y), h = T.w * T.el.naturalHeight / T.el.naturalWidth; dimg(T.el, q.x - T.w * T.ax, q.y - h * T.ay, T.w, h); } }; })),
@@ -586,15 +597,12 @@ draw = (t) => {
       ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
         return [{ z: x1 + y1 + .01, r: [x1 - st, y1, x1, y1 + .3], f: () => penFence({ fe: PA.ra, A: K.S, B: K.V }, Pl, Pv, PA.ra) }, { z: x1 + y1 + .011, r: [x1, y0, x1 + .3, y1], f: () => penFence({ fe: PA.rb, A: K.V, B: K.W }, Pv, Pw, PA.rb) }]; })),
       ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].corner && !L.penArt[f.n].runA).map(f => { const [, , x1, y1] = R(f), st = L.penArt[f.n].st || L.scale || 2;   // угловой узел забора (V): две секции + столб в нижнем углу
-        return { z: x1 + y1 + .01, r: R(f), f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z));
-  const behind = e => !TOP && P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]);   // игрок за зданием — рисуется раньше него
-  const fr = list.filter(e => !behind(e)), bh = list.filter(behind);
-  fr.forEach(e => e.f());
-  if (TOP) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const q = topOf(iso(P.x, P.y).x, iso(P.x, P.y).y), sx = cw / 2 + (q.x - cam.x) * zoom, sy = ch / 2 + (q.y - cam.y) * zoom; ctx.beginPath(); ctx.arc(sx, sy, Math.max(7, zoom * 12), 0, 7); ctx.fillStyle = '#e8604c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.font = Math.max(12, zoom * 18) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🧑‍🌾', sx, sy + 1); ctx.textBaseline = 'alphabetic'; for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); } return; }
-  const pp = iso(P.x, P.y);
-  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f()); drawFlo();
-  if (TOP) for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
+        return { z: x1 + y1 + .01, r: R(f), f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z); if (!PASS) SCN = still;
+  if (PASS === 'back') { folk(still.filter(railBack), P.y < RIDE.ty); return; }
+  const list = rideList(still);
+  if (!TOP) { folk(list, true); drawFlo(); return; }
+  list.forEach(e => e.f());
+  { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const q = topOf(iso(P.x, P.y).x, iso(P.x, P.y).y), sx = cw / 2 + (q.x - cam.x) * zoom, sy = ch / 2 + (q.y - cam.y) * zoom; ctx.beginPath(); ctx.arc(sx, sy, Math.max(7, zoom * 12), 0, 7); ctx.fillStyle = '#e8604c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.font = Math.max(12, zoom * 18) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🧑‍🌾', sx, sy + 1); ctx.textBaseline = 'alphabetic'; for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); } }
 };
 const ZMAX = .786, ZSOFT = .14, zEnd = z => Math.max(ZMIN, Math.min(ZMAX, z));   // ZMAX — по скриншотам пользователя (склад и грядки, айфон). За пределом масштаб тянется всё туже (не дальше 14 %), отпустил — мягко возвращается
 const zSoft = z => { const e = zEnd(z), o = Math.log(z / e); return e * Math.exp(Math.sign(o) * ZSOFT * (1 - Math.exp(-Math.abs(o) / ZSOFT))); };
@@ -609,7 +617,12 @@ const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
 motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
 // ничего не двигается — всю карту заново не рисуем, живёт только слой воды; два раза в секунду — полный кадр (следы тают, всходы растут)
-{ const full = draw; let ft = -1e9, idle = false; draw = t => { const now = performance.now(); if (START.boot && PEND.size) { START.left++; return; } if (!START.boot && lastDraw > 0 && now - ft < 500 && gDone && LIVE.on() && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !JOBS.length && !FLO.length && !(P.work > 0)) { idle = true; if (trainSig !== drawTrainSig) { const d = drawSig; ridePart(full, t); drawSig = d; } else gNext(); return; } idle = false; full(t); rideSeen(); ft = now; if (START.boot && PEND.size) START.left++; };
+// карта стоит — весь экран не перерисовываем: вода живёт своим слоем, поезд и грузовик — своим клочком. Полный кадр — когда что-то сдвинулось, выросла грядка (проверка дважды в секунду) или раз в 5 с про запас
+{ const full = draw, grown = () => { let s = FEET.length ? performance.now() : gSeas ? gSeas.charCodeAt(0) : 0; for (const c of FC) s = s * 5 % 1e9 + stageOf(c) + 1; return s; }; let ft = -1e9, ct = 0, gs = NaN, idle = false;
+  draw = t => { const now = performance.now(); if (START.boot && PEND.size) { START.left++; return; }
+    let ok = !START.boot && lastDraw > 0 && now - ft < 5000 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !JOBS.length && !FLO.length && !(P.work > 0);
+    if (ok && now - ct > 500) { ct = now; ok = grown() === gs; }
+    if (ok) { idle = true; if (trainSig !== drawTrainSig) ridePart(full, t); else gNext(); return; } idle = false; full(t); BKn++; rideSeen(); ft = ct = now; gs = grown(); if (START.boot && PEND.size) START.left++; };
   const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); LIVE.draw(); } }; tick(); }
 try { closeNight(); } catch {} S.night = false; S.t = 40;
 { const h = items.find(i => i.n === 'Дом'); if (h) { const [x0, y0, x1, y1] = R(h); let sx = Math.floor((x0 + x1) / 2), sy = y1; while (!walkable(sx, sy) && sy < y1 + 6) sy++; P.x = (Math.floor(sx / MS) + .5) * MS; P.y = (Math.floor(sy / MS) + .5) * MS; } else { P.x = 3.5; P.y = 7.5; } }
