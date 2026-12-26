@@ -58,7 +58,8 @@ for (const it of items) {
   if (it.t === 'b') {
     boxes.push(it);
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inG(x, y)) blk[gi(x, y)] = 1;
-  } else if (it.t === 'd') {
+  } else if (it.t === 'd' && /^арка/.test(it.n)) flats.push(it);   // арка — проход: пока она не нарисована, её место помечено на земле, под ней ходят и ездят
+  else if (it.t === 'd') {
     smalls.push(it);
     for (let y = Math.floor(y0); y < Math.ceil(y1); y++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) if (inG(x, y)) blk[gi(x, y)] = 1;
   } else if (it.t === 'a') {
@@ -103,10 +104,16 @@ for (const i of items) if (L.railArt && i.n === L.railArt.n) { i.fin = [...i.fin
 const REG = [X0, Y0, X1, Y1];
 clampCam = () => {
   if (TOP) { const hw = cw / 2 / zoom, hh = ch / 2 / zoom, minX = X0 * SC - 60, maxX = X1 * SC + 60, minY = Y0 * SC - 160, maxY = Y1 * SC + 160; cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x)); cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y)); return; }
-  cam.x = Math.max(-4400, Math.min(6000, cam.x)); const q = wcell(cam.x, cam.y), x = Math.min(X1 - 19, q[0]), y = Math.min(Y1 - 19, q[1]); if (x !== q[0] || y !== q[1]) { const p = iso(x, y); cam.x = p.x; cam.y = p.y; }   // снизу — ромб карты
+  for (let k = 0; k < 60; k++) { const u = cam.x, v = cam.y; camLim(); if (Math.abs(cam.x - u) + Math.abs(cam.y - v) < .01) break; }
+};
+// справа и справа снизу нижний правый угол экрана не заходит за черту по четырём кадрам пользователя: у водопада, у вокзала, у гаража, у моря
+const CAMR = [[5480, -9999], [5480, 1387], [4710, 2259], [3673, 2794]].map((p, i, a) => { if (!i) return; const o = a[i - 1], l = Math.hypot(p[0] - o[0], p[1] - o[1]), x = (p[1] - o[1]) / l, y = (o[0] - p[0]) / l; return [x, y, x * p[0] + y * p[1]]; }).slice(1);
+function camLim() {
+  const hw = cw / 2 / zoom, hh = ch / 2 / zoom; for (const [x, y, c] of CAMR) { const d = x * (cam.x + hw) + y * (cam.y + hh) - c; if (d > 0) { cam.x -= x * d; cam.y -= y * d; } }
+  cam.x = Math.max(-4400, cam.x); const q = wcell(cam.x, cam.y), x = Math.min(X1 - 19, q[0]), y = Math.min(Y1 - 19, q[1]); if (x !== q[0] || y !== q[1]) { const p = iso(x, y); cam.x = p.x; cam.y = p.y; }   // снизу — ромб карты
   cam.y = Math.min(cam.y, 275 + .578 * (cam.x + 5800 - cw / 2 / zoom) - ch / 2 / zoom);   // слева снизу открытое море: нижний левый угол экрана не заходит за красную черту со схемы
   cam.y = Math.max(topLim(cam.x) + ch / 2 / zoom, cam.y);   // сверху — edge.js
-};
+}
 step = dt => { const x = P.x, y = P.y; updatePlayer(dt); footStep(x, y); stepJobs(dt); };
 // ---- следы на снегу: зимой, только на чистом снегу — не на дорожках, не в сугробах по их краю, не на грядках и в загонах. Через FT_LIFE секунд следы заметает
 const FEET = [], FT_GAP = .7, FT_LIFE = 45, FT_FADE = 15, FT_MAX = 400, FT_ANG = 32, FT_K = 4, FT_IMG = [];
@@ -520,6 +527,7 @@ function drawFlat(it) {
     bim(1); }
   else if (it.t === 's') poly(c, '#c9bfae', '#a89d88');
   else if (it.t === 'm') { const A = L.flatArt && L.flatArt[it.n]; if (!A || TOP) poly(c, '#7b5a3c', null); else { if (!A.el) { A.el = new Image(); A.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; A.el.src = A.img; warmUp(A.el); } const im = A.el; if (im.naturalWidth) { const h = A.w * im.naturalHeight / im.naturalWidth; dimg(im, (c[0].x + c[2].x) / 2 - A.w / 2, (c[0].y + c[2].y) / 2 - h / 2, A.w, h); } } }
+  else if (it.t === 'd') poly(c, 'rgba(232,200,152,.55)', 'rgba(90,70,48,.6)');
   else poly(c, 'rgba(120,120,120,.3)');
 }
 // посадки рядами (деревья, ульи): каждое дерево — своей картинкой и на своей глубине; L.treeArt[имя] — картинка на ряд (id, якорь у корней, ширина), тень отдельным слоем на земле
@@ -569,7 +577,7 @@ draw = (t) => {
   const up = f => +!!(L.padArt && L.padArt[f.n]);   // площадки и перрон — поверх рельсов
   for (const f of [...flats].sort((a, b) => up(a) - up(b))) drawFlat(f);
   const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
-  const list = [...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
+  const list = rideList([...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => L.padArt && L.padArt[f.n] && L.padArt[f.n].park).map(f => { const T = L.padArt[f.n].park, r = R(f), x = r[0] + T.at[0], y = r[1] + T.at[1], b = L.items.find(i => i.g === f.g && i.t === 'b');   // машина на площадке — всегда поверх фасада
       if (!T.el) { T.el = new Image(); T.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; T.el.src = T.img; warmUp(T.el); }
       return { z: Math.max(x + y + 1, b ? R(b)[2] + R(b)[3] + .02 : 0), r: [x - 1.5, y - .8, x + 1.5, y + .8], f: () => { if (!T.el.naturalWidth) return; const q = iso(x, y), h = T.w * T.el.naturalHeight / T.el.naturalWidth; dimg(T.el, q.x - T.w * T.ax, q.y - h * T.ay, T.w, h); } }; })),
@@ -578,7 +586,7 @@ draw = (t) => {
       ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
         return [{ z: x1 + y1 + .01, r: [x1 - st, y1, x1, y1 + .3], f: () => penFence({ fe: PA.ra, A: K.S, B: K.V }, Pl, Pv, PA.ra) }, { z: x1 + y1 + .011, r: [x1, y0, x1 + .3, y1], f: () => penFence({ fe: PA.rb, A: K.V, B: K.W }, Pv, Pw, PA.rb) }]; })),
       ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].corner && !L.penArt[f.n].runA).map(f => { const [, , x1, y1] = R(f), st = L.penArt[f.n].st || L.scale || 2;   // угловой узел забора (V): две секции + столб в нижнем углу
-        return { z: x1 + y1 + .01, r: R(f), f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z);
+        return { z: x1 + y1 + .01, r: R(f), f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z));
   const behind = e => !TOP && P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]);   // игрок за зданием — рисуется раньше него
   const fr = list.filter(e => !behind(e)), bh = list.filter(behind);
   fr.forEach(e => e.f());
@@ -597,10 +605,11 @@ const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(
   ctx.beginPath(); ctx.rect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = 'rgba(25,45,20,.55)'; ctx.fill('evenodd');
   ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.setLineDash([16, 10]); ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); };
 // затемнение и пунктир зоны убраны
+/*RIDE*/
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
-motionSig = () => cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1;
+motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
 // ничего не двигается — всю карту заново не рисуем, живёт только слой воды; два раза в секунду — полный кадр (следы тают, всходы растут)
-{ const full = draw; let ft = -1e9, idle = false; draw = t => { const now = performance.now(); if (START.boot && PEND.size) { START.left++; return; } if (!START.boot && lastDraw > 0 && now - ft < 500 && gDone && LIVE.on() && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !JOBS.length && !FLO.length && !(P.work > 0)) { idle = true; gNext(); return; } idle = false; full(t); ft = now; if (START.boot && PEND.size) START.left++; };
+{ const full = draw; let ft = -1e9, idle = false; draw = t => { const now = performance.now(); if (START.boot && PEND.size) { START.left++; return; } if (!START.boot && lastDraw > 0 && now - ft < 500 && gDone && LIVE.on() && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !JOBS.length && !FLO.length && !(P.work > 0)) { idle = true; if (trainSig !== drawTrainSig) { const d = drawSig; ridePart(full, t); drawSig = d; } else gNext(); return; } idle = false; full(t); rideSeen(); ft = now; if (START.boot && PEND.size) START.left++; };
   const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); LIVE.draw(); } }; tick(); }
 try { closeNight(); } catch {} S.night = false; S.t = 40;
 { const h = items.find(i => i.n === 'Дом'); if (h) { const [x0, y0, x1, y1] = R(h); let sx = Math.floor((x0 + x1) / 2), sy = y1; while (!walkable(sx, sy) && sy < y1 + 6) sy++; P.x = (Math.floor(sx / MS) + .5) * MS; P.y = (Math.floor(sy / MS) + .5) * MS; } else { P.x = 3.5; P.y = 7.5; } }
