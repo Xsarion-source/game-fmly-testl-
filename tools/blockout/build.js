@@ -76,7 +76,7 @@ rep('function findPath(', 'var findPath = function findPath0(');
 rep("farm-save-v1", "farm-blockout-v1");
 // Картинки — отдельными файлами рядом со страницей (blockout-a0.js, a1…): страницу больше 10 МБ айфон не догружает, и вместо болванки открывается обычная ферма.
 const A = [], AI = new Map(), art = q => { if (!AI.has(q)) { AI.set(q, A.length); A.push(q); } return AI.get(q); };
-const inj = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*WATER*/', () => fs.readFileSync(path.join(__dirname, 'water.js'), 'utf8')).replace('/*LAYOUT*/{}', () => JSON.stringify(L).replace(/"data:image[^"]+"/g, q => 'BLOCK_A[' + art(q) + ']'));
+const inj = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*WATER*/', () => fs.readFileSync(path.join(__dirname, 'water.js'), 'utf8')).replace('/*EDGE*/', () => fs.readFileSync(path.join(__dirname, 'edge.js'), 'utf8')).replace('/*LAYOUT*/{}', () => JSON.stringify(L).replace(/"data:image[^"]+"/g, q => 'BLOCK_A[' + art(q) + ']'));
 if (!A.length || inj.includes('data:image/webp')) throw new Error('картинки болванки не вынеслись');
 const parts = [[]]; let sz = 0; A.forEach((q, k) => { if (sz + q.length > 2.5e6) { parts.push([]); sz = 0; } sz += q.length; parts[parts.length - 1].push(`a[${k}]=${q};`); });
 const pre = `<script>try{localStorage.setItem('farm-blockout-v1',${JSON.stringify(JSON.stringify(save))})}catch(e){}</script>`;

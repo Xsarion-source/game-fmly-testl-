@@ -47,14 +47,15 @@ void main() { vec2 W = V.xy + vec2(gl_FragCoord.x, H - gl_FragCoord.y) * V.zw, p
   C += (s1 - .5) * vec3(.16, .15, .12) * fa + (l - .5) * .09 * (1. - fa); C = mix(C, vec3(.93, .98, 1.), smoothstep(.60, .84, s1 * .45 + s2 * .55) * .62 * fa);
   float b = texture(N, (p + vec2(6., 34.) * t) / 13. / 32.).b * .55 + texture(N, (p + vec2(-19., 21.) * t) / 7. / 32. + .5).r * .45, d1 = p.y - f1, d2 = p.y - fo;
   float w1 = exp(-d1 * d1 / 620.), w2 = exp(-d2 * d2 / 900.); C = mix(C, vec3(.97, .99, 1.), max(smoothstep(.72 - .40 * w1, .86 - .40 * w1, b) * w1, smoothstep(.72 - .52 * w2, .84 - .52 * w2, b) * w2) * .9);
-  O = vec4(C, 1. - smoothstep(-6., 8., d2 + (b - .5) * 22.)); }`;
+  O = vec4(C, (1. - smoothstep(-6., 8., d2 + (b - .5) * 22.)) * smoothstep(-6., 64., p.y - 19. - (p.x - 255.) * .48 + (b - .5) * 24.)); }`;   // вверху струя плавно выходит из реки
   const prog = fs => { const pr = gl.createProgram(); for (const [ty, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const q = gl.createShader(ty); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) console.warn('вода:', gl.getShaderInfoLog(q)); gl.attachShader(pr, q); } gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); return gl.getProgramParameter(pr, gl.LINK_STATUS) && pr; };
   const pr = prog(FS), net = prog(NET), pf = prog(FF); if (!pr || !net || !pf) return o; let FB = null; const UF = n => gl.getUniformLocation(pf, n), fV = UF('V'), fH = UF('H'), ft = UF('t');
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const U = n => gl.getUniformLocation(pr, n), uV = U('V'), uH = U('H'), ut = U('t'), uS = U('S'), ST = 10, R = [-900, -900, 6400, 3700], NX = R[2] / ST, NY = R[3] / ST;
+  const U = n => gl.getUniformLocation(pr, n), uV = U('V'), uH = U('H'), ut = U('t'), uS = U('S'), ST = 10, R = [-900, -2400, 7600, 5200], NX = R[2] / ST, NY = R[3] / ST;
   let FD = null, tex = false;
   const field = () => { FD = new Float32Array(NX * NY * 4); const D = FD;
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const u = R[0] + (i + .5) * ST, v = R[1] + (j + .5) * ST, m = (a, b) => { const q = wcell(a, b); return [q[0] / MS, q[1] / MS]; }, [x, y] = m(u, v), k = (j * NX + i) * 4; if (x < 20 || x > 50 || y > 42) { D[k] = D[k + 1] = -2; continue; }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const u = R[0] + (i + .5) * ST, v = R[1] + (j + .5) * ST, m = (a, b) => { const q = wcell(a, b); return [q[0] / MS, q[1] / MS]; }, [x, y] = m(u, v), k = (j * NX + i) * 4;
+      const g2 = wetUp(u, v); if (g2 > -1.5) { D[k + 1] = g2; D[k] = Math.max(-2, wetUp(u, v - UPD)) - .34 + (lerp2(gh, u / 70, v / 40) - .5) * .12; D[k + 2] = -.62; D[k + 3] = .5; continue; } if (x < 20 || x > 50 || y > 42) { D[k] = D[k + 1] = -2; continue; }
       D[k + 1] = Math.max(-2, wet(x, y)); D[k] = Math.max(-2, wet(...m(u, v - dropH(x, y))) - .34 + (lerp2(gh, u / 70, v / 40) - .5) * .12);
       const s = (riverC(y + .3)[0] - riverC(y - .3)[0]) / .6, a = s - 1, b = (s + 1) / 2, l = Math.hypot(a, b), z = Math.min(1, Math.max(0, (22.5 - y) / 4)); D[k + 2] = a / l * z; D[k + 3] = b / l * z; } };
   const tx = (u, f) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); f(); };

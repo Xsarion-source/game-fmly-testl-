@@ -38,7 +38,7 @@ if (L.cells) { for (const k of L.cells) { const [x, y] = k.split(',').map(Number
 for (const k of L.cells ? [] : L.pa || []) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && !kind[gi(x, y)]) kind[gi(x, y)] = 1; }
 for (const k of L.cells ? [] : L.pd || []) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && kind[gi(x, y)] === 1) kind[gi(x, y)] = 0; }
 // верхний край мира — стена скал по плавной линии (точки в пикселях мира); wallV(u) — где её подножие. Всё, что выше, закрывает дальний план (drawPano)
-const ROCKS = [[-6400, 1250], [-4700, 250], [-3000, -1000], [-1400, -1900], [300, -1800], [1900, -1250], [3200, -760], [4250, -330], [5400, 250], [7200, 1350]], ROCKH = 400;
+const ROCKS = [[-6400, 1250], [-4700, 250], [-3000, -1000], [-1400, -1900], [300, -1800], [1900, -1250], [3200, -760], [4250, -330], [5400, 250], [7200, 1350]];
 const wallV = u => { const P = ROCKS, n = P.length; if (u <= P[0][0]) return P[0][1] + (P[0][0] - u) * .55; if (u >= P[n - 1][0]) return P[n - 1][1] + (u - P[n - 1][0]) * .6; let i = 0; while (P[i + 1][0] < u) i++; const s = j => { const a = P[Math.max(0, j - 1)], b = P[Math.min(n - 1, j + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); }, h = P[i + 1][0] - P[i][0], t = (u - P[i][0]) / h, a = t * t * t, b = t * t; return (2 * a - 3 * b + 1) * P[i][1] + (a - 2 * b + t) * h * s(i) + (3 * b - 2 * a) * P[i + 1][1] + (a - b) * h * s(i + 1); };
 const behindWall = (x, y, m = 0) => { const p = iso(x, y); return p.y < wallV(p.x) + m; };
 for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if (behindWall(x + .5, y + .5, 40)) blk[gi(x, y)] = 1;
@@ -97,7 +97,7 @@ const REG = [X0, Y0, X1, Y1];
 clampCam = () => {
   if (TOP) { const hw = cw / 2 / zoom, hh = ch / 2 / zoom, minX = X0 * SC - 60, maxX = X1 * SC + 60, minY = Y0 * SC - 160, maxY = Y1 * SC + 160; cam.x = hw * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.max(minX + hw, Math.min(maxX - hw, cam.x)); cam.y = hh * 2 >= maxY - minY ? (minY + maxY) / 2 : Math.max(minY + hh, Math.min(maxY - hh, cam.y)); return; }
   cam.x = Math.max(-5200, Math.min(6600, cam.x)); const q = wcell(cam.x, cam.y), x = Math.min(X1 - 6, q[0]), y = Math.min(Y1 - 6, q[1]); if (x !== q[0] || y !== q[1]) { const p = iso(x, y); cam.x = p.x; cam.y = p.y; }   // снизу — ромб карты
-  cam.y = Math.max(wallV(cam.x) - ROCKH - .2 * ch / zoom, cam.y);   // сверху — пока верх скал не опустится до 70% экрана: над ними горы и небо
+  cam.y = Math.max(topLim(cam.x) + ch / 2 / zoom, cam.y);   // сверху — edge.js
 };
 step = dt => { const x = P.x, y = P.y; updatePlayer(dt); footStep(x, y); stepJobs(dt); };
 // ---- следы на снегу: зимой, только на чистом снегу — не на дорожках, не в сугробах по их краю, не на грядках и в загонах. Через FT_LIFE секунд следы заметает
@@ -195,12 +195,13 @@ const dropH = (x, y) => { const s = t => { t = Math.min(1, Math.max(0, t)); retu
 let WPX = null; const waterPx = () => { const im = GIMG.water; if (!WPX && im && im.naturalWidth) { const c = offc(512), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, 512, 512); WPX = x.getImageData(0, 0, 512, 512).data; } return WPX; };
 const EARTH = ['#c49a66', '#a87a4a', '#8a6038', '#5c4028'].map(hex3), EARTHW = ['#d8dfe8', '#a89a90', '#80695a', '#584840'].map(hex3);
 /*WATER*/
-function riverBake(g, ox, oy, res, put) {
-  const inv = (u, v) => { const [x, y] = wcell(u, v); return [x / MS, y / MS]; }, at = (u, v) => wet(...inv(u, v)); let near = false; for (let j = 0; j <= 4 && !near; j++) for (let i = 0; i <= 4; i++) if (at(ox + i * 64, oy + j * 64) > -1) { near = true; break; } if (!near) return;
+/*EDGE*/
+function riverBake(g, ox, oy, res, put, up) {   // up — река наверху возвышенности (edge.js)
+  const inv = (u, v) => { const [x, y] = wcell(u, v); return [x / MS, y / MS]; }, at = up ? up.at : (u, v) => wet(...inv(u, v)); let near = false; for (let j = 0; j <= 4 && !near; j++) for (let i = 0; i <= 4; i++) if (at(ox + i * 64, oy + j * 64) > -1) { near = true; break; } if (!near) return;
   const n = Math.max(64, Math.round(256 * Math.min(2, res))), q0 = 64, W = WATER({ p: 'spring', a: 'autumn', w: 'winter' }[gSeas] || 'summer'), win = gSeas === 'w', wc = W.w.map(hex3), sand = hex3(W.sand), er = win ? EARTHW : EARTH, c = offc(n), x2 = c.getContext('2d'), im = x2.createImageData(n, n), D = im.data, px = GCS / n / 64;
   const hole = LIVE.on(), hc = hole && offc(n), h2 = hole && hc.getContext('2d'), hm = hole && h2.createImageData(n, n), HD = hole && hm.data;   // живая вода: в земле дырка, вода под ней
   const SL = .34, GF = new Float32Array((q0 + 1) ** 2), WF = new Float32Array((q0 + 1) ** 2);   // поля считаем редкой сеткой: G — от края травы, W — от края воды (она ниже, поэтому сдвинута по экрану)
-  for (let j = 0; j <= q0; j++) for (let i = 0; i <= q0; i++) { const u = ox + i * GCS / q0, v = oy + j * GCS / q0, [x, y] = inv(u, v), o = j * (q0 + 1) + i; GF[o] = wet(x, y); WF[o] = wet(...inv(u, v - dropH(x, y))) - SL; }
+  for (let j = 0; j <= q0; j++) for (let i = 0; i <= q0; i++) { const u = ox + i * GCS / q0, v = oy + j * GCS / q0, [x, y] = inv(u, v), o = j * (q0 + 1) + i; GF[o] = up ? up.at(u, v) : wet(x, y); WF[o] = (up ? up.w(u, v) : wet(...inv(u, v - dropH(x, y)))) - SL; }
   const bl = (F, i, j) => { const a = (i + .5) * q0 / n, b = (j + .5) * q0 / n, X = Math.floor(a), Y = Math.floor(b), p = a - X, r = b - Y, o = Y * (q0 + 1) + X; return (F[o] * (1 - p) + F[o + 1] * p) * (1 - r) + (F[o + q0 + 1] * (1 - p) + F[o + q0 + 2] * p) * r; }, cl = v => v < 0 ? 0 : v > 1 ? 1 : v, mix = (C, k) => { k = cl(k) * (C.length - 1); const i = Math.min(C.length - 2, Math.floor(k)), f = k - i; return [0, 1, 2].map(m => C[i][m] + (C[i + 1][m] - C[i][m]) * f); };
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let G = bl(GF, i, j); if (G < -.12) continue; const u = ox + (i + .5) * GCS / n, v = oy + (j + .5) * GCS / n, nz = lerp2(gh, u / 26, v / 15) - .5, o = (j * n + i) * 4; G += nz * .05; const w = bl(WF, i, j) + (lerp2(gh, u / 70, v / 40) - .5) * .12; let C;
     if (hole && w > .0) { const h = cl(w / .03); HD[o + 3] = 255 * h; C = sand.map(q => q * .86); }
@@ -209,12 +210,12 @@ function riverBake(g, ox, oy, res, put) {
       C = [0, 1, 2].map(m => { const q = B[m] * (1 - al) + tp(m) * tone * al; return q + (255 - q) * .7 * fo; }); const sh = cl(1 - G / .2); C = C.map(q => q * (1 - .34 * sh)); }
     else if (w > .02) { C = mix(wc, Math.pow(Math.min(1, w / 1.3), .6)); if (w < .1 && !win) C = C.map(q => q + (255 - q) * .55 * (1 - Math.abs(w - .06) / .05 > 0 ? 1 : 0)); const sh = cl(1 - G / .16); C = C.map(q => q * (1 - .3 * sh)); }   // у ближнего берега вода уходит под траву — там темнее
     else if (w > -.2 + nz * .16) { const k = .9 + .1 * cl((w + .2) / .1) + nz * .1; C = sand.map(q => q * k * (w > -.03 ? .9 : 1)); }
-    else { const t = cl(G / Math.max(.05, G - w - .2)), st = lerp2(gh, u / 11 + v * .012, v / 60 + 3) - .5, st2 = lerp2(gh, u / 4.5 + 9, v / 34) - .5; C = mix(er, .42 + st * .75 + st2 * .3 + .35 * Math.max(0, 1 - t / .3) - .12 * t + .25 * Math.max(0, (t - .86) / .14)); const lo = cl(1.35 - dropH(...inv(u, v)) / 40); if (lo > 0) { const kk = .93 + nz * .12; C = C.map((q, m) => q + (sand[m] * kk - q) * lo); } }   // земля склона: струи сверху вниз, под нависшей травой темнее
+    else { const t = cl(G / Math.max(.05, G - w - .2)), st = lerp2(gh, u / 11 + v * .012, v / 60 + 3) - .5, st2 = lerp2(gh, u / 4.5 + 9, v / 34) - .5; C = mix(er, .42 + st * .75 + st2 * .3 + .35 * Math.max(0, 1 - t / .3) - .12 * t + .25 * Math.max(0, (t - .86) / .14)); const lo = cl(1.35 - (up ? up.drop() : dropH(...inv(u, v))) / 40); if (lo > 0) { const kk = .93 + nz * .12; C = C.map((q, m) => q + (sand[m] * kk - q) * lo); } }   // земля склона: струи сверху вниз, под нависшей травой темнее
     D[o] = C[0]; D[o + 1] = C[1]; D[o + 2] = C[2]; D[o + 3] = 255 * cl(G / px + .5); }
   x2.putImageData(im, 0, 0); put(c); if (hole) { h2.putImageData(hm, 0, 0); g.globalCompositeOperation = 'destination-out'; put(hc); g.globalCompositeOperation = 'source-over'; }
   g.save(); g.lineCap = 'round'; g.lineWidth = 2; for (let y = -48; y < 18; y += .42) { const h = gh(7, Math.round(y * 9)), [c0, hw] = riverC(y), off = (h - .5) * 1.1 * hw, p = iso((c0 + off) * MS, y * MS), y2 = y + .3 + .25 * h; p.y += dropH(c0, y); if (p.x < ox - 60 || p.x > ox + GCS + 60 || p.y < oy - 60 || p.y > oy + GCS + 60 || win || WPX || hole) continue;   // струи по течению
     const q = iso((riverC(y2)[0] + off) * MS, y2 * MS); q.y += dropH(c0, y2); g.strokeStyle = h * 7 % 1 > .5 ? 'rgba(255,255,255,.55)' : 'rgba(30,90,150,.25)'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore();
-  if (win) return; const ed = [], S = 5;   // трава нависает над обрывом
+  if (win || up && res < .5) return; const ed = [], S = 5;   // трава нависает над обрывом
   for (let j = Math.floor((oy - 40) / S); j <= (oy + GCS + 40) / S; j++) for (let i = Math.floor((ox - 40) / S); i <= (ox + GCS + 40) / S; i++) { const u = (i + gh(i, j * 3)) * S, v = (j + gh(i * 3, j)) * S, d = at(u, v); if (d > -.02 || d < -.12 || pathF(u, v) > .1) continue; ed.push([u, v, gh(i * 5, j) < .75 ? 5 : 4, 15 + 9 * gh(i, j * 7), gh(j, i) > .5]); }
   ed.sort((p, q) => p[1] - q[1]); for (const e of ed) stamp(g, ...e);
 }
@@ -263,6 +264,7 @@ function groundChunk(ix, iy, res) {
   }
   tf.sort((p, q) => p[1] - q[1]); if (!win) for (const e of tf) stamp(g, ...e);
   if (spr) springDeco(g, ox, oy);
+  edgeBake(g, ox, oy, res, c => { all(); g.drawImage(c, 0, 0, w, w); wld(); });
   return cv2;
 }
 // картинка в кадр без «лесенки»: телефон сжимает крупную картинку за один шаг и теряет края — берём заранее уменьшенную копию (шаг √2), ближайшую к размеру на экране
@@ -283,12 +285,12 @@ function dimg(im, ...a) {
 // Пока карта едет или меняется масштаб, новое не печём — показываем лучшее из готового; чёткое допекаем, когда всё остановилось.
 const CORE = (() => { const o = [1e9, 1e9, -1e9, -1e9]; for (const i of L.items) { if ('rw'.includes(i.t) || i.n === 'Рельсы и поезд') continue; const q = R(i); o[0] = Math.min(o[0], q[0]); o[1] = Math.min(o[1], q[1]); o[2] = Math.max(o[2], q[2]); o[3] = Math.max(o[3], q[3]); } const m = 4 * MS; return [Math.max(X0, o[0] - m), Math.max(Y0, o[1] - m), Math.min(X1, o[2] + m), Math.min(Y1, o[3] + m)]; })();
 let gSig = NaN, gStill = 0, gLeft = null, gDone = false, gNext = () => {};   // gDone — всё, что видно на экране, испечено; gNext — испечь один следующий кусок впрок
-const chunkBack = (ix, iy) => (iy + 1) * GCS < Math.min(wallV(ix * GCS), wallV((ix + .5) * GCS), wallV((ix + 1) * GCS)) - 160;   // целиком за стеной скал
+const chunkBack = (ix, iy) => (iy + 1) * GCS < HZ - 330;   // выше последнего леса — только горы
 const chunkOn = (ix, iy, B = REG) => { if (chunkBack(ix, iy)) return false; const h = GCS / 2, [cx, cy] = wcell(ix * GCS + h, iy * GCS + h), m = (h / 32 + h / 16) / 2 + .1; return cx > B[0] - m && cx < B[2] + m && cy > B[1] - m && cy < B[3] + m; };
 function newGround() {
   gDone = false;
   if (Object.values(GIMG).some(im => !im.naturalWidth)) return;
-  const sk = seasKey(); if (sk !== gSeas) { gSeas = sk; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; }   // сменился сезон — земля печётся заново
+  const sk = seasKey(); if (sk !== gSeas) { gSeas = sk; edgeWarm(); GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; }   // сменился сезон — земля печётся заново
   const V = viewRect(0), z = zoom * dpr, hi = z >= 1.3, i0 = Math.floor(V.x0 / GCS), i1 = Math.floor(V.x1 / GCS), j0 = Math.floor(V.y0 / GCS), j1 = Math.floor(V.y1 / GCS), o = .6 / z;
   const now = performance.now(), sig = cam.x * 7.13 + cam.y * 3.31 + zoom * 977; if (sig !== gSig) { gSig = sig; gStill = now; } const still = now - gStill > 140 && !pointers.size;
   const id = (ix, iy, r) => ix + ',' + iy + ',' + r, bake = (ix, iy, r) => { const c = groundChunk(ix, iy, r); GCH.set(id(ix, iy, r), c); return c; };
@@ -304,9 +306,9 @@ function newGround() {
   if (wait) { lastDraw = -1e9; drawSig = NaN; return; }
   if (!still || made) return;
   gDone = true; gNext = () => {
-  if (GCH.size === 0 || !gLeft) { gLeft = []; const p = [iso(X0, Y0), iso(X1, Y0), iso(X1, Y1), iso(X0, Y1)], xs = p.map(q => q.x), ys = p.map(q => q.y); for (let iy = Math.floor(Math.min(...ys) / GCS); iy <= Math.max(...ys) / GCS; iy++) for (let ix = Math.floor(Math.min(...xs) / GCS); ix <= Math.max(...xs) / GCS; ix++) if (chunkOn(ix, iy)) gLeft.push([ix, iy]);
+  if (GCH.size === 0 || !gLeft) { gLeft = []; const p = [iso(X0, Y0), iso(X1, Y0), iso(X1, Y1), iso(X0, Y1)], xs = p.map(q => q.x), ys = p.map(q => q.y); for (let iy = Math.floor(Math.min(...ys) / GCS); iy <= Math.max(...ys) / GCS; iy++) for (let ix = Math.floor(Math.min(...xs) / GCS); ix <= Math.max(...xs) / GCS; ix++) if (chunkOn(ix, iy, CORE)) gLeft.push([ix, iy]);
     const mx = (i0 + i1) / 2, my = (j0 + j1) / 2; gLeft.sort((a, b) => Math.hypot(b[0] - mx, b[1] - my) - Math.hypot(a[0] - mx, a[1] - my)); }
-  while (gLeft.length) { const [ix, iy] = gLeft.pop(); if (!chunkOn(ix, iy, CORE)) { if (!GLOW.has(id(ix, iy, 0))) { low(ix, iy, 1); return; } } else if (!GCH.has(id(ix, iy, 1))) { bake(ix, iy, 1); return; } }
+  while (gLeft.length) { const [ix, iy] = gLeft.pop(); if (!GCH.has(id(ix, iy, 1))) { bake(ix, iy, 1); return; } }
   if (hi) for (let iy = j0 - 1; iy <= j1 + 1; iy++) for (let ix = i0 - 1; ix <= i1 + 1; ix++) if (chunkOn(ix, iy) && !GCH.has(id(ix, iy, 2))) { bake(ix, iy, 2); return; }   // соседние чёткие — заранее
   }; gNext();
   let n2 = 0; for (const k of GCH.keys()) if (k.endsWith(',2')) n2++; const cap = (i1 - i0 + 3) * (j1 - j0 + 3) + 16; if (n2 > cap) for (const k of [...GCH.keys()]) if (n2 > cap && k.endsWith(',2')) { GCH.delete(k); n2--; }
@@ -495,7 +497,7 @@ function drawFlat(it) {
     if (!A.el) { A.el = new Image(); A.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; A.el.src = A.img; warmUp(A.el); }
     const B = A.bridge, bim = i => { if (!B.el) B.el = B.imgs.map(u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }); const im = B.el[i], q = iso(B.at * MS, (y0 + y1) / 2), s = W * 32 / B.cell; if (im.naturalWidth) dimg(im, q.x - B.c[0] * s, q.y - B.c[1] * s, im.naturalWidth * s, im.naturalHeight * s); };
     bim(0); if (!gSeas) bim(2);   // мост целиком, с берегами; русло у моста прямое (L.bend)
-    const V = viewRect(200); for (let x = x0; x < x1; x += T) { const p = iso(x, y0), q = iso(x + T, y0); if (q.x < V.x0 || p.x > V.x1 || q.y < V.y0 || p.y > V.y1) continue; penCorner(null, iso(x, y1), p, iso(x + W, y0), A.el, A.K); }
+    const V = viewRect(200); for (let x = x0; x < x1; x += T) { const p = iso(x, y0), q = iso(x + T, y0); if (q.x < V.x0 || p.x > V.x1 || q.y < V.y0 || p.y > V.y1 || p.x < GATE[0] - 90) continue; penCorner(null, iso(x, y1), p, iso(x + W, y0), A.el, A.K); }
     bim(1); }
   else if (it.t === 's') poly(c, '#c9bfae', '#a89d88');
   else if (it.t === 'm') { const A = L.flatArt && L.flatArt[it.n]; if (!A || TOP) poly(c, '#7b5a3c', null); else { if (!A.el) { A.el = new Image(); A.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; A.el.src = A.img; warmUp(A.el); } const im = A.el; if (im.naturalWidth) { const h = A.w * im.naturalHeight / im.naturalWidth; dimg(im, (c[0].x + c[2].x) / 2 - A.w / 2, (c[0].y + c[2].y) / 2 - h / 2, A.w, h); } } }
@@ -533,35 +535,12 @@ function drawSmall(it) {
   const up = (p) => ({ x: p.x, y: p.y - h });
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
 }
-// дальний план: одна картинка по кругу (g_pano, шов незаметен). Едет медленнее карты, как в Township: вбок ×.4, вверх-вниз ×.9; горизонт идёт вслед за линией скал. Один-два drawImage на кадр
-const PANO = { w: 2016, foot: 824, kx: .4, ky: .9 };
-function drawPano() { const im = GIMG.pano, V = viewRect(0); if (!im.naturalWidth) return; let n = 24, P = [], see = false; V.x0 -= 12; V.x1 += 12; for (let i = 0; i <= n; i++) { const u = V.x0 + (V.x1 - V.x0) * i / n, v = wallV(u); P.push([u, v]); if (v > V.y0) see = true; } if (!see) return;
-  ctx.save(); ctx.beginPath(); ctx.moveTo(V.x0, V.y0 - 9); for (const [u, v] of P) ctx.lineTo(u, Math.max(V.y0 - 9, v - 120)); ctx.lineTo(V.x1, V.y0 - 9); ctx.clip(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const q = Math.max(.6 * Math.sqrt(zoom / .75), cw / PANO.w * 1.05), top = (wallV(cam.x) - ROCKH - cam.y) * zoom + ch / 2, y = top * PANO.ky - .1 * ch - PANO.foot * q, w = PANO.w * q, h = im.naturalHeight * q; let x = cw / 2 - (cam.x * PANO.kx * .75 / .6 + 700) * q; x -= Math.ceil(x / w) * w;
-  if (y > 0) { ctx.fillStyle = '#87c8ee'; ctx.fillRect(0, 0, cw, y + 1); } if (y + h < ch) { ctx.fillStyle = '#35592a'; ctx.fillRect(0, y + h - 1, cw, ch - y - h + 1); }
-  for (; x < cw; x += w) dimg(im, x, y, w + .5, h); ctx.restore();
-  const Q = fallAt(), S = L.rockset; if (!S.el) { S.el = new Image(); S.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; S.el.src = S.img; warmUp(S.el); }
-  const row = L => { if (S.el.naturalWidth) for (const [n, u, v] of L) { const [x0, y0, x1, y1, cx, by] = S.r[n], x = u + (x0 - cx) * S.k, y = v + (y0 - by) * S.k, w = (x1 - x0) * S.k, h = (y1 - y0) * S.k; if (x < V.x1 && x + w > V.x0 && y < V.y1 && y + h > V.y0) ctx.drawImage(S.el, x0, y0, x1 - x0, y1 - y0, x, y, w, h); } };
-  const G3 = rockRows(Q); row(G3[0]); row(G3[1]); drawFall(Q, V); row(G3[2]);
-}
-// стена скал: 12 готовых групп (косые — только там, где стена идёт в ту же сторону) стоят вплотную вдоль ROCKS в два ряда — позади высокие, впереди вперемешку; считается один раз. [позади], [впереди до водопада], [впереди после него]
-let RR = null; function rockRows(Q) { if (RR) return RR; RR = [[], [], []];
-  for (const d of [-1, 1]) { const p = []; for (let u = Q.x + (d < 0 ? -420 : 575), m = d < 0 ? 500 : 0; u > -6700 && u < 7600; m++) {   // от водопада в обе стороны, чтобы у его краёв не было щелей
-    const b = m & 1, s = (wallV(u + 20) - wallV(u - 20)) / 40, h = gh(m, 41), dir = s > .12 ? [6, 7, 10, 8, 6, 10, 7] : s < -.12 ? [9, 3, 9] : [9, 10], ok = (b ? [0, 1, 3, 4, 2, 5, ...dir, ...(s > .12 ? [8, 11] : [])] : [1, 0, 4, 3, ...dir.filter(n => n !== 8)]).filter(n => !p.slice(-4).includes(n)), n = ok[h * ok.length | 0], first = m % 500 < 2, x = u + (first ? 0 : (gh(m, 7) - .5) * 40), v = wallV(x) + (b ? 34 : -74) + (gh(m, 19) - .5) * 24;
-    RR[b ? d < 0 ? 1 : 2 : 0].push([n, x, v]); p.push(n); u += d * 128 / Math.hypot(1, s); } }
-  for (const r of RR) r.sort((a, b) => a[2] - b[2]); return RR; }
-function drawFall(Q, V) {
-  const F = L.fall, k = F.k; if (!F.el) { F.el = new Image(); F.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; F.el.src = F.img; warmUp(F.el); } if (!F.el.naturalWidth || Q.x + 520 < V.x0 || Q.x - 460 > V.x1) return;
-  dimg(F.el, Q.x - (F.at[0] - F.org[0]) * k, Q.y - (F.at[1] - F.org[1]) * k, F.el.naturalWidth * k, F.el.naturalHeight * k);
-  if (LIVE.on() && ctx === MAIN_CTX && GIMG.fallmask.naturalWidth) { ctx.globalCompositeOperation = 'destination-out'; dimg(GIMG.fallmask, Q.x + (F.w[0] - F.at[0]) * k, Q.y + (F.w[1] - F.at[1]) * k, F.w[2] * k, F.w[3] * k); ctx.globalCompositeOperation = 'source-over'; }   // падающая вода живая: сквозь дырку видно water.js
-}
-function fallAt() { const F = L.fall, q = iso(F.c * MS, F.y * MS); return { x: q.x, y: q.y + dropH(F.c, F.y) }; }   // середина подножия струи на воде, пиксели мира
 draw = (t) => {
   if (!G.g1) build();
   ctx.setTransform(1, 0, 0, 1, 0, 0); if (LIVE.on() && GAME_GROUND && !TOP && ctx === MAIN_CTX) { ctx.clearRect(0, 0, cv.width, cv.height); const bg = look().bg; if (LIVE.bg !== bg) cv.parentElement.style.background = LIVE.bg = bg; } else { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // живая вода видна сквозь холст: фон не закрашиваем
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
-  if (GAME_GROUND && !TOP) { LIVE.draw(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
+  if (GAME_GROUND && !TOP) { LIVE.draw(); drawPano(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
   else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
@@ -569,7 +548,7 @@ draw = (t) => {
   if (TOP) for (const z of L.zones) { const [x0, y0, x1, y1] = z.fin, a = iso(x0, y0), b = iso(x1, y0), c = iso(x1, y1), d = iso(x0, y1); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
   const up = f => +!!(L.padArt && L.padArt[f.n]);   // площадки и перрон — поверх рельсов
   for (const f of [...flats].sort((a, b) => up(a) - up(b))) drawFlat(f);
-  if (GAME_GROUND && !TOP) drawPano();
+  if (GAME_GROUND && !TOP) drawGate();
   const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   const list = [...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b) })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s) : { z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => L.padArt && L.padArt[f.n] && L.padArt[f.n].park).map(f => { const T = L.padArt[f.n].park, r = R(f), x = r[0] + T.at[0], y = r[1] + T.at[1], b = L.items.find(i => i.g === f.g && i.t === 'b');   // машина на площадке — всегда поверх фасада
@@ -590,7 +569,8 @@ draw = (t) => {
   ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f()); drawFlo();
   if (TOP) for (const z of L.zones) { const m = iso((z.fin[0] + z.fin[2]) / 2, z.fin[1] + 1); label('— ' + z.n + ' —', m.x, m.y); }
 };
-setZoom = z => { zoom = Math.max(0.2, Math.min(2.2, z)); userZoom = true; zoomTo = null; clampCam(); };
+const ZMIN = .45;   // дальше камера не отъезжает: за краем карты видно только холм с лесом (вид «Сверху» — редакторский, ему можно всё)
+setZoom = z => { zoom = Math.max(TOP ? .2 : ZMIN, Math.min(2.2, z)); userZoom = true; zoomTo = null; clampCam(); };
 snapZoom = () => {};
 const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(600), p = [iso(REG[0], REG[1]), iso(REG[2], REG[1]), iso(REG[2], REG[3]), iso(REG[0], REG[3])];
   ctx.beginPath(); ctx.rect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = 'rgba(25,45,20,.55)'; ctx.fill('evenodd');
@@ -608,7 +588,7 @@ addEventListener('resize', () => { if (LAND() && zoom === 0.75) zoom = 0.7; else
 cam.x = iso(P.x, P.y).x; cam.y = iso(P.x, P.y).y;
 
 // горизонтальная раскладка — из самой игры (body.land, с версии 297); болванка только прячет подсказки
-{ const st = document.createElement('style'); st.textContent = '.land #toast, .land #bnote { display: none !important; }'; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = '.land #toast, .land #bnote { display: none !important; } #shelf .more.full { animation: none; box-shadow: 0 0 0 3px rgba(224,80,43,.35); } #fairBtn .glow { animation: none; opacity: .8; }'; document.head.appendChild(st); }
 // ---- правка дорожек: рисовать / стирать (сохраняется в этом браузере)
 const PK = 'blockout-paths', edits = (() => { try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch { return {}; } })();
 const baseKind = new Uint8Array(kind);

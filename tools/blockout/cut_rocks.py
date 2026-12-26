@@ -16,6 +16,8 @@ g = Image.new('L', im.size, 0); ImageDraw.Draw(g).polygon(P, fill=255); g = np.a
 c = a[..., :3].astype(int); L = c @ [.3, .59, .11]; w = g & (((c[..., 2] - c[..., 0] > 16) & (L > 88)) | ((L > 200) & (c[..., 2] >= c[..., 0] - 2)))
 w = nd.binary_closing(nd.binary_opening(w, iterations=1), iterations=3); lab, n = nd.label(~w); big = np.bincount(lab.ravel()) > 700; w = ~(big[lab] & (lab > 0)) & g
 w &= L > 96; lab, n = nd.label(w); w = np.isin(lab, np.where(np.bincount(lab.ravel()) > 1500)[0]) & (lab > 0)
+T = Image.new('L', im.size, 0); ImageDraw.Draw(T).polygon([(1096, 672), (1214, 730), (1212, 780), (1010, 780), (1004, 736), (1060, 706)], fill=255)   # у перелива тёмная вода и сам край картинки — тоже вода: иначе видна ниточка на стыке с рекой
+w |= (np.asarray(T) > 0) & ((A < 250) | (c[..., 2] - c[..., 0] > 40))
 F = [840, 660, 1230, 1510]; m = nd.gaussian_filter(w.astype(float), .9)
 i = nd.distance_transform_edt(~nd.binary_erosion(w & (A > 250), iterations=2), sampling=(.35, 1), return_distances=False, return_indices=True); d = a[..., :3][i[0], i[1]]   # за краем воды — цвет ближайшей воды
 sm = np.stack([nd.gaussian_filter1d(d[..., k].astype(float), 9, axis=0) for k in range(3)], -1); d = np.where(w[..., None], a[..., :3], sm).clip(0, 255).astype('u1')
