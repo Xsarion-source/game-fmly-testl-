@@ -56,7 +56,7 @@ void main() { vec2 W = V.xy + vec2(gl_FragCoord.x, H - gl_FragCoord.y) * V.zw, p
   let FD = null, tex = false;
   const field = () => { FD = new Float32Array(NX * NY * 4); const D = FD;
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const u = R[0] + (i + .5) * ST, v = R[1] + (j + .5) * ST, m = (a, b) => { const q = wcell(a, b); return [q[0] / MS, q[1] / MS]; }, [x, y] = m(u, v), k = (j * NX + i) * 4;
-      const g2 = wetUp(u, v); if (g2 > -1.5) { D[k + 1] = g2; D[k] = Math.max(-2, wetUp(u, v - UPD)) - .34 + (lerp2(gh, u / 70, v / 40) - .5) * .12; D[k + 2] = -.62; D[k + 3] = .5; continue; } if ((x < 20 || x > 50 || y > 42) && seaD(x, y) < -2.5) { D[k] = D[k + 1] = -2; continue; }
+      const g2 = wetUp(u, v); if (g2 > -1.5) { D[k + 1] = g2; D[k] = Math.max(-2, wetUp(u, v - UPD)) - .34 + (lerp2(gh, u / 70, v / 40) - .5) * .12; D[k + 2] = -.62; D[k + 3] = .5; continue; } if ((x < 20 || x > 40 || y > 24) && seaD(x, y) < -2.5) { D[k] = D[k + 1] = -2; continue; }
       D[k + 1] = Math.max(-2, wet(x, y)); D[k] = Math.max(-2, wet(...m(u, v - dropH(x, y))) - beach(x, y) + (lerp2(gh, u / 70, v / 40) - .5) * .12);
       const s = (riverC(y + .3)[0] - riverC(y - .3)[0]) / .6, a = s - 1, b = (s + 1) / 2, l = Math.hypot(a, b), z = Math.min(1, Math.max(0, (22.5 - y) / 4)); D[k + 2] = a / l * z; D[k + 3] = b / l * z; } };
   const tx = (u, f) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); f(); };
