@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',String(e).slice(0,300)));p.on('console',m=>{if(m.type()==='error')console.log('C',m.text().slice(0,200))});await p.goto('file:///home/user/game-fmly-testl-/dist/blockout.html#play');await p.waitForTimeout(3000);await b.close()})()

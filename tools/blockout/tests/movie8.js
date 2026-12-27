@@ -1,0 +1,11 @@
+// видео ходьбы: node movie.js <имя> <хэш> — фермер идёт по точкам, кадр за кадром
+const {chromium}=require('playwright'),fs=require('fs'),[n,hs,V='2.3']=process.argv.slice(2),D=process.cwd()+'/dist/',H=D+'_mv'+n+'.html',O='tests/out/mv_'+n;
+fs.rmSync(O,{recursive:true,force:true});fs.mkdirSync(O,{recursive:true});
+fs.writeFileSync(H,fs.readFileSync(D+'blockout.html','utf8').replace('const sowable =','window.T={get d(){return gDone},get RIDE(){return RIDE},get TR(){return TR},set k(x){truckCar=x},redraw(){redraw()},L};const sowable ='));
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:460,height:300},deviceScaleFactor:2}),E=[];p.on('pageerror',e=>E.push(String(e.stack||e).slice(0,300)));await p.goto('file://'+H+'#play&season2&still'+hs);await p.waitForTimeout(2200);
+await p.evaluate(()=>{updateCam=()=>{};updatePlayer=()=>{};T.RIDE.on=false;T.TR.st='off';T.k=null;camFree=true;for(const q of ['#hud','#top','#shelf','.hud'])for(const e of document.querySelectorAll(q))e.style.opacity=0;for(const q of ['#start','#bnote','#toast']){const e=document.querySelector(q);if(e)e.style.display='none'}zoom=.786;cam.x=-440;cam.y=890;clampCam();P.x=20.6;P.y=34;P.moving=false;path=[];T.redraw()});
+const t=Date.now();while(Date.now()-t<12000&&!await p.evaluate(()=>T.d))await p.waitForTimeout(200);await p.waitForTimeout(500);
+const W=[[20.6,34]];for(const [x,y] of [[2,0],[1.41,1.41],[0,2],[-1.41,1.41],[-2,0],[-1.41,-1.41],[0,-2],[1.41,-1.41]]){const q=W[W.length-1];W.push([q[0]+x,q[1]+y])}const st=+V/25;let i=0;const shot=async()=>{await p.evaluate(()=>new Promise(r=>{T.redraw();requestAnimationFrame(()=>requestAnimationFrame(r))}));await p.screenshot({path:`${O}/${String(i++).padStart(3,'0')}.jpg`,type:'jpeg',quality:88})};
+for(let k=0;k<4;k++)await shot();
+for(let s=1;s<W.length;s++){const [a,c]=[W[s-1],W[s]],d=Math.hypot(c[0]-a[0],c[1]-a[1]),m=Math.round(d/st);for(let q=1;q<=m;q++){await p.evaluate(([x,y,f])=>{P.x=x;P.y=y;P.moving=true;P.flip=f},[a[0]+(c[0]-a[0])*q/m,a[1]+(c[1]-a[1])*q/m,(c[0]-a[0])-(c[1]-a[1])<0]);await shot()}}
+await p.evaluate(()=>{P.moving=false});for(let k=0;k<8;k++)await shot();console.log(n,i,JSON.stringify(E));await b.close();fs.unlinkSync(H)})();
