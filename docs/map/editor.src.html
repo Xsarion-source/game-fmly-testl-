@@ -10,19 +10,19 @@ svg{display:block;touch-action:none;cursor:grab;background:#8fb36e}.it,.zt,.hd{c
 .panel{position:sticky;bottom:0;background:#fffaf0;border-top:2px solid #c98f1c;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;z-index:5;-webkit-user-select:text;user-select:text}
 .panel input[type=text]{flex:1 1 150px;min-width:120px;padding:6px;border:1px solid #c9b48c;border-radius:6px;font:inherit}
 .panel input[type=number]{width:54px;padding:6px 2px;border:1px solid #c9b48c;border-radius:6px;font:inherit}
+#lvbar{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:4px 8px;background:#fff3c4;border-bottom:1px solid #e0c878;font-size:13px}#lvbar button{padding:4px 9px}#lv{width:min(320px,38vw)}#lvt{min-width:88px}#lvnew{font-size:12.5px;color:#6b5a3a}.chip{padding:5px 9px;font-size:12.5px;background:#f7f3e2;border-color:#c9b48c}.chip.on{background:linear-gradient(#ffe27a,#f4a92b);border-color:#c98f1c}.panel select{font:inherit;padding:6px 4px;border:1px solid #c9b48c;border-radius:6px;max-width:100%}
 #status{font-size:12.5px;padding:4px 10px;background:#fff7e0}#status.bad{background:#f9d9d0;color:#7a2a20}
 table{border-collapse:collapse;margin:8px 10px;font-size:13px}td,th{padding:3px 8px;border-bottom:1px solid #e2dbc6;text-align:left}tr.sel td{background:#fff0b0}tr.warn td:first-child{color:#c0392b;font-weight:700}tr{cursor:pointer}
 #out{display:none;width:calc(100% - 20px);margin:6px 10px;height:120px;font:11px monospace;-webkit-user-select:text;user-select:text}
 #pal{display:none;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#e2efd0;border-bottom:1px solid #b9cf9a}#pal.on{display:flex}
 .tb{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 7px 4px;font-size:11.5px;font-weight:600;background:#f7f3e2;border-color:#c9b48c;min-width:56px}.tb img{height:38px;pointer-events:none}.tb.on{background:linear-gradient(#ffe27a,#f4a92b);border-color:#c98f1c}.tb b{font-size:20px;line-height:38px}
-@media (max-width:760px){#zm,#zp{display:none}.bar{flex-wrap:nowrap;overflow-x:auto;padding:5px 6px}.bar>*{flex:0 0 auto}#pal{flex-wrap:nowrap;overflow-x:auto;padding:5px 6px}#pal>*{flex:0 0 auto}.tb{min-width:50px;padding:2px 5px 3px}.tb img{height:32px}.tb b{line-height:32px}#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:760px){#zm,#zp{display:none}.bar{flex-wrap:nowrap;overflow-x:auto;padding:5px 6px}.bar>*{flex:0 0 auto}#pal{flex-wrap:nowrap;overflow-x:auto;padding:5px 6px}#pal>*{flex:0 0 auto}.tb{min-width:50px;padding:2px 5px 3px}.tb img{height:32px}.tb b{line-height:32px}#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lvbar>span:first-child,#lvbar .w{display:none}#lv{flex:1 1 90px;width:auto;min-width:90px}#lvt{min-width:0}#lvnew{flex:1 1 100%;white-space:nowrap;overflow-x:auto}#lvnew:empty{display:none}}
 .help{font-size:12px;margin:4px 10px;color:#6b5a3a}
 </style></head><body>
 <div class="bar">
  <button class="gray" id="zm">−</button><button class="gray" id="zp">+</button>
  <button id="undo" class="gray" title="Отменить (Ctrl/Cmd+Z)">↶</button><button id="redo" class="gray" title="Вернуть (Ctrl/Cmd+Shift+Z, Ctrl+Y или Ctrl/Cmd+V)">↷</button>
  <button id="tMove" title="Горячая клавиша: H">✋ Двигать (H)</button><button id="tTree" class="gray" title="Горячая клавиша: T">🌳 Деревья</button><button id="tDraw" class="gray">✏️ Рисовать дорожки</button><button id="tErase" class="gray">🧽 Стереть дорожки</button><button id="tTop" class="gray">🗺 Вид сверху</button>
- <label style="background:#fff3c4;padding:3px 6px;border-radius:8px">этап игры ⭐<input type="range" id="lv" min="0" max="40" value="40" style="width:130px"><b id="lvt">финал</b></label>
  <label title="постройки, загоны, земля — как в игре; снять — схема"><input type="checkbox" id="cPics" checked>картинки</label>
  <label><input type="checkbox" id="cTree" checked>деревья</label>
  <label><input type="checkbox" id="cLab" checked>подписи</label>
@@ -35,18 +35,19 @@ table{border-collapse:collapse;margin:8px 10px;font-size:13px}td,th{padding:3px 
  <button id="addI">+ Объект</button><button id="addZ" class="gray">+ Зона</button>
  <button id="old" class="gray" style="display:none" title="В этом браузере есть правки, сделанные на прошлой версии карты">↩ Мои прошлые правки</button><button id="cp" class="gray">Копировать</button><button id="rs" class="red">Сброс</button>
 </div>
+<div id="lvbar"><span>Ферма на уровне</span><button class="gray" id="lvm" title="Назад — к прошлому открытию">◀</button><input type="range" id="lv" min="1" max="35" value="35"><button class="gray" id="lvp" title="Вперёд — к следующему открытию">▶</button><b id="lvt">всё куплено</b><label title="Тонкий пунктир там, где потом появятся участки и постройки"><input type="checkbox" id="cLock" checked>🔒 будущее<span class="w">пунктиром</span></label><span id="lvnew"></span></div>
 <div id="pal"></div>
 <div id="status"></div>
 <div class="wrap" id="wrap"><svg id="svg"></svg></div>
 <textarea id="out" readonly></textarea>
 <div class="panel" id="panel"><span id="none">Тяни пустое место — двигаешь карту; колесо мыши или щипок — масштаб. Нажми на блок или заголовок зоны: тяни — переместить, угловые кружки — растянуть.</span></div>
-<p class="help">Карта в изометрии, как в игре: клетка — ромб 2:1. Стоит то же, что сейчас в болванке: земля, река, море, тоннель, постройки и деревья сняты с неё. «🌳 Деревья» — выбери породу и нажимай на карту: каждое нажатие сажает дерево; потяни за ствол — передвинешь. Фиолетовый пунктир — планы, на карте их ещё нет. Красное кольцо — дерево попало в воду, на дорожку или в постройку. Красная рамка — блок налез на соседа или на дорожку. «Сброс» возвращает расстановку болванки. Изменения сохраняются в этом браузере; «Копировать» — текст, который можно прислать Claude.</p>
+<p class="help">Карта в изометрии, как в игре: клетка — ромб 2:1. Стоит то же, что сейчас в болванке: земля, река, море, тоннель, постройки и деревья сняты с неё. «🌳 Деревья» — выбери породу и нажимай на карту: каждое нажатие сажает дерево; потяни за ствол — передвинешь. «Ферма на уровне» — карта такая, какой её видит игрок на этом ⭐: участки и постройки появляются вместе с открытием, дорожки — вместе с тем, к чему ведут. Дерево, посаженное на закрытом участке или на месте будущей постройки, исчезнет, когда их откроют; ✂️ на выбранном уровне — дерево стоит до него, а с него вырублено. Срок можно поменять: нажми на дерево. Фиолетовый пунктир — планы, на карте их ещё нет. Красное кольцо — дерево попало в воду, на дорожку или в постройку. Красная рамка — блок налез на соседа или на дорожку. «Сброс» возвращает расстановку болванки. Изменения сохраняются в этом браузере; «Копировать» — текст, который можно прислать Claude.</p>
 <table id="tbl"></table>
 <div id="walk" style="display:none;position:fixed;inset:0;z-index:50;background:#5d8f40;-webkit-user-select:none;user-select:none">
  <canvas id="wc" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
  <div style="position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:rgba(239,230,207,.92)">
   <button id="wback" class="gray">← К карте</button>
-  <label style="background:#fff3c4;padding:3px 6px;border-radius:8px">этап ⭐<input type="range" id="lv2" min="0" max="40" value="40" style="width:110px"><b id="lvt2">финал</b></label>
+  <label style="background:#fff3c4;padding:3px 6px;border-radius:8px">уровень <input type="range" id="lv2" min="1" max="35" value="35" style="width:110px"><b id="lvt2">всё куплено</b></label>
   <select id="wgo" style="padding:6px;border-radius:8px;border:2px solid #c98f1c;font:inherit"><option value="">Идти к…</option></select>
   <button id="wfol" class="gray">🎯 К фермеру</button><button id="wtb" class="gray">⏱ Время</button>
   <label><input type="checkbox" id="wlab" checked>подписи</label>
@@ -62,10 +63,13 @@ const KEY = S2 > 1 ? 'farm-map-editor-x' + S2 + '-' + (D.ver || 'v1') : 'farm-ma
 const $ = id => document.getElementById(id);
 const COL = { r: ['#b9b3a3', '#8a8472'], w: ['#a9d3ea', '#5a8fb0'], k: ['#b08050', '#6e4a2a'], b: ['#e9b872', '#8a5a26'], p: ['#cfe3a2', '#6c8f3a'], f: ['#b98a5a', '#6e4a2a'], s: ['#d9d3c4', '#8a8372'], d: ['#e6e0cf', '#9a9078'], a: ['#d6ecc0', '#6c8f3a'], m: ['#9a7b5a', '#6e4a2a'] }, TN = { b: 'постройка', p: 'загон/пастбище', f: 'грядки/поле', s: 'площадка', d: 'мелочь', a: 'сетка (деревья/ульи)', m: 'лужа', r: 'дорога', w: 'вода (река, озеро)', k: 'мост' };
 let M = null, sel = null, zoom = .8, uid = 100, drag = null;
-const fresh = () => ({ items: D.items.map((i, k) => ({ id: 'i' + k, n: i.n, t: i.t, g: i.g || '', c: i.c || '', mark: i.mark || 0, shape: i.shape || '', step: i.step || 0, rows: i.rows || null, col0: i.col0 || '', note: i.note || '', lv: i.lv || null, door: i.door || null, onp: i.onp || 0, plan: i.plan || 0, r: [...i.fin] })), trees: (D.trees || []).map(([k, x, y], n) => ({ id: 't' + n, k, x, y })), zones: D.zones.map((z, k) => ({ id: 'z' + k, n: z.n, r: [...z.fin] })), pa: Object.fromEntries((D.pa || []).map(k => [k, 1])), pd: Object.fromEntries((D.pd || []).map(k => [k, 1])) });
+const early = () => Object.keys(D.pl || {}).filter(k => D.pl[k][1] < 99);   // дорожки, которых к концу игры уже нет
+const fresh = () => ({ items: D.items.map((i, k) => ({ id: 'i' + k, n: i.n, t: i.t, g: i.g || '', c: i.c || '', mark: i.mark || 0, shape: i.shape || '', step: i.step || 0, rows: i.rows || null, col0: i.col0 || '', note: i.note || '', lv: i.lv || null, door: i.door || null, onp: i.onp || 0, plan: i.plan || 0, r: [...i.fin] })), trees: (D.trees || []).map(([k, x, y, o], n) => ({ id: 't' + n, k, x, y, ...o })), zones: D.zones.map((z, k) => ({ id: 'z' + k, n: z.n, lv: z.lv || null, r: [...z.fin] })), pl: JSON.parse(JSON.stringify(D.pl || {})), pa: Object.fromEntries([...(D.pa || []), ...early()].map(k => [k, 1])), pd: Object.fromEntries((D.pd || []).filter(k => !early().includes(k)).map(k => [k, 1])), lvv: 1 });
 const r2 = v => Math.round(v * 100) / 100;   // размеры бывают дробные (2,25×3)
 try { M = JSON.parse(localStorage.getItem(KEY)); if (!M || !M.items || !M.zones) M = null; else delete M.ts; } catch (e) { M = null; }
-M = M || fresh(); M.trees ||= fresh().trees;
+// правки, сделанные до появления уровней: постройкам и зонам дописываем ⭐ из игры, своё не трогаем
+const lvUp = m => { if (m.lvv) return m; const I = new Map(D.items.map(i => [i.n, i])), Z = new Map(D.zones.map(z => [z.n, z])); m.items.forEach(i => { const d = I.get(i.n); if (d && (!i.lv || i.lv.join() === '0,99')) i.lv = d.lv ? [...d.lv] : null; }); m.zones.forEach(z => { const d = Z.get(z.n); if (d && !z.lv) z.lv = d.lv ? [...d.lv] : null; }); m.lvv = 1; return m; };
+M = lvUp(M || fresh()); M.trees ||= fresh().trees;
 D.items.forEach(d => { if (!M.items.some(i => i.n === d.n)) M.items.push({ id: 'a' + uid++, n: d.n, t: d.t, g: d.g || '', c: d.c || '', step: d.step || 0, rows: d.rows || null, col0: d.col0 || '', note: d.note || '', lv: d.lv || null, shape: d.shape || '', mark: d.mark || 0, door: d.door || null, onp: d.onp || 0, plan: d.plan || 0, r: [...d.fin] }); });   // новые объекты из layout.js доезжают и в старое сохранение
 if (!M.items.some(i => i.mark)) D.marks.forEach(([x, y, t], k) => M.items.push({ id: 'm' + k, n: t, t: 'd', g: '', c: '#f0a090', step: 0, rows: null, col0: '', note: '', lv: null, mark: 1, r: [Math.floor(x) - 0, Math.floor(y), Math.floor(x) + 2, Math.floor(y) + 1] }));   // арки — тоже блоки: можно двигать
 const hist = [JSON.stringify(M)]; let hi = 0;   // история правок для отмены/возврата
@@ -101,25 +105,52 @@ const CONT = GEO && { sand: contour((x, y) => GEO.wet(x, y)), water: contour((x,
 const contPath = c => c.map(o => 'M' + o.map(([x, y]) => pt(x, y)).join('L') + 'Z').join('');
 const wallPts = () => { const o = []; for (let u = -6600; u <= 7000; u += 100) { const v = GEO.wallV(u); o.push([(u / 32 + v / 16) / 4, (v / 16 - u / 32) / 4]); } return o; };   // подножие обрыва, клетки карты
 const roadSet = new Set(), riverSet = new Set();
-const LVL = () => { const v = +$('lv').value; return v >= 40 ? 99 : v; };
+const LMAX = 35, LVL = () => { const v = +$('lv').value; return v >= LMAX ? 99 : v; }, lv0 = o => o && o.lv ? o.lv[0] : 0;
+// у дерева: u — когда его убирают (имя участка/постройки или номер ⭐), f — с какого ⭐ растёт; без них стоит всегда
+const openLv = n => lv0(M.zones.find(z => z.n === n) || M.items.find(i => i.n === n)), tUntil = t => (typeof t.u === 'string' ? openLv(t.u) : t.u) || 1e3, tVis = (t, l = LVL()) => (t.f || 0) <= l && l < tUntil(t), TR = () => M.trees.filter(t => tVis(t));
 const vis = (lv, l = LVL()) => !lv || (lv[0] <= l && l <= lv[1]);
-const spCells = l => { const s = new Set(); D.spines.forEach(r => { if (vis(r.length > 4 ? [r[4], r[5]] : null, l)) cellsOf(r).forEach(([x, y]) => s.add(K(x, y))); }); Object.keys(PA()).forEach(k => s.add(k)); Object.keys(PD()).forEach(k => s.delete(k)); return s; };
+const PL = () => M.pl || (M.pl = {}), offAt = (k, l) => { const p = PL()[k]; return !!p && !(p[0] <= l && l <= p[1]); };   // клетки дорожек, у которых ⭐ задан руками: [с, по]
+const spCells = l => { const s = new Set(); D.spines.forEach(r => { if (vis(r.length > 4 ? [r[4], r[5]] : null, l)) cellsOf(r).forEach(([x, y]) => s.add(K(x, y))); }); Object.keys(PA()).forEach(k => s.add(k)); Object.keys(PD()).forEach(k => s.delete(k));
+  const auto = GEO && l < 99 ? pathLevels() : null; for (const k of s) if (offAt(k, l) || auto && !PL()[k] && (auto.get(k) || 0) > l) s.delete(k);
+  if (auto) for (const k of auto.own) if (auto.get(k) <= l && !offAt(k, l)) s.add(k); return s; };   // подход к двери бывает и куском общей дорожки: она появляется раньше самой двери
+// остальные дорожки появляются сами — вместе с тем, к чему ведут: от каждого места идём кратчайшим путём до большой дороги и помечаем клетки его уровнем
+let plKey = '', plMap = null;
+function pathLevels() {
+  const key = JSON.stringify([M.items.map(i => [i.r, i.lv, i.t, i.door, i.plan]), M.zones.map(z => [z.r, z.lv]), PA(), PD(), PL()]); if (key === plKey) return plMap;
+  const A = analyse(99), net = new Set([...A.sp, ...A.paths]), at = (x, y) => (x - X0) + (y - Y0) * WC, N = WC * HC, NB = [[0, 1], [1, 0], [-1, 0], [0, -1]], m = new Map(), xy = c => [c % WC + X0, Math.floor(c / WC) + Y0], inn = (x, y) => x >= X0 && y >= Y0 && x < X0 + WC && y < Y0 + HC;
+  const cost = new Uint8Array(N).fill(90), need = new Uint8Array(N), src = [], each = (S, f) => { for (const k of S) { const [x, y] = k.split(',').map(Number); if (inn(x, y)) f(at(x, y)); } };   // cost: 0 — не пройти, по траве — только если дорожки нет совсем; need — с какого ⭐ сюда вообще можно (участок, мост)
+  each(A.solid, c => cost[c] = 0); each(riverSet, c => cost[c] = 0); each(net, c => cost[c] = 3); each(roadSet, c => src.push(c));
+  for (const z of M.zones) if (lv0(z)) each(cellsOf(z.r).map(q => K(...q)), c => need[c] = Math.max(need[c], Math.min(98, lv0(z)))); for (const i of M.items) if (i.t === 'k') each(cellsOf(i.r).map(q => K(...q)), c => { cost[c] = 3; need[c] = Math.min(98, lv0(i)); });
+  const goal = []; for (const i of M.items) { if (i.plan || 'rwk'.includes(i.t)) continue; const d = A.doors.find(q => q[3] === i.id), r = i.r; goal.push([lv0(i), d ? [at(d[0], d[1])] : cellsOf([Math.floor(r[0]) - 1, Math.floor(r[1]) - 1, Math.ceil(r[2]) + 1, Math.ceil(r[3]) + 1]).filter(([x, y]) => net.has(K(x, y)) && inn(x, y)).map(q => at(...q))]); }
+  for (const l of [...new Set(goal.map(g => g[0]))].sort((a, b) => a - b)) {   // от ранних к поздним: новая дорожка охотнее идёт по уже протоптанным
+    const dist = new Int32Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), Q = [[...src]]; for (const c of src) dist[c] = 0;
+    for (let d = 0; d < Q.length; d++) for (const c of Q[d] || []) { if (dist[c] < d) continue; const cx = c % WC; for (const n of [cx ? c - 1 : -1, cx < WC - 1 ? c + 1 : -1, c - WC, c + WC]) { if (n < 0 || n >= N || !cost[n]) continue; const br = need[n] > l; if (br && cost[n] === 3 && A.bridge.has(K(...xy(n)))) continue; const nd = d + cost[n] + (br ? 12 : 0); if (nd < dist[n]) { dist[n] = nd; prev[n] = c; (Q[nd] ||= []).push(n); } } }
+    for (const [gl, C] of goal) { if (gl !== l || !C.length) continue; let b = C[0]; for (const c of C) if (dist[c] < dist[b]) b = c; if (dist[b] < 1e9) for (let c = b; c >= 0; c = prev[c]) { const k = K(...xy(c)); if (net.has(k)) { if (!m.has(k)) m.set(k, l); if (cost[c] === 3) cost[c] = 2; } } } }
+  const seen = new Set(); for (const k0 of net) { if (m.has(k0) || seen.has(k0)) continue;   // перемычка: появляется, когда есть что соединять (второй по счёту конец), и не раньше своего участка
+    const q = [k0], ends = []; seen.add(k0); let z = 0; for (let n = 0; n < q.length; n++) { const [x, y] = q[n].split(',').map(Number); for (const o of M.zones) if (inR(o.r, x, y)) z = Math.max(z, lv0(o)); for (const [dx, dy] of NB) { const k = K(x + dx, y + dy); if (!net.has(k)) { if (roadSet.has(k)) ends.push(0); continue; } if (m.has(k)) ends.push(m.get(k)); else if (!seen.has(k)) { seen.add(k); q.push(k); } } }
+    ends.sort((a, b) => a - b); const l = Math.max(z, ends[Math.min(1, ends.length - 1)] || 0); for (const k of q) m.set(k, -1 - l); }
+  for (const [k, v] of m) if (v < 0) m.set(k, -1 - v);
+  m.own = A.own; plKey = key; return plMap = m; }
+// что и когда займёт это место (после уровня l): участок, постройка или дорожка — самое раннее
+function takenAt(x, y, l, build) { let b = null; const put = (v, n) => { if (v > l && v < 99 && (!b || v < b.lv)) b = { lv: v, n }; };
+  if (!build) for (const z of M.zones) if (x >= z.r[0] && x <= z.r[2] && y >= z.r[1] && y <= z.r[3]) put(lv0(z), z.n);
+  for (const i of M.items) { if (i.plan || 'rwk'.includes(i.t)) continue; const e = build ? 0 : .4; if (i.mark ? solidOf(i).some(([a, c]) => a === Math.floor(x) && c === Math.floor(y)) : x > i.r[0] - e && x < i.r[2] + e && y > i.r[1] - e && y < i.r[3] + e) put(lv0(i), i.n); }
+  if (!build) { const k = K(Math.floor(x), Math.floor(y)), net = spCells(99); if (net.has(k)) put(PL()[k] ? PL()[k][0] : pathLevels().get(k) || 0, 0); } return b; }
 // дорога, река, озеро и мосты — тоже блоки (t: r, w, k): двигаются и растягиваются; множества клеток пересчитываются из них
-function syncSets() {
+function syncSets(l = LVL()) {
   roadSet.clear(); riverSet.clear(); const br = new Set(); if (GEO) WATER.forEach(k => riverSet.add(k));
-  M.items.forEach(i => { if (!vis(i.lv)) return; if (i.t === 'r') cellsOf(i.r).forEach(([x, y]) => roadSet.add(K(x, y)));
+  M.items.forEach(i => { if (!vis(i.lv, l)) return; if (i.t === 'r') cellsOf(i.r).forEach(([x, y]) => roadSet.add(K(x, y)));
     else if (i.t === 'w' && !GEO) { if (i.shape === 'e') { const cx = (i.r[0] + i.r[2]) / 2, cy = (i.r[1] + i.r[3]) / 2, rx = (i.r[2] - i.r[0]) / 2, ry = (i.r[3] - i.r[1]) / 2; cellsOf(i.r).forEach(([x, y]) => { if (((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 < 1) riverSet.add(K(x, y)); }); } else cellsOf(i.r).forEach(([x, y]) => riverSet.add(K(x, y))); }
     else if (i.t === 'k') cellsOf(i.r).forEach(([x, y]) => br.add(K(x, y))); });
   br.forEach(k => riverSet.delete(k));
   const rd = M.items.find(i => i.t === 'r'), rv = M.items.find(i => i.t === 'w' && i.shape !== 'e'), lk = M.items.find(i => i.shape === 'e');   // для режима «Пройтись»
   if (rd) D.road = rd.r; if (rv) D.river = rv.r; if (lk) D.lake = { x: (lk.r[0] + lk.r[2]) / 2, y: (lk.r[1] + lk.r[3]) / 2, rx: (lk.r[2] - lk.r[0]) / 2, ry: (lk.r[3] - lk.r[1]) / 2 };
-  D.bridges = M.items.filter(i => i.t === 'k').map(i => i.r);
+  D.bridges = M.items.filter(i => i.t === 'k' && vis(i.lv, l)).map(i => i.r); return br;
 }
 
 const solidOf = i => i.mark ? [[Math.floor(i.r[0]), Math.floor(i.r[1])], [Math.floor(i.r[2] - .01), Math.floor(i.r[1])]] : cellsOf(i.r);   // арка — проход: заняты только клетки столбов
-function analyse() {
-  syncSets();
-  const Lc = LVL(), warn = new Set(), I = M.items.filter(i => vis(i.lv, Lc) && !i.plan && !'rwk'.includes(i.t)), pairs = [], sp = spCells(Lc);
+function analyse(Lc = LVL()) {
+  const sp = spCells(Lc), bridge = syncSets(Lc), warn = new Set(), I = M.items.filter(i => vis(i.lv, Lc) && !i.plan && !'rwk'.includes(i.t)), pairs = [];
   for (const i of I) if (!i.mark && !i.onp && cellsOf([i.r[0] + .5, i.r[1] + .5, i.r[2] - .5, i.r[3] - .5]).some(([x, y]) => sp.has(K(x, y)))) { warn.add(i.id); pairs.push([i.n, 'дорожка', -1]); }
   for (let a = 0; a < I.length; a++) for (let b = a + 1; b < I.length; b++) { if (I[a].g && I[a].g === I[b].g) continue;
     const need = I[a].t === 'd' || I[b].t === 'd' ? GAPD : GAPN, g = ov(I[a].r, I[b].r) ? -1 : gap(I[a].r, I[b].r); if (g < need) { warn.add(I[a].id); warn.add(I[b].id); pairs.push([I[a].n, I[b].n, g]); } }
@@ -137,7 +168,8 @@ function analyse() {
     if (!end) { lost.push(i.n); continue; }
     for (let c = end; c; c = prev.get(K(c[0], c[1]))) paths.add(K(c[0], c[1]));
   }
-  return { warn, pairs, paths, doors, lost, sp };
+  const own = [...paths].filter(k => !sp.has(k) && !roadSet.has(k) && !PD()[k] && !offAt(k, Lc));   // дорожки к дверям, которые видно
+  return { warn, pairs, paths, doors, lost, sp, own, solid, bridge };
 }
 
 // ===== слои: gG — земля, gB — сетка, дорожки, блоки; gP — картинки построек и деревья по глубине (не пересоздаются, только двигаются); gT — подписи и ручки =====
@@ -145,9 +177,9 @@ const TREES = { oak: 'дуб', birch: 'берёза', spruce: 'ель', maple: '
 const PICS = D.pics || { items: {}, trees: {} }, on = id => $(id).checked, PIC = () => !!D.pics && !TOPV && on('cPics'), inTrees = () => tool === 'tree';
 const ORIG = new Map(D.items.map(i => [i.n, i])), size = r => [r2(r[2] - r[0]), r2(r[3] - r[1])];
 const picOf = i => { const p = PICS.items[i.pic || i.n]; if (!p) return null; const [w, h] = size(i.r); return Math.abs(w - p.s[0]) < .01 && Math.abs(h - p.s[1]) < .01 ? p : null; };   // растянули блок — картинка уже не подходит, остаётся схема
-const isRail = i => /^Рельсы/.test(i.n), onGround = i => { if (!PIC() || !('rk'.includes(i.t) || isRail(i))) return false; const o = ORIG.get(i.n); return !!o && o.fin.every((v, k) => v === i.r[k]); };   // дорога, мосты и рельсы уже нарисованы на земле, пока их не сдвинули
+const isRail = i => /^Рельсы/.test(i.n), onGround = i => { if (!PIC() || !(i.t === 'r' || isRail(i))) return false; const o = ORIG.get(i.n); return !!o && o.fin.every((v, k) => v === i.r[k]); };   // дорога и рельсы уже нарисованы на земле, пока их не сдвинули
 const rowsOf = i => i.t === 'a' && D.orchard && D.orchard[i.pic || i.n], shown = i => vis(i.lv) && !(i.t === 'w' && GEO) && (!i.plan || on('cPlan'));
-const gridTrees = i => { const R = rowsOf(i), k = i.step || 1, o = []; if (R) for (let y = i.r[1], r = 0; y + k <= i.r[3] + .01; y += k, r++) for (let x = i.r[0]; x + k <= i.r[2] + .01; x += k) o.push({ k: R[r % R.length], x: x + k / 2, y: y + k / 2 }); return o; };
+const gridTrees = (i, l = LVL()) => { const R = rowsOf(i), G = D.rowLv && D.rowLv[i.pic || i.n] || [], k = i.step || 1, o = []; if (R) for (let y = i.r[1], r = 0; y + k <= i.r[3] + .01; y += k, r++) { const f = Math.max(lv0(i), G[r % R.length] || 0); if (f <= l) for (let x = i.r[0]; x + k <= i.r[2] + .01; x += k) o.push({ k: R[r % R.length], x: x + k / 2, y: y + k / 2, f }); } return o; };   // ряды сада покупают не сразу
 const NS = 'http://www.w3.org/2000/svg', LAY = {}; let gKey = '', plist = [];
 function layers() {   // один раз: картинки в defs, пустые слои
   const defs = []; const add = (id, p) => defs.push(`<image id="${id}" x="${p.dx}" y="${p.dy}" width="${p.w}" height="${p.h}" href="${p.img}"/>`);
@@ -171,9 +203,9 @@ let TBAD = new Map();
 const treePics = (t, key, z0 = 0, own) => TOPV ? [] : (PICS.trees[t.k] || []).map((p, n) => ({ key: key + n, z: n ? t.x + t.y + z0 : -1e6, id: p.id, p, x: t.x, y: t.y, own }));
 function pics(A) {   // что рисуем картинками, по глубине
   const L = [], fl = !inTrees() ? .92 : 1;
-  if (PIC()) for (const i of M.items) { if (!shown(i) || i.plan) continue; if (rowsOf(i)) { gridTrees(i).forEach((t, n) => L.push(...treePics(t, i.id + ':' + n + ':', 0, i))); continue; } const p = picOf(i); if (!p) continue; const r = i.r, flat = 'pfm'.includes(i.t) || i.t === 's' && i.g !== 'pier';
+  if (PIC()) for (const i of M.items) { if (!shown(i) || i.plan) continue; if (rowsOf(i)) { gridTrees(i).forEach((t, n) => L.push(...treePics(t, i.id + ':' + n + ':', 0, i))); continue; } const p = picOf(i); if (!p) continue; const r = i.r, flat = 'pfmk'.includes(i.t) || i.t === 's' && i.g !== 'pier';
     L.push({ key: i.id, z: flat ? -2e6 + r[0] + r[1] + (i.t === 'm' ? 1e3 : 0) : i.mark || /щит|Доска|Скамейка|Фонарь/.test(i.n) ? (r[0] + r[2]) / 2 + r[1] + .75 : i.g === 'pier' ? (r[0] + r[1] + r[2] + r[3]) / 2 : i.t === 'a' ? r[0] + r[3] : r[2] + r[3] - (i.t === 'd' ? .01 : 0), id: p.id, p, x: r[0], y: r[1], own: i, o: fl }); }
-  if (on('cTree')) for (const t of M.trees) L.push(...treePics(t, t.id, 0, t)); L.sort((a, b) => a.z - b.z); plist = L;
+  if (on('cTree')) for (const t of TR()) L.push(...treePics(t, t.id, 0, t)); L.sort((a, b) => a.z - b.z); plist = L;
   const g = LAY.gP, old = g._m || (g._m = new Map()), seen = new Set(); let cur_ = g.firstChild;
   for (const e of L) { seen.add(e.key); let el = old.get(e.key); if (!el) { el = document.createElementNS(NS, 'use'); old.set(e.key, el); g.insertBefore(el, cur_); } else if (el !== cur_) g.insertBefore(el, cur_); else cur_ = cur_.nextSibling;
     const q = P(e.x, e.y), t = `translate(${q[0]},${q[1]}) scale(${WK})`; if (el._t !== t) el.setAttribute('transform', el._t = t); if (el._h !== e.id) el.setAttribute('href', '#' + (el._h = e.id)); const o = e.o || 1; if (el._o !== o) el.setAttribute('opacity', el._o = o); }
@@ -182,8 +214,8 @@ function pics(A) {   // что рисуем картинками, по глуб�
 const ALPHA = new Map(), alphaOf = p => { let a = ALPHA.get(p); if (a) return a; a = { d: null }; ALPHA.set(p, a); const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = Math.ceil(p.w / 4); c.height = Math.ceil(p.h / 4); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height); a.w = c.width; a.h = c.height; a.d = g.getImageData(0, 0, c.width, c.height).data; }; im.src = p.img; return a; };
 for (const p of [...Object.values(PICS.items), ...Object.values(PICS.trees).flat()]) alphaOf(p);
 function pickAt(sx, sy, only) { for (let n = plist.length - 1; n >= 0; n--) { const e = plist[n]; if (e.z <= -1e6 && e.own.k || only && !only(e.own)) continue; const q = P(e.x, e.y), u = (sx - q[0]) / WK - e.p.dx, v = (sy - q[1]) / WK - e.p.dy; if (u < 0 || v < 0 || u >= e.p.w || v >= e.p.h) continue; const a = alphaOf(e.p); if (!a.d || a.d[((v / e.p.h * a.h | 0) * a.w + (u / e.p.w * a.w | 0)) * 4 + 3] > 130) return e.own; }
-  if (TOPV && on('cTree')) for (const t of M.trees) { const q = P(t.x, t.y); if (Math.hypot(sx - q[0], sy - q[1]) < CT * .8 && (!only || only(t))) return t; } return null; }
-const rootAt = (sx, sy, r = 11) => { let b = null, d0 = r; if (on('cTree')) for (const t of M.trees) { const q = P(t.x, t.y), d = Math.hypot(sx - q[0], (sy - q[1]) * (TOPV ? 1 : 1.6)); if (d < d0) { d0 = d; b = t; } } return b; };   // дерево, на ствол которого попали
+  if (TOPV && on('cTree')) for (const t of TR()) { const q = P(t.x, t.y); if (Math.hypot(sx - q[0], sy - q[1]) < CT * .8 && (!only || only(t))) return t; } return null; }
+const rootAt = (sx, sy, r = 11) => { let b = null, d0 = r; if (on('cTree')) for (const t of TR()) { const q = P(t.x, t.y), d = Math.hypot(sx - q[0], (sy - q[1]) * (TOPV ? 1 : 1.6)); if (d < d0) { d0 = d; b = t; } } return b; };   // дерево, на ствол которого попали
 const FS = v => r2(v * Math.max(1, 1.1 / zoom));   // отъехали — подписи не мельчают
 const txt = (x, y, t, f, c = '#2b1d0c') => `<text x="${x}" y="${y}" font-size="${f}" text-anchor="middle" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="${r2(f * .26)}" stroke-linejoin="round" pointer-events="none">${esc(t)}</text>`;
 
@@ -191,8 +223,11 @@ function render() {
   if (!LAY.gG) layers(); ground(); const A = analyse(), L = [], T = [], pic = PIC(), wood = inTrees();
   $('gGrid').style.display = wood && pic ? 'none' : ''; $('gAx').style.display = wood && pic ? 'none' : '';
   TBAD = new Map(); for (const k of A.sp) TBAD.set(k, 'на дорожке'); for (const k of A.paths) TBAD.set(k, 'на дорожке'); for (const k of roadSet) TBAD.set(k, 'на дороге'); for (const i of M.items) if (shown(i) && !i.plan && !i.mark && ('bpfm'.includes(i.t) || i.t === 's' && !/^Палатка|^Помост|^Колесо/.test(i.n))) for (const [x, y] of cellsOf(i.r)) if (i.r[0] <= x + .5 && i.r[2] >= x + .5 && i.r[1] <= y + .5 && i.r[3] >= y + .5) TBAD.set(K(x, y), 'внутри: ' + i.n);
-  if ($('cPaths').checked) { const c = pic ? ['#d9ad74', '#e0bd84'] : ['#d8c79a', '#e8d27a'], ex = pic ? 'stroke="#d9ad74" stroke-width=".6"' : ''; A.sp.forEach(k => { if (riverSet.has(k) || pic && roadSet.has(k)) return; const [x, y] = k.split(',').map(Number); L.push(poly([x, y, x + 1, y + 1], c[0], ex)); }); A.paths.forEach(k => { if (A.sp.has(k) || roadSet.has(k) || PD()[k]) return; const [x, y] = k.split(',').map(Number); L.push(poly([x, y, x + 1, y + 1], c[1], ex)); }); }
-  if (!wood) for (const z of M.zones) { const s = sel === z.id, tp = P(z.r[0], z.r[1]).map(Number);
+  if ($('cPaths').checked) { const c = pic ? ['#d9ad74', '#e0bd84'] : ['#d8c79a', '#e8d27a'], ex = pic ? 'stroke="#d9ad74" stroke-width=".6"' : ''; A.sp.forEach(k => { if (riverSet.has(k) || pic && roadSet.has(k)) return; const [x, y] = k.split(',').map(Number); L.push(poly([x, y, x + 1, y + 1], c[0], ex)); }); A.own.forEach(k => { const [x, y] = k.split(',').map(Number); L.push(poly([x, y, x + 1, y + 1], c[1], ex)); }); }
+  const Lc = LVL(), lock = on('cLock'), FUT = 'fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.1" stroke-dasharray="2 4" pointer-events="none"';
+  if (lock && Lc < 99) for (const i of M.items) { if (i.plan || 'rw'.includes(i.t) || vis(i.lv) || lv0(i) <= Lc) continue; L.push(poly(i.r, '#fff', 'fill-opacity=".07" ' + FUT.slice(12))); const [cx, cy] = cen(i.r); if ((i.t === 'b' || i.mark) && on('cLab') && !M.zones.some(z => lv0(z) > Lc && inR(z.r, i.r[0], i.r[1]))) T.push(txt(cx, cy + 3, i.n + ' ⭐' + lv0(i), FS(8), '#55613f')); }   // место под будущую постройку
+  for (const z of M.zones) { const s = sel === z.id, tp = P(z.r[0], z.r[1]).map(Number), shut = !vis(z.lv); if (shut ? !lock && !s : wood) continue;
+    if (shut) { const nm = `🔒 ${z.n} ⭐${lv0(z)}`, k = FS(1), w = 14 + nm.length * 5.6; L.push(poly(z.r, '#fff', `fill-opacity="${s ? .16 : .05}" ` + (s ? 'stroke="#c98f1c" stroke-width="2.4" stroke-dasharray="5 3" pointer-events="none"' : FUT.slice(12)))); T.push(`<g class="zt" data-id="${z.id}" opacity="${s ? 1 : .85}" transform="translate(${tp[0]},${tp[1]}) scale(${k})"><rect x="${-w / 2}" y="-13" width="${w}" height="14" rx="4" fill="${s ? '#ffe27a' : '#f1efe6'}" stroke="${s ? '#c98f1c' : '#9a9078'}"/><text x="0" y="-3" font-size="9" fill="#5a5140" font-weight="700" text-anchor="middle" pointer-events="none">${esc(nm)}</text></g>`); continue; }
     L.push(poly(z.r, 'none', `stroke="${s ? '#c98f1c' : pic ? '#eaffc8' : '#2f6b2a'}" stroke-width="${s ? 2.4 : 1.2}" stroke-dasharray="5 3" pointer-events="none"`));
     const k = FS(1), w = 24 + z.n.length * 5.4; T.push(`<g class="zt" data-id="${z.id}" transform="translate(${tp[0]},${tp[1]}) scale(${k})"><rect x="${-w / 2}" y="-13" width="${w}" height="14" rx="4" fill="${s ? '#ffe27a' : '#e6f0d0'}" stroke="${s ? '#c98f1c' : '#2f6b2a'}"/><text x="0" y="-3" font-size="9" fill="#2f4f20" font-weight="700" text-anchor="middle" pointer-events="none">${esc(z.n)}</text></g>`); }
   if ($('cHalo').checked && !wood) M.items.filter(i => i.t === 'b' && shown(i) && !i.plan).forEach(i => L.push(poly([i.r[0] - 1, i.r[1] - 1, i.r[2] + 1, i.r[3] + 1], '#fff', 'fill-opacity=".3" stroke="#c0623a" stroke-width=".8" stroke-dasharray="2 2" pointer-events="none"')));
@@ -226,62 +261,82 @@ function render() {
     for (const i of M.items) if (shown(i) && (i.t === 'r' || isRail(i))) at(i.t === 'r' ? -20 : 8, (i.r[1] + i.r[3]) / 2, `${i.t === 'r' ? i.n : 'Рельсы'} ${n1(i.r[3] - i.r[1])} кл.`, '#4a3a20'); at(TUNR[2] + .6, -19.4, 'Тоннель ≈2,7 кл.', '#33363d'); if (GEO.L.fall.y < Y0 && !TOPV) at(GEO.L.fall.c, GEO.L.fall.y - 1, 'Водопад'); }
   if ($('cPaths').checked && !wood) A.doors.forEach(([x, y, pen]) => { const q = cen([x, y, x + 1, y + 1]); T.push(`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="${pen ? '#2f8f4f' : '#c0392b'}" stroke="#fff" stroke-width="1" pointer-events="none"/>`); });
   // деревья: сверху — кружки, в изометрии картинки; красное кольцо — дерево не на месте
-  const badT = []; if (on('cTree')) for (const t of M.trees) { const q = P(t.x, t.y).map(Number), b = badTree(t), s = sel === t.id; if (b) badT.push(b);
+  const badT = []; if (on('cTree')) for (const t of TR()) { const q = P(t.x, t.y).map(Number), b = badTree(t), s = sel === t.id; if (b) badT.push(b);
     if (TOPV) T.push(`<circle cx="${q[0]}" cy="${q[1]}" r="${CT * .8}" fill="${TCOL[t.k]}" fill-opacity=".72" stroke="#22421a" stroke-width="1" pointer-events="none"/><circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#5a3a1a" pointer-events="none"/>`);
     if (b || s) T.push(`<ellipse cx="${q[0]}" cy="${q[1]}" rx="${TOPV ? CT * .9 : 13}" ry="${TOPV ? CT * .9 : 6.5}" fill="${s ? '#1d6fd1' : '#e02020'}" fill-opacity=".25" stroke="${b ? '#e02020' : '#1d6fd1'}" stroke-width="2.4" pointer-events="none"/>`); }
   const o = cur(); if (o && o.r && !wood) { const c0 = cen(o.r); for (const [h, hx, hy] of [['nw', o.r[0], o.r[1]], ['ne', o.r[2], o.r[1]], ['sw', o.r[0], o.r[3]], ['se', o.r[2], o.r[3]]]) { const q = P(hx, hy).map(Number), vx = q[0] - c0[0], vy = q[1] - c0[1], ln = Math.hypot(vx, vy) || 1, hk = Math.max(1, .8 / zoom), ox = q[0] + vx / ln * 8 * hk, oy = q[1] + vy / ln * 8 * hk; T.push(`<line x1="${q[0]}" y1="${q[1]}" x2="${ox}" y2="${oy}" stroke="#1d6fd1" stroke-width="1.2" pointer-events="none"/><circle class="hd" data-h="${h}" cx="${ox}" cy="${oy}" r="${r2(5.5 * hk)}" fill="#1d6fd1" stroke="#fff" stroke-width="1.5"/>`); } }
   const svg = $('svg'); svg.setAttribute('viewBox', `0 0 ${SW} ${SH}`); svg.setAttribute('width', SW * zoom); svg.setAttribute('height', SH * zoom); LAY.gB.innerHTML = L.join(''); LAY.gT.innerHTML = T.join(''); pics(A);
   const st = $('status'), bt = Object.entries(badT.reduce((m, b) => { m[b.split(':')[0]] = (m[b.split(':')[0]] || 0) + 1; return m; }, {})).map(([k, n]) => k + ' ' + n).join(', '), bad = A.pairs.length || A.lost.length; st.className = bad || bt ? 'bad' : '';
-  st.textContent = (bt ? `⚠ 🌳 не на месте: ${bt} · ` : '') + (bad ? `⚠ налезают: ${A.pairs.length}` + (A.pairs.length ? ' (' + A.pairs.slice(0, 3).map(p => p[0] + '↔' + p[1]).join(', ') + (A.pairs.length > 3 ? '…' : '') + ')' : '') + (A.lost.length ? ` · нет пути: ${A.lost.join(', ')}` : '') : `✓ ${M.items.filter(i => shown(i) && !i.plan).length} объектов на этом этапе, ничего не налезает, ко всем дверям есть путь`) + (GEO ? ` · 🌳 ${M.trees.length}` : '');
+  st.textContent = (bt ? `⚠ 🌳 не на месте: ${bt} · ` : '') + (bad ? `⚠ налезают: ${A.pairs.length}` + (A.pairs.length ? ' (' + A.pairs.slice(0, 3).map(p => p[0] + '↔' + p[1]).join(', ') + (A.pairs.length > 3 ? '…' : '') + ')' : '') + (A.lost.length ? ` · нет пути: ${A.lost.join(', ')}` : '') : `✓ ${M.items.filter(i => shown(i) && !i.plan).length} объектов на этом этапе, ничего не налезает, ко всем дверям есть путь`) + (GEO ? ` · 🌳 ${TR().length}` : '');
   $('tbl').innerHTML = '<tr><th>Объект</th><th>Размер</th><th>Где (x,y)</th><th>Группа</th><th>⭐</th></tr>' + M.items.filter(i => !(i.t === 'w' && GEO)).map(i => `<tr data-id="${i.id}" style="${shown(i) ? '' : 'opacity:.4'}" class="${sel === i.id ? 'sel' : ''} ${A.warn.has(i.id) ? 'warn' : ''}"><td>${i.plan ? '<i>план:</i> ' : ''}${esc(i.n)}</td><td>${r2(i.r[2] - i.r[0])}×${r2(i.r[3] - i.r[1])}</td><td>${i.r[0]}, ${i.r[1]}</td><td>${esc(i.g || '')}</td><td>${i.lv ? i.lv[0] + '–' + (i.lv[1] >= 99 ? '∞' : i.lv[1]) : ''}</td></tr>`).join('');
-  if (wood) palCount();
+  if (wood) palCount(); lvNews();
 }
+// строка уровня: что открывается и сколько деревьев убирают; ◀ ▶ прыгают по таким уровням
+const lvStops = () => [...new Set([1, ...M.zones.map(lv0), ...M.items.filter(i => !i.plan || on('cPlan')).map(lv0), ...M.trees.flatMap(t => [t.f || 0, tUntil(t)])])].filter(v => v >= 1 && v < LMAX).sort((a, b) => a - b).concat(LMAX);
+function lvNews() { const l = LVL(), e = $('lvnew'); $('lvt').textContent = l >= 99 ? 'всё куплено' : '⭐' + l; if (l >= 99) { e.textContent = ''; return; }
+  const nice = n => n.replace(/ \(.*\)| \d+$/, '').replace(/:.*/, ''), Z = M.zones.filter(z => lv0(z) === l).map(z => 'участок «' + z.n + '»'), FR = { apple: 'яблони', pear: 'груши', cherry: 'вишни', peach: 'персики' }, I = [...new Set([...new Set(M.items.flatMap(i => gridTrees(i, 99).filter(t => t.f === l).map(t => FR[t.k])))].concat(M.items.filter(i => !i.plan && !rowsOf(i) && lv0(i) === l && !(i.t === 'd' && l !== 5)).sort((a, b) => (b.t === 'b') - (a.t === 'b')).map(i => nice(i.n))))], G = M.trees.filter(t => tUntil(t) === l).length, all = [...Z, ...I];
+  e.textContent = (all.length ? 'открывается: ' + all.slice(0, 7).join(', ') + (all.length > 7 ? ' и ещё ' + (all.length - 7) : '') : l === 1 ? 'начало игры: дом, грядки, лавка' : 'на этом уровне на карте ничего нового') + (G ? ` · 🪓 убирают деревьев: ${G}` : ''); }
+const setLv = v => { $('lv').value = $('lv2').value = v; if (cur() && (cur().k ? !tVis(cur()) : cur().t && !vis(cur().lv))) sel = null; pal(); render(); panel(); $('lvt2').textContent = $('lvt').textContent; };
 
 const ellPts = r => { const cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, a = (r[2] - r[0]) / 2, b = (r[3] - r[1]) / 2, o = []; for (let k = 0; k < 48; k++) { const t = k / 48 * Math.PI * 2; o.push(pt(cx + Math.cos(t) * a, cy + Math.sin(t) * b)); } return o.join(' '); };
 const shp = (i, f, ex) => i.shape === 'e' ? `<polygon points="${ellPts(i.r)}" fill="${f}" ${ex}/>` : poly(i.r, f, ex);
 const cur = () => M.items.find(i => i.id === sel) || M.trees.find(t => t.id === sel) || M.zones.find(z => z.id === sel);
 function panel() {
-  const o = cur(), p = $('panel'); if (o && o.k) { treePanel(o); return; } if (!o && tool === 'tree') { p.innerHTML = `<span>${treeK === 'cut' ? 'Нажимай на деревья — они убираются. Можно вести пальцем.' : 'Нажимай на карту — сажается ' + TREES[treeK] + '. Потяни за ствол — дерево передвинется. Пустое место тянется, как обычно; колесо или щипок — масштаб.'}</span>`; return; }
+  const o = cur(), p = $('panel'); if (o && o.k) { treePanel(o); return; } if (!o && tool === 'tree') { p.innerHTML = (said ? `<b style="flex-basis:100%">🌱 ${esc(said)}</b>` : '') + `<span>${treeK === 'cut' && LVL() < 99 ? `Нажимай на деревья — их вырубят на ⭐${LVL()}, а до этого они стоят. Можно вести пальцем.` : treeK.startsWith('cut') ? 'Нажимай на деревья — они убираются совсем. Можно вести пальцем.' : 'Нажимай на карту — сажается ' + TREES[treeK] + '. Потяни за ствол — дерево передвинется. Пустое место тянется, как обычно; колесо или щипок — масштаб.'}</span>`; return; }
   if (!o) { p.innerHTML = '<span>Тяни пустое место — двигаешь карту; колесо мыши или щипок — масштаб. Нажми на блок или заголовок зоны: тяни — переместить, угловые кружки — растянуть.</span>'; return; }
   const isI = !!o.t; const grp = isI && o.g ? M.items.filter(q => q.g === o.g).length : 0;
   p.innerHTML = `<input type="text" id="pn" value="${esc(o.n)}" placeholder="название">` + (isI ? `<select id="pt">${Object.keys(TN).map(k => `<option value="${k}" ${o.t === k ? 'selected' : ''}>${TN[k]}</option>`).join('')}</select>` : '') +
-    `<label>x<input type="number" id="px" step=".25" value="${o.r[0]}"></label><label>y<input type="number" id="py" step=".25" value="${o.r[1]}"></label><label>ширина<input type="number" id="pw" min=".25" step=".25" value="${r2(o.r[2] - o.r[0])}"></label><label>глубина<input type="number" id="ph" min=".25" step=".25" value="${r2(o.r[3] - o.r[1])}"></label>` + (isI ? `<label title="пусто = всегда">с ⭐<input type="number" id="plf" value="${o.lv ? o.lv[0] : ''}" style="width:46px"></label><label>до ⭐<input type="number" id="plt" value="${o.lv && o.lv[1] < 99 ? o.lv[1] : ''}" style="width:46px"></label>` : '') + (o.t === 'a' ? `<label>шаг<input type="number" id="pstep" min="1" step=".25" value="${o.step || 1}"></label>` : '') + (isI ? '<button class="gray" id="pc">Копия</button>' : '') + (isI && rowsOf(o) ? '<button class="gray" id="psp" title="Каждое дерево станет отдельным — можно двигать по одному">🌳 Разобрать на отдельные деревья</button>' : '') + '<button class="red" id="pd">Удалить</button>' + (o.note ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">ℹ ${esc(o.note)}</div>` : '') + (grp > 1 ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">Часть группы «${esc(o.g)}» (${grp} шт.): при переносе двигается вся группа, при растягивании — только эта часть.</div>` : '');
-  $('pn').oninput = e => { o.n = e.target.value; save(); render(); };
+    `<label>x<input type="number" id="px" step=".25" value="${o.r[0]}"></label><label>y<input type="number" id="py" step=".25" value="${o.r[1]}"></label><label>ширина<input type="number" id="pw" min=".25" step=".25" value="${r2(o.r[2] - o.r[0])}"></label><label>глубина<input type="number" id="ph" min=".25" step=".25" value="${r2(o.r[3] - o.r[1])}"></label>` + (isI ? `<label title="пусто = всегда">с ⭐<input type="number" id="plf" value="${o.lv ? o.lv[0] : ''}" style="width:46px"></label><label>до ⭐<input type="number" id="plt" value="${o.lv && o.lv[1] < 99 ? o.lv[1] : ''}" style="width:46px"></label>` : `<label title="пусто = с самого начала">участок открывается на ⭐<input type="number" id="plf" value="${o.lv ? o.lv[0] : ''}" style="width:46px"></label>`) + (o.t === 'a' ? `<label>шаг<input type="number" id="pstep" min="1" step=".25" value="${o.step || 1}"></label>` : '') + (isI ? '<button class="gray" id="pc">Копия</button>' : '') + (isI && rowsOf(o) ? '<button class="gray" id="psp" title="Каждое дерево станет отдельным — можно двигать по одному">🌳 Разобрать на отдельные деревья</button>' : '') + '<button class="red" id="pd">Удалить</button>' + (o.note ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">ℹ ${esc(o.note)}</div>` : '') + (grp > 1 ? `<div style="flex-basis:100%;font-size:12px;color:#6b5a3a">Часть группы «${esc(o.g)}» (${grp} шт.): при переносе двигается вся группа, при растягивании — только эта часть.</div>` : '');
+  $('pn').oninput = e => { const n0 = o.n; o.n = e.target.value; if (![...M.zones, ...M.items].some(q => q.n === n0)) M.trees.forEach(t => { if (t.u === n0) t.u = o.n; }); save(); render(); };
   if (isI) $('pt').onchange = e => { o.t = e.target.value; save(); render(); };
   const apply = () => { const x = +$('px').value, y = +$('py').value, w = Math.max(.25, +$('pw').value), h = Math.max(.25, +$('ph').value); o.r = [x, y, r2(x + w), r2(y + h)]; save(); render(); };
   ['px', 'py', 'pw', 'ph'].forEach(id => $(id).onchange = apply);
-  if (isI) $('plf').onchange = $('plt').onchange = () => { const f = $('plf').value, t = $('plt').value; o.lv = f === '' && t === '' ? null : [f === '' ? 0 : +f, t === '' ? 99 : +t]; save(); render(); };
+  $('plf').onchange = () => { const f = $('plf').value, t = isI ? $('plt').value : ''; o.lv = f === '' && t === '' ? null : [f === '' ? 0 : +f, t === '' ? 99 : +t]; save(); render(); }; if (isI) $('plt').onchange = $('plf').onchange;
   if (o.t === 'a') $('pstep').onchange = e => { o.step = Math.max(1, +e.target.value); save(); render(); };
   $('pd').onclick = () => { M.items = M.items.filter(i => i !== o); M.zones = M.zones.filter(z => z !== o); sel = null; save(); render(); panel(); };
-  if ($('psp')) $('psp').onclick = () => { M.trees.push(...gridTrees(o).map(t => ({ id: 'e' + newId(), k: t.k, x: r2(t.x), y: r2(t.y) }))); M.items = M.items.filter(i => i !== o); sel = null; save(); render(); panel(); };
+  if ($('psp')) $('psp').onclick = () => { M.trees.push(...gridTrees(o, 99).map(t => ({ id: 'e' + newId(), k: t.k, x: r2(t.x), y: r2(t.y), ...(t.f ? { f: t.f } : {}) }))); M.items = M.items.filter(i => i !== o); sel = null; save(); render(); panel(); };
   if (isI) $('pc').onclick = () => { const c = { ...o, id: 'n' + uid++, n: o.n + ' (копия)', pic: o.pic || o.n, g: '', r: [o.r[0] + 2, o.r[1] + 2, o.r[2] + 2, o.r[3] + 2] }; M.items.push(c); sel = c.id; save(); render(); panel(); };
 }
 const newId = () => Date.now().toString(36) + (uid++);
 const TS = .1, snapT = v => Math.round(v / TS) * TS, inMap = (x, y) => x >= X0 && y >= Y0 && x <= X0 + WC && y <= Y0 + HC;
-const addTree = (k, x, y) => { x = r2(snapT(x)); y = r2(snapT(y)); if (!inMap(x, y)) return null; const t = { id: 'e' + newId(), k, x, y }; M.trees.push(t); return t; };
+const addTree = (k, x, y) => { x = r2(snapT(x)); y = r2(snapT(y)); if (!inMap(x, y)) return null; const t = { id: 'e' + newId(), k, x, y }, l = LVL(), b = l < 99 && takenAt(x, y, l); if (b) t.u = b.n || b.lv; said = l < 99 ? `${TREES[k]}: ${b ? whenGone(t) : 'останется навсегда'}` : ''; M.trees.push(t); return t; };
+const whenGone = t => typeof t.u === 'string' ? `стоит, пока не откроется «${t.u}» ⭐${openLv(t.u)}` : t.u ? `стоит до ⭐${t.u}` : 'стоит всегда';
 const delTree = t => { M.trees = M.trees.filter(q => q !== t); if (sel === t.id) sel = null; };
-const tBtn = (k, on) => `<button class="tb ${on ? 'on' : ''}" data-k="${k}">${k === 'cut' ? '<b>✂️</b>убрать' : `<img src="${PICS.trees[k] ? PICS.trees[k][1].img : ''}" alt="">${TREES[k]}`}</button>`;
+let said = ''; const cutTree = t => { const l = LVL(); if (treeK !== 'cut' || l >= 99 || l <= Math.max(1, t.f || 0)) { delTree(t); return; } const z = M.zones.find(z => lv0(z) === l && t.x >= z.r[0] && t.x <= z.r[2] && t.y >= z.r[1] && t.y <= z.r[3]); t.u = z ? z.n : l; if (sel === t.id) sel = null; };   // на выбранном уровне: дерево стоит до него, а с него — вырублено
+const badFix = () => TR().filter(t => TBAD.has(K(Math.floor(t.x), Math.floor(t.y)))).map(t => [t, takenAt(t.x, t.y, Math.max(1, t.f || 0))]).filter(([, b]) => b);   // мешают тому, что откроется позже начала игры
+const tBtn = (k, on) => `<button class="tb ${on ? 'on' : ''}" data-k="${k}">${k === 'cut' ? '<b>✂️</b>' + (LVL() < 99 ? 'убрать с ⭐' + LVL() : 'убрать') : k === 'cutall' ? '<b>🗑</b>удалить совсем' : `<img src="${PICS.trees[k] ? PICS.trees[k][1].img : ''}" alt="">${TREES[k]}`}</button>`;
 function treePanel(t) {
-  const p = $('panel'), b = badTree(t); p.innerHTML = Object.keys(TREES).map(k => tBtn(k, t.k === k)).join('') + `<label>x<input type="number" id="px" step=".1" value="${t.x}"></label><label>y<input type="number" id="py" step=".1" value="${t.y}"></label><button class="gray" id="pc">Копия</button><button class="red" id="pd">Удалить</button>` + (b ? `<div style="flex-basis:100%;font-size:12px;color:#a02a1a">⚠ Дерево ${esc(b)}${b === 'у воды' || b === 'за обрывом' ? ' — в болванке его здесь не видно' : ''}</div>` : '');
+  const p = $('panel'), b = badTree(t); p.innerHTML = Object.keys(TREES).map(k => tBtn(k, t.k === k)).join('') + `<label>x<input type="number" id="px" step=".1" value="${t.x}"></label><label>y<input type="number" id="py" step=".1" value="${t.y}"></label><label>убрать, когда откроется <select id="tu"><option value="">никогда — стоит всегда</option>${[...M.zones.filter(lv0).map(z => ['участок «' + z.n + '»', z.n, lv0(z)]), ...M.items.filter(i => !i.plan && lv0(i) && !M.zones.some(z => z.n === i.n) && ('bpf'.includes(i.t) || i.n === t.u)).map(i => [i.n, i.n, lv0(i)])].sort((a, b) => a[2] - b[2]).map(([s, n, l]) => `<option value="${esc(n)}" ${t.u === n ? 'selected' : ''}>⭐${l} ${esc(s)}</option>`).join('')}<option value="#" ${typeof t.u === 'number' ? 'selected' : ''}>на своём уровне…</option></select></label>${typeof t.u === 'number' ? `<label>⭐<input type="number" id="tun" min="2" max="40" value="${t.u}"></label>` : ''}<label title="пусто = с самого начала">растёт с ⭐<input type="number" id="tf" value="${t.f || ''}" style="width:46px"></label><button class="gray" id="pc">Копия</button><button class="red" id="pd">Удалить</button>` + (b ? `<div style="flex-basis:100%;font-size:12px;color:#a02a1a">⚠ Дерево ${esc(b)}${b === 'у воды' || b === 'за обрывом' ? ' — в болванке его здесь не видно' : ''}</div>` : '');
   p.querySelectorAll('.tb').forEach(e => e.onclick = () => { t.k = e.dataset.k; save(); render(); panel(); });
   $('px').onchange = $('py').onchange = () => { t.x = +$('px').value; t.y = +$('py').value; save(); render(); panel(); };
+  const upd = () => { save(); render(); if (!tVis(t)) { said = `${TREES[t.k]}: ${whenGone(t)}`; } panel(); };
+  $('tu').onchange = e => { const v = e.target.value; if (v === '#') t.u = Math.min(LMAX, LVL() < 99 ? LVL() + 1 : 10); else if (v) t.u = v; else delete t.u; upd(); }; if ($('tun')) $('tun').onchange = e => { t.u = Math.max(2, +e.target.value || 2); upd(); }; $('tf').onchange = e => { const v = +e.target.value; if (v > 1) t.f = v; else delete t.f; upd(); };
   $('pd').onclick = () => { delTree(t); save(); render(); panel(); }; $('pc').onclick = () => { const c = addTree(t.k, t.x + 1.5, t.y + .5); if (c) sel = c.id; save(); render(); panel(); }; }
-let treeK = 'oak';
+let treeK = 'oak', eraseK = 'later';
 function pal() {   // палитра деревьев
-  const p = $('pal'); p.className = tool === 'tree' ? 'on' : ''; if (tool !== 'tree') return;
-  p.innerHTML = Object.keys(TREES).map(k => tBtn(k, treeK === k)).join('') + tBtn('cut', treeK === 'cut') + '<span id="pcnt" style="font-size:12.5px"></span><button class="red" id="pall" style="margin-left:auto">Убрать все деревья</button>';
+  const p = $('pal'), l = LVL(), full = l >= 99; p.className = tool !== 'move' ? 'on' : ''; if (tool === 'move') return; if (full && treeK === 'cutall') treeK = 'cut';
+  if (tool === 'draw') { p.innerHTML = `<span>${full ? 'Дорожка появится сама — вместе с тем, к чему ведёт. Нужна раньше — выберите уровень наверху и рисуйте на нём.' : `Дорожка будет с ⭐${l} и дальше. Займёт её место постройка — исчезнет сама.`}</span>`; return; }
+  if (tool === 'erase') { p.innerHTML = full ? '<span>Стирается совсем, на всех уровнях.</span>' : [['later', `Пока рано — появится после ⭐${l}`], ['gone', `Больше не нужна — убрать с ⭐${l}`], ['all', 'Стереть совсем']].map(([k, s]) => `<button class="chip ${eraseK === k ? 'on' : ''}" data-e="${k}">${s}</button>`).join(''); p.querySelectorAll('.chip').forEach(e => e.onclick = () => { eraseK = e.dataset.e; pal(); }); return; }
+  p.innerHTML = Object.keys(TREES).map(k => tBtn(k, treeK === k)).join('') + tBtn('cut', treeK === 'cut') + (full ? '' : tBtn('cutall', treeK === 'cutall')) + '<button class="chip on" id="pfix" style="display:none"></button><span id="pcnt" style="font-size:12.5px"></span><button class="red" id="pall" style="margin-left:auto">Убрать все деревья</button>';
   p.querySelectorAll('.tb').forEach(e => e.onclick = () => { treeK = e.dataset.k; sel = null; pal(); render(); panel(); }); palCount();
+  $('pfix').onclick = () => { badFix().forEach(([t, b]) => t.u = b.n || b.lv); sel = null; save(); render(); panel(); };
   $('pall').onclick = () => { const b = $('pall'); if (b.dataset.s !== '1') { b.dataset.s = '1'; b.textContent = 'Точно убрать все?'; setTimeout(() => { if ($('pall') === b) { b.dataset.s = ''; b.textContent = 'Убрать все деревья'; } }, 3000); return; } M.trees = []; sel = null; save(); pal(); render(); panel(); }; }
-function palCount() { const e = $('pcnt'); if (!e) return; const c = {}; M.trees.forEach(t => c[t.k] = (c[t.k] || 0) + 1); e.textContent = `всего ${M.trees.length}` + (M.trees.length ? ': ' + Object.keys(TREES).filter(k => c[k]).map(k => TREES[k] + ' ' + c[k]).join(', ') : ''); }
+function palCount() { const e = $('pcnt'); if (!e) return; const c = {}, V = TR(), F = badFix().length; $('pfix').style.display = F ? '' : 'none'; $('pfix').textContent = `Мешают постройкам: ${F}. Вырубать при открытии`; V.forEach(t => c[t.k] = (c[t.k] || 0) + 1); e.textContent = `${LVL() < 99 ? 'на этом уровне' : 'всего'} ${V.length}` + (V.length ? ': ' + Object.keys(TREES).filter(k => c[k]).map(k => TREES[k] + ' ' + c[k]).join(', ') : ''); }
 function select(id) { sel = id; render(); panel(); }
 const svg = $('svg'), toCell = e => { const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; const t = q.matrixTransform(svg.getScreenCTM().inverse()); toCell.p = [t.x, t.y]; return unP(t.x, t.y); };
 let tool = 'move', painting = null, cutting = false;
 function ghost(e) {   // под мышкой — дерево, которое посадим
-  let g = $('ghost'); if (!e || tool !== 'tree' || treeK === 'cut' || !PICS.trees[treeK]) { if (g) g.remove(); return; } const [x, y] = toCell(e).map(snapT), q = P(x, y); if (!g) { g = document.createElementNS(NS, 'g'); g.id = 'ghost'; g.setAttribute('pointer-events', 'none'); LAY.gT.after(g); }
+  let g = $('ghost'); if (!e || tool !== 'tree' || !PICS.trees[treeK]) { if (g) g.remove(); return; } const [x, y] = toCell(e).map(snapT), q = P(x, y); if (!g) { g = document.createElementNS(NS, 'g'); g.id = 'ghost'; g.setAttribute('pointer-events', 'none'); LAY.gT.after(g); }
   g.innerHTML = TOPV ? `<circle cx="${q[0]}" cy="${q[1]}" r="${CT * .8}" fill="${TCOL[treeK]}" fill-opacity=".5"/>` : `<use href="#pt-${treeK}" opacity=".6" transform="translate(${q[0]},${q[1]}) scale(${WK})"/>`; }
+function paintLv(k, x, y) {   // дорожки на выбранном уровне: у клетки свой срок [с ⭐, по ⭐]
+  const l = LVL(), here = spCells(l).has(k), net = spCells(99).has(k) || !!PL()[k] && !!PA()[k], t = PL()[k] || [net && pathLevels().get(k) || 0, 99];
+  if (tool === 'draw') { if (here || riverSet.has(k) || roadSet.has(k)) return false; const b = takenAt(x + .5, y + .5, l, 1), end = b ? b.lv - 1 : 99; delete PD()[k]; if (!spBase.has(k)) PA()[k] = 1; PL()[k] = net && t[0] > l ? [l, t[1]] : net ? [t[0], end] : [l, end]; return true; }
+  const door = !here && analyse().own.includes(k); if (!here && !door) return false; if (eraseK === 'all') { delete PL()[k]; delete PA()[k]; PD()[k] = 1; return true; }
+  const n = eraseK === 'later' ? [l + 1, t[1]] : [t[0], l - 1]; if (n[0] > n[1] || n[1] < 1) { delete PL()[k]; delete PA()[k]; PD()[k] = 1; } else PL()[k] = n; return true; }
 function paintAt(e) {   // рисуем/стираем клетки дорожки (с заполнением между двумя точками мыши)
   const [cx, cy] = toCell(e), c = [Math.floor(cx), Math.floor(cy)], a = painting.last || c, n = Math.max(Math.abs(c[0] - a[0]), Math.abs(c[1] - a[1]), 1); painting.last = c; let ch = false;
   for (let i = 0; i <= n; i++) { const x = Math.round(a[0] + (c[0] - a[0]) * i / n), y = Math.round(a[1] + (c[1] - a[1]) * i / n), k = K(x, y); if (x < X0 || y < Y0 || x >= X0 + WC || y >= Y0 + HC) continue;
+    if (LVL() < 99) { if (paintLv(k, x, y)) ch = true; continue; } if (PL()[k]) { delete PL()[k]; ch = true; }
     if (tool === 'draw') { if (riverSet.has(k)) continue; if (PD()[k]) { delete PD()[k]; ch = true; } if (!PA()[k] && !spBase.has(k)) { PA()[k] = 1; ch = true; } }
     else { if (PA()[k]) { delete PA()[k]; ch = true; } if (!PD()[k]) { PD()[k] = 1; ch = true; } } }
   if (ch && !raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
@@ -295,9 +350,9 @@ svg.addEventListener('pointerdown', e => {
   if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; pinch = { d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, z0: zoom }; if (drag && drag.mode === 'tree') { drag.o.x = drag.x0; drag.o.y = drag.y0; } drag = null; pan = null; cutting = false; return; }
   pan = null; drag = null; painting = null;   // залипшее с прошлого раза (отпустили кнопку вне окна) не должно мешать
   if (tool === 'tree') { const [cx, cy] = toCell(e), [sx, sy] = toCell.p; svg.setPointerCapture(e.pointerId); e.preventDefault(); $('cTree').checked = true;
-    if (treeK === 'cut') { const t = pickAt(sx, sy, o => o.k) || rootAt(sx, sy); if (t) { cutting = true; delTree(t); render(); panel(); return; } }
+    if (treeK.startsWith('cut')) { const t = pickAt(sx, sy, o => o.k) || rootAt(sx, sy); if (t) { cutting = true; cutTree(t); render(); panel(); return; } }
     else { const t = rootAt(sx, sy, Math.max(9, 12 / zoom)); if (t) { sel = t.id; panel(); render(); drag = { mode: 'tree', o: t, x0: t.x, y0: t.y, cx, cy, moved: false }; return; } }
-    pan = { x: e.clientX, y: e.clientY, l: wrap.scrollLeft, t: wrap.scrollTop, moved: false, plant: treeK === 'cut' ? null : [cx, cy] }; return; }
+    pan = { x: e.clientX, y: e.clientY, l: wrap.scrollLeft, t: wrap.scrollTop, moved: false, plant: treeK.startsWith('cut') ? null : [cx, cy] }; return; }
   if (tool !== 'move') { painting = { last: null }; svg.setPointerCapture(e.pointerId); e.preventDefault(); paintAt(e); return; }
   const hd = e.target.closest('[data-h]'), [cx, cy] = toCell(e), zt = e.target.closest('.zt'), hit = hd || zt ? null : pickAt(...toCell.p), it = hit ? { dataset: { id: hit.id } } : e.target.closest('[data-id]');
   if (hd && cur()) { drag = { mode: hd.dataset.h, o: cur(), r0: [...cur().r], cx, cy }; }
@@ -313,7 +368,7 @@ svg.addEventListener('pointermove', e => {
   if (!e.buttons && e.pointerType === 'mouse' && (painting || pan || drag)) { endDrag(e); return; }   // кнопку уже отпустили, а мы не заметили
   if (painting) { if (tool === 'move') painting = null; else { paintAt(e); return; } }
   if (pan) { const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true; wrap.scrollLeft = pan.l - dx; wrap.scrollTop = pan.t - dy; return; }
-  if (cutting) { toCell(e); const t = pickAt(...toCell.p, o => o.k); if (t) { delTree(t); if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); } return; }
+  if (cutting) { toCell(e); const t = pickAt(...toCell.p, o => o.k); if (t) { cutTree(t); if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); } return; }
   if (!drag && !pan && tool === 'tree' && e.pointerType === 'mouse') { ghost(e); return; }
   if (drag && drag.mode === 'tree') { const [cx, cy] = toCell(e), t = drag.o, x = r2(snapT(drag.x0 + cx - drag.cx)), y = r2(snapT(drag.y0 + cy - drag.cy)); if ((x !== t.x || y !== t.y) && inMap(x, y)) { t.x = x; t.y = y; drag.moved = true; if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); } return; }
   if (!drag) return; const [cx, cy] = toCell(e), dx = Math.round(cx - drag.cx), dy = Math.round(cy - drag.cy), r = [...drag.r0], m = drag.mode;
@@ -326,32 +381,35 @@ const endDrag = e => {
   if (painting) { painting = null; save(); render(); return; }
   if (cutting) { cutting = false; save(); render(); panel(); return; }
   if (pan) { const click = !pan.moved, pl = pan.plant; pan = null; if (pl && click && e && e.type === 'pointerup') { addTree(treeK, ...pl); sel = null; save(); render(); panel(); return; } if (click && sel) { sel = null; panel(); render(); } return; }   // клик по пустому месту снимает выделение
-  if (!drag) return; drag = null; save(); render(); panel(); };
+  if (!drag) return; const l = LVL(), t = drag.mode === 'tree' && drag.moved && l < 99 ? drag.o : null;
+  if (t) { const by = (x, y) => { const b = takenAt(x, y, l); return b ? b.n || b.lv : undefined; }; if (t.u === by(drag.x0, drag.y0)) { const u = by(t.x, t.y); if (u) t.u = u; else delete t.u; said = `${TREES[t.k]}: ${whenGone(t)}`; } }   // срок был взят от места — переехали, берём от нового
+  drag = null; save(); render(); panel(); };
 svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
 svg.addEventListener('pointerleave', () => ghost()); wrap.addEventListener('wheel', e => { e.preventDefault(); applyZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
 $('tbl').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) select(tr.dataset.id); });
 const mid = () => { const r = wrap.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 $('zm').onclick = () => applyZoom(zoom / 1.25, ...mid()); $('zp').onclick = () => applyZoom(zoom * 1.25, ...mid());
-['cPaths', 'cHalo', 'cPics', 'cTree', 'cLab', 'cPlan'].forEach(id => $(id).onchange = render); if (!GEO) ['cPics', 'cTree', 'cPlan', 'tTree'].forEach(id => ($(id).closest('label') || $(id)).style.display = 'none');
-const fitH = () => { const h = Math.max(260, innerHeight - ['.bar', '#pal', '#status', '#panel'].reduce((s, q) => s + document.querySelector(q).offsetHeight, 0)); if (Math.abs(wrap.offsetHeight - h) > 1) wrap.style.height = h + 'px'; }; if (window.ResizeObserver) { const ro = new ResizeObserver(fitH); ['.bar', '#pal', '#status', '#panel'].forEach(q => ro.observe(document.querySelector(q))); } addEventListener('resize', fitH); fitH();
+['cPaths', 'cHalo', 'cPics', 'cTree', 'cLab', 'cPlan', 'cLock'].forEach(id => $(id).onchange = render); if (!GEO) ['cPics', 'cTree', 'cPlan', 'tTree'].forEach(id => ($(id).closest('label') || $(id)).style.display = 'none');
+const fitH = () => { const h = Math.max(260, innerHeight - ['.bar', '#lvbar', '#pal', '#status', '#panel'].reduce((s, q) => s + document.querySelector(q).offsetHeight, 0)); if (Math.abs(wrap.offsetHeight - h) > 1) wrap.style.height = h + 'px'; }; if (window.ResizeObserver) { const ro = new ResizeObserver(fitH); ['.bar', '#lvbar', '#pal', '#status', '#panel'].forEach(q => ro.observe(document.querySelector(q))); } addEventListener('resize', fitH); fitH();
 $('undo').onclick = () => goHist(-1); $('redo').onclick = () => goHist(1); syncUR();
 const onKey = e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return; const k = e.code;   // по коду клавиши — работает и в русской раскладке
   if (k === 'KeyZ' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); goHist(-1); } else if ((k === 'KeyZ' && e.shiftKey) || k === 'KeyY' || k === 'KeyV') { e.preventDefault(); e.stopPropagation(); goHist(1); } };
 window.addEventListener('keydown', onKey, true); document.addEventListener('keydown', onKey, true);
 document.addEventListener('pointerdown', () => window.focus(), true);
-const setTool = t => { tool = t; painting = null; pan = null; drag = null; $('tMove').style.background = t === 'move' ? '' : ''; [['tMove', 'move'], ['tDraw', 'draw'], ['tErase', 'erase'], ['tTree', 'tree']].forEach(([id, k]) => { $(id).className = k === t ? '' : 'gray'; }); svg.style.cursor = t === 'move' ? '' : 'crosshair'; if (t === 'draw' || t === 'erase') $('cPaths').checked = true; if (t === 'tree') $('cTree').checked = true; sel = null; ghost(); pal(); render(); panel(); };
+const setTool = t => { tool = t; painting = null; pan = null; drag = null; $('tMove').style.background = t === 'move' ? '' : ''; [['tMove', 'move'], ['tDraw', 'draw'], ['tErase', 'erase'], ['tTree', 'tree']].forEach(([id, k]) => { $(id).className = k === t ? '' : 'gray'; }); svg.style.cursor = t === 'move' ? '' : 'crosshair'; if (t === 'draw' || t === 'erase') $('cPaths').checked = true; if (t === 'tree') $('cTree').checked = true; sel = null; said = ''; ghost(); pal(); render(); panel(); };
 window.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return; if (e.code === 'KeyH') { e.preventDefault(); setTool('move'); } else if (e.code === 'KeyT' && GEO) { e.preventDefault(); setTool('tree'); } else if ((e.code === 'Delete' || e.code === 'Backspace') && cur() && cur().k) { e.preventDefault(); delTree(cur()); save(); render(); panel(); } }, true);   // H — «рука»: двигать карту и блоки
 $('tMove').onclick = () => setTool('move'); $('tTree').onclick = () => setTool('tree'); $('tDraw').onclick = () => setTool('draw'); $('tErase').onclick = () => setTool('erase');
 $('tTop').onclick = () => { const c = center(); TOPV = !TOPV; setProj(); $('tTop').textContent = TOPV ? '📐 Изометрия' : '🗺 Вид сверху'; render(); const q = P(c[0], c[1]).map(Number); wrap.scrollLeft = q[0] * zoom - wrap.clientWidth / 2; wrap.scrollTop = q[1] * zoom - wrap.clientHeight / 2; };
-$('lv').oninput = () => { $('lvt').textContent = +$('lv').value >= 40 ? 'финал' : $('lv').value; render(); };
+$('lv').oninput = () => { said = ''; setLv($('lv').value); }; $('lvm').onclick = () => { const v = +$('lv').value; setLv(lvStops().filter(s => s < v).pop() || 1); }; $('lvp').onclick = () => { const v = +$('lv').value; setLv(lvStops().find(s => s > v) || LMAX); };
 const center = () => { const w = $('wrap'), c = unP((w.scrollLeft + w.clientWidth / 2) / zoom, (w.scrollTop + w.clientHeight / 2) / zoom); return [Math.round(c[0]), Math.round(c[1])]; };
 $('addI').onclick = () => { const [x, y] = center(), o = { id: 'n' + uid++, n: 'Новый объект', t: 'b', g: '', r: [x, y, x + 3, y + 3] }; M.items.push(o); sel = o.id; save(); render(); panel(); };
 $('addZ').onclick = () => { const [x, y] = center(), o = { id: 'z' + uid++, n: 'Новая зона', r: [x, y, x + 10, y + 8] }; M.zones.push(o); sel = o.id; save(); render(); panel(); };
 $('rs').onclick = () => { if ($('rs').dataset.s !== '1') { $('rs').dataset.s = '1'; $('rs').textContent = 'Точно сбросить?'; setTimeout(() => { $('rs').dataset.s = ''; $('rs').textContent = 'Сброс'; }, 3000); return; } $('rs').dataset.s = ''; $('rs').textContent = 'Сброс'; M = fresh(); sel = null; save(); render(); panel(); };
 { let k0 = null; try { const own = localStorage.getItem(KEY), T = k => { try { return JSON.parse(localStorage.getItem(k)).ts || 0; } catch (e) { return -1; } }; if (!own) k0 = Object.keys(localStorage).filter(k => k.startsWith('farm-map-editor-x' + S2 + '-') && k !== KEY && T(k) >= 0).sort((a, b) => T(b) - T(a))[0]; } catch (e) {}
   if (k0) { const b = $('old'); b.style.display = ''; b.onclick = () => { try { const o = JSON.parse(localStorage.getItem(k0)), f = fresh(); if (!o || !o.items) return; const N = new Map(f.items.map(i => [i.n, i]));
-      M = { ...o, trees: o.trees || f.trees, items: [...o.items.filter(i => !/^Скамейки|^Камыши/.test(i.n)).map(i => { const q = N.get(i.n); if (!q) return i; return q.mark && size(i.r).join() !== size(q.r).join() ? { ...i, mark: 1, r: q.r } : { ...i, door: q.door, onp: q.onp }; }), ...f.items.filter(q => !o.items.some(i => i.n === q.n))] }; sel = null; save(); render(); panel(); b.style.display = 'none'; } catch (e) { b.textContent = 'Не получилось прочитать'; } }; } }
-$('cp').onclick = async () => { const txt = JSON.stringify({ zones: M.zones.map(z => ({ n: z.n, r: z.r })), pathsAdded: Object.keys(PA()), pathsErased: Object.keys(PD()), items: M.items.filter(i => !i.plan).map(i => ({ n: i.n, t: i.t, g: i.g || undefined, c: i.c || undefined, step: i.step || undefined, lv: i.lv || undefined, mark: i.mark || undefined, shape: i.shape || undefined, door: i.door || undefined, onp: i.onp || undefined, r: i.r })), plan: GEO ? M.items.filter(i => i.plan).map(i => ({ n: i.n, t: i.t, g: i.g || undefined, r: i.r })) : undefined, trees: GEO ? M.trees.map(t => [t.k, r2(t.x), r2(t.y)]).sort((a, b) => a[1] + a[2] - b[1] - b[2]) : undefined }), out = $('out'); out.value = txt; out.style.display = 'block';
+      M = { ...o, trees: o.trees || f.trees, items: [...o.items.filter(i => !/^Скамейки|^Камыши/.test(i.n)).map(i => { const q = N.get(i.n); if (!q) return i; return q.mark && size(i.r).join() !== size(q.r).join() ? { ...i, mark: 1, r: q.r } : { ...i, door: q.door, onp: q.onp }; }), ...f.items.filter(q => !o.items.some(i => i.n === q.n))] }; lvUp(M); sel = null; save(); render(); panel(); b.style.display = 'none'; } catch (e) { b.textContent = 'Не получилось прочитать'; } }; } }
+$('cp').onclick = async () => { const I0 = new Map(D.items.map(i => [i.n, i])), Z0 = new Map(D.zones.map(z => [z.n, z])), lvOut = (o, d) => String(o.lv || '') === String(d && d.lv || '') ? undefined : o.lv || [0, 99], gone = Object.keys(PL()).filter(k => PL()[k][1] < 99);   // уровни пишем, только если они не как в игре
+  const txt = JSON.stringify({ zones: M.zones.map(z => ({ n: z.n, lv: lvOut(z, Z0.get(z.n)), r: z.r })), levelsByHand: 1, pathLv: PL(), pathsAdded: Object.keys(PA()).filter(k => !gone.includes(k)), pathsErased: [...new Set([...Object.keys(PD()), ...gone])], items: M.items.filter(i => !i.plan).map(i => ({ n: i.n, t: i.t, g: i.g || undefined, c: i.c || undefined, step: i.step || undefined, lv: lvOut(i, I0.get(i.n)), mark: i.mark || undefined, shape: i.shape || undefined, door: i.door || undefined, onp: i.onp || undefined, r: i.r })), plan: GEO ? M.items.filter(i => i.plan).map(i => ({ n: i.n, t: i.t, g: i.g || undefined, lv: lvOut(i, I0.get(i.n)), r: i.r })) : undefined, trees: GEO ? M.trees.map(t => [t.k, r2(t.x), r2(t.y), ...(t.u || t.f ? [{ u: t.u, f: t.f }] : [])]).sort((a, b) => a[1] + a[2] - b[1] - b[2]) : undefined }), out = $('out'); out.value = txt; out.style.display = 'block';
   try { await navigator.clipboard.writeText(txt); $('cp').textContent = 'Скопировано ✓'; } catch (e) { out.select(); $('cp').textContent = 'Выдели и скопируй ↓'; } setTimeout(() => $('cp').textContent = 'Копировать', 2500); };
 // ===== 🚶 ПРОГУЛКА: блокинг в масштабе игры (клетка 64×32, фермер ~55 px, скорость 3,2×0,85 клетки/с) =====
 const WTW = 64 * S2, WTH = 32 * S2, WSPD = 3.2 * .85 / S2;
@@ -372,13 +430,14 @@ const wh = n => { for (const [re, h] of PROPH) if (re.test(n)) return h; return 
 const wpoly = (c, pts, fill, line) => { c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = 1.4; c.stroke(); } };
 
 function wkBuild() {   // сетка проходимости на выбранном этапе
+  wk.A = analyse();
   const L = LVL(), I = M.items.filter(i => vis(i.lv, L) && !i.plan && !'rwk'.includes(i.t)), g = new Uint8Array(WC * HC), at = (x, y) => (x - X0) + (y - Y0) * WC, set = (x, y) => { if (x >= X0 && x < X0 + WC && y >= Y0 && y < Y0 + HC) g[at(x, y)] = 1; };
   for (const i of I) if ('bpfdm'.includes(i.t)) solidOf(i).forEach(([x, y]) => set(x, y));
-  if (GEO) { M.trees.forEach(t => set(Math.floor(t.x), Math.floor(t.y))); WATER.forEach(k => set(...k.split(',').map(Number))); for (let y = Y0; y < Y0 + HC; y++) for (let x = X0; x < X0 + WC; x++) if (GEO.behindWall(x + .5, y + .5, 40)) set(x, y); }
-  for (const i of I.filter(i => i.t === 'a')) { const k = i.step || 1; for (let y = i.r[1]; y + k <= i.r[3]; y += k) for (let x = i.r[0]; x + k <= i.r[2]; x += k) set(Math.floor(x + k / 2), Math.floor(y + k / 2)); }
+  if (GEO) { TR().forEach(t => set(Math.floor(t.x), Math.floor(t.y))); WATER.forEach(k => set(...k.split(',').map(Number))); for (let y = Y0; y < Y0 + HC; y++) for (let x = X0; x < X0 + WC; x++) if (GEO.behindWall(x + .5, y + .5, 40)) set(x, y); }
+  for (const i of I.filter(i => i.t === 'a')) { if (rowsOf(i)) { gridTrees(i).forEach(t => set(Math.floor(t.x), Math.floor(t.y))); continue; } const k = i.step || 1; for (let y = i.r[1]; y + k <= i.r[3]; y += k) for (let x = i.r[0]; x + k <= i.r[2]; x += k) set(Math.floor(x + k / 2), Math.floor(y + k / 2)); }
   if (!GEO) cellsOf(D.river).forEach(([x, y]) => set(x, y)); D.bridges.forEach(r => cellsOf(r).forEach(([x, y]) => { if (x >= X0 && x < X0 + WC && y >= Y0 && y < Y0 + HC) g[at(x, y)] = 0; }));
   if (!GEO) for (let y = Y0; y < Y0 + HC; y++) for (let x = X0; x < X0 + WC; x++) { if (((x + .5 - D.lake.x) / D.lake.rx) ** 2 + ((y + .5 - D.lake.y) / D.lake.ry) ** 2 < 1) g[at(x, y)] = 1; }
-  wk.grid = g; wk.A = analyse(); wk.items = I;
+  wk.grid = g; wk.items = I;
 }
 const wfree = (x, y) => x >= X0 && x < X0 + WC && y >= Y0 && y < Y0 + HC && !wk.grid[(x - X0) + (y - Y0) * WC];
 function wnear(x, y) { if (wfree(x, y)) return [x, y]; for (let r = 1; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && wfree(x + dx, y + dy)) return [x + dx, y + dy]; return null; }
@@ -449,9 +508,9 @@ function wFrame(now) {
   if (real) { const e = im(PW); if (e.complete && e.naturalWidth) c.drawImage(e, PW.u, PW.v, PW.w, PW.h); } else rect(D.road, '#b9b3a3');
   if (GEO) { if (!real) for (const [k, f] of [['sand', '#e6d3a0'], ['water', '#8fc3e0']]) { c.beginPath(); for (const o of CONT[k]) { o.forEach(([x, y], n) => n ? c.lineTo(...wsc(x, y)) : c.moveTo(...wsc(x, y))); c.closePath(); } c.fillStyle = f; c.fill('evenodd'); } }
   else { rect(D.river, '#8fc3e0'); const lp = []; for (let k = 0; k < 48; k++) { const t = k / 48 * 6.2832; lp.push(wsc(D.lake.x + Math.cos(t) * D.lake.rx, D.lake.y + Math.sin(t) * D.lake.ry)); } wpoly(c, lp, '#8fc3e0'); }
-  wk.A.sp.forEach(k => { const [x, y] = k.split(',').map(Number); rect([x, y, x + 1, y + 1], real ? '#d9ad74' : '#d9c79c'); }); wk.A.paths.forEach(k => { if (wk.A.sp.has(k)) return; const [x, y] = k.split(',').map(Number); rect([x, y, x + 1, y + 1], real ? '#d9ad74' : '#e3cf8e'); });
-  if (!real) D.bridges.forEach(r => { rect(r, '#a9774a', '#6e4a2a'); });
-  const ups = []; if (on('cTree')) M.trees.forEach(t => { const a = PICS.trees[t.k]; if (!a) return; put(a[0], t.x, t.y); ups.push([t.x + t.y, () => put(a[1], t.x, t.y)]); });
+  wk.A.sp.forEach(k => { const [x, y] = k.split(',').map(Number); rect([x, y, x + 1, y + 1], real ? '#d9ad74' : '#d9c79c'); }); wk.A.own.forEach(k => { const [x, y] = k.split(',').map(Number); rect([x, y, x + 1, y + 1], real ? '#d9ad74' : '#e3cf8e'); });
+  if (!real) D.bridges.forEach(r => { rect(r, '#a9774a', '#6e4a2a'); }); else M.items.forEach(i => { if (i.t !== 'k' || !vis(i.lv)) return; const p = picOf(i); if (p) put(p, i.r[0], i.r[1]); else rect(i.r, '#a9774a', '#6e4a2a'); });
+  const ups = []; if (on('cTree')) TR().forEach(t => { const a = PICS.trees[t.k]; if (!a) return; put(a[0], t.x, t.y); ups.push([t.x + t.y, () => put(a[1], t.x, t.y)]); });
   for (const i of wk.items) { const r = i.r; if (real) { if (rowsOf(i)) { gridTrees(i).forEach(t => { put(PICS.trees[t.k][0], t.x, t.y); ups.push([t.x + t.y, () => put(PICS.trees[t.k][1], t.x, t.y)]); }); continue; }
       const p = picOf(i); if (p) { if ('pfsm'.includes(i.t)) put(p, r[0], r[1]); else ups.push([i.mark || i.t === 'd' ? (r[0] + r[2]) / 2 + r[1] + .75 : r[2] + r[3] - (i.t === 'a' ? r[2] - r[0] : 0), () => put(p, r[0], r[1])]); continue; } if (isRail(i)) continue; }
     if (i.t === 'f') { rect(r, i.c || '#8d6b4b', shadeC(i.c || '#8d6b4b', .6)); c.strokeStyle = 'rgba(0,0,0,.2)'; for (let y = Math.ceil(r[1]) + 1; y < r[3]; y++) { c.beginPath(); c.moveTo(...wsc(r[0], y)); c.lineTo(...wsc(r[2], y)); c.stroke(); } }
@@ -479,7 +538,7 @@ function wkEnter() {
 }
 function wkExit() { wk.on = false; $('walk').style.display = 'none'; render(); }
 $('wb').onclick = wkEnter; $('wback').onclick = wkExit;
-$('lv2').oninput = () => { $('lv').value = $('lv2').value; $('lv').oninput(); $('lvt2').textContent = $('lvt').textContent; wkBuild(); const f = wnear(Math.floor(wk.pos.x), Math.floor(wk.pos.y)); if (f) { wk.pos.x = f[0] + .5; wk.pos.y = f[1] + .5; } wk.path = []; };
+$('lv2').oninput = () => { setLv($('lv2').value); wkBuild(); const f = wnear(Math.floor(wk.pos.x), Math.floor(wk.pos.y)); if (f) { wk.pos.x = f[0] + .5; wk.pos.y = f[1] + .5; } wk.path = []; };
 $('wgo').onchange = e => { const i = wk.items[+e.target.value]; if (!i) return; const d = wDoor(i); wk.follow = true; wGo(d[0], d[1] + 0, i.n); e.target.value = ''; };
 $('wfol').onclick = () => { wk.follow = true; };
 $('wtb').onclick = () => { const t = $('wtab'); t.style.display = t.style.display === 'block' ? 'none' : 'block'; if (t.style.display === 'block') t.innerHTML = wTimes(); };
