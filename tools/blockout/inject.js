@@ -562,19 +562,31 @@ function man(c) {
   let who = S.farmer.girl ? 'girl' : 'boy', im = pic(who); if (!im && (im = MAN.im[MAN.who]) && im.naturalWidth) who = MAN.who; if (!im || !im.naturalWidth) return false; MAN.who = who;   // пока новая картинка едет — прежний фермер
   let q = Q[who]; const r = pic(who + 'run'); if (r && MAN.run && P.moving) { im = r; q = Q[who + 'run']; }
   if (MAN.x !== null) { const u = c.x - MAN.x, v = (c.y - MAN.y) * 2, d = Math.hypot(u, v); if (d > .05 && d < 90) { MAN.ph += d / (q.path * MAN.h); MAN.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; } } MAN.x = c.x; MAN.y = c.y;
+  if (MAN.sit > 0) MAN.to = MAN.d > 3 ? 7 : 1;   // на пикнике — лицом к нам
   const now = performance.now(); if (MAN.d !== MAN.to && now - MAN.t > 45) { MAN.d = (MAN.d + ((MAN.to - MAN.d + 8) % 8 <= 4 ? 1 : 7)) % 8; MAN.t = now; }
   const n = P.moving ? Math.floor((MAN.ph % 1) * q.n) : q.n; if (!P.moving) MAN.ph = 0;
+  // действия (tools/meshy/boy/acts.py): берёт рукой перед собой, сеет из мешочка, садится на землю. Листы едут, когда ферма уже открыта; пока их нет — просто стоит
+  if (!START.on && now > 4000) { pic(who + 'take'); pic(who + 'sow'); } const act = k => { const a = pic(who + k); return a && Q[who + k]; }, busy = !P.moving && P.work > 0 && P.act, u = busy ? Math.min(.999, Math.max(0, 1 - P.work / P.workT)) : 0;
+  if (MAN.sit > 0) { const a = act('sit'); if (a && (MAN.d === 1 || MAN.d === 7)) { manDraw(MAN.im[who + 'sit'], a, Math.round(MAN.sit * (a.n - 1)), c, MAN.d === 1 ? 0 : 1); return true; } }
+  else if (busy) { const a = act(P.act); if (a) { manDraw(MAN.im[who + P.act], a, P.act === 'sow' ? a.n + Math.floor(u * 8) : Math.floor(u * a.n), c); if (P.act === 'sow') seeds(c, MAN.d, (u - .3) / .7); return true; } }
+  else if (P.moving && !MAN.run && tasks[0] && (tasks[0].sow || tasks[0].crop)) { const a = act('sow'); if (a) { manDraw(MAN.im[who + 'sow'], a, Math.floor((MAN.ph % 1) * a.n), c); return true; } }
   manDraw(im, q, n, c); return true;
+}
+// горсть семян летит из руки на землю перед ним: d — сторона, t — 0…1
+function seeds(c, d, t) {
+  if (t <= 0 || t >= 1) return; const h = MAN.h, a = d * Math.PI / 4, X = Math.sin(a), Y = Math.cos(a) / 2;
+  for (let i = 0; i < 9; i++) { const f = Math.min(1, t * 1.25 - i % 3 * .08); if (f <= 0) continue; const s = (i * .37 % 1 - .5) * .34, r = .34 + (i * .61 % 1) * .26, x = X * (.2 + (r - .2) * f) + Y * 2 * s * f, y = -.42 * (1 - f) - .16 * Math.sin(f * Math.PI) + Y * r * f - X * s * f * .5;
+    ctx.beginPath(); ctx.ellipse(c.x + x * h, c.y + y * h, 2, 1.5, i, 0, 7); ctx.fillStyle = i % 2 ? '#e9c46a' : '#c98f3c'; ctx.fill(); ctx.lineWidth = .7; ctx.strokeStyle = '#4a2416'; ctx.stroke(); }
 }
 // за прилавком: стоит лицом к покупателям (вниз-влево, сторона 7) в точке c, которую даёт лавка
 function manStand(c, d) {
   const w = S.farmer.girl ? 'girl' : 'boy', k = MAN.im[w]?.naturalWidth ? w : MAN.who, q = L.man?.[k], im = MAN.im[k]; if (!q || !im || !im.complete || !im.naturalWidth) return false;
   const p = iso(P.x, P.y); MAN.x = p.x; MAN.y = p.y; MAN.d = MAN.to = d; MAN.ph = 0; manDraw(im, q, q.n, c); return true;
 }
-function manDraw(im, q, n, c) {
+function manDraw(im, q, n, c, row = MAN.d) {
   const s = MAN.h / q.f, h = MAN.h;
   ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(c.x + h * .07, c.y - 1, h * .23, h * .085, 0, 0, 7); ctx.fill();
-  ctx.imageSmoothingQuality = 'high'; const f = MAN.d > 4 && q.rows !== 8; ctx.save(); ctx.translate(c.x, c.y); if (f) ctx.scale(-1, 1); ctx.drawImage(im, n * q.w, (f ? 8 - MAN.d : MAN.d) * q.h, q.w, q.h, -q.ax * s, -q.ay * s, q.w * s, q.h * s); ctx.restore();
+  ctx.imageSmoothingQuality = 'high'; const f = row > 4 && q.rows !== 8; ctx.save(); ctx.translate(c.x, c.y); if (f) ctx.scale(-1, 1); ctx.drawImage(im, n * q.w, (f ? 8 - row : row) * q.h, q.w, q.h, -q.ax * s, -q.ay * s, q.w * s, q.h * s); ctx.restore();
 }
 /*GAME3*/
 draw = (t) => {
@@ -620,16 +632,16 @@ const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(
 // затемнение и пунктир зоны убраны
 /*RIDE*/
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
-motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1 + (S.night ? 5 : 0) + tasks.length * 3.3; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
+motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1 + (S.night ? 5 : 0) + tasks.length * 3.3 + (MAN.sit || 0) * 9.7; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
 // карта стоит — телефон дремлет: кадры идут не 60 раз в секунду, а с частотой воды (15; воды на экране нет — 12). Коснулись экрана, поехал поезд, пошёл фермер — сразу полный ход
 let nap = false; { const raf = window.requestAnimationFrame.bind(window), Q = []; let tm = 0, at = 0; const go = () => { clearTimeout(tm); tm = 0; const q = Q.splice(0); raf(t => { at = performance.now(); for (const f of q) f(t); }); };
   window.requestAnimationFrame = f => { if (!nap || START.on) return raf(f); Q.push(f); tm ||= setTimeout(go, Math.max(4, at + (LIVE.wet ? 57 : 73) - performance.now())); return 0; };
   for (const e of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'resize', 'visibilitychange']) addEventListener(e, () => { nap = false; if (Q.length) go(); }, { capture: true, passive: true }); }
 // ничего не двигается — всю карту заново не рисуем, живёт только слой воды; два раза в секунду — полный кадр (следы тают, всходы растут)
 // карта стоит — весь экран не перерисовываем: вода живёт своим слоем, поезд и грузовик — своим клочком. Полный кадр — когда что-то сдвинулось, выросла грядка (проверка дважды в секунду) или раз в 5 с про запас
-{ const full = draw, grown = () => { let s = FEET.length ? performance.now() : gSeas ? gSeas.charCodeAt(0) : 0; for (const c of FC) s = s * 5 % 1e9 + stageOf(c) + 1; return s + gameSig(); }; let asig = NaN, ft = -1e9, ct = 0, gs = NaN, idle = false, busy = 0;
+{ const full = draw, grown = () => { let s = FEET.length ? performance.now() : gSeas ? gSeas.charCodeAt(0) : 0; for (const c of FC) s = s * 5 % 1e9 + stageOf(c) + 1; return s + gameSig(); }; const acting = () => MAN.sit > 0 && MAN.sit < 1 || helpers.some(h => now0() - (h.sowT || -1e9) < 1600), now0 = () => performance.now(); let asig = NaN, ft = -1e9, ct = 0, gs = NaN, idle = false, busy = 0;
   draw = t => { const now = performance.now(); if (START.boot && PEND.size) { START.left++; return; }
-    let ok = !START.boot && lastDraw > 0 && now - ft < 5000 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !floats.length && !(P.work > 0) && (now - ft < 48 || actSig() === asig);
+    let ok = !START.boot && lastDraw > 0 && now - ft < 5000 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !floats.length && !(P.work > 0) && !acting() && (now - ft < 48 || actSig() === asig);
     if (ok && now - ct > 500) { ct = now; ok = grown() === gs; }
     if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; nap = now - busy > 400 && !lively(); LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; freshWorld(); full(t); BKn++; rideSeen(); ft = ct = now; asig = actSig(); gs = grown(); if (START.boot && PEND.size) START.left++; };
   const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); LIVE.draw(); } }; tick(); }

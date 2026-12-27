@@ -77,6 +77,7 @@ L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bal
   const i = L.items.find(i => i.n === 'Доска почёта'), [x0, y0, x1, y1] = i.fin; if (y1 - y0 > x1 - x0) Object.assign(L.gateArt[i.n], { at: [x0 + x1 - .1, y0 + y1], stages: [{ ...JSON.parse(fs.readFileSync(path.join(__dirname, 'road.json'))).honor_r, ...PROP('honor_r') }] }); }
 // фермер (tools/hero): лист 8 сторон × 12 фаз шага и стойка
 L.man = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'man.json')))).map(([k, v]) => [k, { ...v, ...PROP('man_' + k) }]));
+L.bag = PROP('bag');   // мешочек с семенами в руке помощника; у фермера он уже в кадрах
 L.face = Object.fromEntries(['boy', 'girl'].map(k => [k, { head: b64(`p_face_${k}.webp`), full: b64(`p_body_${k}.webp`) }]));   // портреты для окон (cut_face.py)
 // лавка (cut_stall.py): 6 стадий в общих координатах 1000×1000, полки — углы «передний левый, передний правый, задний правый» верхней и нижней полки; лотки, товар, продавца и надпись ставит inject.js
 L.stall = { n: 'Лавка', stages: [1, 2, 3, 4, 5, 6].map(i => ({ img: b64('s_stall' + i + '.webp'), sh: b64('s_stall' + i + '_sh.webp') })), tray: b64('s_tray.webp'), K: .31, base: [480, 928], sh: [[178.5, 602, 541, 781, 605.5, 746.5], [117.5, 677, 480, 857.5, 543.5, 825]],

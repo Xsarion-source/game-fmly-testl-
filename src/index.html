@@ -16437,16 +16437,16 @@ function sowAll() {   // засеять все пустые грядки выб�
   if (c.fl) {
     if (!S.fl.length) { toast('🌷 Цветы растут в саду 🌸 — открой его ночью у таблички слева от фермы'); return false; }
     if (!flSeason(S.sel)) { toast(`${c.e} ${c.name} сейчас не сажают — не их сезон`); return false; }
-    S.fl.forEach((p, i) => { if (!p.crop) list.push({ x: FL_SLOTS[i].x, y: FL_SLOTS[i].y, fn: () => plotAct(i, 'plant', 'fl') }); });
+    S.fl.forEach((p, i) => { if (!p.crop) list.push({ x: FL_SLOTS[i].x, y: FL_SLOTS[i].y, sow: 1, fn: () => plotAct(i, 'plant', 'fl') }); });
     if (!list.length) { toast('Свободных цветочных грядок нет'); return false; }
   } else if (GH_CROPS.includes(S.sel)) {
     if (!S.gh.length) { toast(`${c.e} растёт только в теплице 🏡 — построй её ночью`); return false; }
     if (noSow(S.sel)) { toast(offSeasonMsg(S.sel)); return false; }
-    S.gh.forEach((p, i) => { if (!p.crop) list.push({ x: GH_SLOTS[i].x, y: GH_SLOTS[i].y, fn: () => plotAct(i, 'plant', true) }); });
+    S.gh.forEach((p, i) => { if (!p.crop) list.push({ x: GH_SLOTS[i].x, y: GH_SLOTS[i].y, sow: 1, fn: () => plotAct(i, 'plant', true) }); });
     if (!list.length) { toast('В теплице свободных грядок нет'); return false; }
   } else {
     if (noSow(S.sel)) { toast(offSeasonMsg(S.sel)); return false; }
-    S.plots.forEach((p, i) => { if (!p.crop) list.push({ x: PLOT_SLOTS[i].x, y: PLOT_SLOTS[i].y, fn: () => plotAct(i, 'plant') }); });
+    S.plots.forEach((p, i) => { if (!p.crop) list.push({ x: PLOT_SLOTS[i].x, y: PLOT_SLOTS[i].y, sow: 1, fn: () => plotAct(i, 'plant') }); });
     if (!list.length) { toast('Свободных грядок нет'); return false; }
   }
   if (!can) { toast(poorSeedMsg()); return false; }
