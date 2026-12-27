@@ -52,6 +52,7 @@ for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if (behindWall(x + .
 if (L.wild) L.wild = L.wild.filter(([, x, y]) => !behindWall(x * MS, y * MS, 60));
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 const ROOF = ['#c8553d', '#b5483a', '#9a5a3c', '#7d6aa8', '#3f7fa8', '#b8863a'], WALL = ['#f0e0c0', '#e8d4a8', '#f4e8d0', '#e6cfa0'];
+const gStage = A => A.stages[+((A.key && location.hash.match(new RegExp(A.key + '(\\d)')) || [])[1] || A.stages.length) - 1];   // какая стадия показана: #gate2, #pier1…
 const boxes = [], flats = [], smalls = [], gates = [];
 for (const it of items) {
   const [x0, y0, x1, y1] = R(it);
@@ -59,7 +60,8 @@ for (const it of items) {
     boxes.push(it);
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inG(x, y)) blk[gi(x, y)] = 1;
   } else if (L.gateArt[it.n]) { gates.push(it);   // ворота — проход: заняты только клетки столбов; щиты и скамейки (solid) — вся длина
-    const A = L.gateArt[it.n], [x, y] = A.at, h = Math.max(0, A.stages[A.stages.length - 1].half * 2 - .3), a = Math.floor(x - h), b = Math.floor(x + h), Y = Math.floor(y); for (let X = a; X <= b; X++) if ((A.solid || X === a || X === b) && inG(X, Y)) blk[gi(X, Y)] = 1; }
+    const A = L.gateArt[it.n], G = A.stages[A.stages.length - 1], B = G.box; if (B) { for (let Y = Math.floor(B[1]); Y < B[3]; Y++) for (let X = Math.floor(B[0]); X < B[2]; X++) if (inG(X, Y)) blk[gi(X, Y)] = 1; continue; }
+    const [x, y] = A.at, h = Math.max(0, G.half * 2 - .3), a = Math.floor(x - h), b = Math.floor(x + h), Y = Math.floor(y); for (let X = a; X <= b; X++) if ((A.solid || X === a || X === b) && inG(X, Y)) blk[gi(X, Y)] = 1; }
   else if (it.t === 'd') {
     smalls.push(it);
     for (let y = Math.floor(y0); y < Math.ceil(y1); y++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) if (inG(x, y)) blk[gi(x, y)] = 1;
@@ -69,7 +71,13 @@ for (const it of items) {
     for (let y = y0; y < y1; y += st) for (let x = x0; x < x1; x += st) { const X = Math.floor(x + st / 2), Y = Math.floor(y + st / 2); if (inG(X, Y)) blk[gi(X, Y)] = 1; }
   } else flats.push(it);
 }
-for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const k = kind[gi(x, y)]; if (k === 3 || k === 4) blk[gi(x, y)] = 1; }
+// сухой песок у моря: ходить можно (в узкой части реки берег высокий — там нельзя)
+const drySand = (x, y) => y > 21 && Math.hypot((x - 32) * .8, y - 20) > 4.6 && wet(x - .09, y - .09) - beach(x, y) < -.2;
+for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const k = kind[gi(x, y)]; if (k === 4 || k === 3 && !drySand((x + .5) / MS, (y + .5) / MS)) blk[gi(x, y)] = 1; }
+// мостки: по настилу ходят, зайти можно только с торца, со ступеньки; onDeck — крупная клетка настила, deckUp — на сколько поднят тот, кто на нём стоит
+const PIERA = L.gateArt && L.gateArt['Мостки'], DECK = PIERA && gStage(PIERA).deck, onDeck = (cx, cy) => !!DECK && cy === DECK[2] && cx >= DECK[0] && cx <= DECK[1];
+const deckUp = (x, y) => DECK && y > DECK[2] * MS - .01 && y < (DECK[2] + 1) * MS && x > DECK[0] * MS && x < (DECK[1] + 1) * MS ? PIERA.lift * sm01((x - DECK[0] * MS) / 1.3) : 0;
+if (DECK) for (let y = DECK[2] * MS; y < (DECK[2] + 1) * MS; y++) for (let x = DECK[0] * MS; x < (DECK[1] + 1) * MS; x++) blk[gi(x, y)] = 0;
 for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) blk[gi(x, y)] = 0;
 if (L.wild) L.wild = L.wild.filter(([, x, y]) => wet(x, y) < -.7);   // в воде деревья не растут
 for (const [, x, y] of L.wild || []) { const X = Math.floor(x * MS), Y = Math.floor(y * MS); if (inG(X, Y)) blk[gi(X, Y)] = 1; }   // ствол дерева окружения не обходят насквозь
@@ -92,7 +100,7 @@ findPath = (sx, sy, tx, ty) => {
     const cx = c % CW + CX0, cy = Math.floor(c / CW) + CY0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy;
-      if (!cok(nx, ny) || (dx && dy && (!cok(cx + dx, cy) || !cok(cx, cy + dy)))) continue;
+      if (!cok(nx, ny) || (dx && dy && (!cok(cx + dx, cy) || !cok(cx, cy + dy)))) continue; if (onDeck(cx, cy) !== onDeck(nx, ny) && (dy || Math.min(cx, nx) !== DECK[0] - 1)) continue;
       const n = id(nx, ny), w = (dx && dy ? 1.414 : 1) * (ckind[n] ? .8 : 1), nd = dist[c] + w;
       if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push([nd, n]); }
     }
@@ -144,7 +152,8 @@ function drawFeet() {
 }
 window.FEET_DBG = () => ({ n: FEET.length, bad: FEET.filter(f => !onSnow(f.x, f.y)).length, feet: FEET, onSnow, flats: flats.map(f => f.t + ':' + f.n) });
 onTap = (sx, sy) => {
-  const [tx, ty] = cellAtScreen(sx, sy);
+  let [tx, ty] = cellAtScreen(sx, sy);
+  if (DECK && !TOP) { const [a, b] = cellAtScreen(sx, sy + PIERA.lift * zoom), B = gStage(PIERA).box; if (a >= B[0] && a < B[2] && b >= B[1] && b < B[3]) { tx = Math.min(a, DECK[1] * MS); ty = b; } }   // ткнули в настил — он выше земли
   const fc = !TOP && cellOf(tx, ty); if (fc) { tapCell(fc); return; } closePick(); seed = null; JOBS.length = 0;
   P.work = 0; const p = findPath(Math.floor(P.x), Math.floor(P.y), tx, ty);
   if (!p) { toast('Сюда не пройти'); return; }
@@ -569,15 +578,28 @@ function drawSmall(it) {
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
 }
 // ворота фермы, арка ярмарки, флажки: картинка по середине между столбами, надпись на доске ставим сами
-const gateOf = it => { const A = L.gateArt[it.n], g = A.stages[+((A.key && location.hash.match(new RegExp(A.key + '(\\d)')) || [])[1] || A.stages.length) - 1], [x, y] = A.at, hx = g.half * 2; return { z: x + y + 1, r: [x - hx - .45, y - .25, x + hx + .45, y + .25], f: () => {
+const gateOf = it => { const A = L.gateArt[it.n], g = gStage(A), [x, y] = g.at || A.at, hx = g.half * 2, B = g.box; return { z: B ? (B[0] + B[1] + B[2] + B[3]) / 2 : x + y + 1, r: B || [x - hx - .45, y - .25, x + hx + .45, y + .25], f: g.film ? BOAT.still : () => {
   if (!g.el) { g.el = new Image(); g.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; g.el.src = g.img; warmUp(g.el); } if (!g.el.naturalWidth) return;
   const e = A.e ?? .45, q = iso(x + e, y + e), X = v => q.x + (v - g.a[0]) * g.s, Y = v => q.y + (v - g.a[1]) * g.s; dimg(g.el, X(0), Y(0), g.el.naturalWidth * g.s, g.el.naturalHeight * g.s);
   if (g.sign && A.text) { const h = g.sign[2] * g.s; ctx.save(); ctx.transform(1, .47, 0, 1, X(g.sign[0]), Y(g.sign[1])); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = A.ink; for (const [t, k, dy] of A.text) { ctx.font = `900 ${h * k}px Nunito, sans-serif`; ctx.fillText(t, 0, dy * h); } ctx.restore(); } } }; };
+// лодка качается: свой маленький холст поверх карты, двигается вместе с водой (15 раз в секунду) — карту ради неё не перерисовываем. Без живой воды стоит на карте как все
+const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
+  const A = L.gateArt['Лодка'], g = A.stages[0], M = 10, c = document.createElement('canvas'), x = c.getContext('2d'), [im, fi] = [g.img, g.film].map(u => { const i = new Image(); i.onload = () => { lastDraw = -1e9; drawSig = NaN; }; i.src = u; return i; }), q = iso(...A.at || g.at), u0 = q.x - (g.a[0] + M) * g.s, v0 = q.y - (g.a[1] + M) * g.s;
+  let shown = false, pos = ''; const show = v => { if (v !== shown) { shown = v; c.style.display = v ? '' : 'none'; } };
+  c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;display:none'; cv.after(c);
+  const paint = t => { if (!im.naturalWidth || !fi.naturalWidth) return false; const w = im.naturalWidth, h = im.naturalHeight; if (c.width !== w + M * 2) { c.width = w + M * 2; c.height = h + M * 2; }
+    const cx = M + w * .46, cy = M + h * .62, s = Math.sin; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+    x.translate(cx + 1.6 * s(t * .62), cy + 2.4 * s(t * 1.33) + .9 * s(t * .81 + 1)); x.rotate((1.05 * s(t * 1.02 + .8) + .4 * s(t * 1.71)) * Math.PI / 180); x.drawImage(im, M - cx, M - cy); x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalAlpha = .6; x.globalCompositeOperation = 'source-atop'; x.drawImage(fi, M, M); x.globalAlpha = .85; x.globalCompositeOperation = 'destination-out'; x.drawImage(fi, M, M); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; return true; };
+  LIVE.over = (x0, y0, dx, dy, t) => { const W = (im.naturalWidth + M * 2) * g.s, H = (im.naturalHeight + M * 2) * g.s; if (dx === undefined || u0 > x0 + dx || v0 > y0 + dy || u0 + W < x0 || v0 + H < y0 || !paint(t)) { show(false); return; }
+    const k = cw / dx, p = `translate(${((u0 - x0) * k).toFixed(2)}px,${((v0 - y0) * k).toFixed(2)}px) scale(${(g.s * k).toFixed(5)})`; if (p !== pos) c.style.transform = pos = p; show(true); };
+  return { still: () => { if (!LIVE.on() && paint(0)) ctx.drawImage(c, u0, v0, c.width * g.s, c.height * g.s); } };
+})();
 // предметы и фермер: то, за чем он стоит, рисуется после него
 function folk(list, me) {
   if (!me) { list.forEach(e => e.f()); return; } const behind = e => P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]), bh = []; for (const e of list) if (behind(e)) bh.push(e); else e.f();
-  const pp = iso(P.x, P.y); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); bh.forEach(e => e.f());
+  const pp = iso(P.x, P.y), up = deckUp(P.x, P.y); ctx.save(); ctx.translate(0, -up); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); ctx.restore(); bh.forEach(e => e.f());
 }
 draw = (t) => {
   if (START.boot && GAME_GROUND && !TOP && !bootGround()) { START.left++; return; }
