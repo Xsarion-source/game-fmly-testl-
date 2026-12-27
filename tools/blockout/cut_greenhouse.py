@@ -1,4 +1,4 @@
-# теплицы: python3 tools/blockout/cut_greenhouse.py — docs/sprites/greenhouse.webp → tools/blockout/greenhouse1.webp, greenhouse2.webp
+# теплицы: python3 tools/blockout/cut_greenhouse.py — docs/sprites/greenhouse.webp → tools/blockout/greenhouse_b3.webp, greenhouse_b6.webp, greenhouse_f.webp
 # порядок слоёв: земляной пол → 6 грядок → ЗАДНИЕ стены (back) → растения → ПЕРЕДНИЕ стены, крыша и стекло (front). В игре грядки и растения будут рисоваться живыми.
 import os, numpy as np
 from PIL import Image, ImageDraw
@@ -41,17 +41,12 @@ def bed(im, u, v, du, dv):   # квадрат земли с поля — в кл
     M = np.array([[s[0], t[0]], [s[1], t[1]]]) @ np.linalg.inv(np.array([[198, -198], [99, 99.]]))
     I = np.linalg.inv(M); o = np.array([200, 3]) - I @ p
     im.alpha_composite(soil.transform(im.size, Image.AFFINE, (I[0, 0], I[0, 1], o[0], I[1, 0], I[1, 1], o[1]), Image.BICUBIC))
-def plant(im, crop, stage, u, v, k):
-    f = Image.open(f'{D}/f_{crop}.webp').convert('RGBA').crop((stage * 512, 0, stage * 512 + 512, 512)); n = round(512 * k)
-    c = P(u, v); im.alpha_composite(f.resize((n, n), Image.LANCZOS), (round(c[0] - n / 2), round(c[1] - 385 * k)))
-for n, C in ((1, ('tomato', 'strawberry')), (2, ('cucumber', 'lettuce'))):
+# greenhouse_b3 / b6 — пол, 3 или 6 грядок и задние стены; greenhouse_f — передние стены, крыша и стекло. Растения между ними рисует игра (ghImg в inject.js), место грядки — P(.275 + i * .45, .195 + j * .305)
+def save(im, n): im.crop((230, 90, 1930, 1410)).convert('RGBa').resize((1020, 792), Image.LANCZOS).convert('RGBA').save(f'{D}/{n}.webp', quality=88, method=6)
+for n in (3, 6):
     im = floor()
-    for j in range(3):
-        for i in range(2): bed(im, .06 + i * .45, .05 + j * .305, .43, .29)
-    im.alpha_composite(back)
-    for j in range(3):
-        for i in range(2): plant(im, C[i], 3, .275 + i * .45, .195 + j * .305, 1.6)
-    im.alpha_composite(house)
-    im.crop((230, 90, 1930, 1410)).convert('RGBa').resize((1020, 792), Image.LANCZOS).convert('RGBA').save(f'{D}/greenhouse{n}.webp', quality=88, method=6)
+    for s in range(n): bed(im, .06 + s // 3 * .45, .05 + s % 3 * .305, .43, .29)
+    im.alpha_composite(back); save(im, f'greenhouse_b{n}')
+save(house, 'greenhouse_f')
 if os.environ.get('DBG'):
     for n, q in (('b', back), ('f', house)): o = Image.new('RGBA', q.size, '#d06030'); o.alpha_composite(q); o.resize((1000, 750)).save(f'{D}/../../tests/out/gh_{n}.png')

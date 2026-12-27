@@ -1348,7 +1348,7 @@ const UPGRADES = {
   far: { name: 'Дальнее поле', ico: '🌾', desc: l => l === 0 ? 'Поле за складом: участок из 6 грядок, как на основном поле. Сей через «Засеять», а участок можно отдать помощнику' : `Ещё участок из 6 грядок (сейчас ${6 * l})`, cost: l => [3000, 5000, 8000, 12000][l], max: 4, need: () => S.up.store >= 1 && S.up.land >= 4, needText: 'Откроется, когда построишь склад 📦 и расширишь основное поле до конца' },
   east: { name: 'За рекой', ico: '🚜🌉', desc: l => ['Новая зона за мостом: большое поле на 2 полосы, гараж и трактор с трактористом дядей Мишей. Он сам сеет 🌾 пшеницу и 🌻 подсолнухи, убирает урожай и везёт на склад — помощник не нужен', 'Третья полоса большого поля', 'Четвёртая полоса большого поля'][l], cost: l => [60000, 80000, 110000][l], max: 3 },
   weave: { name: 'Ткацкая мастерская', ico: '🧶', desc: l => l === 0 ? 'Мастерская в Цеховом дворе за мельницей: из шерсти 🐑 прядут пряжу 🧶 и вяжут носки 🧦. Шарфы, свитера и пледы — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('weave', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5, 2][l + 1]} раза быстрее`, cost: l => [80000, 100000, 140000][l], max: 3, need: () => S.up.fold >= 1, needText: 'Откроется, когда построишь овчарню 🐑' },
-  fridge: { name: 'Холодильник', ico: '🧊', desc: l => `Холодная комната у кухни: молоко, сыр, масло, мясо и готовые блюда лежат в ней и не занимают места на складе. ${l === 0 ? '' : 'Сейчас ' + FRIDGE.cap[l] + ' → '}${FRIDGE.cap[l + 1]} мест`, cost: l => [4000, 9000, 18000][l], max: 3, need: () => S.up.kitchen > 0, needText: 'Откроется, когда построишь кухню' },
+  fridge: { name: 'Холодильник', ico: '🧊', desc: l => `Холодная комната в красном амбаре: молоко, сыр, масло, мясо и готовые блюда лежат в ней и не занимают места на складе. ${l === 0 ? '' : 'Сейчас ' + FRIDGE.cap[l] + ' → '}${FRIDGE.cap[l + 1]} мест`, cost: l => [4000, 9000, 18000][l], max: 3, need: () => S.up.fridge > 0 || S.up.kitchen > 0 && S.up.store > 0, get needText() { return S.up.kitchen > 0 ? 'Откроется, когда построишь склад 📦' : S.up.store > 0 ? 'Откроется, когда построишь кухню 🍲' : 'Откроется, когда построишь склад 📦 и кухню 🍲'; } },
   resto: { name: 'Ресторан', ico: '🍽️', desc: l => l === 0 ? `Ресторан у железной дороги: гости сидят на веранде и едят то, что поставишь в меню, — закуски, горячее, напитки и десерты с фермы. Платят дороже лавки, но повару и официантам каждое утро — зарплата ${RESTO.wage[1]}💰` : `По ${RESTO.slots[l + 1]} блюда в разделе меню, до ${RESTO.cap[l + 1]} порций на блюдо. Зарплаты — ${RESTO.wage[l + 1]}💰 в день`, cost: l => [60000, 90000, 150000][l], max: 3, need: () => S.up.kitchen > 0, needText: 'Откроется, когда построишь кухню 🍲' },
   kitchen: { name: 'Кухня', ico: '🔸🍲', desc: l => l === 0 ? 'Домик в Цеховом дворе: на плите — омлет 🍳, на столе — солёные огурцы 🥒🫙 из теплицы. Супы, салаты, стейки и бургеры — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('kitchen', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Плита и стол работают в ${KITCHEN_RATE[l + 1]} раза быстрее`, cost: l => [3500, 6000, 9000, 30000][l], max: 4 },
   sty: { name: 'Свинарник', ico: '🔸🐖', desc: l => l === 0 ? 'Сарайчик с загоном и лужей справа от склада и 2 свиньи. Ночью корми их кормом из кормоцеха (из 🥕 и 🫜) или овощами — днём каждая сытая свинья даёт 2 🥓 бекона' : `+1 свинья и +1 место в загоне (свиней ${pigN()}, мест ${styCap()}). Сытые свиньи приносят поросят 🐷 — они подрастают в свиней`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.store >= 1, needText: 'Откроется, когда построишь склад 📦' },
@@ -2651,7 +2651,7 @@ const storeOn = () => !!FEAT.store && farmLevel() >= STORE.lvl;
 const storeVol = id => GOODS[id]?.sp ? 0 : STORE.vol[id] ?? 1;
 const storeCapAt = l => STORE.cap[Math.min(l, STORE.cap.length - 1)];
 const storeCap = () => storeOn() ? storeCapAt(S.store.lvl) : Infinity;
-// 🧊 холодильник у кухни: молочное, мясо и готовые блюда кладутся в него и не занимают мест склада (лишнее сверх холодильника — на склад)
+// 🧊 холодильник внутри склада (строка — в окне склада): молочное, мясо и готовые блюда кладутся в него и не занимают мест склада (лишнее сверх холодильника — на склад)
 const FRIDGE = { cap: [0, 150, 300, 500] };
 const COLD = new Set(['milk', 'cheese', 'sour', 'butter', 'icecream', 'shake', 'cherryyog', 'peachmousse', 'beef', 'bacon', 'omelet', 'salad', 'soup', 'stew', 'borsch', 'sandwich', 'burger', 'cheeseburger', 'baconburger', 'steak', 'breakfast', 'puree', 'fries', 'draniki', 'combo']);
 const fridgeCap = () => FRIDGE.cap[S.up.fridge || 0] || 0;
@@ -5797,7 +5797,7 @@ function openKitchen() {
   h += lockedBlock('kitchen');
   h += holdBlock(Object.keys(KITCHEN).filter(g => canMake(g)), helper, 'готовит то, чего меньше нормы, и забирает готовое');
   if (!helper.length) h += `<div class="phelp">👷 Помощник не назначен — ${S.up.helper ? '<a href="#" onclick="event.preventDefault();openHelpers()">назначить в «Команде»</a>' : 'наймёшь в доме фермера'}</div>`;
-  h += upList(['kitchen', 'fridge'], upRow('kitchen', 'Кухня', `работает ×${sp}`, `×${KITCHEN_RATE[S.up.kitchen + 1] || 2} · новые рецепты: ${nextRecipes('kitchen')}`, '🍲') + upRow('fridge', 'Холодильник', `${fridgeCap()} мест`, `${FRIDGE.cap[S.up.fridge + 1] || ''} мест`, '🧊'));
+  h += upList(['kitchen'], upRow('kitchen', 'Кухня', `работает ×${sp}`, `×${KITCHEN_RATE[S.up.kitchen + 1] || 2} · новые рецепты: ${nextRecipes('kitchen')}`, '🍲'));
   $('sheet').dataset.view = 'kitchen'; $('sheet').dataset.sig = kitSig(); $('sheet').innerHTML = h;
   $('overlay').classList.add('show');
 }
@@ -7364,7 +7364,8 @@ const BADGE_GROUPS = [
   { name: '🚜 Большое поле', keys: ['east'], at: () => lift(49.1, 10.3, S.up.east ? 64 : 30) },
   { name: '🍷 Винодельня', keys: ['winery'], prodOpen: 'winery', at: () => lift(WINE_B.x + 1.5, WINE_B.y + 1, S.up.winery ? 76 : 30) },
   { name: '🧶 Ткацкая мастерская', keys: ['weave'], prodOpen: 'weave', at: () => lift(WEAVE_B.x + 1, WEAVE_B.y + 1, S.up.weave ? 76 : 30) },
-  { name: '🍲 Кухня', keys: ['kitchen', 'fridge'], prodOpen: 'kitchen', at: () => lift(KITCHEN_B.x + 1, KITCHEN_B.y + 1, S.up.kitchen ? 76 : 30) },
+  { name: '📦 Склад', keys: ['store', 'fridge'], at: () => lift(13, 0, 90) },
+  { name: '🍲 Кухня', keys: ['kitchen'], prodOpen: 'kitchen', at: () => lift(KITCHEN_B.x + 1, KITCHEN_B.y + 1, S.up.kitchen ? 76 : 30) },
   { name: '🐑 Овчарня', keys: ['fold'], at: () => lift(FOLD.x + 1, FOLD.y + 1, S.up.fold ? 60 : 30) },
   { name: '🍽️ Ресторан', keys: ['resto'], at: () => S.up.resto ? lift(RSH.x + 2.5, RSH.y - 10.5, 96) : lift(RSH.x + 2.5, RSH.y - 2.5, 30) },
   { name: '🚉 Ж/Д станция', keys: ['station'], at: () => S.up.station ? lift(46.5, -12.6, 90) : lift(45.5, -4.5, 30) },
@@ -14656,6 +14657,7 @@ function storeCapBlock() {
   let h = `<div class="stc ${cls}"><div class="stc-top"><b>📦 Места на складе</b><span><b>${fmtN(u)}</b> / ${fmtN(c)}</span></div><div class="stc-bar"><i style="width:${p}%"></i></div>`;
   if (u >= c) h += `<div class="stc-note">Склад полон — урожай ждёт на грядках, помощники его не собирают. Продай у лотка, сдай скупщику или расширь склад</div>`;
   if (S.up.fridge) { const fu = Math.ceil(coldUsed()), fc = fridgeCap(); h += `<div class="stc-top fr"><b>🧊 Холодильник</b><span><b>${fmtN(Math.min(fu, fc))}</b> / ${fmtN(fc)}</span></div><div class="stc-bar fr"><i style="width:${Math.min(100, Math.round(fu / fc * 100))}%"></i></div>${fu > fc ? `<div class="stc-note">Холодильник полон — остальное лежит на складе</div>` : ''}`; }
+  if (S.up.fridge < UPGRADES.fridge.max && (S.up.fridge || upKnown('fridge'))) h += upRow('fridge', 'Холодильник', S.up.fridge ? `${fridgeCap()} мест` : 'для молока, мяса и блюд', `${FRIDGE.cap[S.up.fridge + 1]} мест`, '🧊');
   if (storeMaxed()) h += `<div class="stc-note">Склад самый большой</div>`;
   else if (farmLevel() < storeNextLvl()) h += `<div class="stc-note">🔒 Расширить до ${fmtN(storeCapAt(S.store.lvl + 1))} мест — с ⭐${storeNextLvl()}</div>`;
   else { const k = STORE.cost(S.store.lvl + 1); h += `<button class="stc-up${S.coins < k ? ' poor' : ''}" onclick="buyStore() && openStore()">⬆️ Расширить до ${fmtN(storeCapAt(S.store.lvl + 1))} мест · ${fmtN(k)}💰</button>`; }
