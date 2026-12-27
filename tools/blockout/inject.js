@@ -381,13 +381,6 @@ function drawStall(it) {
 const manAt = (x, y, L2) => { ctx.save(); ctx.translate(x, y); ctx.scale(PSC, PSC); const z = iso(0, 0); ctx.translate(-z.x, -z.y); drawPerson({ x: 0, y: 0, z: 0, phase: 0, moving: false, flip: true, work: 0 }, L2); ctx.restore(); };
 // сезонная лавка: два товара сезона (#season1…4 — весна, лето, осень, зима; по умолчанию — текущий)
 const SE = L.season, seImg = SE && new Image(); if (SE) { seImg.onload = () => { lastDraw = -1e9; drawSig = NaN; }; seImg.src = SE.img; warmUp(seImg); seImg.shade = new Image(); seImg.shade.onload = seImg.onload; seImg.shade.src = SE.shade; warmUp(seImg.shade); }
-// новая картинка вместо старой иконки товара везде, где она рисуется по эмодзи: меню «Засеять», всплывающие значки, окна
-function newIcon(g, im) {
-  let e = (GOODS[g] || CROP[g] || {}).e; if (!e) return; e = ICON_ALIAS[e] || e;
-  const c = document.createElement('canvas'); c.width = c.height = im.naturalWidth; c.getContext('2d').drawImage(im, 0, 0); iconCache[e] = c; delete iconURLs[e];
-  document.querySelectorAll('img.ic').forEach(i => { if ((ICON_ALIAS[i.alt] || i.alt) === e) i.src = iconURL(e); });
-}
-window.BLK_ICON = (g, u) => { const im = new window.Image(); im.onload = () => newIcon(g, im); im.src = u; };   // иконки товаров приходят отдельным файлом уже во время игры
 const GSI = {}; if (SE) for (const g in SE.goods) { const im = GSI[g] = new Image(); im.onload = seImg.onload; im.src = SE.goods[g]; warmUp(im); }
 function drawSeason(it) {
   if (!seImg.naturalWidth) return; const [, , x1, y1] = R(it), K = SE.K, C = iso(x1 - .1, y1 - .35), X = v => C.x + (v - SE.base[0]) * K, Y = v => C.y + (v - SE.base[1]) * K;

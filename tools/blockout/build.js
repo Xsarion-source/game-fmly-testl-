@@ -81,7 +81,6 @@ L.stall = { n: 'Лавка', stages: [1, 2, 3, 4, 5, 6].map(i => ({ img: b64('s_
   sign: [[416, 358, 58], [408, 302, 44], [514, 226, 44], [514, 222, 44], [514, 222, 44], [514, 222, 44]] };
 // сезонная лавка: координаты листа 2000, полка — «передний левый, передний правый, задний правый»; n0…n1 — часть полки между столбами
 const SHOWN = fs.readFileSync(__dirname + '/inject.js', 'utf8').match(/const SELL = .*|const SGOODS.*/g).join() + "'blini','carrotcake','icecream','shake','pumpkinpie','caramelapple','ginger','xmascake'";   // вшиваем только показанные товары
-L.icons = Object.fromEntries(fs.readdirSync(__dirname).filter(f => /^gm_.*webp$/.test(f) && !/gm_sp_/.test(f)).map(f => [f.slice(3, -5), b64(f)]));   // все товары для окон, 128 px; у призовых эмодзи общий с обычными — их пропускаем
 L.season = { n: 'Сезонная лавка', img: b64('s_season.webp'), shade: b64('s_season_sh.webp'), K: .095, base: [1174, 1873], sh: [388, 1179, 1167, 1569, 1361, 1466], n0: .11, n1: .915, post: [[1110, 1080], [1273, 1080], [1273, 1498], [1234, 1517], [1194, 1499], [1194, 1280], [1110, 1280]], man: [985, 1660], sign: [1004, 345, 256], goods: Object.fromEntries(fs.readdirSync(__dirname).filter(f => /^gs_.*webp$/.test(f) && (SHOWN.includes(`'${f.slice(3, -5)}'`))).map(f => f.slice(3, -5)).map(g => [g, b64('gs_' + g + '.webp')])) };
 // дорога, река, озеро и мосты — блоки карты (t r/w/k): берём их размеры из блоков (в т.ч. из вашей правки) и убираем из списка зданий
 { const W = L.items.filter(i => 'rwk'.includes(i.t)), rd = W.find(i => i.t === 'r'), rv = W.find(i => i.t === 'w' && i.shape !== 'e'), lk = W.find(i => i.shape === 'e');
@@ -107,11 +106,12 @@ rep('START.made / Math.max(1, START.made + START.left)', '(START.made + 1) / (ST
 rep('const BOOT_MS = 3800;', 'const BOOT_MS = 900;');   // картинки уже здесь — зря не держим
 rep('const groundAt = (x, y) =>', 'let groundAt = (x, y) =>');   // болванка подставляет свою землю — для кромки тропинок
 rep('function findPath(', 'var findPath = function findPath0(');
+const GP = require('./goods.js'); GP.patch(rep);   // картинки товаров вместо иконок кодом
 rep("farm-save-v1", "farm-blockout-v1");
 // Картинки — обычными файлами dist/a/<отпечаток>.webp: не раздуты в текст, приходят параллельно, а после обновления заново качаются только изменившиеся (имя — от содержимого).
 // До старта грузится только то, что бывает в кадре в текущем сезоне (core.json — кто в какие сезоны рисуется, собирает core.js); остальное — по мере надобности.
 // Мелочь (< 9 КБ) и товары — одним файлом core.js, иконки окон — icons.js, уже во время игры. Страницу больше 10 МБ айфон не догружает.
-const CJ = path.join(__dirname, 'core.json'), CORE = fs.existsSync(CJ) ? JSON.parse(fs.readFileSync(CJ, 'utf8')) : {}, icons = L.icons; delete L.icons;
+const CJ = path.join(__dirname, 'core.json'), CORE = fs.existsSync(CJ) ? JSON.parse(fs.readFileSync(CJ, 'utf8')) : {};
 const A = [], AI = new Map(), use = new Map(), art = q => { if (!AI.has(q)) { AI.set(q, A.length); A.push(q); } return AI.get(q); };
 const walk = (o, p) => { if (typeof o === 'string') { if (o.startsWith('data:image')) use.set(o, [...(use.get(o) || []), p]); } else if (o && typeof o === 'object') for (const k in o) walk(o[k], p ? p + '.' + k : k); }; walk(L, '');
 const inj = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*WATER*/', () => fs.readFileSync(path.join(__dirname, 'water.js'), 'utf8')).replace('/*EDGE*/', () => fs.readFileSync(path.join(__dirname, 'edge.js'), 'utf8')).replace('/*RIDE*/', () => fs.readFileSync(path.join(__dirname, 'ride.js'), 'utf8')).replace('/*LAYOUT*/{}', () => JSON.stringify(L).replace(/"data:image[^"]+"/g, q => 'BLOCK_A[' + art(q.slice(1, -1)) + ']'));
@@ -121,7 +121,7 @@ const F = A.map((q, k) => { const b = Buffer.from(q.slice(q.indexOf(',') + 1), '
   const n = require('crypto').createHash('sha1').update(b).digest('hex').slice(0, 10), when = P.some(p => CORE[p] === undefined) || P.some(p => /^ground\.(water|bed|fall|fallmask)$/.test(p)) ? 'PSAW' : [...'psaw'].map(s => P.some(p => CORE[p].includes(s.toUpperCase())) ? s.toUpperCase() : P.some(p => CORE[p].includes(s)) ? s : '').join('');   // p, s, a, w — весна, лето, осень, зима; про новую картинку ещё не знаем — грузим сразу
   fs.writeFileSync(path.join(dist, 'a', n + '.webp'), b); return [n, Math.ceil(b.length / 1024), when, P[0]]; });
 const sha = t => require('crypto').createHash('sha1').update(t).digest('hex').slice(0, 10), put = (n, t) => { const f = `a/${n}-${sha(t)}.js`; fs.writeFileSync(path.join(dist, f), t); return f; };
-const fCore = put('core', '(a=>{' + small.join('\n') + '})(window.BLOCK_A);\nBLK_GOT(' + Math.ceil(small.join('').length / 1024) + ');'), fIcons = put('icons', 'for (const [g, u] of Object.entries(' + JSON.stringify(icons) + ')) BLK_ICON(g, u);');
+const fCore = put('core', '(a=>{' + small.join('\n') + '})(window.BLOCK_A);\nBLK_GOT(' + Math.ceil(small.join('').length / 1024) + ');'), fIcons = put('icons', GP.file());
 fs.writeFileSync(path.join(dist, 'art.json'), JSON.stringify(F.filter(Boolean)));   // для core.js
 const loader = `{ const F = ${JSON.stringify(F.map(f => f && f.slice(0, 3)))}, S = 'PSAW'[((location.hash.match(/season([1-4])/) || [])[1] || 3) - 1], A = window.BLOCK_A = [], web = /^http/.test(location.protocol);
   let all = ${Math.ceil(small.join('').length / 1024)}, got = 0, left = 2, dead = 0; window.BLK_P = () => Math.min(1, got / all);
