@@ -1,8 +1,9 @@
 // Картинки товаров вместо иконок кодом: правки игры (при замене переедут в index.html как есть) и текст файла icons-*.js.
 // Файл (~1 МБ) приходит уже во время игры; пока его нет — прежние иконки кодом.
-const fs = require('fs'), path = require('path');
-exports.file = () => 'goodsPics(' + JSON.stringify(Object.fromEntries(fs.readdirSync(__dirname).filter(f => /^gm_.*webp$/.test(f)).map(f => [f.slice(3, -5), 'data:image/webp;base64,' + fs.readFileSync(path.join(__dirname, f)).toString('base64')]))) + ');';
+const fs = require('fs'), path = require('path'), UI = require('./uiicons.js');   // UI — картинки улучшений и меню, ключи с «@»
+exports.file = () => 'goodsPics(' + JSON.stringify(Object.fromEntries(fs.readdirSync(__dirname).filter(f => /^gm_.*webp$/.test(f)).map(f => [f.slice(3, -5), 'data:image/webp;base64,' + fs.readFileSync(path.join(__dirname, f)).toString('base64')]).concat(Object.entries(UI.pics())))) + ');';
 exports.patch = rep => {
+  UI.patch(rep);
   // призовые находки: свой ключ — своя картинка (эмодзи у них общий с обычными); без картинки — как обычные
   for (const [k, e, a, b] of [['pumpkin', '🎃', '    ', '    '], ['corn', '🌽', '       ', '       '], ['strawberry', '🍓', ' ', ' '], ['cheese', '🧀', '     ', '     ']]) {
     rep(`  sp_${k}:${a}{ e: '${e}'`, `  sp_${k}:${a}{ e: '${e}🌟'`); rep(`  ${k}:${b}{ e: '${e}', name: '${{ pumpkin: 'Гигантская', corn: 'Королевский', strawberry: 'Золотая', cheese: 'Отборный' }[k]}`, `  ${k}:${b}{ e: '${e}🌟', name: '${{ pumpkin: 'Гигантская', corn: 'Королевский', strawberry: 'Золотая', cheese: 'Отборный' }[k]}`); }
@@ -11,7 +12,7 @@ exports.patch = rep => {
   rep(`function iconCanvas(e) {
   e = ICON_ALIAS[e] || e;
   if (!iconCache[e]) {`, `let iconVer = 0, iconUsed = false;   // iconVer растёт, когда приходят картинки товаров; iconUsed — рисовали ли иконку товара с прошлого сброса (для картинок построек)
-const GOODS_E = new Set(Object.values(GOODS).map(g => ICON_ALIAS[g.e] || g.e));
+const GOODS_E = new Set([...Object.values(GOODS).map(g => ICON_ALIAS[g.e] || g.e), ...Object.values(UI_PIC).flat()]);
 const iconCode = {};   // иконки кодом: в теплице и на клумбах растёт по 6–8 штук, а на картинке товара — уже целая горсть
 function plantIcon(e) {
   if (!iconCode[e]) {`);
@@ -24,14 +25,14 @@ function iconCanvas(e) {
   return iconCache[e] ??= plantIcon(e);
 }
 function goodsPics(pics) {   // зовёт сам файл: готовим по несколько штук, а меняем все разом — без пестроты и лишних перерисовок
-  const q = Object.entries(pics).filter(([g]) => GOODS[g]), got = []; let left = q.length;
+  const q = Object.entries(pics).filter(([g]) => GOODS[g] || UI_PIC[g]), got = []; let left = q.length;
   const done = () => { if (--left) return next();
     for (const [e, c, u] of got) { iconCache[e] = c; iconURLs[e] = u; }
     document.querySelectorAll('img.ic').forEach(i => { const e = ICON_ALIAS[i.alt] || i.alt; if (GOODS_E.has(e)) i.src = iconURL(e); });
     iconVer++; CROP_CACHE.m.clear();
   };
   const next = () => { const x = q.shift(); if (!x) return; const [g, u] = x, im = new Image();
-    im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = im.naturalWidth; c.getContext('2d').drawImage(im, 0, 0); got.push([ICON_ALIAS[GOODS[g].e] || GOODS[g].e, c, u]); setTimeout(done, 0); };
+    im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = im.naturalWidth; c.getContext('2d').drawImage(im, 0, 0); for (const e of UI_PIC[g] || [ICON_ALIAS[GOODS[g].e] || GOODS[g].e]) got.push([e, c, u]); setTimeout(done, 0); };
     im.onerror = done; im.src = u; };
   for (let i = 0; i < 4; i++) next();
 }
