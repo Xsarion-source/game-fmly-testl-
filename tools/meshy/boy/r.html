@@ -1,0 +1,15 @@
+<!doctype html><canvas id=c></canvas><script type=importmap>{"imports":{"three":"../npm/node_modules/three/build/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';
+const W=960,H=1440,R=new T.WebGLRenderer({canvas:document.getElementById('c'),alpha:true,antialias:false,preserveDrawingBuffer:true,premultipliedAlpha:false}); R.setSize(W,H,false); R.setClearColor(0,0); R.outputColorSpace=T.LinearSRGBColorSpace;
+const bin=async f=>new Float32Array(await(await fetch(f)).arrayBuffer()),uv=await bin('uv.bin'),pt=await bin('part.bin'); const G=new T.BufferGeometry(); G.setAttribute('uv',new T.BufferAttribute(uv,2)); G.setAttribute('pt',new T.BufferAttribute(pt,1)); G.setAttribute('position',new T.BufferAttribute(new Float32Array(pt.length*3),3)); G.setAttribute('normal',new T.BufferAttribute(new Float32Array(pt.length*3),3));
+const V=`attribute float pt;varying vec2 u;varying vec3 n;varying float d,p;void main(){u=uv;p=pt;n=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);d=-q.z;gl_Position=projectionMatrix*q;}`;
+const LD=async(f,near)=>{const t=await new T.TextureLoader().loadAsync(f);t.flipY=false;t.colorSpace=T.NoColorSpace;if(near){t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false}else t.anisotropy=8;return t}; const q=new URLSearchParams(location.search).get('t')||'../';
+const tc=await LD(q+'col.png'),ts=await LD(q+'shade.png'),ti=await LD(q+'id.png',1);
+const mk=(f,un)=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...un,qq:{value:ti}},vertexShader:V,fragmentShader:'uniform sampler2D qq;varying vec2 u;varying vec3 n;varying float d,p;'+f.replace('void main(){','void main(){if(p>.5&&p<2.5&&floor(texture2D(qq,u).r*255./20.+.5)<1.5)discard;')});
+const m0=mk(`uniform sampler2D t;void main(){gl_FragColor=vec4(!gl_FrontFacing&&p<2.5?(p<.5?vec3(.95,.66,.55):vec3(.60,.20,.17)):texture2D(t,u).rgb,1.);}`,{t:{value:tc}}),m1=mk(`uniform sampler2D t;void main(){gl_FragColor=vec4(!gl_FrontFacing&&p<2.5?(p<.5?vec3(.95,.66,.55):vec3(.60,.20,.17)):texture2D(t,u).rgb,1.);}`,{t:{value:ts}}),m2=mk(`uniform sampler2D q;void main(){float e=clamp((d-3.8)/2.4,0.,1.)*255.;float c=floor(texture2D(q,u).r*255./20.+.5);if(!gl_FrontFacing&&p<.5)c=1.;gl_FragColor=vec4((c*16.+floor(p+.5))/255.,floor(e)/255.,fract(e),1.);}`,{q:{value:ti}}),m3=mk(`void main(){float l=dot(normalize(n),normalize(vec3(-.42,.50,.76)));gl_FragColor=vec4(vec3(l*.5+.5),1.);}`,{});
+const S=new T.Scene(),M=new T.Mesh(G,m0); M.frustumCulled=false; S.add(M); const hh=1.10,cam=new T.OrthographicCamera(-hh*W/H,hh*W/H,hh,-hh,.1,20);
+window.load=async f=>{const a=await bin(f+'.bin'),k=pt.length*3;G.attributes.position.array.set(a.subarray(0,k));G.attributes.normal.array.set(a.subarray(k));G.attributes.position.needsUpdate=G.attributes.normal.needsUpdate=true};
+window.shot=(yaw,el,m)=>{const a=yaw*Math.PI/180,e=el*Math.PI/180;cam.position.set(Math.sin(a)*Math.cos(e)*5,.95+Math.sin(e)*5,Math.cos(a)*Math.cos(e)*5);cam.lookAt(0,.95,0);M.material=[m0,m1,m2,m3][m];R.render(S,cam);return R.domElement.toDataURL('image/png')};
+window.ready=1;
+</script>

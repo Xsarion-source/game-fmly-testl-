@@ -123,7 +123,7 @@ function camLim() {
   cam.y = Math.min(cam.y, 275 + .578 * (cam.x + 5800 - cw / 2 / zoom) - ch / 2 / zoom);   // слева снизу открытое море: нижний левый угол экрана не заходит за красную черту со схемы
   cam.y = Math.max(topLim(cam.x) + ch / 2 / zoom, cam.y);   // сверху — edge.js
 }
-step = dt => { const x = P.x, y = P.y; updatePlayer(dt); footStep(x, y); stepJobs(dt); };
+step = dt => { const x = P.x, y = P.y; gait(); updatePlayer(path.length && !MAN.run && !(P.work > 0) ? dt * WALK : dt); footStep(x, y); stepJobs(dt); };
 // ---- следы на снегу: зимой, только на чистом снегу — не на дорожках, не в сугробах по их краю, не на грядках и в загонах. Через FT_LIFE секунд следы заметает
 const FEET = [], FT_GAP = .7, FT_LIFE = 45, FT_FADE = 15, FT_MAX = 400, FT_ANG = 32, FT_K = 4, FT_IMG = [];
 let ftLeft = 0, ftSide = 1;
@@ -595,10 +595,14 @@ const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
     const k = cw / dx, p = `translate(${((u0 - x0) * k).toFixed(2)}px,${((v0 - y0) * k).toFixed(2)}px) scale(${(g.s * k).toFixed(5)})`; if (p !== pos) c.style.transform = pos = p; show(true); };
   return { still: () => { if (!LIVE.on() && paint(0)) ctx.drawImage(c, u0, v0, c.width * g.s, c.height * g.s); } };
 })();
-// фермер картинкой: лист из man.json — 8 сторон (rows: 8, снято с объёмной модели, tools/meshy) или 5 и отражение (tools/puppet) × 12 фаз шага и стойка; фаза идёт по пройденному пути, чтобы стопа не скользила; поворот — по одной восьмой за раз
-const MAN = { h: 118, ph: 0, x: null, y: null, d: 1, to: 1, t: 0, im: null };   // h — рост в точках мира
+// фермер картинкой: листы из man.json — 8 сторон (rows: 8, тело снято с объёмной модели, голова и кисти с рисунка: tools/meshy/boy) × 12 фаз и стойка; первый лист — шаг, второй — бег; фаза идёт по пройденному пути, чтобы стопа не скользила; поворот — по одной восьмой за раз
+// близко (до RUN_FROM клеток) — шагом, WALK от обычной скорости; дальше — бегом с обычной скоростью
+const WALK = .5, RUN_FROM = 4;
+function gait() { const e = path[path.length - 1] || null; if (e === MAN.rt) return; MAN.rt = e; let d = 0, x = P.x, y = P.y; for (const [a, b] of path) { d += Math.hypot(a + .5 - x, b + .5 - y); x = a + .5; y = b + .5; } if (path.length) MAN.run = d > RUN_FROM; }
+const MAN = { h: 118, ph: 0, x: null, y: null, d: 1, to: 1, t: 0, im: [], run: false, rt: null };   // h — рост в точках мира
 function man(c) {
-  const q = L.man && Object.values(L.man)[0]; if (!q) return false; let im = MAN.im; if (!im) { im = MAN.im = new Image(); im.onload = () => redraw(); im.src = q.img; warmUp(im); } if (!im.complete || !im.naturalWidth) return false;
+  const Q = L.man && Object.values(L.man); if (!Q || !Q[0]) return false; const pic = i => { let im = MAN.im[i]; if (!im && Q[i]) { im = MAN.im[i] = new Image(); im.onload = () => redraw(); im.src = Q[i].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
+  let im = pic(0), q = Q[0]; if (!im) return false; const r = pic(1); if (r && MAN.run && P.moving) { im = r; q = Q[1]; }
   if (MAN.x !== null) { const u = c.x - MAN.x, v = (c.y - MAN.y) * 2, d = Math.hypot(u, v); if (d > .05 && d < 90) { MAN.ph += d / (q.path * MAN.h); MAN.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; } } MAN.x = c.x; MAN.y = c.y;
   const now = performance.now(); if (MAN.d !== MAN.to && now - MAN.t > 45) { MAN.d = (MAN.d + ((MAN.to - MAN.d + 8) % 8 <= 4 ? 1 : 7)) % 8; MAN.t = now; }
   const n = P.moving ? Math.floor((MAN.ph % 1) * q.n) : q.n, s = MAN.h / q.f, h = MAN.h; if (!P.moving) MAN.ph = 0;

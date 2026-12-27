@@ -1,13 +1,14 @@
 // Лист кадров фермера: 8 сторон × (12 фаз шага + стойка). node tools/hero/render.js <папка> <стороны 0,1,…> — снимает кадры; python3 tools/hero/pack.py <папка> — собирает лист.
+// FIG=640 — крупно (листы поз для Gemini), TURN=0 — голова строго по ходу, без доворота к зрителю, HEAD=0 — без головы (её место и наклон — в info.json, hd).
 // Сторона i смотрит на i*45° (0 — на нас, 2 — вправо, 4 — от нас, 6 — влево). Голова в ракурсах лицом чуть довёрнута к зрителю, как на рисунке.
-const { chromium } = require('playwright'), fs = require('fs'), [out, dirs] = process.argv.slice(2), D = __dirname + '/', FIG = 260, N = 12, PITCH = 16;
+const { chromium } = require('playwright'), fs = require('fs'), [out, dirs] = process.argv.slice(2), D = __dirname + '/', FIG = +process.env.FIG || 260, N = 12, PITCH = 16;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', e => console.log('ERR', String(e).slice(0, 900))); fs.mkdirSync(out, { recursive: true });
   await p.setContent('<canvas id=c></canvas><canvas id=o></canvas>'); await p.addScriptTag({ content: fs.readFileSync(D + 'hero.js', 'utf8') + ';Object.assign(window,{Hero,pose,angles,prepare});' });
   const path = await p.evaluate(([G, FIG]) => { const SS = 3, s = FIG / 1.7 * SS, W = Math.ceil(1.06 * s / SS) * SS, H = Math.ceil(1.9 * s / SS) * SS; window.G = prepare(G); window.h = new Hero(document.getElementById('c'), W, H, s); const o = document.getElementById('o'); o.width = W / SS; o.height = H / SS; window.o = o; return G.path; }, [JSON.parse(fs.readFileSync(D + 'gait.json')), FIG]);
-  for (const d of dirs.split(',').map(Number)) for (let i = 0; i <= N; i++) {
-    const u = await p.evaluate(([d, i, N, PITCH]) => { const a = d > 4 ? d * 45 - 360 : d * 45, ch = Math.abs(a) < 100 ? -a * .36 : 0; h.draw(pose(angles(i < N ? 'walk' : 'idle', i < N ? i / N : 0, G), ch), a, PITCH); const x = o.getContext('2d'); x.clearRect(0, 0, o.width, o.height); x.imageSmoothingQuality = 'high'; x.drawImage(h.cv, 0, 0, o.width, o.height); return o.toDataURL(); }, [d, i, N, PITCH]);
-    fs.writeFileSync(`${out}/${d}_${String(i).padStart(2, '0')}.png`, Buffer.from(u.split(',')[1], 'base64'));
+  const hd = {}; for (const d of dirs.split(',').map(Number)) for (let i = 0; i <= N; i++) {
+    const u = await p.evaluate(([d, i, N, PITCH, TURN, NOHEAD]) => { const a = d > 4 ? d * 45 - 360 : d * 45, ch = Math.abs(a) < 100 ? -a * TURN : 0; const P = pose(angles(i < N ? 'walk' : 'idle', i < N ? i / N : 0, G), ch), m = P.M[2], hc = [0, 1, 2].map(k => -(m[k * 4] * m[12] + m[k * 4 + 1] * m[13] + m[k * 4 + 2] * m[14])), up = [m[1], m[5], m[9]], r = -a * Math.PI / 180, q = PITCH * Math.PI / 180, z = [Math.cos(q) * Math.sin(r), Math.sin(q), Math.cos(q) * Math.cos(r)], X = [Math.cos(r), 0, -Math.sin(r)], Y = [z[1] * X[2] - z[2] * X[1], z[2] * X[0] - z[0] * X[2], z[0] * X[1] - z[1] * X[0]], dt = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2]; if (NOHEAD) P.M[2] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 50, 0, 1]; h.draw(P, a, PITCH); const x = o.getContext('2d'); x.clearRect(0, 0, o.width, o.height); x.imageSmoothingQuality = 'high'; x.drawImage(h.cv, 0, 0, o.width, o.height); const sc = h.scale / (h.W / o.width); return [o.toDataURL(), [o.width / 2 + dt(hc, X) * sc, o.height / 2 - (dt(hc, Y) - .80 * Math.cos(q)) * sc, Math.atan2(dt(up, X), dt(up, Y)) * 180 / Math.PI]]; }, [d, i, N, PITCH, +(process.env.TURN ?? .36), process.env.HEAD === '0']);
+    fs.writeFileSync(`${out}/${d}_${String(i).padStart(2, '0')}.png`, Buffer.from(u[0].split(',')[1], 'base64')); hd[d + '_' + i] = u[1];
   }
-  fs.writeFileSync(`${out}/info.json`, JSON.stringify({ path, FIG, N, PITCH })); console.log('ok', dirs); await b.close();
+  fs.writeFileSync(`${out}/info.json`, JSON.stringify({ path, FIG, N, PITCH, hd })); console.log('ok', dirs); await b.close();
 })();
