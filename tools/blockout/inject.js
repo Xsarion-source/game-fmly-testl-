@@ -62,7 +62,7 @@ for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const k = kind[gi(
 let DECK = null; const PIERA = L.gateArt && L.gateArt['Мостки'], onDeck = (cx, cy) => !!DECK && cy === DECK[2] && cx >= DECK[0] && cx <= DECK[1];
 const deckUp = (x, y) => DECK && y > DECK[2] * MS - .01 && y < (DECK[2] + 1) * MS && x > DECK[0] * MS && x < (DECK[1] + 1) * MS ? PIERA.lift * sm01((x - DECK[0] * MS) / 1.3) : 0;
 if (L.wild) L.wild = L.wild.filter(([, x, y]) => wet(x, y) < -.7);   // в воде деревья не растут
-for (const [, x, y] of L.wild || []) { const X = Math.floor(x * MS), Y = Math.floor(y * MS); if (inG(X, Y)) blk[gi(X, Y)] = 1; }   // ствол дерева окружения не обходят насквозь
+for (const [, x, y, w] of L.wild || []) { if (w?.u) continue; const X = Math.floor(x * MS), Y = Math.floor(y * MS); if (inG(X, Y)) blk[gi(X, Y)] = 1; }   // ствол дерева окружения не обходят насквозь
 // блоки на дорожках не стоят; вокруг пустого места — мир: ходить можно по всей сетке, кроме блоков и воды
 // ходьба — по крупным клеткам карты (MS×MS мелких): клетка занята, если занята любая мелкая в ней
 const CX0 = Math.floor(X0 / MS), CY0 = Math.floor(Y0 / MS), CW = Math.ceil(GW / MS), CH = Math.ceil(GH / MS), cbl = new Uint8Array(CW * CH), ckind = new Uint8Array(CW * CH);
@@ -74,7 +74,7 @@ const PK = 'blockout-paths', edits = (() => { if (GAME) return {}; try { return 
 /*GAME1*/
 function world(all) {
   penFit(all);   // all — всё построено (по нему раз и навсегда выбираются места, где стоят люди)
-  kind.set(KS); blk.set(BS); boxes.length = flats.length = smalls.length = gates.length = 0; DECK = PIERA && gStage(PIERA).deck;
+  kind.set(KS); blk.set(BS); for (const t of L.wild || []) if (t[3]?.u && !treeGone(t)) { const X = Math.floor(t[1] * MS), Y = Math.floor(t[2] * MS); if (inG(X, Y)) blk[gi(X, Y)] = 1; }   boxes.length = flats.length = smalls.length = gates.length = 0; DECK = PIERA && gStage(PIERA).deck;
   const lay = (x, y) => { if (inG(x, y)) blk[gi(x, y)] = 1; };
   for (const k of L.cells) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && !kind[gi(x, y)] && (all || pathOn(x, y))) kind[gi(x, y)] = 1; }
   baseKind.set(kind); for (const key in edits) { const [x, y] = key.split(',').map(Number); if (inG(x, y)) kind[gi(x, y)] = edits[key]; }
@@ -522,7 +522,7 @@ function drawFlat(it) {
 // деревья окружения поодиночке: L.wild — [вид, x, y], картинки L.wildArt
 // сезон — текущий в игре или ссылкой #season1…4 (весна, лето, осень, зима); соседние клёны осенью разных расцветок
 const wildOf = () => { if (!L.wild || TOP) return []; const s = ['p', '', 'a', 'w'][(hashN('season', 0) || ['spring', 'summer', 'autumn', 'winter'].indexOf(season().id) + 1) - 1] || ''; let m = 0;
-  return L.wild.flatMap(([k, mx, my]) => { const X = mx * MS, Y = my * MS, v = k === 'maple' && s === 'a' ? k + 'a' + ['', 2, 3, 1, 4][m++ % 5] : k + s, a = L.wildArt[v] || L.wildArt[k], box = [X - .5, Y - .5, X + .5, Y + .5, 1];
+  return L.wild.filter(t => !treeGone(t)).flatMap(([k, mx, my]) => { const X = mx * MS, Y = my * MS, v = k === 'maple' && s === 'a' ? k + 'a' + ['', 2, 3, 1, 4][m++ % 5] : k + s, a = L.wildArt[v] || L.wildArt[k], box = [X - .5, Y - .5, X + .5, Y + .5, 1];
     return a === L.wildArt[k] ? treeAt(a, X, Y, box) : [...treeAt(L.wildArt[k], X, Y, box).slice(0, 1), ...treeAt(a, X, Y, box)]; }); };
 // мосты дорожек и дороги: нулевой слой — на земле, первый (передние перила) — в общей очереди с людьми
 const bridgeImg = (b, i) => { const A = L.bridgeArt[b[3] - b[1] > MS ? 1 : 0]; if (!A.el) A.el = A.imgs.map(u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }); const im = A.el[i], my = (b[1] + b[3]) / 2, q = iso((riverC(my / MS)[0] + .03) * MS, my), s = MS * 32 / A.cell; if (im.naturalWidth) dimg(im, q.x - A.c[0] * s, q.y - A.c[1] * s, im.naturalWidth * s, im.naturalHeight * s); };
@@ -572,7 +572,7 @@ const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
 })();
 // дым из труб, пока цех работает: у каждой трубы свой маленький холст поверх карты (как у лодки), карту ради него не перерисовываем; 12 раз в секунду, только на экране
 const SMOKE = !TOP && L.smoke && (() => {
-  const W = 120, H = 170, Q = 1.5, N = 5, on = { 'Кухня': () => kitBusy(), 'Ткацкая': () => weaveBusy(), 'Пресс (соки)': () => pressBusy(), 'Молочный дом': () => S.up.dairy > 0 && prodQ('dairy') > 0, 'Дом': () => S.up.bakery > 0 && bakeBusy() };
+  const W = 120, H = 170, Q = 1.5, N = 5, on = { 'Кухня': () => kitBusy(), 'Ткацкая': () => weaveBusy(), 'Пресс (соки)': () => pressBusy(), 'Молочный дом': () => S.up.dairy > 0 && prodQ('dairy') > 0, 'Пекарня': () => S.up.bakery > 0 && bakeBusy() };
   const puff = document.createElement('canvas'); puff.width = puff.height = 96; { const g = puff.getContext('2d'), b = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, S3 = [[36, 54, 22], [58, 58, 20], [50, 36, 22], [66, 42, 15]];   // клуб: холодная тень снизу справа, светлый верх
     for (const [x, y, r] of S3) b(x + 3, y + 4, r, '#b9c3cc'); for (const [x, y, r] of S3) b(x, y, r, '#e9eef1'); for (const [x, y, r] of S3) b(x - 4, y - 5, r * .62, '#fbfdfd'); }
   const T = Object.keys(L.smoke).map(n => ({ n, it: L.items.find(i => i.n === n), k: 0 })).filter(o => o.it), still = /still/.test(location.hash); let last = 0;

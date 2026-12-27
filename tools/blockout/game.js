@@ -6,7 +6,7 @@ const fairSeen = () => fairUnlocked() || !!S.trophies?.length, nNum = it => +(it
 const ZN = Object.fromEntries(L.zones.map(z => [z.n, z.fin])), zoneItem = it => { const [x, y] = mid(R(it)); return FUTURE.find(Z => Z.rect && x > Z.rect[0] && x < Z.rect[2] && y > Z.rect[1] && y < Z.rect[3]); };
 // блок карты → улучшение, которым его строят; on — построен ли
 const KEYOF = { 'Коровник': 'barn', 'Кормоцех': 'feedmill', 'Мельница': 'mill', 'Курятник': 'coop', 'Теплица 1': 'greenhouse', 'Теплица 2': 'greenhouse', 'Молочный дом': 'dairy', 'Склад': 'store', 'Свинарник': 'sty', 'Винодельня': 'winery', 'Кухня': 'kitchen', 'Ткацкая': 'weave',
-  'Пресс (соки)': 'press', 'Букеты': 'floral', 'Вокзал': 'station', 'Гараж': 'east', 'Овчарня': 'fold', 'Зал': 'resto', 'Сезонная лавка': 'seasonstand', 'Ульи: 2 столбца × 4': 'hive', 'Рекламный щит': 'ads', 'Бак удобрений': 'fert', 'Лавка': 'sign', 'Дом': 'house' };
+  'Пресс (соки)': 'press', 'Букеты': 'floral', 'Вокзал': 'station', 'Гараж': 'east', 'Овчарня': 'fold', 'Зал': 'resto', 'Сезонная лавка': 'seasonstand', 'Ульи: 2 столбца × 4': 'hive', 'Рекламный щит': 'ads', 'Бак удобрений': 'fert', 'Лавка': 'sign', 'Дом': 'house', 'Пекарня': 'bakery' };
 const LVL = { 'Теплица 2': 3, 'Пристройка': 3, 'Клумба у дома': 1, 'Будка': 2, 'Колодец': 3, 'Качели': 4, 'Клумба с гирляндой': 5, 'Скамейка 1': 1, 'Скамейка 2': 3 };
 const COZYN = ['Клумба у дома', 'Будка', 'Колодец', 'Качели', 'Клумба с гирляндой'], NEVER = ['Коптильня', 'Гостевой домик', 'Котёл'], GRP = { cow: 'barn', hen: 'coop', pig: 'sty', fold: 'fold', st: 'station', gar: 'east', rs: 'resto' };
 function on(it) {
@@ -19,6 +19,9 @@ function on(it) {
   if (KEYOF[n]) return UPG(KEYOF[n]) >= (LVL[n] || 1); if (GRP[it.g]) return UPG(GRP[it.g]) >= (LVL[n] || 1);
   return true;
 }
+// дерево на месте стройки растёт, пока участок не расчищен; под построенным домом его нет в любом случае
+const CLEARZ = { 'Под мельницу': 1, 'Под сыроварню': 2 };
+function treeGone([, x, y, w]) { if (!w?.u) return false; if (MAXV) return true; const c = CLEARZ[w.u], it = c ? null : itemOf(w.u); if (c ? UPG('clear') >= c : it && on(it)) return true; return L.items.some(i => { if (i.t !== 'b' || !on(i)) return false; const r = BG(R(i)); return x > r[0] - .5 && x < r[2] + .5 && y > r[1] - .5 && y < r[3] + .5; }); }
 // дорожки: от большой дороги по клеткам карты кратчайшим путём к каждому построенному месту; широкие остаются широкими
 const PC = new Set(L.cells.map(k => k.split(',').map(v => Math.floor(v / MS)).join())), nb4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 let PSET = PC; const pathOn = (x, y) => PSET.has(Math.floor(x / MS) + ',' + Math.floor(y / MS));
@@ -138,7 +141,7 @@ function folk(list, who) {   // who: true — все, 'back' — кто за р�
 const gameStill = () => [];   // награды-украшения (S.decor) на новой карте пока не показываем — решение пользователя 27.12; в сохранении они целы
 // земля: где можно строить (пунктир и замок), закрытые зоны (верёвка и табличка), плед пикника, отметка цели
 const planOf = () => items.filter(it => { const k = KEYOF[it.n]; return k && !on(it) && it.n !== 'Зал' && it.n !== 'Вокзал' && it.n !== 'Гараж' && (k !== 'hive' || groveZ()) && (!zoneItem(it) || zoneOpen(zoneItem(it))); });
-const planKey = it => it.n === 'Мельница' && UPG('clear') < 1 || it.n === 'Молочный дом' && UPG('clear') < 2 ? 'clear' : KEYOF[it.n];
+const planKey = it => it.n === 'Мельница' && UPG('clear') < 1 || (it.n === 'Молочный дом' || it.n === 'Пекарня') && UPG('clear') < 2 ? 'clear' : KEYOF[it.n];
 const dash = (r, fill, w = 2) => { ctx.setLineDash([9, 8]); poly([iso(r[0], r[1]), iso(r[2], r[1]), iso(r[2], r[3]), iso(r[0], r[3])], fill); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = w; ctx.stroke(); ctx.setLineDash([]); };
 function drawPlans() {
   if (MAXV) return;
@@ -161,7 +164,7 @@ function bars() {   // [x, y, доля, цвет]
   S.trees.forEach((v, i) => { if (!v.kind || treeReady(v) || !treeOpen(i)) return; const c = iso(TREEC[i].cx, TREEC[i].cy); if (v.grow < 1) o.push([c.x, c.y + 12, v.grow, '#9be15d']); else if (treeSeason(v.kind) || v.fruit > 0) o.push([c.x, c.y + 12, v.fruit, '#ffb35c']); });
   for (const k in PROD) { const st = S.prod[k]; if (!S.up[k] || !prodQ(k)) continue; const c = iso(PROD[k].spot.x, PROD[k].spot.y); if (PROD[k].multi) kOf().forEach((b, i) => { if (b.cur) o.push([c.x, c.y - 14 + i * 11, Math.min(1, b.cur.t / DAIRY[b.cur.r].time), '#ffd34d']); });
     else o.push([c.x, c.y - 14, st.q ? st.t / PROD[k].time : st.s?.q ? st.s.t / SUGAR.time : st.o?.q ? st.o.t / OIL.time : 0, '#ffd34d']); }
-  if (S.up.bakery) S.bake.ov.forEach((b, i) => { if (b) { const c = iso(BAKE_SPOT.x, BAKE_SPOT.y); o.push([c.x, c.y - 14 + i * 11, Math.min(1, b.t / BAKE[b.r].time), '#ffd34d']); } });
+  if (S.up.bakery) S.bake.ov.forEach((b, i) => { if (b) { const c = iso(BAKE_SPOT.x, BAKE_SPOT.y); o.push([c.x, c.y + 26 + i * 11, Math.min(1, b.t / BAKE[b.r].time), '#ffd34d']); } });
   [0, 1].forEach(k => { const a = S.gh.slice(k * 6, k * 6 + 6).filter(p => p.crop && p.prog < 1); if (!a.length) return; const c = iso(GH_SLOTS[k * 6].x, GH_SLOTS[k * 6].y); o.push([c.x, c.y - 14, Math.max(...a.map(p => p.prog)), '#9be15d']); });
   return o;
 }
@@ -171,7 +174,7 @@ const said = f => { CAP = []; try { f(); return CAP; } finally { CAP = null; } }
 function bubbles() {   // [x, y, текст, готово ли]
   const o = [], put = (n, t, ok, dz = 0) => { const q = topPt(n, dz); o.push([q.x, q.y, t, ok]); };
   for (const [f, n] of [[drawCoopBubble, 'Курятник'], [drawBarnBubble, 'Коровник'], [drawFoldBubble, 'Овчарня'], [drawStyBubble, 'Свинарник'], [drawRestoBubble, 'Зал']]) for (const [t, ok] of said(f)) put(n, t, ok);
-  if (S.up.bakery) { const n = bakeOut(); if (n) put('Дом', first(S.bake.out) + n, true); else if (!bakeBusy() && !S.night && bakeHave(S.bake.sel) > 0) put('Дом', GOODS[S.bake.sel].e + '?', false); }
+  if (S.up.bakery) { const n = bakeOut(); if (n) put('Пекарня', first(S.bake.out) + n, true); else if (!bakeBusy() && !S.night && bakeHave(S.bake.sel) > 0) put('Пекарня', GOODS[S.bake.sel].e + '?', false); }
   for (const [k, n, cnt] of [['hive', 'Ульи', () => hiveOut()], ['kitchen', 'Кухня', () => kitOut()], ['winery', 'Винодельня', () => wineOut()], ['weave', 'Ткацкая', () => weaveOut()], ['floral', 'Букеты', () => floralOut()], ['press', 'Пресс', () => pressOut()]]) if (S.up[k] && cnt()) put(n, (k === 'hive' ? S.hive.comb ? GOODS.comb.e : GOODS.honey.e : first(S[k].out)) + cnt(), true);
   { const c = iso(...mid(R(itemOf('Почтовый ящик')))); if (S.tut?.inbox?.length) o.push([c.x, c.y - 100, '💌', true]); else if (S.order && (!S.order.seen || orderReady())) o.push([c.x, c.y - 100, orderReady() ? '📦✔' : '✉️', orderReady()]); }
   for (const k in PROD) if (S.up[k]) { const n = k === 'mill' ? 'Мельница' : 'Молочный дом'; if (prodOut(k)) put(n, prodOutE(k) + prodOut(k), true); else if (!prodQ(k) && !S.night) put(n, GOODS[PROD[k].in].e + '?', false); }
@@ -222,7 +225,7 @@ const spotOf = (n, dx = 0, o) => { const r = BG(R(itemOf(n))); return spotAt((r[
   Object.assign(STALL2, { x: s[0] * MS, y: s[1] * MS }); Object.assign(SEASON_SPOT, spotOf('Сезонная лавка', 0, { share: true })); }
 { const b1 = R(itemOf('Скамейка 1')), b2 = R(itemOf('Скамейка 2')); [[b1, .28], [b1, .74], [b2, .2], [b2, .52], [b2, .84]].forEach(([b, u], i) => Object.assign(BENCHES[i], { x: b[0] + (b[2] - b[0]) * u - .5, y: b[3] - .75 })); }
 Object.assign(HOME, spotOf('Дом', .3)); Object.assign(REST.idle, HOME); STATIONS.field.idle = spotAt(3.5, 3.6);
-for (const [o, n, dx, k] of [[BAKE_SPOT, 'Дом', 1.6, 'bakery'], [COOP_SPOT, 'Курятник', 0, 'coop'], [BARN_SPOT, 'Коровник', 0, 'barn'], [FM_SPOT, 'Кормоцех', 0], [PRESS_SPOT, 'Пресс', 0, 'press'], [FLORAL_SPOT, 'Букеты', 0, 'floral'], [KITCHEN_SPOT, 'Кухня', 0, 'kitchen'], [WINE_SPOT, 'Винодельня', 0, 'winery'], [WEAVE_SPOT, 'Ткацкая', 0, 'weave'], [STY_SPOT, 'Загон свиней', 0, 'pigs'], [FOLD_SPOT, 'Загон овец', 0, 'sheep'], [HIVE_SPOT, 'Ульи', 0, 'hive'], [RESTO_SPOT, 'Веранда', 0]]) {
+for (const [o, n, dx, k] of [[BAKE_SPOT, 'Пекарня', 0, 'bakery'], [COOP_SPOT, 'Курятник', 0, 'coop'], [BARN_SPOT, 'Коровник', 0, 'barn'], [FM_SPOT, 'Кормоцех', 0], [PRESS_SPOT, 'Пресс', 0, 'press'], [FLORAL_SPOT, 'Букеты', 0, 'floral'], [KITCHEN_SPOT, 'Кухня', 0, 'kitchen'], [WINE_SPOT, 'Винодельня', 0, 'winery'], [WEAVE_SPOT, 'Ткацкая', 0, 'weave'], [STY_SPOT, 'Загон свиней', 0, 'pigs'], [FOLD_SPOT, 'Загон овец', 0, 'sheep'], [HIVE_SPOT, 'Ульи', 0, 'hive'], [RESTO_SPOT, 'Веранда', 0]]) {
   const f = k === 'coop' ? spotAt(6.5, 10.5) : k === 'barn' ? spotAt(11, 3.6) : spotOf(n, dx); Object.assign(o, f); if (k) STATIONS[k].idle = { ...f }; }
 { const m = spotOf('Мельница'), d = spotOf('Молочный дом'); Object.defineProperty(PROD.mill, 'spot', { value: m }); Object.defineProperty(PROD.dairy, 'spot', { get: () => d }); STATIONS.mill.idle = { ...m }; STATIONS.dairy.idle = { ...d }; }
 [0, 1].forEach(k => { const g = spotOf('Теплица ' + (k + 1)); Object.assign(k ? GH2_IDLE : GH_IDLE, g); if (!k) STATIONS.gh.idle = { ...g }; for (let i = 0; i < 6; i++) Object.assign(GH_SLOTS[k * 6 + i], { x: g.x + i * .01, y: g.y }); });   // шесть грядок внутри: дело у двери, место у каждой своё
@@ -301,8 +304,8 @@ updateTrain = dt => {
 if (MAXV) { updateTruck = truckGo; updateTrain = trainGo; }
 // улучшения: значок над своим местом новой карты
 const pt = (n, h) => { const [x, y] = mid(R(itemOf(n))); return { x, y, h }; };
-const GAT = { house: 'Дом', east: 'Гараж', winery: 'Винодельня', weave: 'Ткацкая', kitchen: 'Кухня', store: 'Склад', fold: 'Овчарня', resto: 'Зал', station: 'Вокзал', sty: 'Свинарник', hive: 'Ульи', floral: 'Букеты', press: 'Пресс', bakery: 'Дом', coop: 'Курятник', feedmill: 'Кормоцех', barn: 'Коровник', mill: 'Мельница', dairy: 'Молочный дом', sign: 'Лавка' };
-for (const g of BADGE_GROUPS) { const n = GAT[g.keys[0]]; if (n) g.at = () => { const q = topPt(n, 46); return { x: q.x + (g.keys[0] === 'bakery' ? 60 : g.keys[0] === 'house' ? -30 : 0), y: q.y }; }; }
+const GAT = { house: 'Дом', east: 'Гараж', winery: 'Винодельня', weave: 'Ткацкая', kitchen: 'Кухня', store: 'Склад', fold: 'Овчарня', resto: 'Зал', station: 'Вокзал', sty: 'Свинарник', hive: 'Ульи', floral: 'Букеты', press: 'Пресс', bakery: 'Пекарня', coop: 'Курятник', feedmill: 'Кормоцех', barn: 'Коровник', mill: 'Мельница', dairy: 'Молочный дом', sign: 'Лавка' };
+for (const g of BADGE_GROUPS) { const n = GAT[g.keys[0]]; if (n) g.at = () => { const q = topPt(n, 46); return { x: q.x + (g.keys[0] === 'house' ? -30 : 0), y: q.y }; }; }
 upSpot = key => { const l = S.up[key], g = BADGE_GROUPS.find(q => q.keys.includes(key)), nx = (a, n) => { const s = a[Math.min(n, a.length - 1)]; return { x: s.x, y: s.y, h: 40 }; };
   if (key === 'land') return nx(PLOT_SLOTS, S.plots.length); if (key === 'far') return nx(PLOT_SLOTS, MAX_PLOTS + 6 * l); if (key === 'orchard') return { x: TREEC[l * 2 % 20].cx, y: TREEC[l * 2 % 20].cy, h: 150 }; if (key === 'grove') return groveZ() ? nx(FL_SLOTS, FL_OPEN[l]) : { x: FUTURE.find(Z => Z.key === 'grove').sign[0], y: FUTURE.find(Z => Z.key === 'grove').sign[1], h: 120 };
   if (key === 'greenhouse') return pt('Теплица ' + (l >= 3 || l === 2 ? 2 : 1), l ? 260 : 50); if (key === 'clear') return pt(l ? 'Молочный дом' : 'Мельница', 60); if (key === 'store') return pt('Склад', l ? 260 : 60); if (key === 'fert') return pt('Бак удобрений', 120); if (key === 'ads') return pt('Рекламный щит', l ? 280 : 60);
@@ -331,9 +334,9 @@ function tapHouse(k) {   // теплица: спелое — собрать вс
   if (!ripe.length && !ghPick()) { toast(GH_WRONG()); return; } go.filter(free).forEach(tapGh);
 }
 function tapItem(it) {   // тап по блоку карты; false — это просто украшение, под ним земля
-  const n = it.n, S1 = S.night; if (n === 'Дом') { if (S1) openUpPlace('house'); else if (S.up.bakery) tapBakery(); else toast('🏠 Дом фермера — улучшить можно ночью'); return true; } if (n === 'Лавка') { S1 ? openUpPlace('sign') : tapStall(); return true; } if (n === 'Сезонная лавка') { openStall(); return true; } if (n === 'Почтовый ящик') { openMail(); return true; }
+  const n = it.n, S1 = S.night; if (n === 'Дом') { if (S1) openUpPlace('house'); else toast('🏠 Дом фермера — улучшить можно ночью'); return true; } if (n === 'Лавка') { S1 ? openUpPlace('sign') : tapStall(); return true; } if (n === 'Сезонная лавка') { openStall(); return true; } if (n === 'Почтовый ящик') { openMail(); return true; }
   if (n === 'Доска почёта' || n === 'арка ярмарки' || it.g === 'fair') { fairOn() && it.g === 'fair' ? goFair() : fairLockedToast() || openTrophies(); return true; } if (n === 'Рекламный щит') { S1 ? openUpgrade('ads') : toast(`📣 Реклама ур. ${S.up.ads} — приводит покупателей. Улучшить можно ночью`); return true; } if (n === 'Бак удобрений') { S1 ? openUpgrade('fert') : toast('🧪 Удобрения — урожай растёт быстрее. Улучшить можно ночью'); return true; }
-  const F = { 'Склад': openStore, 'Мельница': () => openProd('mill'), 'Молочный дом': () => openProd('dairy'), 'Кормоцех': tapFeedMill, 'Винодельня': openWinery, 'Кухня': openKitchen, 'Ткацкая': openWeave, 'Букеты': openFloral, 'Пресс (соки)': openPress, 'Вокзал': openStation }; if (F[n]) { F[n](); return true; }
+  const F = { 'Склад': openStore, 'Пекарня': tapBakery, 'Мельница': () => openProd('mill'), 'Молочный дом': () => openProd('dairy'), 'Кормоцех': tapFeedMill, 'Винодельня': openWinery, 'Кухня': openKitchen, 'Ткацкая': openWeave, 'Букеты': openFloral, 'Пресс (соки)': openPress, 'Вокзал': openStation }; if (F[n]) { F[n](); return true; }
   if (n.startsWith('Теплица')) { tapHouse(+n.slice(-1) - 1); return true; } if (n.startsWith('Ульи')) { if (S1 && upAvail('hive')) openUpgrade('hive'); else if (hiveOut()) setTasks([{ ...HIVE_SPOT, fn: collectHive }]); else collectHive(); return true; } if (it.g === 'pier') { pierTap(); return true; }
   if (it.g === 'hen' && n !== 'Клумба с гирляндой') { tapCoop(); return true; } if (it.g === 'cow') { tapBarn(); return true; } if (it.g === 'pig') { tapSty(); return true; } if (it.g === 'fold') { tapFold(); return true; } if (it.g === 'st') { openStation(); return true; } if (it.g === 'gar' || it.g === 'bf') { openBigField(); return true; } if (it.g === 'rs') { tapResto(); return true; }
   return false;
