@@ -18,6 +18,9 @@ def rodr(v): return v*c+np.cross(K,v)*s*sg+K*((v@K)[:,None])*(1-c)
 Q2=rodr(v)+E; n=np.where(lft[:,None],N*FL,N); n2=rodr(n); on=A_>.3; P[on]=np.where(lft[:,None],Q2*FL,Q2)[on]; N[on]=np.where(lft[:,None],n2*FL,n2)[on]
 # ступни: носками почти вперёд
 FY=15.; ft=ss(.33,.13,P[:,1])*(P[:,1]<.36); side=np.sign(P[:,0]); px=np.where(side>0,J['LeftFoot'][0],J['RightFoot'][0]); pz=J['LeftFoot'][2]; a=-np.radians(FY)*ft*side; dx,dz=P[:,0]-px,P[:,2]-pz; P[:,0],P[:,2]=px+dx*np.cos(a)+dz*np.sin(a),pz-dx*np.sin(a)+dz*np.cos(a); N[:,0],N[:,2]=N[:,0]*np.cos(a)+N[:,2]*np.sin(a),-N[:,0]*np.sin(a)+N[:,2]*np.cos(a)
+CF=float(next((a[5:] for a in sys.argv if a.startswith('CUFF=')),'0'))   # подворот штанины (девочка): чуть шире самой штанины
+for sd_ in(-1,1) if CF else ():
+    q_=(np.sign(P[:,0])==sd_)&(P[:,1]>.17)&(P[:,1]<.34)&(A_<.3); r_=P[q_][:,[0,2]]-P[q_][:,[0,2]].mean(0); r_/=np.maximum(np.linalg.norm(r_,axis=1,keepdims=True),1e-6); b_=ss(.185,.205,P[q_,1])*ss(.325,.298,P[q_,1]); P[np.ix_(q_,[0,2])]+=r_*(CF*b_)[:,None]
 th=W[:,I['RightHandThumb1']]>.5; hn=W[:,I['RightHand']]>.5; pn=W[:,I['RightHandMiddle1']]>.5; print('большой палец от кисти (x наружу −, z вперёд +):',(P[th].mean(0)-P[pn|hn].mean(0)).round(3))
 Z=np.diag([-1,1,1,1.]); mir=lambda m:Z@m@Z
 def orth(m): m=m.copy(); u,_,v=np.linalg.svd(m[:3,:3]); m[:3,:3]=u@v; return m

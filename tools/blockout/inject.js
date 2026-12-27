@@ -547,10 +547,12 @@ const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
 // близко (до RUN_FROM клеток) — шагом, WALK от обычной скорости; дальше — бегом с обычной скоростью
 const WALK = .5, RUN_FROM = 4;
 function gait() { const e = path[path.length - 1] || null; if (e === MAN.rt) return; MAN.rt = e; let d = 0, x = P.x, y = P.y; for (const [a, b] of path) { d += Math.hypot(a + .5 - x, b + .5 - y); x = a + .5; y = b + .5; } if (path.length) MAN.run = d > RUN_FROM; }
-const MAN = { h: 118, ph: 0, x: null, y: null, d: 1, to: 1, t: 0, im: [], run: false, rt: null };   // h — рост в точках мира
+const MAN = { h: 118, ph: 0, x: null, y: null, d: 1, to: 1, t: 0, im: {}, run: false, rt: null };   // h — рост в точках мира
+if (!GAME && /girl/.test(location.hash)) S.farmer.girl = true;   // болванка: #girl — сразу фермерша; в игре выбирают в профиле: «Мальчик / Девочка»
 function man(c) {
-  const Q = L.man && Object.values(L.man); if (!Q || !Q[0]) return false; const pic = i => { let im = MAN.im[i]; if (!im && Q[i]) { im = MAN.im[i] = new Image(); im.onload = () => redraw(); im.src = Q[i].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
-  let im = pic(0), q = Q[0]; if (!im) return false; const r = pic(1); if (r && MAN.run && P.moving) { im = r; q = Q[1]; }
+  const Q = L.man || {}, pic = k => { let im = MAN.im[k]; if (!im && Q[k]) { im = MAN.im[k] = new Image(); im.onload = () => redraw(); im.src = Q[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
+  let who = S.farmer.girl ? 'girl' : 'boy', im = pic(who); if (!im && (im = MAN.im[MAN.who]) && im.naturalWidth) who = MAN.who; if (!im || !im.naturalWidth) return false; MAN.who = who;   // пока новая картинка едет — прежний фермер
+  let q = Q[who]; const r = pic(who + 'run'); if (r && MAN.run && P.moving) { im = r; q = Q[who + 'run']; }
   if (MAN.x !== null) { const u = c.x - MAN.x, v = (c.y - MAN.y) * 2, d = Math.hypot(u, v); if (d > .05 && d < 90) { MAN.ph += d / (q.path * MAN.h); MAN.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; } } MAN.x = c.x; MAN.y = c.y;
   const now = performance.now(); if (MAN.d !== MAN.to && now - MAN.t > 45) { MAN.d = (MAN.d + ((MAN.to - MAN.d + 8) % 8 <= 4 ? 1 : 7)) % 8; MAN.t = now; }
   const n = P.moving ? Math.floor((MAN.ph % 1) * q.n) : q.n; if (!P.moving) MAN.ph = 0;
@@ -558,7 +560,7 @@ function man(c) {
 }
 // за прилавком: стоит лицом к покупателям (вниз-влево, сторона 7) в точке c, которую даёт лавка
 function manStand(c, d) {
-  const q = L.man && Object.values(L.man)[0], im = MAN.im[0]; if (!q || !im || !im.complete || !im.naturalWidth) return false;
+  const w = S.farmer.girl ? 'girl' : 'boy', k = MAN.im[w]?.naturalWidth ? w : MAN.who, q = L.man?.[k], im = MAN.im[k]; if (!q || !im || !im.complete || !im.naturalWidth) return false;
   const p = iso(P.x, P.y); MAN.x = p.x; MAN.y = p.y; MAN.d = MAN.to = d; MAN.ph = 0; manDraw(im, q, q.n, c); return true;
 }
 function manDraw(im, q, n, c) {
