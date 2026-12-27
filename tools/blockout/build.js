@@ -62,6 +62,10 @@ L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bal
 // берег (cut_shore.py): мостки — короткие и длинные (#pier1, #pier2), лодка; box — занятое место в клетках движка, deck — по каким крупным клеткам ходят (x от, x до, y), lift — высота настила
 { const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'shore.json'))), g = (n, at, box) => ({ ...G[n], ...PROP(n), at, box });
   Object.assign(L.gateArt, { 'Мостки': { key: 'pier', e: 0, stages: [{ ...g('pier1', [50.4, 72.2], [40, 70, 51, 72]), deck: [20, 23, 35] }, { ...g('pier2', [54.4, 72.2], [40, 70, 55, 72]), deck: [20, 25, 35] }], lift: 46 }, 'Лодка': { e: 0, stages: [{ ...g('boat', [45.6, 75], [45.6, 73, 50.6, 75]), film: b64('p_boat_film.webp') }] } }); }
+// коптильня и гостевой домик (cut_smoke.py), котёл перед коптильней: #pot1 — вода, не горит, #pot2 — огонь (по умолчанию); стоит на клетке дорожки
+{ const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'smoke.json'))), pot = n => ({ ...G[n], ...PROP(n), box: [24, 58, 26, 60] }), H3 = (n, w, h) => ({ ...PROP(n), ax: G[n].a[0] / w, ay: G[n].a[1] / h, span: 192 / G[n].s / w, ratio: h / w });   // H3 — дом в три клетки по фасаду; w, h — размер картинки
+  L.sprites['Коптильня'] = H3('smokehouse', 1031, 874); L.sprites['Гостевой домик'] = H3('guesthouse', 1236, 1101);
+  L.gateArt['Котёл'] = { key: 'pot', e: 0, z: 85.99, at: [25, 59], stages: [pot('pot1'), pot('pot2')] }; L.items.push({ n: 'Котёл', t: 'd', fin: [12, 29, 13, 30] }); }
 // лавка (cut_stall.py): 6 стадий в общих координатах 1000×1000, полки — углы «передний левый, передний правый, задний правый» верхней и нижней полки; лотки, товар, продавца и надпись ставит inject.js
 L.stall = { n: 'Лавка', stages: [1, 2, 3, 4, 5, 6].map(i => ({ img: b64('s_stall' + i + '.webp'), sh: b64('s_stall' + i + '_sh.webp') })), tray: b64('s_tray.webp'), K: .31, base: [480, 928], sh: [[178.5, 602, 541, 781, 605.5, 746.5], [117.5, 677, 480, 857.5, 543.5, 825]],
   sign: [[416, 358, 58], [408, 302, 44], [514, 226, 44], [514, 222, 44], [514, 222, 44], [514, 222, 44]] };

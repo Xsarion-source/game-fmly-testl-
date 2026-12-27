@@ -578,7 +578,7 @@ function drawSmall(it) {
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
 }
 // ворота фермы, арка ярмарки, флажки: картинка по середине между столбами, надпись на доске ставим сами
-const gateOf = it => { const A = L.gateArt[it.n], g = gStage(A), [x, y] = g.at || A.at, hx = g.half * 2, B = g.box; return { z: B ? (B[0] + B[1] + B[2] + B[3]) / 2 : x + y + 1, r: B || [x - hx - .45, y - .25, x + hx + .45, y + .25], f: g.film ? BOAT.still : () => {
+const gateOf = it => { const A = L.gateArt[it.n], g = gStage(A), [x, y] = g.at || A.at, hx = g.half * 2, B = g.box; return { z: A.z ?? (B ? (B[0] + B[1] + B[2] + B[3]) / 2 : x + y + 1), r: B || [x - hx - .45, y - .25, x + hx + .45, y + .25], f: g.film ? BOAT.still : () => {
   if (!g.el) { g.el = new Image(); g.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; g.el.src = g.img; warmUp(g.el); } if (!g.el.naturalWidth) return;
   const e = A.e ?? .45, q = iso(x + e, y + e), X = v => q.x + (v - g.a[0]) * g.s, Y = v => q.y + (v - g.a[1]) * g.s; dimg(g.el, X(0), Y(0), g.el.naturalWidth * g.s, g.el.naturalHeight * g.s);
   if (g.sign && A.text) { const h = g.sign[2] * g.s; ctx.save(); ctx.transform(1, .47, 0, 1, X(g.sign[0]), Y(g.sign[1])); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = A.ink; for (const [t, k, dy] of A.text) { ctx.font = `900 ${h * k}px Nunito, sans-serif`; ctx.fillText(t, 0, dy * h); } ctx.restore(); } } }; };
