@@ -22,7 +22,10 @@ d, ix = nd.distance_transform_edt(lit < SA * .8, return_indices=True); t = np.wh
 ST, SC = (float(x) for x in (sys.argv[1:] + ['1', '1'][len(sys.argv) - 1:])); U = 1.25; w = (X1 - X0) * 128 / 330 * SC; z = w * U / (X1 - X0)   # U — точек картинки на пиксель мира
 hs, ws = round(t.shape[0] * z), round(t.shape[1] * z); small = cv2.resize(t.astype(np.float32), (ws, hs), interpolation=cv2.INTER_AREA)
 off = [((c - r) * 64 * ST * U, (c + r) * 32 * ST * U) for r in range(2) for c in range(5)]; mx = -min(o[0] for o in off); G = np.zeros((round(hs + max(o[1] for o in off)) + 2, round(ws + mx + max(o[0] for o in off)) + 2), np.float32)
-for ox, oy in off: y, x = round(oy), round(ox + mx); G[y:y + hs, x:x + ws] = np.maximum(G[y:y + hs, x:x + ws], small)
-e = np.zeros(G.shape + (4,), 'u1'); e[..., :3] = NEW; e[..., 3] = (G * 255).round(); e[e[..., 3] < 2] = 0; Image.fromarray(e).save(f'{D}/hive_sh.webp', quality=90, method=6)
+for k, n in ((1, '1'), (2, '2'), (3, '3'), (5, '')):   # пасека растёт столбцами по два улья: тень на 2, 4, 6 и все 10 (hive_sh1…3 и hive_sh), холст один
+    G[:] = 0
+    for i, (ox, oy) in enumerate(off):
+        if i % 5 < k: y, x = round(oy), round(ox + mx); G[y:y + hs, x:x + ws] = np.maximum(G[y:y + hs, x:x + ws], small)
+    e = np.zeros(G.shape + (4,), 'u1'); e[..., :3] = NEW; e[..., 3] = (G * 255).round(); e[e[..., 3] < 2] = 0; Image.fromarray(e).save(f'{D}/hive_sh{n}.webp', quality=90, method=6)
 gw = G.shape[1]; ax, ay = (AX - X0) / (X1 - X0), (AY - Y0) / (X1 - X0)
 json.dump(dict(hive=dict(ax=ax, ay=ay, w=round(w, 1)), sh=dict(ax=(ax * ws + mx) / gw, ay=ay * ws / gw, w=round(gw / U, 1)), step=ST), open(D + '/hives.json', 'w'))

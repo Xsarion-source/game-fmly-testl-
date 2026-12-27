@@ -531,10 +531,10 @@ const treeAt = (a, X, Y, box) => [['sh', -1e6], ['img', X + Y]].filter(([k]) => 
   return { z, r: box, f: () => { if (!e.naturalWidth) return; const p = iso(X, Y); dimg(e, p.x - a.w * a.ax, p.y - a.w * a.ay, a.w, a.w * e.naturalHeight / e.naturalWidth); } }; });
 function gridOf(it) {
   const [x0, y0, x1, y1] = R(it), st = it.step || 2, out = [], A = L.treeArt && L.treeArt[it.n]; let r = 0;
-  const HV = it.n[0] === 'У', nh = MAXV ? 99 : hivesN(); let hi = 0; if (A && A[0].sh && (!HV || nh >= 10)) out.push(...treeAt(A[0].sh, x0 + st / 2, y0 + st / 2, [x0, y0, x1, y1]));   // общая тень всей посадки, якорь — первое место
+  const HV = it.n[0] === 'У', nc = MAXV ? 5 : hivesN() / 2; if (A && A[0].sh && nc) out.push(...treeAt(A[0].sh[nc > 3 ? 3 : nc - 1], x0 + st / 2, y0 + st / 2, [x0, y0, x1, y1]));   // ульи: растут столбцами по два; тень на всю пасеку общая, своя на каждой ступени, якорь — первое место
   for (let y = y0; y + st <= y1 + .01; y += st, r++) for (let x = x0, cc = 0; x + st <= x1 + .01; x += st, cc++) {
     const X = x + st / 2, Y = y + st / 2, box = [x, y, x + st, y + st], AA = A && A[r % A.length], a = AA && (AA.mix ? AA.mix[cc % AA.mix.length] : AA[(location.hash.match(/tree(\d)/) || [])[1]] || AA[4]), col = (cc === 0 && it.col0) || (it.rows || ['#4a9a3a'])[r % (it.rows || [0]).length];
-    if (HV) { if (hi++ >= nh) continue; }
+    if (HV) { if (cc >= nc) continue; }
     else if (!MAXV) { const n = treeNo(r, cc), v = S.trees[n]; if (!treeOpen(n) || !v?.kind) continue; const g = +((location.hash.match(/tree(\d)/) || [])[1] ?? treeStage(v)); const T0 = treeAt(AA[g] || AA[4], X, Y, box); T0.forEach(e => e.tap = ['tree', n]); out.push(...T0); continue; }
     if (!a) { out.push({ z: X + Y, r: box, f: () => { const p = iso(X, Y); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(p.x - 3, p.y - 20, 6, 20); ctx.beginPath(); ctx.arc(p.x, p.y - 30, 15, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke(); } }); continue; }
     out.push(...treeAt(a, X, Y, box));
@@ -586,6 +586,25 @@ const SMOKE = !TOP && L.smoke && (() => {
         for (let i = 0; i < N; i++) { const f = (t / 4.6 + i / N) % 1, r = 9 + 25 * Math.sqrt(f), x = W * .4 + 34 * f * f + Math.sin(f * 7 + i * 2.1) * 4 * f, y = H - 10 - (H - 50) * f; g.globalAlpha = Math.min(1, f * 7) * Math.pow(1 - f, .9) * .85; g.save(); g.translate(x, y); g.rotate(i * 1.3 + f * .5); g.drawImage(puff, -r, -r, r * 2, r * 2); g.restore(); } g.globalAlpha = 1; }
       const s = `translate(${((p.x - W * .4 - cam.x) * zoom + cw / 2).toFixed(2)}px,${((p.y - H + 10 - cam.y) * zoom + ch / 2).toFixed(2)}px) scale(${(zoom / Q).toFixed(5)})`; if (s !== o.s) o.c.style.transform = o.s = s; if (!o.shown) { o.shown = true; o.c.style.display = ''; } } } };
 })();
+// пчёлы у ульев: день, сухо, не зима. Один холст поверх пасеки, как у дыма: по две на улей — одна кружит у летка, другая улетает к цветам и возвращается; 16 раз в секунду, только на экране
+const BEES = !TOP && (() => {
+  const it = L.items.find(i => i.n.startsWith('Ульи')); if (!it) return { draw() {} };
+  const [x0, y0, x1, y1] = R(it), st = it.step, Q = 1.5, U = (x0 - y1) * 32 - 70, V0 = (x0 + y0) * 16 - 230, W = (x1 - x0 + y1 - y0) * 32 + 140, H = (x1 - x0 + y1 - y0) * 16 + 250, still = /still/.test(location.hash), HZ = L.treeArt[it.n][0].mix[0].w / 190;   // HZ — размер улья: пути пчёл привязаны к нему
+  const bee = [0, 1].map(k => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 48; g.scale(2, 2); g.lineWidth = 1.2; g.strokeStyle = '#34180E';   // пчела летит вправо, 24×24; два кадра — крылья вверх и вниз
+    const el = (x, y, a, b, r, f, o) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fillStyle = f; g.fill(); if (o) g.stroke(); };
+    el(12, 13.5, 6, 4.4, 0, '#f6bf2c', 1); g.save(); g.beginPath(); g.ellipse(12, 13.5, 5.4, 3.8, 0, 0, 7); g.clip(); el(12, 11.4, 5, 1.6, 0, '#ffe07a'); g.fillStyle = '#4a2a14'; g.fillRect(8, 8, 1.9, 12); g.fillRect(11.4, 8, 1.9, 12); g.restore(); el(16.4, 12.8, .8, .9, 0, '#34180E');
+    g.globalAlpha = .9; g.lineWidth = .8; el(10, k ? 9.6 : 7.4, 2.3, k ? 2.2 : 3.8, -.45, '#f2f8fb', 1); el(13.2, k ? 9.6 : 7.4, 2.3, k ? 2.2 : 3.8, .25, '#ffffff', 1); return c; });
+  let c = null, g, last = 0, shown = false, pos = '', D = []; const hide = () => { if (shown) { shown = false; c.style.display = 'none'; } };
+  const at = (i, k, t) => { const n = i % 5, r = i / 5 | 0, h = iso(x0 + (n + .5) * st, y0 + (r + .5) * st), s = Math.sin, p = i * 1.7;   // точка у летка (левый бок внизу), дальше — путь
+    if (!k) { const a = t * (1.5 + i % 3 * .3) + p; return [h.x - 24 * HZ + Math.cos(a) * 42 * HZ, h.y - (74 - s(a) * 17 - s(a * 2.7) * 9) * HZ, -s(a)]; }
+    const T = 9 + i % 4, f = (t / T + i * .37) % 1, d = f * Math.PI * 2, b = (1 - Math.cos(d)) / 2; return [h.x - 38 * HZ - b * (70 + i % 3 * 26) + s(d) * 34, h.y - 34 * HZ - b * 66 + s(t * 2.4 + p) * 7 * b, -s(d) * 2 + Math.cos(d) * .8, Math.min(1, b * 14)]; };   // вылетает из летка и туда же прячется
+  return { at, n: () => D.length, draw: () => {
+    const cols = MAXV ? 5 : hivesN() / 2, V = viewRect(0); if (!cols || zoom < .34 || START.boot || hiveAsleep() || U > V.x1 || U + W < V.x0 || V0 > V.y1 || V0 + H < V.y0) { hide(); return; }
+    if (!c) { c = document.createElement('canvas'); c.width = Math.ceil(W * Q); c.height = Math.ceil(H * Q); c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;display:none'; cv.after(c); g = c.getContext('2d'); }
+    const now = performance.now(); if (now - last > 60 || !shown) { last = now; const t = still ? 3 : now / 1000; g.setTransform(1, 0, 0, 1, 0, 0); for (const [x, y] of D) g.clearRect(x - 30, y - 30, 60, 60); D = [];
+      for (let i = 0; i < 10; i++) if (i % 5 < cols) for (const k of [0, 1]) { const [x, y, dx, a = 1] = at(i, k, t); if (a < .03) continue; const X = Math.round((x - U) * Q), Y = Math.round((y - V0) * Q); g.setTransform(dx < 0 ? -1 : 1, 0, 0, 1, X, Y); g.globalAlpha = a; g.drawImage(bee[still ? 0 : (now / 60 + i | 0) & 1], -9 * Q, -9 * Q, 18 * Q, 18 * Q); D.push([X, Y]); } g.setTransform(1, 0, 0, 1, 0, 0); }
+    const s = `translate(${((U - cam.x) * zoom + cw / 2).toFixed(2)}px,${((V0 - cam.y) * zoom + ch / 2).toFixed(2)}px) scale(${(zoom / Q).toFixed(5)})`; if (s !== pos) c.style.transform = pos = s; if (!shown) { shown = true; c.style.display = ''; } } };
+})();
 // фермер картинкой: листы из man.json — 8 сторон (rows: 8, тело снято с объёмной модели, голова и кисти с рисунка: tools/meshy/boy) × 12 фаз и стойка; первый лист — шаг, второй — бег; фаза идёт по пройденному пути, чтобы стопа не скользила; поворот — по одной восьмой за раз
 // близко (до RUN_FROM клеток) — шагом, WALK от обычной скорости; дальше — бегом с обычной скоростью
 const WALK = .5, RUN_FROM = 4;
@@ -622,7 +641,7 @@ draw = (t) => {
   ctx.setTransform(1, 0, 0, 1, 0, 0); if (LIVE.on() && GAME_GROUND && !TOP && (PASS || ctx === MAIN_CTX)) { ctx.clearRect(0, 0, cv.width, cv.height); const bg = look().bg; if (LIVE.bg !== bg) cv.parentElement.style.background = LIVE.bg = bg; } else { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // живая вода видна сквозь холст: фон не закрашиваем
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
-  if (GAME_GROUND && !TOP) { if (!PASS) { LIVE.draw(); SMOKE.draw(); } drawPano(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
+  if (GAME_GROUND && !TOP) { if (!PASS) { LIVE.draw(); SMOKE.draw(); BEES.draw(); } drawPano(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
   else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
@@ -671,7 +690,7 @@ let nap = false; { const raf = window.requestAnimationFrame.bind(window), Q = []
     let ok = !START.boot && lastDraw > 0 && now - ft < 5000 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !floats.length && !(P.work > 0) && (now - ft < 48 || actSig() === asig);
     if (ok && now - ct > 500) { ct = now; ok = grown() === gs; }
     if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; nap = now - busy > 400 && !lively(); LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; freshWorld(); full(t); BKn++; rideSeen(); ft = ct = now; asig = actSig(); gs = grown(); if (START.boot && PEND.size) START.left++; };
-  const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); LIVE.draw(); SMOKE.draw(); } }; tick(); }
+  const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); LIVE.draw(); SMOKE.draw(); BEES.draw(); } }; tick(); }
 if (MAXV) { try { closeNight(); } catch {} S.night = false; S.t = 40; }
 /*GAME4*/
 const LAND = () => innerWidth > innerHeight; zoom = LAND() ? 0.7 : 0.75; userZoom = true; zoomTo = null;   // камера чуть ближе, чем в игре; в горизонтали дом ≈ 22% ширины экрана
