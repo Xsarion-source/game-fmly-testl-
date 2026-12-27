@@ -549,9 +549,18 @@ function man(c) {
   let im = pic(0), q = Q[0]; if (!im) return false; const r = pic(1); if (r && MAN.run && P.moving) { im = r; q = Q[1]; }
   if (MAN.x !== null) { const u = c.x - MAN.x, v = (c.y - MAN.y) * 2, d = Math.hypot(u, v); if (d > .05 && d < 90) { MAN.ph += d / (q.path * MAN.h); MAN.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; } } MAN.x = c.x; MAN.y = c.y;
   const now = performance.now(); if (MAN.d !== MAN.to && now - MAN.t > 45) { MAN.d = (MAN.d + ((MAN.to - MAN.d + 8) % 8 <= 4 ? 1 : 7)) % 8; MAN.t = now; }
-  const n = P.moving ? Math.floor((MAN.ph % 1) * q.n) : q.n, s = MAN.h / q.f, h = MAN.h; if (!P.moving) MAN.ph = 0;
+  const n = P.moving ? Math.floor((MAN.ph % 1) * q.n) : q.n; if (!P.moving) MAN.ph = 0;
+  manDraw(im, q, n, c); return true;
+}
+// за прилавком: стоит лицом к покупателям (вниз-влево, сторона 7) в точке c, которую даёт лавка
+function manStand(c, d) {
+  const q = L.man && Object.values(L.man)[0], im = MAN.im[0]; if (!q || !im || !im.complete || !im.naturalWidth) return false;
+  const p = iso(P.x, P.y); MAN.x = p.x; MAN.y = p.y; MAN.d = MAN.to = d; MAN.ph = 0; manDraw(im, q, q.n, c); return true;
+}
+function manDraw(im, q, n, c) {
+  const s = MAN.h / q.f, h = MAN.h;
   ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(c.x + h * .07, c.y - 1, h * .23, h * .085, 0, 0, 7); ctx.fill();
-  ctx.imageSmoothingQuality = 'high'; const f = MAN.d > 4 && q.rows !== 8; ctx.save(); ctx.translate(c.x, c.y); if (f) ctx.scale(-1, 1); ctx.drawImage(im, n * q.w, (f ? 8 - MAN.d : MAN.d) * q.h, q.w, q.h, -q.ax * s, -q.ay * s, q.w * s, q.h * s); ctx.restore(); return true;
+  ctx.imageSmoothingQuality = 'high'; const f = MAN.d > 4 && q.rows !== 8; ctx.save(); ctx.translate(c.x, c.y); if (f) ctx.scale(-1, 1); ctx.drawImage(im, n * q.w, (f ? 8 - MAN.d : MAN.d) * q.h, q.w, q.h, -q.ax * s, -q.ay * s, q.w * s, q.h * s); ctx.restore();
 }
 /*GAME3*/
 draw = (t) => {

@@ -81,7 +81,7 @@ const atCell = (o, c) => Math.floor(o.x) === Math.floor(c.x) && Math.floor(o.y) 
 const inShop = () => { if (MAXV || fairOn()) return null; if (!path.length && !P.moving && atCell(P, COUNTER)) return P; return helpers.find(h => !indoors(h) && !h.moving && !h.path.length && (atCell(h, STATIONS.stall.idle) || atCell(h, CLERK2))) || null; };
 function seller(px, py) {
   if (MAXV) { manAt(px, py, { shirt: '#5a9a4a', shirtDark: '#467a3a', pants: '#6a5238', skin: '#f2c49b', hair: '#5a3a22', hat: 'straw', overalls: true }); return; }
-  const h = inShop(); if (!h) return; const look = h === P ? PLAYER_LOOK : h.look, z = iso(0, 0); ctx.save(); ctx.translate(px - z.x, py - z.y); scaled(0, 0, PSC, () => drawPerson({ x: 0, y: 0, moving: false, phase: 0, flip: true, work: h.work }, look)); ctx.restore();
+  const h = inShop(); if (!h || h === P && manStand({ x: px, y: py }, 7)) return; const look = h === P ? PLAYER_LOOK : h.look, z = iso(0, 0); ctx.save(); ctx.translate(px - z.x, py - z.y); scaled(0, 0, PSC, () => drawPerson({ x: 0, y: 0, moving: false, phase: 0, flip: true, work: h.work }, look)); ctx.restore();
 }
 function helperIcons(h) {   // над головой — значки его работы, как в игре
   const cfg = S.helpers[h.id] || { stations: [] }, st = cfg.stations, fi = !cfg.replant ? '🧺' : cfg.seed === 'same' ? '🔁' : CROP[cfg.seed]?.e || '🧺';
@@ -287,6 +287,15 @@ function under(u, v) {   // что нарисовано в точке мира
   const main = ctx, V = SCN; for (let i = V.length - 1; i >= 0; i--) { const e = V[i]; if (!e.tap || (e.r[2] - e.r[1]) * 32 + 160 < u || (e.r[0] - e.r[3]) * 32 - 160 > u || (e.r[2] + e.r[3]) * 16 + 40 < v || (e.r[0] + e.r[1]) * 16 - 620 > v) continue;
     TG.setTransform(1, 0, 0, 1, 0, 0); TG.clearRect(0, 0, 3, 3); TG.setTransform(1, 0, 0, 1, 1.5 - u, 1.5 - v); ctx = TG; try { e.f(); } finally { ctx = main; } TG.globalAlpha = 1; if (e.z > -1e5 && TG.getImageData(1, 1, 1, 1).data[3] > 90) return e.tap; } return null;
 }
+// лавка — навес на столбах: сквозь проёмы видна земля, но палец целится в лавку. Поэтому её картинка ловит тап сплошь: в каждой строке — от левого края до правого, с запасом M
+const SPAN = new Map();
+function inStall(u, v, M = 8) {
+  const im = STI.get(stgN('stall', 6) - 1); if (!im || !im.naturalWidth) return false; const N = 100;
+  let B = SPAN.get(im); if (!B) { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.drawImage(im, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data; B = []; for (let y = 0; y < N; y++) { let a = -1, b = -1; for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 90) { if (a < 0) a = x; b = x; } B.push([a, b]); } SPAN.set(im, B); }
+  const [, , x1, y1] = R(itemOf('Лавка')), C = iso(x1, y1 - .15), k = 1000 * ST.K / N, x = u - (C.x - (ST.base[0] + 62) * ST.K), y = v - (C.y - (ST.base[1] - 31) * ST.K), r = B[Math.floor(y / k)]; return !!r && r[0] >= 0 && x > r[0] * k - M && x < (r[1] + 1) * k + M;
+}
+// палец толще точки: туда, куда не пройти, — ищем дом или дерево рядом, до 22 точек экрана
+function nearTap(u, v) { for (const r of [11, 22]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, g = under(u + Math.cos(a) * r / zoom, v + Math.sin(a) * r / zoom); if (g) return g; } return null; }
 const upOr = (key, open) => { if (S.night && !upLocked(key) && !S.up[key]) openUpgrade(key); else if (S.up[key]) open(); else toast(upLocked(key) ? `🔒 ${needTxt(key)}` : `${UPGRADES[key].ico} ${UPGRADES[key].name} — строится ночью`); };
 function tapHouse(k) {   // теплица: спелое — собрать всё, пустое — засеять выбранным
   const a = S.gh.map((p, i) => i).slice(k * 6, k * 6 + 6); if (S.night) { openUpgrade('greenhouse'); return; } if (!a.length) { tapGh(k * 6); return; }
@@ -304,14 +313,14 @@ function tapItem(it) {   // тап по блоку карты; false — это 
 const inR2 = (r, x, y, m = 0) => x >= r[0] - m && x < r[2] + m && y >= r[1] - m && y < r[3] + m;
 onTap = (sx, sy) => {
   const u = (sx - cw / 2) / zoom + cam.x, v = (sy - ch / 2) / zoom + cam.y; let [tx, ty] = cellAtScreen(sx, sy), fx = (u / 32 + v / 16) / 2, fy = (v / 16 - u / 32) / 2;
-  const walk = () => { if (DECK && !TOP) { const [a, b] = cellAtScreen(sx, sy + PIERA.lift * zoom), B = gStage(PIERA).box; if (a >= B[0] && a < B[2] && b >= B[1] && b < B[3]) { tx = Math.min(a, DECK[1] * MS); ty = b; } } P.work = 0; const p = findPath(Math.floor(P.x), Math.floor(P.y), tx, ty); if (!p) { toast('Сюда не пройти'); return; } setTasks([{ x: tx, y: ty }]); camFree = true; };   // настил мостков выше земли
+  const walk = () => { if (DECK && !TOP) { const [a, b] = cellAtScreen(sx, sy + PIERA.lift * zoom), B = gStage(PIERA).box; if (a >= B[0] && a < B[2] && b >= B[1] && b < B[3]) { tx = Math.min(a, DECK[1] * MS); ty = b; } } P.work = 0; const p = findPath(Math.floor(P.x), Math.floor(P.y), tx, ty); if (!p) { const g = !MAXV && !TOP && nearTap(u, v); if (Array.isArray(g)) { tapTree(g[1]); return; } if (g && tapItem(g)) return; toast('Сюда не пройти'); return; } setTasks([{ x: tx, y: ty }]); camFree = true; };   // настил мостков выше земли
   if (MAXV || TOP) { walk(); return; }
   const c = cellOf(tx, ty); if (trayOpen) { const g = under(u, v); if (!(c && c.k !== 'bf' && own(c)) && !(g?.n || '').startsWith('Теплица')) { closeTray(); return; } }
   if (S.night) for (const b of BADG) if (Math.hypot(u - b.x, v - b.y) < BADGE_R * BK2 + 12) { openUpBadge(b); return; }
   { let bv = null, bd = 1e9; for (const w of visitors) { if (w.state === 'leaving') continue; const q = iso(w.x, w.y), d = Math.abs(u - q.x); if (d < 34 && v > q.y - 150 && v < q.y + 12 && d < bd) { bd = d; bv = w; } } if (bv) { tapVisitor(bv); return; } }
   if (truckCar?.parked) { const q = iso(truckCar.x, truckCar.y); if (Math.abs(u - q.x) < 90 && v > q.y - 110 && v < q.y + 40 && typeof openTruck === 'function') { openTruck(); return; } }
   if (trainHere() && fy < R(PLAT)[1] + .5 && u > iso(TR.x - TLEN, RIDE.ty).x - 40 && u < iso(TR.x, RIDE.ty).x + 60 && v > u / 2 + RIDE.ty * 32 - 150 && v < u / 2 + RIDE.ty * 32 + 20) { trainRun.spc && u < iso(TR.x - TLEN + TCARS.at(-1).h * 2, RIDE.ty).x ? openSpecial() : openWagon(); return; }
-  const g = under(u, v); if (Array.isArray(g)) { tapTree(g[1]); return; } if (g && tapItem(g)) return;
+  const g = under(u, v); if (Array.isArray(g)) { tapTree(g[1]); return; } if (g && tapItem(g)) return; if (inStall(u, v) && tapItem(itemOf('Лавка'))) return;
   if (c) { if (c.k === 'bf') { if (own(c)) { openBigField(); return; } } else if (own(c)) { c.k === 'fl' ? tapFl(c.i) : tapPlot(c.i); return; } else if (c.it.g === 'beds' || zoneOpen(zoneItem(c.it))) { const k = c.k === 'fl' ? 'grove' : c.it.g === 'far' ? 'far' : 'land'; if (S.night && upAvail(k)) openUpgrade(k); else toast(upLocked(k) ? `🔒 ${needTxt(k)}` : '🌾 Здесь ночью можно вспахать новые грядки'); return; } }
   const pl = planOf().find(i => inR2(R(i), fx, fy)); if (pl) { const k = planKey(pl); if (S.night && !upLocked(k)) openUpgrade(k); else toast(upLocked(k) ? `🔒 ${needTxt(k)}` : k === 'clear' ? '🪓 Здесь ночью можно подготовить место под новое здание' : `${UPGRADES[k].ico} ${UPGRADES[k].name} — построить можно ночью`); return; }
   const Z = FUTURE.find(Z => !zoneOpen(Z) && inR2(Z.rect, fx, fy)); if (Z && !PSET.has(big(tx) + ',' + big(ty))) { if (S.night && !upLocked(Z.key)) openUpgrade(Z.key); else toast(upLocked(Z.key) ? `🔒 ${needTxt(Z.key)}` : '🔒 Новая зона — строится ночью'); return; }
