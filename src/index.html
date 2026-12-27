@@ -2049,7 +2049,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-27.308';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-27.309';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -16449,16 +16449,16 @@ function sowAll() {   // засеять все пустые грядки выб�
   if (c.fl) {
     if (!S.fl.length) { toast('🌷 Цветы растут в саду 🌸 — открой его ночью у таблички слева от фермы'); return false; }
     if (!flSeason(S.sel)) { toast(`${c.e} ${c.name} сейчас не сажают — не их сезон`); return false; }
-    S.fl.forEach((p, i) => { if (!p.crop) list.push({ x: FL_SLOTS[i].x, y: FL_SLOTS[i].y, fn: () => plotAct(i, 'plant', 'fl') }); });
+    S.fl.forEach((p, i) => { if (!p.crop) list.push({ x: FL_SLOTS[i].x, y: FL_SLOTS[i].y, sow: 1, fn: () => plotAct(i, 'plant', 'fl') }); });
     if (!list.length) { toast('Свободных цветочных грядок нет'); return false; }
   } else if (GH_CROPS.includes(S.sel)) {
     if (!S.gh.length) { toast(`${c.e} растёт только в теплице 🏡 — построй её ночью`); return false; }
     if (noSow(S.sel)) { toast(offSeasonMsg(S.sel)); return false; }
-    S.gh.forEach((p, i) => { if (!p.crop) list.push({ x: GH_SLOTS[i].x, y: GH_SLOTS[i].y, fn: () => plotAct(i, 'plant', true) }); });
+    S.gh.forEach((p, i) => { if (!p.crop) list.push({ x: GH_SLOTS[i].x, y: GH_SLOTS[i].y, sow: 1, fn: () => plotAct(i, 'plant', true) }); });
     if (!list.length) { toast('В теплице свободных грядок нет'); return false; }
   } else {
     if (noSow(S.sel)) { toast(offSeasonMsg(S.sel)); return false; }
-    S.plots.forEach((p, i) => { if (!p.crop) list.push({ x: PLOT_SLOTS[i].x, y: PLOT_SLOTS[i].y, fn: () => plotAct(i, 'plant') }); });
+    S.plots.forEach((p, i) => { if (!p.crop) list.push({ x: PLOT_SLOTS[i].x, y: PLOT_SLOTS[i].y, sow: 1, fn: () => plotAct(i, 'plant') }); });
     if (!list.length) { toast('Свободных грядок нет'); return false; }
   }
   if (!can) { toast(poorSeedMsg()); return false; }
@@ -16565,6 +16565,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-27.309', t: 'Фермер за работой', items: [
+    ['🧺', 'Собирает рукой', 'Фермер подходит к грядке и берёт урожай рукой. Молоко, яйца и готовые товары — тоже.'],
+    ['🌱', 'Сеет из мешочка', 'При посадке в руке появляется мешочек, а семена летят прямо на грядку. Помощники сеют так же.'],
+    ['🧺', 'Пикник сидя', 'В выходной на пикнике фермер приседает, садится на плед и отдыхает. Позовёшь — встанет и пойдёт.'],
+  ] },
   { v: '2026-12-27.308', t: 'Хозяйство растёт', items: [
     ['🐄', 'Пастбище растёт на глазах', 'Сначала у коров небольшой загон, а с «Большим пастбищем» забор раздвигается — и так до девяти коров.'],
     ['🏡', 'Живая теплица', 'Сквозь стекло видно, что посеяно и как оно подрастает. Новые грядки появляются, когда их купишь.'],
