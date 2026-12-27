@@ -1312,7 +1312,7 @@ const pigFoodStock = () => PIG_FOOD.reduce((n, id) => n + (S.inv[id] || 0), 0);
 const pigFoodOk = () => fmBags('pig') > 0 || pigFoodStock() >= FEED_PER_PIG;
 
 const UPGRADES = {
-  land:   { name: 'Расширить участок', ico: '🔸🚜', desc: l => `+4 грядки (сейчас ${8 + l*4})`, cost: l => 40 + l*l*40 + l*30, max: 4 },
+  land:   { name: 'Расширить участок', ico: '🔸🚜', desc: l => { const n = Math.min(S.plots.length, MAX_PLOTS), k = 12 + l * 6 - n; return k < 1 || n >= MAX_PLOTS ? `Все ${n} грядки открыты` : `+${k} ${k > 4 ? 'грядок' : 'грядки'} (сейчас ${n})`; }, cost: l => [60, 240, 600][l], max: 3 },
   orchard:{ name: 'Сад',               ico: '🔸🌳', desc: l => l === 0 ? 'Новая зона за домом: лес расчистят под сад. Сразу — 2 места под яблони 🍎 (саженец 40💰, растёт ~день, потом плодоносит каждый день). Вишни, груши, персики и цветы откроются в саду позже' : '+3 места под яблони', cost: l => [6000, 9000][l], max: 2 },
   coop:   { name: 'Курятник',          ico: '🔸🐔', desc: l => l === 0 ? 'Курятник и 2 курицы. Ночью корми их кормом из кормоцеха или урожаем — днём несут яйца' : `+1 курица (сейчас ${hens()}, мест в вольере ${hensCap()})`, cost: l => [150, 100, 140, 190, 240, 300, 360, 430][l],
             get max() { return Math.max(S.up.coop, Math.min(8, hensCap() - 1 - (S.coop.extra || 0) - (S.coop.chicks || 0))); } },   // кур не больше, чем мест в вольере
@@ -1345,10 +1345,10 @@ const UPGRADES = {
   floral: { name: 'Букетная мастерская', ico: '🔸💐🌹', desc: l => l === 0 ? 'Светлый домик в саду: из тюльпанов, гладиолусов и георгинов собираются букеты 💐. Розы и корзинки — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('floral', l + 1).filter(r => FLORAL[r].kind !== 'gift').map(r => GOODS[r].name.toLowerCase()).join(', ')}. Флорист собирает в ${[1, 1, 1.5, 2][l]} раза быстрее`, cost: l => [60000, 70000, 100000][l], max: 3, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
   giftwrap: { name: 'Подарочная упаковка', ico: '🔸🎁', desc: () => 'Атласные ленты, открытки и зелень: в мастерской появятся подарочные букеты 🎁 — из тех же цветов и папоротника 🌿, они на 40% дороже', cost: () => 55000, max: 1, need: () => S.up.floral >= 1, needText: 'Откроется после букетной мастерской 💐' },
   hive: { name: 'Пасека', ico: '🐝', desc: l => l === 0 ? 'Два улья на западном краю сада. Пчёлы сами носят мёд 🍯 днём — чем больше цветёт цветочных грядок, тем быстрее. Иногда попадаются соты. Ночью, зимой и в дождь пчёлы в улье' : `Ещё 2 улья — всего ${[2, 4, 6, 8][l]}`, cost: l => [30000, 45000, 60000, 80000][l], max: 4, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
-  far: { name: 'Дальнее поле', ico: '🌾', desc: l => l === 0 ? 'Поле за складом: участок из 6 грядок, как на основном поле. Сей через «Засеять», а участок можно отдать помощнику' : `Ещё участок из 6 грядок (сейчас ${6 * l})`, cost: l => [3000, 5000, 8000, 12000][l], max: 4, need: () => S.up.store >= 1 && S.up.land >= 4, needText: 'Откроется, когда построишь склад 📦 и расширишь основное поле до конца' },
+  far: { name: 'Дальнее поле', ico: '🌾', desc: l => l === 0 ? 'Поле за складом: участок из 6 грядок, как на основном поле. Сей через «Засеять», а участок можно отдать помощнику' : `Ещё участок из 6 грядок (сейчас ${6 * l})`, cost: l => [3000, 5000, 8000, 12000][l], max: 4, need: () => S.up.store >= 1 && S.up.land >= 3, needText: 'Откроется, когда построишь склад 📦 и расширишь основное поле до конца' },
   east: { name: 'За рекой', ico: '🚜🌉', desc: l => ['Новая зона за мостом: большое поле на 2 полосы, гараж и трактор с трактористом дядей Мишей. Он сам сеет 🌾 пшеницу и 🌻 подсолнухи, убирает урожай и везёт на склад — помощник не нужен', 'Третья полоса большого поля', 'Четвёртая полоса большого поля'][l], cost: l => [60000, 80000, 110000][l], max: 3 },
   weave: { name: 'Ткацкая мастерская', ico: '🧶', desc: l => l === 0 ? 'Мастерская в Цеховом дворе за мельницей: из шерсти 🐑 прядут пряжу 🧶 и вяжут носки 🧦. Шарфы, свитера и пледы — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('weave', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5, 2][l + 1]} раза быстрее`, cost: l => [80000, 100000, 140000][l], max: 3, need: () => S.up.fold >= 1, needText: 'Откроется, когда построишь овчарню 🐑' },
-  fridge: { name: 'Холодильник', ico: '🧊', desc: l => `Холодная комната у кухни: молоко, сыр, масло, мясо и готовые блюда лежат в ней и не занимают места на складе. ${l === 0 ? '' : 'Сейчас ' + FRIDGE.cap[l] + ' → '}${FRIDGE.cap[l + 1]} мест`, cost: l => [4000, 9000, 18000][l], max: 3, need: () => S.up.kitchen > 0, needText: 'Откроется, когда построишь кухню' },
+  fridge: { name: 'Холодильник', ico: '🧊', desc: l => `Холодная комната в красном амбаре: молоко, сыр, масло, мясо и готовые блюда лежат в ней и не занимают места на складе. ${l === 0 ? '' : 'Сейчас ' + FRIDGE.cap[l] + ' → '}${FRIDGE.cap[l + 1]} мест`, cost: l => [4000, 9000, 18000][l], max: 3, need: () => S.up.fridge > 0 || S.up.kitchen > 0 && S.up.store > 0, get needText() { return S.up.kitchen > 0 ? 'Откроется, когда построишь склад 📦' : S.up.store > 0 ? 'Откроется, когда построишь кухню 🍲' : 'Откроется, когда построишь склад 📦 и кухню 🍲'; } },
   resto: { name: 'Ресторан', ico: '🍽️', desc: l => l === 0 ? `Ресторан у железной дороги: гости сидят на веранде и едят то, что поставишь в меню, — закуски, горячее, напитки и десерты с фермы. Платят дороже лавки, но повару и официантам каждое утро — зарплата ${RESTO.wage[1]}💰` : `По ${RESTO.slots[l + 1]} блюда в разделе меню, до ${RESTO.cap[l + 1]} порций на блюдо. Зарплаты — ${RESTO.wage[l + 1]}💰 в день`, cost: l => [60000, 90000, 150000][l], max: 3, need: () => S.up.kitchen > 0, needText: 'Откроется, когда построишь кухню 🍲' },
   kitchen: { name: 'Кухня', ico: '🔸🍲', desc: l => l === 0 ? 'Домик в Цеховом дворе: на плите — омлет 🍳, на столе — солёные огурцы 🥒🫙 из теплицы. Супы, салаты, стейки и бургеры — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('kitchen', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Плита и стол работают в ${KITCHEN_RATE[l + 1]} раза быстрее`, cost: l => [3500, 6000, 9000, 30000][l], max: 4 },
   sty: { name: 'Свинарник', ico: '🔸🐖', desc: l => l === 0 ? 'Сарайчик с загоном и лужей справа от склада и 2 свиньи. Ночью корми их кормом из кормоцеха (из 🥕 и 🫜) или овощами — днём каждая сытая свинья даёт 2 🥓 бекона' : `+1 свинья и +1 место в загоне (свиней ${pigN()}, мест ${styCap()}). Сытые свиньи приносят поросят 🐷 — они подрастают в свиней`, cost: l => [60000, 45000, 60000][l], max: 3, need: () => S.up.store >= 1, needText: 'Откроется, когда построишь склад 📦' },
@@ -1402,9 +1402,9 @@ for (let x = 8; x < W; x++) ground[8][x] = 'p';                            // т
 { const m = at('mill', 18, 7); for (let y = m.y + 1; y < 8; y++) ground[y][m.x] = 'p'; }   // дорожка к двери мельницы
 for (let x = 2; x <= 11; x++) ground[ROAD - 1][x] = 'p';                   // площадка у лавки
 
-// 24 места под грядки: открываются блоками по 4
+// 24 места под грядки: 4 участка 3×2, открываются по целому участку (6)
 const PLOT_SLOTS = [];
-for (const [xs, ys] of [[[6,7,8,9],[2,3]], [[6,7,8,9],[4]], [[6,7,8,9],[5]], [[10,11],[2,3]], [[10,11],[4,5]]])
+for (const [xs, ys] of [[[6,7,8],[2,3]], [[9,10,11],[2,3]], [[6,7,8],[4,5]], [[9,10,11],[4,5]]])
   for (const y of ys) for (const x of xs) PLOT_SLOTS.push(at('field', x, y));
 const MAX_PLOTS = PLOT_SLOTS.length;   // основное поле; дальше в списке — дальнее поле за складом
 PLOT_SLOTS.forEach(s => ground[s.y][s.x] = 's');
@@ -1912,7 +1912,7 @@ function slotNames() {
 function newState() {
   return {
     day: 1, t: 0, night: false, coins: 30, farmId: Math.random().toString(36).slice(2, 10),
-    plots: Array.from({ length: 8 }, () => ({ crop: null, prog: 0 })),
+    plots: Array.from({ length: 6 }, () => ({ crop: null, prog: 0 })),
     inv: {}, unlocked: ['sunflower', 'wheat'], sel: 'wheat', shop: { a: ['sunflower', 'wheat'], b: [], season: [] },
     up: { land: 0, ads: 0, fert: 0, sign: 0, bench: 0, helper: 0, orchard: 0, coop: 0, barn: 0, greenhouse: 0, clear: 0, mill: 0, dairy: 0, house: 0, bakery: 0, trays: 0, cozy: 0, nests: 0, rooster: 0, yard: 0, milker: 0, clover: 0, pasture: 0, feedmill: 0 },
     bake: { sel: 'bread', q: [], t: 0, out: {} }, order: null, orderNext: 3,
@@ -2004,6 +2004,16 @@ for (const c of S.helpers) if (!c.zones) {   // участки: раньше б�
 }
 for (const c of S.helpers) { c.feed ??= false; c.ghReplant ??= false; c.ghSeed ??= 'same'; c.fold ??= false; c.flSeed ??= 'same'; }
 if (!S.xpv) { S.xp = Math.round((S.xp || 0) * 3); S.xpv = 2; }   // уровни стали в 3 раза «длиннее»: старый опыт ×3 — уровень и полоска до следующего остаются как были
+if (!S.mig.beds6) {   // поле открывается целыми участками по 6 (раньше 8 грядок и по +4): посевы и купленное остаются, неполный участок достраиваем
+  S.mig.beds6 = 1;
+  const ord = [0, 1, 2, 6, 3, 4, 5, 9, 12, 13, 14, 18, 15, 16, 17, 21, 7, 8, 10, 11, 19, 20, 22, 23];   // прежний номер → место в новом порядке
+  const main = S.plots.slice(0, MAX_PLOTS).map((p, i) => [ord[i], p]).sort((a, b) => a[0] - b[0]).map(q => q[1]), far = S.plots.slice(MAX_PLOTS);
+  S.up.land = Math.min(3, S.up.land || 0);
+  if (S.up.land) while (main.length < 6 + 6 * S.up.land) main.push({ crop: null, prog: 0 });
+  S.plots = [...main, ...far];
+  const open = z => z > 3 || S.plots.some((p, i) => zoneOf(i) === z), used = new Set(S.helpers.flatMap(c => c.zones.filter(open)));
+  for (const c of S.helpers) c.zones = c.zones.map(z => { if (open(z)) return z; const f = [0, 1, 2, 3].find(k => open(k) && !used.has(k)); if (f != null) used.add(f); return f; }).filter(z => z != null).sort();   // участок помощника закрылся — даём свободный
+}
 S.up.store ??= 0; S.up.grove ??= 0; S.fl ??= []; syncFl();   // сад открыт, а грядок меньше, чем положено (например, после чита) — досоздаём
  S.up.orchard ??= 0; S.up.coop ??= 0; S.up.greenhouse ??= 0;
 S.gh ??= [];
@@ -2039,7 +2049,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-27.306';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-27.308';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2651,7 +2661,7 @@ const storeOn = () => !!FEAT.store && farmLevel() >= STORE.lvl;
 const storeVol = id => GOODS[id]?.sp ? 0 : STORE.vol[id] ?? 1;
 const storeCapAt = l => STORE.cap[Math.min(l, STORE.cap.length - 1)];
 const storeCap = () => storeOn() ? storeCapAt(S.store.lvl) : Infinity;
-// 🧊 холодильник у кухни: молочное, мясо и готовые блюда кладутся в него и не занимают мест склада (лишнее сверх холодильника — на склад)
+// 🧊 холодильник внутри склада (строка — в окне склада): молочное, мясо и готовые блюда кладутся в него и не занимают мест склада (лишнее сверх холодильника — на склад)
 const FRIDGE = { cap: [0, 150, 300, 500] };
 const COLD = new Set(['milk', 'cheese', 'sour', 'butter', 'icecream', 'shake', 'cherryyog', 'peachmousse', 'beef', 'bacon', 'omelet', 'salad', 'soup', 'stew', 'borsch', 'sandwich', 'burger', 'cheeseburger', 'baconburger', 'steak', 'breakfast', 'puree', 'fries', 'draniki', 'combo']);
 const fridgeCap = () => FRIDGE.cap[S.up.fridge || 0] || 0;
@@ -5797,7 +5807,7 @@ function openKitchen() {
   h += lockedBlock('kitchen');
   h += holdBlock(Object.keys(KITCHEN).filter(g => canMake(g)), helper, 'готовит то, чего меньше нормы, и забирает готовое');
   if (!helper.length) h += `<div class="phelp">👷 Помощник не назначен — ${S.up.helper ? '<a href="#" onclick="event.preventDefault();openHelpers()">назначить в «Команде»</a>' : 'наймёшь в доме фермера'}</div>`;
-  h += upList(['kitchen', 'fridge'], upRow('kitchen', 'Кухня', `работает ×${sp}`, `×${KITCHEN_RATE[S.up.kitchen + 1] || 2} · новые рецепты: ${nextRecipes('kitchen')}`, '🍲') + upRow('fridge', 'Холодильник', `${fridgeCap()} мест`, `${FRIDGE.cap[S.up.fridge + 1] || ''} мест`, '🧊'));
+  h += upList(['kitchen'], upRow('kitchen', 'Кухня', `работает ×${sp}`, `×${KITCHEN_RATE[S.up.kitchen + 1] || 2} · новые рецепты: ${nextRecipes('kitchen')}`, '🍲'));
   $('sheet').dataset.view = 'kitchen'; $('sheet').dataset.sig = kitSig(); $('sheet').innerHTML = h;
   $('overlay').classList.add('show');
 }
@@ -7253,7 +7263,7 @@ function buyUpgrade(key) {
   spend(cost, 'up'); S.up[key]++; goalEv('upgrade', key, 1); NEAR = null;
   if (S.up[key] === 1 && LETTERS['b_' + key]) sendLetter('b_' + key);
   const before = S.plots.length;
-  if (key === 'land') for (let k = 0; k < 4 && S.plots.length < MAX_PLOTS; k++) S.plots.push({ crop: null, prog: 0 });
+  if (key === 'land') while (S.plots.length < Math.min(MAX_PLOTS, 6 + 6 * S.up.land)) S.plots.push({ crop: null, prog: 0 });
   if (key === 'far') { while (S.plots.length < MAX_PLOTS + 6 * S.up.far) S.plots.push({ crop: null, prog: 0 }); NEAR = null; }
   if (key === 'helper') syncHelpers();
   if (key === 'orchard') syncTrees();
@@ -7364,7 +7374,8 @@ const BADGE_GROUPS = [
   { name: '🚜 Большое поле', keys: ['east'], at: () => lift(49.1, 10.3, S.up.east ? 64 : 30) },
   { name: '🍷 Винодельня', keys: ['winery'], prodOpen: 'winery', at: () => lift(WINE_B.x + 1.5, WINE_B.y + 1, S.up.winery ? 76 : 30) },
   { name: '🧶 Ткацкая мастерская', keys: ['weave'], prodOpen: 'weave', at: () => lift(WEAVE_B.x + 1, WEAVE_B.y + 1, S.up.weave ? 76 : 30) },
-  { name: '🍲 Кухня', keys: ['kitchen', 'fridge'], prodOpen: 'kitchen', at: () => lift(KITCHEN_B.x + 1, KITCHEN_B.y + 1, S.up.kitchen ? 76 : 30) },
+  { name: '📦 Склад', keys: ['store', 'fridge'], at: () => lift(13, 0, 90) },
+  { name: '🍲 Кухня', keys: ['kitchen'], prodOpen: 'kitchen', at: () => lift(KITCHEN_B.x + 1, KITCHEN_B.y + 1, S.up.kitchen ? 76 : 30) },
   { name: '🐑 Овчарня', keys: ['fold'], at: () => lift(FOLD.x + 1, FOLD.y + 1, S.up.fold ? 60 : 30) },
   { name: '🍽️ Ресторан', keys: ['resto'], at: () => S.up.resto ? lift(RSH.x + 2.5, RSH.y - 10.5, 96) : lift(RSH.x + 2.5, RSH.y - 2.5, 30) },
   { name: '🚉 Ж/Д станция', keys: ['station'], at: () => S.up.station ? lift(46.5, -12.6, 90) : lift(45.5, -4.5, 30) },
@@ -14656,6 +14667,7 @@ function storeCapBlock() {
   let h = `<div class="stc ${cls}"><div class="stc-top"><b>📦 Места на складе</b><span><b>${fmtN(u)}</b> / ${fmtN(c)}</span></div><div class="stc-bar"><i style="width:${p}%"></i></div>`;
   if (u >= c) h += `<div class="stc-note">Склад полон — урожай ждёт на грядках, помощники его не собирают. Продай у лотка, сдай скупщику или расширь склад</div>`;
   if (S.up.fridge) { const fu = Math.ceil(coldUsed()), fc = fridgeCap(); h += `<div class="stc-top fr"><b>🧊 Холодильник</b><span><b>${fmtN(Math.min(fu, fc))}</b> / ${fmtN(fc)}</span></div><div class="stc-bar fr"><i style="width:${Math.min(100, Math.round(fu / fc * 100))}%"></i></div>${fu > fc ? `<div class="stc-note">Холодильник полон — остальное лежит на складе</div>` : ''}`; }
+  if (S.up.fridge < UPGRADES.fridge.max && (S.up.fridge || upKnown('fridge'))) h += upRow('fridge', 'Холодильник', S.up.fridge ? `${fridgeCap()} мест` : 'для молока, мяса и блюд', `${FRIDGE.cap[S.up.fridge + 1]} мест`, '🧊');
   if (storeMaxed()) h += `<div class="stc-note">Склад самый большой</div>`;
   else if (farmLevel() < storeNextLvl()) h += `<div class="stc-note">🔒 Расширить до ${fmtN(storeCapAt(S.store.lvl + 1))} мест — с ⭐${storeNextLvl()}</div>`;
   else { const k = STORE.cost(S.store.lvl + 1); h += `<button class="stc-up${S.coins < k ? ' poor' : ''}" onclick="buyStore() && openStore()">⬆️ Расширить до ${fmtN(storeCapAt(S.store.lvl + 1))} мест · ${fmtN(k)}💰</button>`; }
@@ -16553,6 +16565,21 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-27.308', t: 'Хозяйство растёт', items: [
+    ['🐄', 'Пастбище растёт на глазах', 'Сначала у коров небольшой загон, а с «Большим пастбищем» забор раздвигается — и так до девяти коров.'],
+    ['🏡', 'Живая теплица', 'Сквозь стекло видно, что посеяно и как оно подрастает. Новые грядки появляются, когда их купишь.'],
+    ['🧊', 'Холодильник переехал в склад', 'Теперь он покупается и улучшается в окне склада. Всё, что куплено раньше, осталось с тобой.'],
+    ['💨', 'Дымок над крышами', 'Пока на кухне готовят, а в цехах работают, из труб идёт дым.'],
+    ['🐖', 'Кормушка свиней', 'Она полная, когда свиньи накормлены, — сразу видно, не забыл ли ты про них.'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🧊', 'Холодильник', 'Чтобы купить первый, нужны и кухня, и склад.'],
+  ] },
+  { v: '2026-12-27.307', t: 'Поле по участкам', items: [
+    ['🌱', 'Грядки — ровными участками', 'Новая ферма начинается с одного участка на 6 грядок, а каждое расширение сразу открывает следующий целиком.'],
+    ['🚜', 'Твои грядки на месте', 'Всё посеянное и купленное сохранилось. Если купленный участок был открыт не до конца, мы достроили его в подарок.'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🔸', 'Расширение поля', 'Теперь это три покупки по 6 грядок: за 60, 240 и 600 монет. Раньше было четыре по 4 грядки. Всё поле целиком стоит столько же — 900 монет.'],
+  ] },
   { v: '2026-12-27.306', t: 'Новые портреты', items: [
     ['🖼️', 'Новые лица фермеров', 'В профиле, в меню и в уголке экрана теперь те же мальчик и девочка, что ходят по ферме.'],
     ['👧', 'Обе косички на месте', 'Когда фермерша идёт спиной к тебе, видны обе косички, а ромашка на шляпе больше не перескакивает на другую сторону.'],

@@ -402,13 +402,21 @@ function clockHands(x, y, r, k) {   // стрелки часов вокзала 
   ctx.save(); ctx.translate(x, y); ctx.transform(.85, .85 * k, 0, 1, 0, 0); ctx.lineCap = 'round'; ctx.strokeStyle = '#33231c';
   hand(hr % 12 / 12 * Math.PI * 2, .5, .15); hand(hr % 1 * Math.PI * 2, .78, .1); ctx.beginPath(); ctx.arc(0, 0, r * .12, 0, 7); ctx.fillStyle = '#b8862f'; ctx.fill(); ctx.restore();
 }
+// теплица: пол с грядками, живые растения по сохранению, сверху стекло (cut_greenhouse.py). Склейка — одна на вид, новая — когда что-то посеяли, подросло или собрали
+function ghImg(A) {
+  const p = S.gh.slice(A.gh * 6, A.gh * 6 + 6), n = MAXV || p.length > 3 ? 6 : 3, sig = n + p.map(q => q.crop ? q.crop + stOf(q.prog) : '-').join(); if (A.sig === sig) return A.pic;
+  const bk = 'b' + n, load = (k, u) => { const im = A[k] ||= Object.assign(new Image(), { onload: redraw, src: u }); return im.complete && im.naturalWidth ? im : null; }, b = load('_' + bk, A[bk]), cr = p.map(q => q.crop && L.fields[q.crop] ? fimg(q.crop) : null); if (!b || cr.some(c => c && !(c.complete && c.naturalWidth))) return A.pic || null;
+  const W = A.el.naturalWidth, H = A.el.naturalHeight, c = document.createElement('canvas'), g = c.getContext('2d'), K = .6, z = 512 * 1.6 * K; c.width = W; c.height = H; g.drawImage(b, 0, 0);
+  p.map((q, i) => i).sort((i, j) => i % 3 + i / 9 - j % 3 - j / 9).forEach(i => { if (!cr[i]) return; const u = .275 + (i / 3 | 0) * .45, v = .195 + i % 3 * .305; g.drawImage(cr[i], stOf(p[i].prog) * 512, 0, 512, 512, (1173 + u * 534 - v * 880 - 230) * K - z / 2, (712 + u * 267 + v * 415 - 90) * K - 385 * 1.6 * K, z, z); });
+  g.drawImage(A.el, 0, 0); A.sig = sig; return A.pic = Object.assign(c, { naturalWidth: W, naturalHeight: H, complete: true });
+}
 function drawBox(it) {
   if (SE && it.n === SE.n && !TOP) { drawSeason(it); return; }
   if (ST && it.n === ST.n && !TOP) { drawStall(it); return; }
   const SPR0 = L.sprites && L.sprites[it.n], HST = SPR0 && SPR0.key ? stgN(SPR0.key, SPR0.stages.length, 0) : stgN('house', 3, 0), SPR = SPR0 && SPR0.stages ? Object.assign(SPR0.stages[HST], { span: SPR0.stages[HST].span || SPR0.span, ratio: SPR0.stages[HST].ratio || SPR0.ratio }) : SPR0;   // дом: стадия из ссылки #house0/1/2 (по умолчанию 2)
   if (SPR && !TOP) { if (!SPR.el) { SPR.el = new Image(); SPR.el.src = SPR.img; warmUp(SPR.el); SPR.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (SPR.el.complete && SPR.el.naturalWidth) { const [x0, y0, x1, y1] = R(it), len = x1 - x0, dw = len * 32 / SPR.span, dh = dw * SPR.ratio, S = iso(x1, y1);   // нижний угол основания — на углу (x1, y1)
-      dimg(SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); if (SPR.clocks) for (const [cx, cy, k] of SPR.clocks) clockHands(S.x + (cx - SPR.ax) * dw, S.y + (cy - SPR.ay) * dh, SPR.clockR * dw, k); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.beginPath(); [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)].forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); } const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
+      dimg(SPR.b6 && ghImg(SPR) || SPR.el, S.x - SPR.ax * dw, S.y - SPR.ay * dh, dw, dh); if (SPR.clocks) for (const [cx, cy, k] of SPR.clocks) clockHands(S.x + (cx - SPR.ax) * dw, S.y + (cy - SPR.ay) * dh, SPR.clockR * dw, k); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.beginPath(); [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)].forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); } const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, S.y - dh - 2); return; } }
   if (TOP) { const [x0, y0, x1, y1] = R(it), hs = hash(it.g || it.n); poly([iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)], ROOF[hs % ROOF.length], '#4a2f22'); const m = iso((x0 + x1) / 2, (y0 + y1) / 2); label(it.n, m.x, m.y + 4); return; }
   const [x0, y0, x1, y1] = R(it), area = (x1 - x0) * (y1 - y0), h = it.g === 'resto' ? 56 : 40 + Math.min(area, 24) * 1.3, hs = hash(it.g || it.n);
   const roof = ROOF[hs % ROOF.length], wall = WALL[(hs >> 3) % WALL.length];
@@ -449,16 +457,31 @@ function penCorner(PA, Pl, Pv, Pr, img, K0) {   // картинка узла п�
   ctx.save(); ctx.transform(a, b, cc, d, Pv.x - (a * K.V[0] + cc * K.V[1]), Pv.y - (b * K.V[0] + d * K.V[1])); dimg(img, 0, 0); ctx.restore();
 }
 // ясли и корыто с водой: ясли полные, когда коровы сегодня накормлены (#feed0/#feed1 — показать принудительно)
-const feeders = (PR, x0, y0) => ['feed', 'water'].filter(k => PR[k] && (!PR[k].item || L.items.some(i => i.n === PR[k].item))).map(k => { const F = PR[k], B = F.item && L.items.find(i => i.n === F.item), b = B && R(B), X = b ? (b[0] + b[2] + F.size[0]) / 2 : x0 + F.at[0], Y = b ? (b[1] + b[3] + F.size[1]) / 2 : y0 + F.at[1];
+const fedOf = PR => PR === L.penRing['Загон свиней'] ? pigsFedToday() > 0 : PR === L.penRing['Загон овец'] ? true : cowsFedToday() > 0;   // у каждого загона своя кормушка; овцам сено не носят — оно всегда на месте
+const feeders = (PR, x0, y0) => ['feed', 'water'].filter(k => PR[k] && (!PR[k].item || L.items.some(i => i.n === PR[k].item))).map(k => { const F = PR[k], B = F.item && L.items.find(i => i.n === F.item), b = B && R(B), A = PR.now?.[k] || F.at, X = b ? (b[0] + b[2] + F.size[0]) / 2 : x0 + A[0], Y = b ? (b[1] + b[3] + F.size[1]) / 2 : y0 + A[1];
   if (!F.el) F.el = F.imgs.map(u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; });
-  return { z: X + Y, r: [X - F.size[0], Y - F.size[1], X, Y], f: () => { const h = location.hash.match(/feed([01])/), im = F.el[F.el.length > 1 ? (h ? +h[1] : cowsFedToday() > 0 ? 1 : 0) : 0]; if (!im.naturalWidth) return; const q = iso(X, Y), H = F.w * im.naturalHeight / im.naturalWidth; dimg(im, q.x - F.w * F.ax, q.y - H * F.ay, F.w, H); } }; });
+  return { z: X + Y, r: [X - F.size[0], Y - F.size[1], X, Y], f: () => { const h = location.hash.match(/feed([01])/), im = F.el[F.el.length > 1 ? (h ? +h[1] : fedOf(PR) ? 1 : 0) : 0]; if (!im.naturalWidth) return; const q = iso(X, Y), H = F.w * im.naturalHeight / im.naturalWidth; dimg(im, q.x - F.w * F.ax, q.y - H * F.ay, F.w, H); } }; });
 // #cows — девять коров из игры в будущем размере, чтобы проверить, хватает ли места (статичные, для примерки)
 const COWS = /cows/.test(location.hash) ? [[.16, .2], [.4, .14], [.13, .5], [.36, .42], [.58, .5], [.16, .8], [.4, .76], [.6, .82], [.9, .52]] : [], COWK = 1.9;
 const cowSegs = (x0, y0, x1, y1) => COWS.map(([u, v], i) => { const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * v; return { z: x + y + .4, r: [x - 1, y - 1, x + 1, y + 1], f: () => { const p = iso(x, y); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(COWK, COWK); ctx.translate(-p.x, -p.y); drawCow({ x, y, flip: i % 2 === 1, moving: false, phase: 0, i, id: i }, 0); ctx.restore(); } }; });
+// загон меньше нарисованного: забор складывается из кусков той же картинки — лишние секции убираются, у полусекций укорочены доски (рез по ровной доске), столбы целые. Готовая склейка хранится, на размер — одна
+function ringCut(PR, k, [W, H], { w, h }) {
+  const src = PR['_' + k], key = k + w + ',' + h; if (w === W && h === H || !src.naturalWidth) return src; PR.cut ??= {}; if (PR.cut[key]) return PR.cut[key];
+  const c = document.createElement('canvas'), g = c.getContext('2d'), iw = c.width = src.naturalWidth, ih = c.height = src.naturalHeight, K = PR.K;
+  const dw = (W - w) / W, dh = (H - h) / H, A = [-(K.R[0] - K.V[0]) * dw, -(K.R[1] - K.V[1]) * dw], B = [-(K.L[0] - K.V[0]) * dh, -(K.L[1] - K.V[1]) * dh], half = dh > 0 && dh < .5;   // A — сдвиг правого края влево, B — переднего края назад
+  const put = (x0, x1, a, b, y0 = 0, y1 = ih) => { x0 = Math.max(0, x0); x1 = Math.min(iw, x1); const dx = A[0] * a + B[0] * b, dy = A[1] * a + B[1] * b; g.save(); g.beginPath(); g.rect(x0 + dx, y0 + dy, x1 - x0, y1 - y0); g.clip(); g.drawImage(src, dx, dy); g.restore(); };
+  // границы кусков — точки картинки 1250×703 (cut_pasture.py): столбы по фасаду 79 · 296 · 517 · 735, вбок 735 · 953 · 1171 и 79 · 296 · 493
+  if (k === 'front') { put(0, dw ? 498 : 716, 0, 1);
+    if (!dh) put(716, iw, 1, 0); else if (half) { const q = B[0] / 2, m = 845; put(1060, iw, 1, 0); put(m, 1060 - q, 1, .5); put(716, m - q, 1, 1); } else { put(973, iw, 1, 0); put(716, 754, 1, 1); } }
+  else if (k === 'left') { put(0, dw ? 498 : iw, 0, 1, 358);   // тень переднего забора
+    if (!dh) put(0, iw, 0, 0, 0, 358); else if (half) { const q = B[0] / 2, m = 200; put(400, iw, 0, 0, 0, 358); put(m, 400 - q, 0, .5, 0, 358); put(0, m - q, 0, 1, 0, 358); } else put(300, iw, 0, 0, 0, 358); }
+  else put(1021, iw, 1, 0, 455);   // правый край у самого угла здания: от куска за зданием остаётся только тень
+  return PR.cut[key] = Object.assign(c, { naturalWidth: iw, naturalHeight: ih, complete: true });   // ведёт себя как картинка (dimg, mipOf)
+}
 function ringSegs(it) {   // забор цельной картинкой: левая сторона уходит ЗА угол здания, правый кусок упирается в его угол, передний слой — после животных
   const PR = L.penRing[it.n], [x0, y0, x1, y1] = R(it), b = L.items.find(i => i.g === it.g && i.t === 'b'), zb = b ? R(b)[2] + R(b)[3] : x0 + y0;
   for (const k of ['left', 'right', 'front', 'floor']) if (PR[k] && !PR['_' + k]) { const im = PR['_' + k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PR[k]; }
-  const g = k => () => penCorner(PR, iso(x0, y1), iso(x0, y0), iso(x1, y0), PR['_' + k], PR.K);
+  const [, , fx, fy] = it.full || R(it), g = k => () => penCorner(PR, iso(x0, fy), iso(x0, y0), iso(fx, y0), it.full ? ringCut(PR, k, [fx - x0, fy - y0], { w: x1 - x0, h: y1 - y0 }) : PR['_' + k], PR.K);
   return [{ z: PR.near ? zb + .01 : zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], f: g('front') }, ...feeders(PR, x0, y0), ...(it.g === 'cow' ? cowSegs(x0, y0, x1, y1) : [])];
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
@@ -479,7 +502,7 @@ function drawFlat(it) {
       ctx.save(); if (fx > x1 || fy > y1) { ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.clip(); } ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); dimg(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
     }
   }
-  else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) { ringSegs(it); const PR = L.penRing[it.n]; penCorner(PR, c[3], c[0], c[1], PR._floor, PR.FK); }   // луг пастбища
+  else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) { ringSegs(it); const PR = L.penRing[it.n], [, , fx, fy] = it.full || R(it), small = fx > x1 || fy > y1; if (small) { ctx.save(); ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.clip(); } penCorner(PR, iso(x0, fy), c[0], iso(fx, y0), PR._floor, PR.FK); if (small) ctx.restore(); }   // луг пастбища
   else if (it.t === 'p') { poly(c, 'rgba(210,190,120,.35)'); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
   else if (it.t === 's' && !TOP && L.padArt && L.padArt[it.n]) { const PA = L.padArt[it.n], s = PA.imgs[seasKey()] ? seasKey() : '', E = PA.el ??= {};
     if (!E[s]) { const im = E[s] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PA.imgs[s]; warmUp(im); }
@@ -547,6 +570,22 @@ const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
     const k = cw / dx, p = `translate(${((u0 - x0) * k).toFixed(2)}px,${((v0 - y0) * k).toFixed(2)}px) scale(${(g.s * k).toFixed(5)})`; if (p !== pos) c.style.transform = pos = p; show(true); };
   return { still: () => { if (!LIVE.on() && paint(0)) ctx.drawImage(c, u0, v0, c.width * g.s, c.height * g.s); } };
 })();
+// дым из труб, пока цех работает: у каждой трубы свой маленький холст поверх карты (как у лодки), карту ради него не перерисовываем; 12 раз в секунду, только на экране
+const SMOKE = !TOP && L.smoke && (() => {
+  const W = 120, H = 170, Q = 1.5, N = 5, on = { 'Кухня': () => kitBusy(), 'Ткацкая': () => weaveBusy(), 'Пресс (соки)': () => pressBusy(), 'Молочный дом': () => S.up.dairy > 0 && prodQ('dairy') > 0, 'Дом': () => S.up.bakery > 0 && bakeBusy() };
+  const puff = document.createElement('canvas'); puff.width = puff.height = 96; { const g = puff.getContext('2d'), b = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, S3 = [[36, 54, 22], [58, 58, 20], [50, 36, 22], [66, 42, 15]];   // клуб: холодная тень снизу справа, светлый верх
+    for (const [x, y, r] of S3) b(x + 3, y + 4, r, '#b9c3cc'); for (const [x, y, r] of S3) b(x, y, r, '#e9eef1'); for (const [x, y, r] of S3) b(x - 4, y - 5, r * .62, '#fbfdfd'); }
+  const T = Object.keys(L.smoke).map(n => ({ n, it: L.items.find(i => i.n === n), k: 0 })).filter(o => o.it), still = /still/.test(location.hash); let last = 0;
+  const hole = o => { const A = L.sprites[o.n], st = A.stages ? stgN(A.key || 'house', A.stages.length, 0) : 0, G = A.stages ? A.stages[st] : A, p = Array.isArray(L.smoke[o.n][0]) || L.smoke[o.n][0] === null ? L.smoke[o.n][st] : L.smoke[o.n]; if (!p) return null; const [x0, , x1, y1] = R(o.it), dw = (x1 - x0) * 32 / (G.span || A.span), dh = dw * (G.ratio || A.ratio), q = iso(x1, y1); return { x: q.x + (p[0] - G.ax) * dw, y: q.y + (p[1] - G.ay) * dh }; };
+  const hide = o => { if (o.shown) { o.shown = false; o.c.style.display = 'none'; } };
+  return { hole: n => hole(T.find(o => o.n === n)), draw: () => {
+    const now = performance.now(), paint = now - last > 80, V = viewRect(0); if (paint) last = now;
+    for (const o of T) { const go = !S.night && !START.boot && boxes.includes(o.it) && (/smoke/.test(location.hash) || on[o.n]()), p = go && hole(o); if (!p || p.x + W / 2 < V.x0 || p.x - W / 2 > V.x1 || p.y + 10 < V.y0 || p.y - H > V.y1) { hide(o); continue; }
+      if (!o.c) { o.c = document.createElement('canvas'); o.c.width = W * Q; o.c.height = H * Q; o.c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;display:none'; cv.after(o.c); o.g = o.c.getContext('2d'); }
+      if (paint || !o.shown) { const g = o.g, t = still ? 3 : now / 1000; g.setTransform(Q, 0, 0, Q, 0, 0); g.clearRect(0, 0, W, H);
+        for (let i = 0; i < N; i++) { const f = (t / 4.6 + i / N) % 1, r = 9 + 25 * Math.sqrt(f), x = W * .4 + 34 * f * f + Math.sin(f * 7 + i * 2.1) * 4 * f, y = H - 10 - (H - 50) * f; g.globalAlpha = Math.min(1, f * 7) * Math.pow(1 - f, .9) * .85; g.save(); g.translate(x, y); g.rotate(i * 1.3 + f * .5); g.drawImage(puff, -r, -r, r * 2, r * 2); g.restore(); } g.globalAlpha = 1; }
+      const s = `translate(${((p.x - W * .4 - cam.x) * zoom + cw / 2).toFixed(2)}px,${((p.y - H + 10 - cam.y) * zoom + ch / 2).toFixed(2)}px) scale(${(zoom / Q).toFixed(5)})`; if (s !== o.s) o.c.style.transform = o.s = s; if (!o.shown) { o.shown = true; o.c.style.display = ''; } } } };
+})();
 // фермер картинкой: листы из man.json — 8 сторон (rows: 8, тело снято с объёмной модели, голова и кисти с рисунка: tools/meshy/boy) × 12 фаз и стойка; первый лист — шаг, второй — бег; фаза идёт по пройденному пути, чтобы стопа не скользила; поворот — по одной восьмой за раз
 // близко (до RUN_FROM клеток) — шагом, WALK от обычной скорости; дальше — бегом с обычной скоростью
 const WALK = .5, RUN_FROM = 4;
@@ -595,7 +634,7 @@ draw = (t) => {
   ctx.setTransform(1, 0, 0, 1, 0, 0); if (LIVE.on() && GAME_GROUND && !TOP && (PASS || ctx === MAIN_CTX)) { ctx.clearRect(0, 0, cv.width, cv.height); const bg = look().bg; if (LIVE.bg !== bg) cv.parentElement.style.background = LIVE.bg = bg; } else { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // живая вода видна сквозь холст: фон не закрашиваем
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
-  if (GAME_GROUND && !TOP) { if (!PASS) LIVE.draw(); drawPano(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
+  if (GAME_GROUND && !TOP) { if (!PASS) { LIVE.draw(); SMOKE.draw(); } drawPano(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
   else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);
@@ -644,7 +683,7 @@ let nap = false; { const raf = window.requestAnimationFrame.bind(window), Q = []
     let ok = !START.boot && lastDraw > 0 && now - ft < 5000 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !floats.length && !(P.work > 0) && !acting() && (now - ft < 48 || actSig() === asig);
     if (ok && now - ct > 500) { ct = now; ok = grown() === gs; }
     if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; nap = now - busy > 400 && !lively(); LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; freshWorld(); full(t); BKn++; rideSeen(); ft = ct = now; asig = actSig(); gs = grown(); if (START.boot && PEND.size) START.left++; };
-  const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); LIVE.draw(); } }; tick(); }
+  const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); LIVE.draw(); SMOKE.draw(); } }; tick(); }
 if (MAXV) { try { closeNight(); } catch {} S.night = false; S.t = 40; }
 /*GAME4*/
 const LAND = () => innerWidth > innerHeight; zoom = LAND() ? 0.7 : 0.75; userZoom = true; zoomTo = null;   // камера чуть ближе, чем в игре; в горизонтали дом ≈ 22% ширины экрана
