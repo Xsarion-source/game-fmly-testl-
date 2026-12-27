@@ -1,5 +1,5 @@
 // Мосты над рекой: дорожный, пешеходный (eastOpen), ж/д (станция) — до и после новой рисовки. node tools/proto/bridge-shot.js [new]
-const GAME = 'file://' + require('path').resolve(__dirname, '../../index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
+const GAME = 'file://' + require('path').resolve(__dirname, '../../src/index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 700 }, deviceScaleFactor: +(process.env.DSF || 1) }); const errs = []; p.on('pageerror', e => errs.push(e.message));

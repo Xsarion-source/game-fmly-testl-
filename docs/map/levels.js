@@ -1,7 +1,7 @@
-// С какого ⭐ место появляется на карте. Числа — из игры (UP_LVL и UP_LVLS в index.html), здесь только «место карты → улучшение»: поменяли уровень в игре — пересобрать editor_build.js.
+// С какого ⭐ место появляется на карте. Числа — из игры (UP_LVL и UP_LVLS в src/index.html), здесь только «место карты → улучшение»: поменяли уровень в игре — пересобрать editor_build.js.
 // Значение: 'ключ' — первая покупка, ['ключ', n] — n-я покупка (с нуля), число — уровень без улучшения в игре. Чего в таблице нет — стоит с самого начала.
 const fs = require('fs'), path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8'), grab = n => { const m = src.match(new RegExp('\\b' + n + ' = (\\{[^}]*\\})')); if (!m) throw new Error('в игре не нашлось ' + n); return eval('(' + m[1] + ')'); };
+const src = fs.readFileSync(path.join(__dirname, '../../src/index.html'), 'utf8'), grab = n => { const m = src.match(new RegExp('\\b' + n + ' = (\\{[^}]*\\})')); if (!m) throw new Error('в игре не нашлось ' + n); return eval('(' + m[1] + ')'); };
 const UP = grab('UP_LVL'), UPS = grab('UP_LVLS'), FAIR = 6, SMOKE = 27, GUEST = 33;   // ярмарка — событие ⭐6; коптильня (⭐27) и гостевой домик (⭐33) — пока только план, docs/PLANS.md
 const lv = v => typeof v === 'number' ? v : typeof v === 'string' ? UP[v] ?? bad(v) : (UPS[v[0]] || [])[v[1]] ?? bad(v), bad = v => { throw new Error('в игре нет уровня для ' + v); };
 const ZONES = { 'Сад': 'orchard', 'Склад': 'store', 'Цеховой двор': 'kitchen', 'Ж/Д станция': 'station', 'За рекой': 'east', 'Ресторан': 'resto', 'Берег моря': SMOKE, 'Ярмарка': FAIR };

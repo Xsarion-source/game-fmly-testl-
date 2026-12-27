@@ -1,7 +1,7 @@
 // node tools/blockout/build.js → dist/blockout.html (копия игры в одном состоянии; здания — блоки по docs/map/layout.js)
 const fs = require('fs'), path = require('path');
-const root = path.resolve(__dirname, '../..');
-let s = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const root = path.resolve(__dirname, '../..'), GAME = process.argv[2] === 'game';   // game — сама игра: index.html и a/ в корне репозитория (сайт) и dist/game; без слова — болванка для проверок (dist/blockout.html)
+let s = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
 const L = require(path.join(root, 'docs/map/layout_x2.js'));   // карта ×2 (клетка вдвое крупнее); прежняя — layout.js
 // расстановка пользователя: docs/map/user.json — то, что выдаёт кнопка «Копировать» в редакторе карты (зоны, блоки, дорожки)
 const UP = path.join(root, 'docs/map/user_x2.json');
@@ -72,15 +72,16 @@ L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bal
 { const HOME = { 'арка фермы': [-5.5, 15], 'арка ярмарки': [-7.5, 23], 'Рекламный щит': [20, 15], 'Доска почёта': [13, 15], 'Скамейка 1': [3.95, 15.4], 'Скамейка 2': [6.2, 15.4], 'Фонарь': [5.4, 15.2], 'Мостки': [20.5, 35], 'Лодка': [22.8, 36.5], 'Котёл': [12, 29] };
   for (const [n, h] of Object.entries(HOME)) { const i = L.items.find(i => i.n === n), A = L.gateArt[n]; if (!i) continue; const dx = i.fin[0] - h[0], dy = i.fin[1] - h[1]; if (!dx && !dy) continue;
     const mv = o => ({ ...o, ...(o.at && { at: [o.at[0] + dx * 2, o.at[1] + dy * 2] }), ...(o.box && { box: o.box.map((v, k) => v + (k % 2 ? dy : dx) * 2) }), ...(o.deck && { deck: [o.deck[0] + dx, o.deck[1] + dx, o.deck[2] + dy] }) });
-    L.gateArt[n] = { ...mv(A), ...(A.z && { z: A.z + (dx + dy) * 2 }), stages: A.stages.map(mv) }; } }
+    L.gateArt[n] = { ...mv(A), ...(A.z && { z: A.z + (dx + dy) * 2 }), stages: A.stages.map(mv) }; }
+  // доску почёта в редакторе повернули вдоль дорожки (блок 1×3) — картинка лицом вправо
+  const i = L.items.find(i => i.n === 'Доска почёта'), [x0, y0, x1, y1] = i.fin; if (y1 - y0 > x1 - x0) Object.assign(L.gateArt[i.n], { at: [x0 + x1 - .1, y0 + y1], stages: [{ ...JSON.parse(fs.readFileSync(path.join(__dirname, 'road.json'))).honor_r, ...PROP('honor_r') }] }); }
 // фермер (tools/hero): лист 8 сторон × 12 фаз шага и стойка
 L.man = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'man.json')))).map(([k, v]) => [k, { ...v, ...PROP('man_' + k) }]));
 // лавка (cut_stall.py): 6 стадий в общих координатах 1000×1000, полки — углы «передний левый, передний правый, задний правый» верхней и нижней полки; лотки, товар, продавца и надпись ставит inject.js
 L.stall = { n: 'Лавка', stages: [1, 2, 3, 4, 5, 6].map(i => ({ img: b64('s_stall' + i + '.webp'), sh: b64('s_stall' + i + '_sh.webp') })), tray: b64('s_tray.webp'), K: .31, base: [480, 928], sh: [[178.5, 602, 541, 781, 605.5, 746.5], [117.5, 677, 480, 857.5, 543.5, 825]],
   sign: [[416, 358, 58], [408, 302, 44], [514, 226, 44], [514, 222, 44], [514, 222, 44], [514, 222, 44]] };
 // сезонная лавка: координаты листа 2000, полка — «передний левый, передний правый, задний правый»; n0…n1 — часть полки между столбами
-const SHOWN = fs.readFileSync(__dirname + '/inject.js', 'utf8').match(/const SELL = .*|const SGOODS.*/g).join() + "'blini','carrotcake','icecream','shake','pumpkinpie','caramelapple','ginger','xmascake'";   // вшиваем только показанные товары
-L.icons = Object.fromEntries(fs.readdirSync(__dirname).filter(f => /^gm_.*webp$/.test(f) && !/gm_sp_/.test(f)).map(f => [f.slice(3, -5), b64(f)]));   // все товары для окон, 128 px; у призовых эмодзи общий с обычными — их пропускаем
+const SHOWN = fs.readFileSync(__dirname + '/inject.js', 'utf8').match(/const SELLX = .*|const SGOODS.*/g).join() + "'blini','carrotcake','icecream','shake','pumpkinpie','caramelapple','ginger','xmascake'";   // вшиваем только показанные товары
 L.season = { n: 'Сезонная лавка', img: b64('s_season.webp'), shade: b64('s_season_sh.webp'), K: .095, base: [1174, 1873], sh: [388, 1179, 1167, 1569, 1361, 1466], n0: .11, n1: .915, post: [[1110, 1080], [1273, 1080], [1273, 1498], [1234, 1517], [1194, 1499], [1194, 1280], [1110, 1280]], man: [985, 1660], sign: [1004, 345, 256], goods: Object.fromEntries(fs.readdirSync(__dirname).filter(f => /^gs_.*webp$/.test(f) && (SHOWN.includes(`'${f.slice(3, -5)}'`))).map(f => f.slice(3, -5)).map(g => [g, b64('gs_' + g + '.webp')])) };
 // дорога, река, озеро и мосты — блоки карты (t r/w/k): берём их размеры из блоков (в т.ч. из вашей правки) и убираем из списка зданий
 { const W = L.items.filter(i => 'rwk'.includes(i.t)), rd = W.find(i => i.t === 'r'), rv = W.find(i => i.t === 'w' && i.shape !== 'e'), lk = W.find(i => i.shape === 'e');
@@ -92,51 +93,74 @@ L.season = { n: 'Сезонная лавка', img: b64('s_season.webp'), shade:
   L.bend = [[-41.2, 30.2, 1.7], [-38.4, 30.2, 1.95], [-34.5, 30.15, 2.15], [-27, 29.95, 2.5], [-19.75, 29.6, 2.8], [-10, 31, 2.35], [-3.5, 31.6, 1.9], [1, 31.25, 1.95], [5.5, 31.25, 1.9], [11, 31.7, 2], [17, 32, 1.97], [20, 32.1, 2], [27, 32.8, 2.6]];   // русло: [y, середина, половина ширины между краями травы] в клетках карты; через точки идёт одна плавная кривая (riverC)
   L.bridges = W.filter(i => i.t === 'k').map(i => i.fin); L.items = L.items.filter(i => !'rwk'.includes(i.t)); }
 const save = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/stages/lv31.json'), 'utf8'));
-save.tut = { done: 1 }; save.seenBuild = (s.match(/const BUILD = '([^']+)'/) || [])[1]; save.started = true; save.night = false; save.t = 40;
+save.tut = { done: 1 }; save.seenBuild = (s.match(/const BUILD = '([^']+)'/) || [])[1]; save.started = true; save.night = false; save.t = 40; if (save.fair) delete save.scene;
 const rep = (a, b) => { if (!s.includes(a)) throw new Error('нет: ' + a); s = s.split(a).join(b); };
 rep('const walkable = (x, y) =>', 'let walkable = (x, y) =>');
 rep('dpr = Math.min(LOWRES ? 1 : ECO ? 1.5 : 2, window.devicePixelRatio || 1);', 'dpr = Math.min(LOWRES ? 1 : 3, window.devicePixelRatio || 1);');   // полная чёткость экрана: картинки не растягиваются
 rep('const SPEED = 3.2', 'let SPEED = 3.2');
 // пока картинки не пришли (window.BLK ставит загрузчик) — держим загрузочный экран: иначе за вывеской видна обычная ферма со старой графикой и по ней можно нажать «Играть»
 rep('function bootStep(now) {', `function bootStep(now) {
-  START.wait.clear();   // облако и проверка версии болванке не нужны
-  if (!window.BLK) { const n = BLK_P(); START.t0 ||= now; tipT ||= now; if (now - tipT > 5000) { tipT = now; $('stTip').textContent = ST_TIPS[(ST_TIPS.indexOf($('stTip').textContent) + 1) % ST_TIPS.length]; }
+${GAME ? '' : '  START.wait.clear();   // облако и проверка версии болванке не нужны\n'}  if (!window.BLK) { const n = BLK_P(); START.t0 ||= now; tipT ||= now; if (now - tipT > 5000) { tipT = now; $('stTip').textContent = ST_TIPS[(ST_TIPS.indexOf($('stTip').textContent) + 1) % ST_TIPS.length]; }
     if (n * .9 - START.p > .025) startGrow(START.p = n * .9); return; }`);
 rep('START.made / Math.max(1, START.made + START.left)', '(START.made + 1) / (START.made + START.left + 1)');   // своих порций у болванки может не быть вовсе
-rep('const BOOT_MS = 3800;', 'const BOOT_MS = 900;');   // картинки уже здесь — зря не держим
+if (!GAME) rep('const BOOT_MS = 3800;', 'const BOOT_MS = 900;');   // картинки уже здесь — зря не держим
 rep('const groundAt = (x, y) =>', 'let groundAt = (x, y) =>');   // болванка подставляет свою землю — для кромки тропинок
 rep('function findPath(', 'var findPath = function findPath0(');
-rep("farm-save-v1", "farm-blockout-v1");
+const GP = require('./goods.js'); GP.patch(rep);   // картинки товаров вместо иконок кодом
+rep("if (location.hash !== '#play') {", "if (!location.hash.startsWith('#play')) {"); rep("{ on: location.hash !== '#play', boot: location.hash !== '#play'", "{ on: !location.hash.startsWith('#play'), boot: !location.hash.startsWith('#play')");   // #play&lv12 — сразу на ферму
+const KEY = GAME ? 'farm-save-v2' : 'farm-blockout-v1', KSLOT = GAME ? 'farm2-slot' : 'farm-blockout-slot';
+rep('farm-save-v1', KEY); rep("'farm-slot'", `'${KSLOT}'`); rep("'farm-slot-names'", `'${KSLOT}-names'`);
+if (GAME) { rep('/save${n}`', '/v2save${n}`'); rep('/meta`', '/v2meta`'); }   // новая карта — новая ферма (решение пользователя 27.12); прежние сохранения лежат под старыми ключами нетронутыми
+   // свои ключи: настоящую ферму на этом же адресе болванка не трогает
+// шаг 2 переноса: игра живёт по настоящему сохранению, а места берёт с карты (game.js) — то, что в игре постоянное, должно меняться
+for (const n of ['slotAt = (x, y)', 'ghAt = (x, y)', 'flAt = (x, y)', 'orchardAt = (x, y)', 'zoneOfXY = (x, y)', 'snakeOrd = q', 'PEOPLE_SLOW = .85', 'ROAD = H - 2']) rep('const ' + n, 'let ' + n);
+rep('{ x: -2, y: ROAD + 1.2 }', '{ x: window.VOUT ?? -2, y: ROAD + 1.2 }');   // куда уходят покупатели
+rep("v.state === 'leaving' && v.x < -1.5", "v.state === 'leaving' && v.x < (window.VOUT ?? -2) + .5");
+rep('[[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [2, 0]], [dx, dy]', '(window.REST_DX || [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [2, 0]]), [dx, dy]');   // где отдыхают в воскресенье
+rep('{ tx = C.x; ty = C.y + 1; }', '{ tx = C.x; ty = C.y + (window.REST_DX ? 2 : 1); }');
+rep('(fairOn() || !!v.shop === two)', 'true');   // лавка одна: фермер за прилавком продаёт обеим очередям
+rep('col = w.from ? BF.x1 - x : x - BF.x0;', 'col = (w.from ? BF.x1 - x : x - BF.x0) / (window.BFK || 1);');   // колонка поля — крупная клетка
+rep('addFloat(p.from ? BF.x1 - p.cut - .5 : BF.x0 + p.cut + .5,', 'addFloat(p.from ? BF.x1 - (p.cut + .5) * (window.BFK || 1) : BF.x0 + (p.cut + .5) * (window.BFK || 1),');
+rep('if (!S.player || blocked[', 'if (!S.player || !S.mig.map2 && blocked[');   // место фермера уже на новой карте — по старой не проверяем
+rep('if (blocked[Math.floor(P.y)]?.[Math.floor(P.x)]) { const h', 'if (!S.mig.map2 && blocked[Math.floor(P.y)]?.[Math.floor(P.x)]) { const h');
+rep('const c = S.scene; if (!c ||', 'const c = window.SCENE0 ??= S.scene || {}; if (!c ||');
+rep('function frame(now) {', 'function frame(now) {\n  if (!window.BLK) { last = now; return; }');
+if (!GAME) rep('if (START.boot) checkUpdate(); else setTimeout(checkUpdate, 1500);', '');   // версию и облако болванка не сверяет
+if (!GAME) rep('else checkUpdate(); });', '});');
+if (!GAME) rep('if (WN.test) START.wait.clear(); else cloudInit()', 'if (1) START.wait.clear(); else cloudInit()');
 // Картинки — обычными файлами dist/a/<отпечаток>.webp: не раздуты в текст, приходят параллельно, а после обновления заново качаются только изменившиеся (имя — от содержимого).
 // До старта грузится только то, что бывает в кадре в текущем сезоне (core.json — кто в какие сезоны рисуется, собирает core.js); остальное — по мере надобности.
 // Мелочь (< 9 КБ) и товары — одним файлом core.js, иконки окон — icons.js, уже во время игры. Страницу больше 10 МБ айфон не догружает.
-const CJ = path.join(__dirname, 'core.json'), CORE = fs.existsSync(CJ) ? JSON.parse(fs.readFileSync(CJ, 'utf8')) : {}, icons = L.icons; delete L.icons;
+const CJ = path.join(__dirname, 'core.json'), CORE = fs.existsSync(CJ) ? JSON.parse(fs.readFileSync(CJ, 'utf8')) : {};
 const A = [], AI = new Map(), use = new Map(), art = q => { if (!AI.has(q)) { AI.set(q, A.length); A.push(q); } return AI.get(q); };
 const walk = (o, p) => { if (typeof o === 'string') { if (o.startsWith('data:image')) use.set(o, [...(use.get(o) || []), p]); } else if (o && typeof o === 'object') for (const k in o) walk(o[k], p ? p + '.' + k : k); }; walk(L, '');
-const inj = fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*WATER*/', () => fs.readFileSync(path.join(__dirname, 'water.js'), 'utf8')).replace('/*EDGE*/', () => fs.readFileSync(path.join(__dirname, 'edge.js'), 'utf8')).replace('/*RIDE*/', () => fs.readFileSync(path.join(__dirname, 'ride.js'), 'utf8')).replace('/*LAYOUT*/{}', () => JSON.stringify(L).replace(/"data:image[^"]+"/g, q => 'BLOCK_A[' + art(q.slice(1, -1)) + ']'));
+const inj = `const GAME = ${GAME};\n` + fs.readFileSync(path.join(__dirname, 'inject.js'), 'utf8').replace('/*WATER*/', () => fs.readFileSync(path.join(__dirname, 'water.js'), 'utf8')).replace('/*EDGE*/', () => fs.readFileSync(path.join(__dirname, 'edge.js'), 'utf8')).replace(/\/\*GAME(\d)\*\//g, (_, n) => fs.readFileSync(path.join(__dirname, 'game.js'), 'utf8').split(/^\/\/ =+ часть \d.*$/m)[n]).replace('/*RIDE*/', () => fs.readFileSync(path.join(__dirname, 'ride.js'), 'utf8')).replace('/*LAYOUT*/{}', () => JSON.stringify(L).replace(/"data:image[^"]+"/g, q => 'BLOCK_A[' + art(q.slice(1, -1)) + ']'));
 if (!A.length || inj.includes('data:image/webp')) throw new Error('картинки болванки не вынеслись');
-const dist = path.join(root, 'dist'), small = []; fs.rmSync(path.join(dist, 'a'), { recursive: true, force: true }); fs.mkdirSync(path.join(dist, 'a'), { recursive: true });
+const dist = path.join(root, GAME ? 'dist/game' : 'dist'), small = []; fs.rmSync(path.join(dist, 'a'), { recursive: true, force: true }); fs.mkdirSync(path.join(dist, 'a'), { recursive: true });
 const F = A.map((q, k) => { const b = Buffer.from(q.slice(q.indexOf(',') + 1), 'base64'), P = use.get(q); if (b.length < 9000 || P.some(p => p.startsWith('season.goods'))) { small.push(`a[${k}]=${JSON.stringify(q)};`); return 0; }
   const n = require('crypto').createHash('sha1').update(b).digest('hex').slice(0, 10), when = P.some(p => CORE[p] === undefined) || P.some(p => /^ground\.(water|bed|fall|fallmask)$/.test(p)) ? 'PSAW' : [...'psaw'].map(s => P.some(p => CORE[p].includes(s.toUpperCase())) ? s.toUpperCase() : P.some(p => CORE[p].includes(s)) ? s : '').join('');   // p, s, a, w — весна, лето, осень, зима; про новую картинку ещё не знаем — грузим сразу
   fs.writeFileSync(path.join(dist, 'a', n + '.webp'), b); return [n, Math.ceil(b.length / 1024), when, P[0]]; });
 const sha = t => require('crypto').createHash('sha1').update(t).digest('hex').slice(0, 10), put = (n, t) => { const f = `a/${n}-${sha(t)}.js`; fs.writeFileSync(path.join(dist, f), t); return f; };
-const fCore = put('core', '(a=>{' + small.join('\n') + '})(window.BLOCK_A);\nBLK_GOT(' + Math.ceil(small.join('').length / 1024) + ');'), fIcons = put('icons', 'for (const [g, u] of Object.entries(' + JSON.stringify(icons) + ')) BLK_ICON(g, u);');
+const fCore = put('core', '(a=>{' + small.join('\n') + '})(window.BLOCK_A);\nBLK_GOT(' + Math.ceil(small.join('').length / 1024) + ');'), fIcons = put('icons', GP.file());
 fs.writeFileSync(path.join(dist, 'art.json'), JSON.stringify(F.filter(Boolean)));   // для core.js
-const loader = `{ const F = ${JSON.stringify(F.map(f => f && f.slice(0, 3)))}, S = 'PSAW'[((location.hash.match(/season([1-4])/) || [])[1] || 3) - 1], A = window.BLOCK_A = [], web = /^http/.test(location.protocol);
+const loader = `{ const F = ${JSON.stringify(F.map(f => f && f.slice(0, 3)))}, S = 'PSAW'[((location.hash.match(/season([1-4])/) || [])[1] || (() => { try { return Math.floor(((JSON.parse(localStorage.getItem('${KEY}' + (+localStorage.getItem('${KSLOT}') > 1 ? '-slot' + localStorage.getItem('${KSLOT}') : '')) || '{}').day || 1) - 1) / 21) % 4 + 1; } catch { return 3; } })()) - 1], A = window.BLOCK_A = [], web = /^http/.test(location.protocol);
   let all = ${Math.ceil(small.join('').length / 1024)}, got = 0, left = 2, dead = 0; window.BLK_P = () => Math.min(1, got / all);
   const say = t => { if (dead++) return; document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#7f8e42;color:#fff;font:700 20px sans-serif;text-align:center;padding:24px">' + t + '. Обновите страницу.</div>'); };
-  window.BLK_GOT = kb => { got += kb; const e = document.querySelector('.st-tip small'); if (e && !window.BLK) e.textContent = 'Загружаю картинки… ' + Math.round(BLK_P() * 100) + ' %'; if (--left) return; try { BLK_RUN(); window.BLK = 1; } catch (e) { say('Болванка не запустилась'); throw e; } rest(); };   // последними приходят или картинки, или сама страница
-  const js = (u, n) => { const e = document.createElement('script'); e.src = u; e.onerror = () => n < 3 ? setTimeout(() => js(u, n + 1), 700 * (n + 1)) : BLK_FAIL(); document.head.append(e); }; window.BLK_FAIL = () => { if (!window.BLK) say('Картинки болванки не загрузились'); };
+  window.BLK_GOT = kb => { got += kb; const e = document.querySelector('.st-tip small'); if (e && !window.BLK) e.textContent = 'Загружаю картинки… ' + Math.round(BLK_P() * 100) + ' %'; if (--left) return; try { BLK_RUN(); window.BLK = 1; } catch (e) { say('Игра не запустилась'); throw e; } rest(); };   // последними приходят или картинки, или сама страница
+  const js = (u, n) => { const e = document.createElement('script'); e.src = u; e.onerror = () => n < 3 ? setTimeout(() => js(u, n + 1), 700 * (n + 1)) : BLK_FAIL(); document.head.append(e); }; window.BLK_FAIL = () => { if (!window.BLK) say('Картинки не загрузились'); };
   const rest = () => { const q = F.map((f, k) => k).filter(k => F[k] && F[k][2].includes(S.toLowerCase())), keep = window.BLK_KEEP = []; let n = 6; const next = () => { if (!q.length) { if (!--n) js('${fIcons}', 0); return; } const im = new Image(); im.onload = im.onerror = next; im.src = A[q.shift()]; keep.push(im); }; for (let i = 0; i < 6; i++) next(); };   // остальная карта — пока открыто меню, потом иконки окон
   const get = (k, n) => { const u = 'a/' + F[k][0] + '.webp', ok = v => { A[k] = v; BLK_GOT(F[k][1]); }, bad = () => n < 3 ? setTimeout(() => get(k, n + 1), 700 * (n + 1)) : BLK_FAIL();
     if (web && n !== 1) fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => ok(URL.createObjectURL(b))).catch(bad); else { const im = new Image(); im.onload = () => ok(u); im.onerror = bad; im.src = u; } };
   F.forEach((f, k) => { if (!f) return; A[k] = 'a/' + f[0] + '.webp'; if (f[2].includes(S)) { left++; all += f[1]; } }); js('${fCore}', 0); F.forEach((f, k) => { if (f && f[2].includes(S)) get(k, 0); }); }`;
-const pre = `<script>try{localStorage.setItem('farm-blockout-v1',${JSON.stringify(JSON.stringify(save))})}catch(e){}\n${loader}</script>`;
+// Своё сохранение болванки не затираем; пусто — ферма ⭐31. Ссылка #lv3…31 — этап игры, #new — ферма новичка (оба — заново при каждом открытии)
+const STG = Object.fromEntries([3, 7, 12, 18, 24, 31].map(n => { const o = JSON.parse(fs.readFileSync(path.join(root, `tests/fixtures/stages/lv${n}.json`), 'utf8')); Object.assign(o, { tut: { done: 1 }, seenBuild: save.seenBuild, started: true, night: false, t: 40 }); return [n, o]; }));
+const pre = GAME ? `<script>${loader}</script>` : `<script>try{const h=location.hash,K='farm-blockout-v1',m=h.match(/lv(\\d+)/),T=${JSON.stringify(STG)};const B=K+'-hold',L=localStorage;if(/max/.test(h)){if(!L.getItem(B)&&L.getItem(K))L.setItem(B,L.getItem(K))}else if(L.getItem(B)){L.setItem(K,L.getItem(B));L.removeItem(B)}if(/new/.test(h))localStorage.removeItem(K);else if(m&&T[m[1]]&&!/keep/.test(h))localStorage.setItem(K,JSON.stringify(T[m[1]]));else if(!localStorage.getItem(K)||/max/.test(h))localStorage.setItem(K,JSON.stringify(T[31]));if(m||/new|max/.test(h))localStorage.removeItem('farm-blockout-slot')}catch(e){}\n${loader}</script>`;
 const i = s.lastIndexOf('</body>');
 s = s.slice(0, i) + '<script>window.BLK_RUN = () => {\n' + inj + '\n};\nBLK_GOT(0);</script>' + s.slice(i);
 const b = s.indexOf('<body>') + 6; s = s.slice(0, b) + pre + s.slice(b);
-s = s.replace('</title>', '</title><meta name="claude:search" content="Болванка мобильной игры-фермы: изометрическая карта со зданиями, грядками, загонами и дорожками. Можно двигать и приближать карту, собирать урожай и засевать грядки. Рисованный мультяшный стиль.">');
+s = s.replace('</title>', `</title><meta name="claude:search" content="${GAME ? 'Мобильная игра-ферма' : 'Болванка мобильной игры-фермы'}: изометрическая карта со зданиями, грядками, загонами и дорожками. Можно двигать и приближать карту, собирать урожай и засевать грядки, торговать в лавке. Рисованный мультяшный стиль.">`);
 for (const f of fs.readdirSync(dist)) if (/^blockout-a\d+\.js$/.test(f)) fs.unlinkSync(path.join(dist, f));
 fs.writeFileSync(path.join(dist, 'blockout.html'), s);
+if (GAME) { fs.renameSync(path.join(dist, 'blockout.html'), path.join(dist, 'index.html')); fs.copyFileSync(path.join(dist, 'index.html'), path.join(root, 'index.html')); fs.rmSync(path.join(root, 'a'), { recursive: true, force: true }); fs.cpSync(path.join(dist, 'a'), path.join(root, 'a'), { recursive: true }); console.log('игра:', fs.readdirSync(path.join(root, 'a')).length, 'файлов в a/'); return; }
 const kb = f => Math.round(fs.statSync(path.join(dist, f)).size / 1024), sum = t => F.reduce((a, f) => a + (f && f[2].includes(t) ? f[1] : 0), 0);
 console.log('страница', kb('blockout.html'), 'КБ; до старта КБ:', [...'PSAW'].map(t => t + ' ' + (sum(t) + kb(fCore)) + ' + потом ' + sum(t.toLowerCase())).join(', '), '; всего картинок', F.filter(Boolean).length, 'файлов', F.reduce((a, f) => a + (f ? f[1] : 0), 0), 'КБ; мелочь', kb(fCore), 'КБ, иконки', kb(fIcons), 'КБ');

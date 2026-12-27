@@ -1,0 +1,7 @@
+// живой круг: сцена ускорена подменой dt, фермер стоит на пути грузовика; считаем, где кто был, и кадры
+const {chromium}=require('playwright'),fs=require('fs'),D=process.cwd()+'/dist/',H=D+'_live.html';fs.writeFileSync(H,fs.readFileSync(D+'blockout.html','utf8').replace('const sowable =','window.T={get TR(){return TR},get RIDE(){return RIDE},get k(){return truckCar},go(q){trainGo(q);truckGo(q)},get P(){return P},w:(x,y)=>walkable(x,y)};const sowable ='));
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:750,height:355}}),E=[];p.on('pageerror',e=>E.push(String(e.stack||e).slice(0,300)));await p.goto('file://'+H+'#play&max');await p.waitForTimeout(3000);
+console.log(await p.evaluate(()=>{T.RIDE.on=false;const L=[];let ps='',ks='',hit=0,min=9,stuck=0;for(let i=0;i<9000;i++){const pt=i*.033;if(i%400===0){const w=T.k;if(w&&w.moving){const o=w.f==='back'?-1:1;const X=w.mir?w.x:w.x+o*3,Y=w.mir?w.y+o*3:w.y;if(T.w(X,Y)){T.P.x=X;T.P.y=Y}}}
+T.go(.033);const t=T.TR.st,k=T.k?(T.k.wait>0?'стоит':(T.k.f+(T.k.mir?'/м':''))):'нет';if(t!==ps){L.push(pt.toFixed(0)+'с поезд '+t+' x='+T.TR.x.toFixed(1));ps=t}if(k!==ks){L.push(pt.toFixed(0)+'с грузовик '+k+(T.k?` ${T.k.x.toFixed(1)},${T.k.y.toFixed(1)}`:''));ks=k}
+if(T.k&&T.k.moving){const dx=Math.abs(T.P.x-T.k.x),dy=Math.abs(T.P.y-T.k.y),l=T.k.mir?.8:1.6,w=T.k.mir?1.6:.8;if(dx<l&&dy<w)hit++}if(!T.w(T.P.x,T.P.y))stuck++}
+return L.join('\n')+`\nкадров «фермер под грузовиком» ${hit}, фермер в занятой клетке ${stuck}`}));console.log(JSON.stringify(E));await b.close();fs.unlinkSync(H)})();

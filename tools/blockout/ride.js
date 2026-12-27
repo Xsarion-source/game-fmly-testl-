@@ -1,11 +1,12 @@
 // поезд и грузовик: рисунки из игры (trainCarDraw, pickupDraw), но в масштабе новой карты и по её рельсам и дорогам. Ездят по кругу, пока открыта ферма; в игре этим будут ведать дни недели и заказы.
 // Поезд: тоннель → перрон (стоит) → за правый край. Грузовик: справа по большой дороге → к складу (стоит) → в лес, за ближние заросли (gateOver)
-const RIDE = { ty: (RAIL[1] + RAIL[3]) / 2, tk: 2.2, tv: 7, ta: 1.8, park: [13, -7], lane: -7, road: 34, gv: 6.4, gone: [-91, 142], on: !/still/.test(location.hash) };   // tk — во сколько раз поезд крупнее, чем в игре: по колее; gone — где грузовика и поезда уже не видно
+const [WHB, GTB] = ['Склад', 'арка фермы'].map(n => R(L.items.find(i => i.n === n)));   // стоянка — на дорожке перед складом, въезд — правой половиной дорожки под аркой: переставили их на карте — грузовик едет туда же
+const RIDE = { ty: (RAIL[1] + RAIL[3]) / 2, tk: 2.2, tv: 7, ta: 1.8, park: [WHB[0] + 5, WHB[3] + 3], lane: (GTB[0] + GTB[2]) / 2 + 1, road: 34, gv: 6.4, gone: [-91, 142], on: !/still/.test(location.hash) };   // tk — во сколько раз поезд крупнее, чем в игре: по колее; gone — где грузовика и поезда уже не видно
 const TCARS = (() => { let a = 0; return TRAIN_CARS.map(c => { const o = { k: c.k, d: (a + c.f) / 64 * RIDE.tk, h: Math.max(c.f, c.r) / 64 * RIDE.tk }; a += c.f + c.r + TRAIN_GAP; return o; }); })(), TLEN = TRAIN_CARS.reduce((q, c) => q + c.f + c.r + TRAIN_GAP, 0) / 64 * RIDE.tk;
-const PLAT = flats.find(f => L.padArt && L.padArt[f.n] && /^Перрон/.test(f.n)), TSTOP = (PLAT ? R(PLAT)[0] : 0) + .6 + TLEN;   // хвост — у левого края перрона, паровоз за ним, не на мосту
-const TR = { x: TSTOP, v: 0, st: 'stop', w: 14, ph: 0, puff: 0, smoke: [] };
+const PLAT = L.items.find(f => L.padArt && L.padArt[f.n] && /^Перрон/.test(f.n)), TSTOP = (PLAT ? R(PLAT)[0] : 0) + .6 + TLEN;   // хвост — у левого края перрона, паровоз за ним, не на мосту
+const TUNX0 = -69, TR = { x: TSTOP, v: 0, st: 'stop', w: 14, ph: 0, puff: 0, smoke: [] };
 const truckWay = () => { const [px, py] = RIDE.park, l = RIDE.lane, r = RIDE.road; return [{ x: l, y: r }, { x: l, y: py }, { x: px, y: py, park: 16 }, { x: l, y: py }, { x: l, y: r }, { x: RIDE.gone[0], y: r }]; };
-truckCar = { x: RIDE.park[0], y: RIDE.park[1], f: 'front', mir: false, loaded: true, wait: 9, ph: 0, wps: truckWay().slice(3) }; let truckRest = 0;
+if (MAXV) truckCar = { x: RIDE.park[0], y: RIDE.park[1], f: 'front', mir: false, loaded: true, wait: 9, ph: 0, wps: truckWay().slice(3) }; else Object.assign(TR, { x: TUNX0, st: 'off', w: 1e9 }); let truckRest = 0;
 function trainGo(dt) {
   const T = TR; for (const p of T.smoke) { p.age += dt; p.z += dt * 40; p.x -= dt * .5; p.y -= dt * .25; } if (T.smoke.length) T.smoke = T.smoke.filter(p => p.age < 1.6);
   if (T.st === 'off') { if ((T.w -= dt) <= 0) { T.st = 'in'; T.x = TUNX - 3; T.v = RIDE.tv; } return; }
@@ -26,7 +27,8 @@ function truckGo(dt) {
     if (al > -1.4 && al < 4.4 && Math.abs(lat) < 1.5) { const m = (lat >= 0 ? 1 : -1) * Math.min(6.4 * dt, 1.5 - Math.abs(lat)), x = P.x + uy * m, y = P.y - ux * m; if (walkable(x, y)) { P.x = x; P.y = y; } } }
   if (d <= v) { T.x = w.x; T.y = w.y; T.wps.shift(); if (w.park) T.wait = w.park; } else { T.x += dx / d * v; T.y += dy / d * v; }
 }
-{ const s0 = step; step = dt => { s0(dt); if (RIDE.on) { trainGo(dt); truckGo(dt); } }; }
+// на витрине #max поезд и грузовик ездят по кругу, в игре — по расписанию и заказам (game.js)
+if (MAXV) step = dt => { const x = P.x, y = P.y; updatePlayer(dt); footStep(x, y); if (RIDE.on) { trainGo(dt); truckGo(dt); } };
 // картинки: каждый вагон и вид пикапа рисуется один раз на масштаб, у паровоза 8 положений колёс, у вагонов 4
 const RIM = new Map(); let rimK = 0;
 function rideImg(key, paint) {
@@ -58,7 +60,7 @@ const railBack = e => e.r[3] <= RIDE.ty - .8;   // предмет за рель�
 function trainList(list) {
   const add = [], y = RIDE.ty; if (TR.st === 'off') return add;
   for (const c of TCARS) { const x = TR.x - c.d; if (x + c.h <= TUNX - 9) continue; const r = [x - c.h, y - 1.1, x + c.h, y + 1.1]; add.push({ z: rideZ(list, r, x + y), r, f: () => (x - c.h < TUNX + 6 ? carDeep : carDraw)(c, x) }); }
-  if (PLAT) { const r = R(PLAT); if (TR.x > r[0] && TR.x - TLEN < r[2]) add.push({ z: Math.max(...add.filter(e => e.r[0] < r[2]).map(e => e.z), r[0] + r[1]) + .001, r, f: platEdge }); }   // перрон ближе к нам, чем поезд: его край закрывает колёса
+  if (PLAT && flats.includes(PLAT)) { const r = R(PLAT); if (TR.x > r[0] && TR.x - TLEN < r[2]) add.push({ z: Math.max(...add.filter(e => e.r[0] < r[2]).map(e => e.z), r[0] + r[1]) + .001, r, f: platEdge }); }   // перрон ближе к нам, чем поезд: его край закрывает колёса
   if (TR.smoke.length) add.push({ z: 1e6, r: [TR.x, y, TR.x + .1, y + .1], f: smokeDraw }); return add;
 }
 function smokeDraw() { for (const p of TR.smoke) { const q = lift(p.x, p.y, p.z), k = p.age / 1.6; ctx.globalAlpha = .75 * (1 - k); circle(q.x, q.y, puffR(p), '#f4f4f2'); } ctx.globalAlpha = 1; }
@@ -97,6 +99,6 @@ function ridePart(full, t) {
     if (k === 'truck') { PASS = 'truck'; try { clipTo(bs, () => full(t)); } finally { PASS = ''; } }
     else { railShot(full, t); clipTo(bs, q => { ctx.clearRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); ctx.drawImage(BK, q[0], q[1], q[2] - q[0], q[3] - q[1], q[0], q[1], q[2] - q[0], q[3] - q[1]); setWorld();
       const hit = r => bs.some(e => (r[2] - r[1]) * 32 + 130 > e[0] && (r[0] - r[3]) * 32 - 130 < e[2] && (r[0] + r[1]) * 16 - 420 < e[3] && (r[2] + r[3]) * 16 + 60 > e[1]), T = trainList([]).sort((a, b) => a.z - b.z), S = T.length && T.at(-1).z === 1e6 ? T.pop() : null;
-      T.forEach(e => e.f()); folk(SCN.filter(e => !railBack(e) && hit(e.r)), P.y >= RIDE.ty); S?.f(); }); }
+      T.forEach(e => e.f()); folk(SCN.filter(e => !railBack(e) && hit(e.r)), 'front'); S?.f(); }); }
     rideOld[k] = b; }
 }

@@ -1,5 +1,5 @@
 // Сад: домик соков, букетная мастерская, пасека — снимки как на телефоне. node tools/proto/garden-shot.js [префикс]
-const GAME = 'file://' + require('path').resolve(__dirname, '../../index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
+const GAME = 'file://' + require('path').resolve(__dirname, '../../src/index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
 const { chromium } = require('playwright'); const fs = require('fs'); const PRE = process.argv[2] || 'garden';
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', e => errs.push(e.message));

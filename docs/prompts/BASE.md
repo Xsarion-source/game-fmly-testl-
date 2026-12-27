@@ -95,3 +95,20 @@ FOUR VERSIONS of the same person in one picture, in a 2 x 2 grid: the same angle
 
 ## out-character
 OUTPUT: only the figures, each one whole, from the top of the hat to the soles, with free space around it. There is no ground, no grass, no shadow, no frame and no lettering. The background is fully transparent.
+
+## refs-icons
+goods_basic.webp - finished icons of our game. The new icons join this set: match exactly the brush strokes, the outline, the plump shapes and the level of detail.
+A Hay Day screenshot: our target for COLOUR and mood. Clean, fresh, bright, every colour clear and separate.
+A Warcraft 3 screenshot: our target for VOLUME and character: strong light and shade, bold solid shapes, a clear silhouette. Take only the way of painting; our world is a present-day farm.
+
+## icons
+HOW THE ICONS LOOK
+- The canvas is a grid of {N} columns and {N} rows, {COUNT} equal cells. Exactly one icon stands in the middle of every cell, in the order of the list: left to right, top row first.
+- All {COUNT} are equally big and equally heavy: the longer side of every icon fills about 82% of its cell. There is free space between neighbours, nothing touches the border of a cell.
+- Things are seen from the front and slightly from above, like goods on a counter. Buildings keep the angle of the attached buildings.
+- The light comes from the upper left: the upper left side is bright, the lower right side is in deep cool shade. The icon floats freely, there is no shadow on the ground.
+- One closed dark-brown outline #4A2A14 goes around every silhouette. It is about 9 px thick on a canvas of 2048 px and the same on all {COUNT}. The lines inside are thinner.
+- READABILITY comes first: in the game an icon is only 25-40 px in size, on a light parchment card #FFF7E2 or on a yellow button #FFE27A. Each icon is one simple shape with two or three large details and a strong contrast of light and dark, and is recognised at once. The thing that gives the icon its name fills at least half of it; there are no small extra things around it. All {COUNT} silhouettes are clearly different.
+
+## out-icons
+OUTPUT: only the {COUNT} icons, each one whole. There are no plates, circles or frames behind them, no grid lines, no letters and no numbers. Fully transparent background. 2048 x 2048 pixels, PNG.

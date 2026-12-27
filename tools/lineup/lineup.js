@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
 (async () => {
   const out = process.argv[2] || path.resolve(__dirname, '../../tests/out/lineup.png');
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 400, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + (process.argv[3] || path.resolve(__dirname, '../../index.html'))); await p.waitForTimeout(600);
+  await p.goto('file://' + (process.argv[3] || path.resolve(__dirname, '../../src/index.html'))); await p.waitForTimeout(600);
   const o = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../tests/fixtures/save.json'), 'utf8')); o.tut = { done: 1 }; o.started = true;
   Object.assign(o.up, { kitchen: 1, weave: 1, fold: 1, sty: 1, feedmill: 1, dairy: 1, dhouse: 0, coop: 1, barn: 1, butcher: 0, bakery: 1, press: 1, floral: 1, mill: 1, store: 1, house: 0, fridge: 0, east: 1 });
   await p.evaluate(s => { noSave = true; localStorage.setItem('farm-save-v1', s); }, JSON.stringify(o)); await p.reload(); await p.waitForTimeout(1500);

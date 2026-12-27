@@ -3,7 +3,7 @@ import json, re, sys
 G = json.load(open(sys.argv[1]))
 up = open('tools/upmap/index.html', encoding='utf-8').read()
 D = json.loads(re.search(r'const D = (\{.*?\});\n', up, re.S).group(1))
-src = open('index.html', encoding='utf-8').read()
+src = open('src/index.html', encoding='utf-8').read()
 UP_LVL = {k: int(v) for k, v in re.findall(r'(\w+): (\d+)', re.search(r'const UP_LVL = \{([^}]*)\}', src).group(1))}
 UP_LVLS = {k: json.loads(v) for k, v in re.findall(r'(\w+): (\[[^\]]*\])', re.search(r'const UP_LVLS = \{(.*?)\};', src).group(1))}
 SIM = {u['k']: u['sim'] for u in D['ups']}

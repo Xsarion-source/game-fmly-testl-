@@ -1,0 +1,17 @@
+// игра на новой карте по этапам: node stages.js [lv3 lv7 …] — до каждого места можно дойти, день и ночь проходят, покупателей обслуживают, сохранение цело после перезапуска
+const A = process.argv.slice(2); require('./_srv.js')(A.length ? A : ['new', 'lv3', 'lv12', 'lv31'], async (n, { p, ev, ok, open, again }) => {
+  await open(n);
+  const lost = await ev(`(()=>{const q=GMAP.spots(),bad=[];for(const k in q){const s=q[k];if(!findPath(Math.floor(HOME.x),Math.floor(HOME.y),Math.floor(s.x),Math.floor(s.y)))bad.push(k)}return bad.join(' ')})()`); ok('не дойти: ' + lost, !lost);
+  const dup = await ev(`(()=>{const m={},q=GMAP.spots(),o=[];for(const k in q){if(/^[TPF]\\d|^Z|BAKE|MILL|STALL|CLERK|COUNTER/.test(k))continue;const c=big(q[k].x)+','+big(q[k].y);if(m[c]&&k!=='FAIR_SELL')o.push(m[c]+'='+k);m[c]=k}return o.join(' ')})()`); ok('два дела на одной клетке: ' + dup, !dup);
+  const hold = `[S.plots.length,S.trees.length,S.fl.length,S.bf?S.bf.s.length:0,JSON.stringify(S.up),(S.decor||[]).length>=(window.DC0??=(S.decor||[]).length)]`, keep0 = JSON.stringify(await ev(hold));
+  const run = s => ev(`(()=>{for(let i=0;i<${s * 20}&&!S.night;i++)step(.05)})()`);
+  if (n !== 'new') { await ev(`(()=>{let k=0;while(!S.night&&k++<9000)step(.05);closeNight();S.shop.a=S.shop.a.map((v,i)=>v||['egg','apple','sunflower'][i]);S.shop.a.forEach(g=>{if(g)S.inv[g]=Math.max(S.inv[g]||0,60)});if(S.truck?.c)S.truck.c.due=S.day+1;while(cal(S.day+1).dow>4)S.day++;if(S.truck?.c)S.truck.c.due=S.day+1;morning();closeNight();S.started=true;setTasks([{x:COUNTER.x,y:COUNTER.y}])})()`);
+    let tr = 0, seen = 0, train = 0; for (let k = 0; k < 9; k++) { await run(20); tr |= await ev('+!!truckCar?.parked'); train |= await ev(`+(TR.st!=='off')`); seen = Math.max(seen, await ev('visitors.length')); await p.waitForTimeout(60); }
+    const [sv, ms, has] = await ev(`[S.stats.served||0,S.stats.missed,!!(truckOn()&&S.truck.due!==0)]`); ok('покупатели не приходят', seen > 0); ok('никого не обслужили', sv > 0); if (has && n === 'lv31') ok('грузовик не доехал', tr); ok('поезд не проехал', train);
+    const stuck = await ev(`(()=>{const o=[];for(const h of helpers)if(!indoors(h)&&!walkable(h.x,h.y)&&!h.path.length)o.push(h.id+':'+[h.x,h.y]);return o.join(' ')})()`); ok('помощник в стене ' + stuck, !stuck);
+    await ev(`(()=>{let k=0;while(!S.night&&k++<9000)step(.05);closeNight()})()`); ok('ночь не наступила', await ev('S.night')); await p.waitForTimeout(400);
+    if (n === 'lv12') { const b = await ev(`(()=>{const b=BADG[0];return b&&[b.x,b.y]})()`); ok('ночью нет значков', b); }
+    const k1 = await ev(hold), k0 = JSON.parse(keep0); ok('места по номерам изменились: ' + k0.map((v, i) => v === k1[i] ? '' : v + ' → ' + k1[i]).join(''), JSON.stringify(k1) === keep0); }
+  await ev('{closeNight();save()}'); const f = `JSON.stringify([S.coins,S.day,S.plots,S.trees,S.fl,S.up,S.mig.map2])`, a = await ev(f); await again('keep'); const z = JSON.parse(await ev(f)), y = JSON.parse(a); for (const i of [0, 1, 5, 6]) ok('после перезапуска другое: ' + i, i ? JSON.stringify(z[i]) === JSON.stringify(y[i]) : Math.abs(z[0] - y[0]) <= y[0] * .05);   // пока страница закрывалась, помощники могли что-то купить ok('посевы', z[2].length === y[2].length && z[2].every((v, i) => (v.crop || null) === (y[2][i].crop || null)));
+  await p.screenshot({ path: 'tests/out/bl_' + n + '.png' }); return `день ${z[1]}, монет ${z[0]}`;
+});

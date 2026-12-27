@@ -16,7 +16,7 @@ table{border-collapse:collapse;margin:8px 10px;font-size:13px}td,th{padding:3px 
 #out{display:none;width:calc(100% - 20px);margin:6px 10px;height:120px;font:11px monospace;-webkit-user-select:text;user-select:text}
 #pal{display:none;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#e2efd0;border-bottom:1px solid #b9cf9a}#pal.on{display:flex}
 .tb{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 7px 4px;font-size:11.5px;font-weight:600;background:#f7f3e2;border-color:#c9b48c;min-width:56px}.tb img{height:38px;pointer-events:none}.tb.on{background:linear-gradient(#ffe27a,#f4a92b);border-color:#c98f1c}.tb b{font-size:20px;line-height:38px}
-@media (max-width:760px){#zm,#zp{display:none}.bar{flex-wrap:nowrap;overflow-x:auto;padding:5px 6px}.bar>*{flex:0 0 auto}#pal{flex-wrap:nowrap;overflow-x:auto;padding:5px 6px}#pal>*{flex:0 0 auto}.tb{min-width:50px;padding:2px 5px 3px}.tb img{height:32px}.tb b{line-height:32px}#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lvbar>span:first-child,#lvbar .w{display:none}#lv{flex:1 1 90px;width:auto;min-width:90px}#lvt{min-width:0}#lvnew{flex:1 1 0;min-width:0;white-space:nowrap;overflow-x:auto}}
+@media (max-width:760px){#zm,#zp{display:none}.bar{flex-wrap:nowrap;overflow-x:auto;padding:5px 6px}.bar>*{flex:0 0 auto}#pal{flex-wrap:nowrap;overflow-x:auto;padding:5px 6px}#pal>*{flex:0 0 auto}.tb{min-width:50px;padding:2px 5px 3px}.tb img{height:32px}.tb b{line-height:32px}#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lvbar>span:first-child,#lvbar .w{display:none}#lv{flex:1 1 90px;width:auto;min-width:90px}#lvt{min-width:0}#lvnew{flex:1 1 100%;white-space:nowrap;overflow-x:auto}#lvnew:empty{display:none}}
 .help{font-size:12px;margin:4px 10px;color:#6b5a3a}
 </style></head><body>
 <div class="bar">
@@ -111,7 +111,8 @@ const openLv = n => lv0(M.zones.find(z => z.n === n) || M.items.find(i => i.n ==
 const vis = (lv, l = LVL()) => !lv || (lv[0] <= l && l <= lv[1]);
 const PL = () => M.pl || (M.pl = {}), offAt = (k, l) => { const p = PL()[k]; return !!p && !(p[0] <= l && l <= p[1]); };   // клетки дорожек, у которых ⭐ задан руками: [с, по]
 const spCells = l => { const s = new Set(); D.spines.forEach(r => { if (vis(r.length > 4 ? [r[4], r[5]] : null, l)) cellsOf(r).forEach(([x, y]) => s.add(K(x, y))); }); Object.keys(PA()).forEach(k => s.add(k)); Object.keys(PD()).forEach(k => s.delete(k));
-  const auto = GEO && l < 99 ? pathLevels() : null; for (const k of s) if (offAt(k, l) || auto && !PL()[k] && (auto.get(k) || 0) > l) s.delete(k); return s; };
+  const auto = GEO && l < 99 ? pathLevels() : null; for (const k of s) if (offAt(k, l) || auto && !PL()[k] && (auto.get(k) || 0) > l) s.delete(k);
+  if (auto) for (const k of auto.own) if (auto.get(k) <= l && !offAt(k, l)) s.add(k); return s; };   // подход к двери бывает и куском общей дорожки: она появляется раньше самой двери
 // остальные дорожки появляются сами — вместе с тем, к чему ведут: от каждого места идём кратчайшим путём до большой дороги и помечаем клетки его уровнем
 let plKey = '', plMap = null;
 function pathLevels() {
@@ -129,7 +130,7 @@ function pathLevels() {
     const q = [k0], ends = []; seen.add(k0); let z = 0; for (let n = 0; n < q.length; n++) { const [x, y] = q[n].split(',').map(Number); for (const o of M.zones) if (inR(o.r, x, y)) z = Math.max(z, lv0(o)); for (const [dx, dy] of NB) { const k = K(x + dx, y + dy); if (!net.has(k)) { if (roadSet.has(k)) ends.push(0); continue; } if (m.has(k)) ends.push(m.get(k)); else if (!seen.has(k)) { seen.add(k); q.push(k); } } }
     ends.sort((a, b) => a - b); const l = Math.max(z, ends[Math.min(1, ends.length - 1)] || 0); for (const k of q) m.set(k, -1 - l); }
   for (const [k, v] of m) if (v < 0) m.set(k, -1 - v);
-  plKey = key; return plMap = m; }
+  m.own = A.own; plKey = key; return plMap = m; }
 // что и когда займёт это место (после уровня l): участок, постройка или дорожка — самое раннее
 function takenAt(x, y, l, build) { let b = null; const put = (v, n) => { if (v > l && v < 99 && (!b || v < b.lv)) b = { lv: v, n }; };
   if (!build) for (const z of M.zones) if (x >= z.r[0] && x <= z.r[2] && y >= z.r[1] && y <= z.r[3]) put(lv0(z), z.n);

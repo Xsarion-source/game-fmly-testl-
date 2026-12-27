@@ -1,5 +1,5 @@
 // Обычные скриншоты как на телефоне (без всплывающих сообщений): автомост, пешеходный мост, озеро. node tools/proto/view-shot.js
-const GAME = 'file://' + require('path').resolve(__dirname, '../../index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
+const GAME = 'file://' + require('path').resolve(__dirname, '../../src/index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); const errs = []; p.on('pageerror', e => errs.push(e.message));
