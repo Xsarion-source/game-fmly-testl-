@@ -77,3 +77,21 @@ THE SUN on our farm never moves. It is on the left, exactly as on the trees in p
 
 ## out-scene
 OUTPUT: the whole picture 1 with the new part painted in: the same size, the same framing, the same camera, filled with colour from edge to edge. Laid on top of picture 1, all the grass and all the objects outside the empty area match it exactly. Nothing of the grey colour is left. There is no frame and no lettering.
+
+## sun-character
+LIGHT: the game mirrors the figure to the left and to the right, so the light on it is soft and comes from above and from the front. The top of the hat, the cheeks, the shoulders and the tips of the boots are the brightest. Under the brim, under the chin, under the arms and between the legs lies calm cool shade. The left half and the right half of the figure are equally bright. There is no shadow on the ground, the game paints it.
+
+## camera-character
+CAMERA: the figures are seen exactly as in the picture of the characters: turned three quarters, from a little above, the whole body upright and without perspective. They stand among the finished buildings and look natural beside them.
+
+## color-character
+COLOUR: clear midday daylight, neutral white balance, like a photo with correct white: as clean as Hay Day, as rich and deep as Warcraft 3. There is no yellow-brown photo filter over the picture.
+- The main colours are clean, deep and saturated: red is a true red, blue is a true blue, yellow is a clear sunny yellow. White is clean white.
+- Skin is fresh and rosy, leather is a calm deep brown.
+- The bright places are bright, the shade is deep and cool, so everything looks heavy and solid. Every colour stays clearly separate from the others.
+
+## variants-character
+FOUR VERSIONS of the same person in one picture, in a 2 x 2 grid: the same angle, the same pose, the same clothes and the same colours, the same height, free space between them. They differ in proportions, in the face, in the shape of the hair and in the shape of the hat.
+
+## out-character
+OUTPUT: only the figures, each one whole, from the top of the hat to the soles, with free space around it. There is no ground, no grass, no shadow, no frame and no lettering. The background is fully transparent.

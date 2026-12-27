@@ -595,11 +595,22 @@ const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
     const k = cw / dx, p = `translate(${((u0 - x0) * k).toFixed(2)}px,${((v0 - y0) * k).toFixed(2)}px) scale(${(g.s * k).toFixed(5)})`; if (p !== pos) c.style.transform = pos = p; show(true); };
   return { still: () => { if (!LIVE.on() && paint(0)) ctx.drawImage(c, u0, v0, c.width * g.s, c.height * g.s); } };
 })();
+// фермер картинкой: лист из man.json — 8 сторон (rows: 8, снято с объёмной модели, tools/meshy) или 5 и отражение (tools/puppet) × 12 фаз шага и стойка; фаза идёт по пройденному пути, чтобы стопа не скользила; поворот — по одной восьмой за раз
+const MAN = { h: 118, ph: 0, x: null, y: null, d: 1, to: 1, t: 0, im: null };   // h — рост в точках мира
+function man(c) {
+  const q = L.man && Object.values(L.man)[0]; if (!q) return false; let im = MAN.im; if (!im) { im = MAN.im = new Image(); im.onload = () => redraw(); im.src = q.img; warmUp(im); } if (!im.complete || !im.naturalWidth) return false;
+  if (MAN.x !== null) { const u = c.x - MAN.x, v = (c.y - MAN.y) * 2, d = Math.hypot(u, v); if (d > .05 && d < 90) { MAN.ph += d / (q.path * MAN.h); MAN.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; } } MAN.x = c.x; MAN.y = c.y;
+  const now = performance.now(); if (MAN.d !== MAN.to && now - MAN.t > 45) { MAN.d = (MAN.d + ((MAN.to - MAN.d + 8) % 8 <= 4 ? 1 : 7)) % 8; MAN.t = now; }
+  const n = P.moving ? Math.floor((MAN.ph % 1) * q.n) : q.n, s = MAN.h / q.f, h = MAN.h; if (!P.moving) MAN.ph = 0;
+  ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(c.x + h * .07, c.y - 1, h * .23, h * .085, 0, 0, 7); ctx.fill();
+  ctx.imageSmoothingQuality = 'high'; const f = MAN.d > 4 && q.rows !== 8; ctx.save(); ctx.translate(c.x, c.y); if (f) ctx.scale(-1, 1); ctx.drawImage(im, n * q.w, (f ? 8 - MAN.d : MAN.d) * q.h, q.w, q.h, -q.ax * s, -q.ay * s, q.w * s, q.h * s); ctx.restore(); return true;
+}
 // предметы и фермер: то, за чем он стоит, рисуется после него
 function folk(list, me) {
   if (!me) { list.forEach(e => e.f()); return; } const behind = e => P.x < e.r[2] && P.y < e.r[3] && !(P.x >= e.r[0] && P.y >= e.r[1]), bh = []; for (const e of list) if (behind(e)) bh.push(e); else e.f();
-  const pp = iso(P.x, P.y), up = deckUp(P.x, P.y); ctx.save(); ctx.translate(0, -up); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); ctx.restore(); ctx.restore(); bh.forEach(e => e.f());
+  const pp = iso(P.x, P.y), up = deckUp(P.x, P.y); ctx.save(); ctx.translate(0, -up);
+  if (!man(pp)) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill(); ctx.translate(pp.x, pp.y); ctx.scale(PSC, PSC); ctx.translate(-pp.x, -pp.y); drawPerson(P, PLAYER_LOOK); }
+  ctx.restore(); bh.forEach(e => e.f());
 }
 draw = (t) => {
   if (START.boot && GAME_GROUND && !TOP && !bootGround()) { START.left++; return; }

@@ -66,6 +66,8 @@ L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bal
 { const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'smoke.json'))), pot = n => ({ ...G[n], ...PROP(n), box: [24, 58, 26, 60] }), H3 = (n, w, h) => ({ ...PROP(n), ax: G[n].a[0] / w, ay: G[n].a[1] / h, span: 192 / G[n].s / w, ratio: h / w });   // H3 — дом в три клетки по фасаду; w, h — размер картинки
   L.sprites['Коптильня'] = H3('smokehouse', 1031, 874); L.sprites['Гостевой домик'] = H3('guesthouse', 1236, 1101);
   L.gateArt['Котёл'] = { key: 'pot', e: 0, z: 85.99, at: [25, 59], stages: [pot('pot1'), pot('pot2')] }; L.items.push({ n: 'Котёл', t: 'd', fin: [12, 29, 13, 30] }); }
+// фермер (tools/hero): лист 8 сторон × 12 фаз шага и стойка
+L.man = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'man.json')))).map(([k, v]) => [k, { ...v, ...PROP('man_' + k) }]));
 // лавка (cut_stall.py): 6 стадий в общих координатах 1000×1000, полки — углы «передний левый, передний правый, задний правый» верхней и нижней полки; лотки, товар, продавца и надпись ставит inject.js
 L.stall = { n: 'Лавка', stages: [1, 2, 3, 4, 5, 6].map(i => ({ img: b64('s_stall' + i + '.webp'), sh: b64('s_stall' + i + '_sh.webp') })), tray: b64('s_tray.webp'), K: .31, base: [480, 928], sh: [[178.5, 602, 541, 781, 605.5, 746.5], [117.5, 677, 480, 857.5, 543.5, 825]],
   sign: [[416, 358, 58], [408, 302, 44], [514, 226, 44], [514, 222, 44], [514, 222, 44], [514, 222, 44]] };
