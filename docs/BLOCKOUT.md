@@ -2,7 +2,7 @@
 
 Справка по болванке. Вверху — как с ней работать, ниже — дословные записи по каждой картинке (перенесены из `PLANS.md` 27.12). **Координаты в старых записях могли устареть — верить `docs/map/user_x2.json`.** Целиком не читать: искать `grep -n … | cut -c1-300`.
 
-Артефакт: https://claude.ai/artifact/HNLDHS7DQ6imGScnU1eNub (открыт всем). Прямо на ферму — `#play`. Другие состояния: `#season1…4` (весна, лето, осень, зима), `#house0…2`, `#stall1…6`, `#slots3…8`, `#gate1…5`, `#ads1…4`, `#fert1…5`, `#barn0/1`, `#dairy0/1`, `#pier1/2`, `#pot1/2`, `#tree0…4`; несколько — через `&`.
+Артефакт: https://claude.ai/artifact/HNLDHS7DQ6imGScnU1eNub (открыт всем). Прямо на ферму — `#play`. Болванка — игра со своим сохранением; `#new` — новичок, `#lv3…lv31` — этапы, `#max` — всё построено (подробно — шаг 2 в `TRANSFER.md`). Другие состояния: `#season1…4` (весна, лето, осень, зима), `#house0…2`, `#stall1…6`, `#slots3…8`, `#gate1…5`, `#ads1…4`, `#fert1…5`, `#barn0/1`, `#dairy0/1`, `#pier1/2`, `#pot1/2`, `#tree0…4`; несколько — через `&`.
 
 ## Собрать
 ```
@@ -34,6 +34,7 @@ node docs/map/import.js <файл> && node docs/map/editor_build.js && node tool
 | Нарезка | `tools/blockout/cut_*.py` → `tools/blockout/*.webp` |
 | Привязка картинок к блокам | `tools/blockout/build.js` (`L.sprites`, `L.props`, `L.gateArt`, `L.penArt`, `L.padArt`, `L.stall`, `L.treeArt`) |
 | Карта, ходьба, грядки, фермер, камера | `tools/blockout/inject.js` |
+| Игра на карте: что построено, места, люди, машины, тапы | `tools/blockout/game.js` |
 | Край мира / вода / поезд и грузовик | `edge.js` / `water.js` / `ride.js` |
 | Фермер-мальчик | `tools/meshy/boy` (`build.sh <файл.glb>`; модель — у пользователя, в репозиторий не класть) |
 

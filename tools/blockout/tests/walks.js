@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),fs=require('fs'),part=process.argv[2],D=process.cwd()+'/dist/',H=D+'_walks'+(part||'')+'.html';
 fs.writeFileSync(H,fs.readFileSync(D+'blockout.html','utf8').replace('const sowable =','window.T={L,ok:(x,y)=>walkable(x,y)};const sowable ='));
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1100,height:640}}),E=[];p.on('pageerror',e=>E.push(String(e).slice(0,200)));
-await p.goto('file://'+H+'#play');await p.waitForTimeout(3500);await p.evaluate(()=>{document.querySelectorAll('.wn,.modal').forEach(e=>e.remove());document.getElementById('overlay')?.classList.remove('show')});
+await p.goto('file://'+H+'#play&max');await p.waitForTimeout(3500);await p.evaluate(()=>{document.querySelectorAll('.wn,.modal').forEach(e=>e.remove());document.getElementById('overlay')?.classList.remove('show')});
 let C=await p.evaluate(()=>{const o=[],L=T.L,G=L.gateArt,add=(n,a,t,must)=>o.push([n,a,t,must]);
  for(const n of ['арка фермы','арка ярмарки']){const A=G[n],g=A.stages[A.stages.length-1],[x,y]=A.at;add(n+': внутрь',[x+.5,y+4.5],[x+.5,y-4.5],1);add(n+': наружу',[x+.5,y-4.5],[x+.5,y+4.5],1);add(n+': столб',[x+g.half*2,y+3.5],[x+g.half*2,y+.2],0)}
  for(const n of ['Рекламный щит','Доска почёта']){const A=G[n],g=A.stages[A.stages.length-1],[x,y]=A.at;g.turn?add(n+': сквозь',[x+3.5,y],[x-3.5,y],1):add(n+': сквозь',[x,y+3.2],[x,y-3.2],1);g.turn?add(n+': клик в неё',[x+3.5,y],[x+.2,y],0):add(n+': клик в него',[x,y+3.2],[x,y+.2],0)}

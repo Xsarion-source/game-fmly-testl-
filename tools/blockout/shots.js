@@ -12,7 +12,7 @@ const BOX = [-6600, -3300, 13900, 7300];   // какой кусок мира с�
   const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') { r.setHeader('content-type', 'text/html; charset=utf-8'); return r.end(html); } const f = path.join(dist, path.normalize(u)); if (!f.startsWith(dist) || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'image/webp'); r.end(fs.readFileSync(f)); });
   await new Promise(f => srv.listen(0, f));
   const b = await chromium.launch(), shoot = async what => { const p = await b.newPage({ viewport: { width: 1200, height: 800 } }); p.on('pageerror', e => console.log('ошибка страницы:', e.message.slice(0, 200)));
-  await p.goto(`http://127.0.0.1:${srv.address().port}/#play&still&season2`); await p.waitForFunction(() => window.SH && window.BLK, null, { timeout: 60000 }); 
+  await p.goto(`http://127.0.0.1:${srv.address().port}/#play&max&still&season2`); await p.waitForFunction(() => window.SH && window.BLK, null, { timeout: 60000 }); 
   await p.waitForFunction(() => SH.GFR.every(k => SH.GIMG[k].naturalWidth), null, { timeout: 60000 });
   return p.evaluate(async ({ Q, GQ, BOX, what }) => {
     const S = window.SH, { iso, R } = S, wait = ms => new Promise(f => setTimeout(f, ms)), enc = (c, q) => new Promise(f => c.toBlob(async b => { const a = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); f(btoa(s)); }, 'image/webp', q));

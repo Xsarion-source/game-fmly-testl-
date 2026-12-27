@@ -1,0 +1,8 @@
+// слои: помощники в 600 случайных местах у построек — стоящий перед домом нарисован после него, стоящий за домом — раньше
+require('./_srv.js')(['1', '2', '9'], async (n, { p, ev, ok, open }) => { await open('lv31');
+  const [bad, all] = await ev(`(()=>{let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,bl=items.filter(i=>i.t==='b'&&on(i)),keep=helpers.map(h=>({...h}));let bad=0,tot=0;helpers.length=Math.min(helpers.length,${n});camFree=true;zoom=.5;
+    for(let k=0;k<${n === '9' ? 70 : 300};k++){const q=R(bl[k%bl.length]);for(const h of helpers){for(let t=0;t<60;t++){h.x=q[0]-5+rnd()*(q[2]-q[0]+10);h.y=q[1]-5+rnd()*(q[3]-q[1]+10);if(walkable(h.x,h.y))break}h.path=[{x:h.x,y:h.y}];h.moving=true}
+      const m=iso(q[2],q[3]);cam.x=m.x;cam.y=m.y;lastDraw=-1e9;drawSig=NaN;draw(1);const log=[],D=helpers.map(h=>Object.getOwnPropertyDescriptor(h,'look'));helpers.forEach(h=>Object.defineProperty(h,'look',{configurable:true,get(){log.push(h);return hLook(h.id)}}));folk(SCN.map(e=>({z:e.z,r:e.r,tap:e.tap,b:e.tap&&e.tap.t==='b',f(){log.push(this)}})),true);helpers.forEach((h,i)=>Object.defineProperty(h,'look',D[i]));
+      helpers.forEach(h=>{const i=log.indexOf(h),c=iso(h.x,h.y);if(i<0)return;log.forEach((e,j)=>{if(!e.b)return;const r=e.r;if(c.x<(r[0]-r[3])*32-10||c.x>(r[2]-r[1])*32+10||c.y>(r[2]+r[3])*16+110||c.y<(r[0]+r[1])*16-200)return;tot++;if(behindOf(h,e)?j<i:j>i)bad++})})}
+    helpers.forEach((h,i)=>{h.x=HOME.x;h.y=HOME.y;h.path=[];h.moving=false});return [bad,tot]})()`);
+  ok('не тот слой: ' + bad + ' из ' + all, bad <= (n === '9' ? all * .05 : 0)); ok('мало проверено', all > 100); return n + ' чел.: ' + bad + ' из ' + all; });
