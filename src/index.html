@@ -2039,7 +2039,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-27.305';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-27.306';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -14971,14 +14971,14 @@ function openLook() {   // отдельное окно: внешность фе�
   let h = `<h2>✏️ Внешность</h2>
     <div class="pf-card pf-one"><img class="pf-big" src="${lookImg(look, 'full')}" alt=""></div>
     <div class="pf-two">${[false, true].map(g => `<button class="pf-t${F.girl === g ? ' on' : ''}" onclick="setFarmer('girl',${g})"><img src="${lookImg({ ...look, girl: g }, 'head')}" alt=""><small>${g ? 'Девочка' : 'Мальчик'}</small></button>`).join('')}</div>
-    <div class="pf-row"><span>Рубашка</span>${sw('shirt', FARMER_OPT.shirt)}</div>
+    ${look.me ? '<div class="stc-note">🎨 Цвета одежды и другие шляпы появятся в одном из следующих обновлений</div>' : `<div class="pf-row"><span>Рубашка</span>${sw('shirt', FARMER_OPT.shirt)}</div>
     <div class="pf-row"><span>Комбинезон</span>${sw('pants', FARMER_OPT.pants)}</div>
     <div class="pf-row"><span>Волосы</span>${sw('hair', FARMER_OPT.hair)}</div>
     <div class="pf-row"><span>Кожа</span>${sw('skin', FARMER_OPT.skin)}</div>
     <h3 class="stw-h">🎩 Головной убор</h3>
     <div class="pf-g">${FARMER_HATS.map(x => `<button class="pf-t${(F.hat || '') === x.id ? ' on' : ''}" onclick="setFarmer('hat','${x.id}')"><img src="${lookImg({ ...look, hat: x.id || null }, 'head')}" alt=""><small>${x.name}</small></button>`).join('')}
       <div class="pf-t lock"><b>🔒</b><small>скоро — за кубки</small></div><div class="pf-t lock"><b>🔒</b><small>скоро — за уровни</small></div></div>
-    ${['cap', 'bandana', 'beanie'].includes(F.hat) ? `<div class="pf-row"><span>Цвет шляпы</span>${sw('hatC', FARMER_OPT.shirt)}</div>` : ''}
+    ${['cap', 'bandana', 'beanie'].includes(F.hat) ? `<div class="pf-row"><span>Цвет шляпы</span>${sw('hatC', FARMER_OPT.shirt)}</div>` : ''}`}
     <button class="wide" style="width:100%;margin-top:14px" onclick="openProfile()">✔ Готово</button>`;
   $('sheet').dataset.view = 'look'; $('sheet').innerHTML = h; $('overlay').classList.add('show');
 }
@@ -14986,7 +14986,7 @@ function openProfile() {
   const L = S.life, F = S.farmer, look = playerLook();
   const st = (e, v, t) => `<div class="pf-s"><span>${e}</span><b>${fmtN(v)}</b><small>${t}</small></div>`;
   const sw = (k, cols) => `<div class="pf-sw">${cols.map(c => `<button class="${F[k] === c ? 'on' : ''}" style="background:${c}" onclick="setFarmer('${k}','${c}')"></button>`).join('')}</div>`;
-  let h = `<h2>🧑‍🌾 Фермер</h2>
+  let h = `<h2><img src="${lookImg(look, 'head')}" alt="" style="height:1.5em;width:auto;vertical-align:-.42em;margin:-.3em .1em -.2em 0"> Фермер</h2>
     <div class="pf-card"><div class="pf-me"><img class="pf-big" src="${lookImg(look, 'full')}" alt=""><button class="pf-edit" onclick="openLook()">✏️ Изменить внешность</button></div>
       <div class="pf-who"><small>Имя</small>
         <input class="pf-in" maxlength="16" value="${esc(F.name || '')}" placeholder="${F.girl ? 'Фермерша' : 'Фермер'}" onchange="setFarmerName(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
@@ -16553,6 +16553,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-27.306', t: 'Новые портреты', items: [
+    ['🖼️', 'Новые лица фермеров', 'В профиле, в меню и в уголке экрана теперь те же мальчик и девочка, что ходят по ферме.'],
+    ['👧', 'Обе косички на месте', 'Когда фермерша идёт спиной к тебе, видны обе косички, а ромашка на шляпе больше не перескакивает на другую сторону.'],
+  ] },
   { v: '2026-12-27.305', t: 'Одна большая лавка', items: [
     ['🏪', 'Одна лавка вместо двух', 'Все товары теперь на одном прилавке, и места на нём до восьми. Если у тебя была вторая лавка, её товар занял свободные места, а остальной ждёт на складе.'],
     ['🧺', 'Видно каждое место', 'На прилавке столько ящиков, сколько мест куплено: пустой ящик подскажет, что туда можно что-нибудь выставить.'],
