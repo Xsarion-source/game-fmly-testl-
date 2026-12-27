@@ -1,6 +1,5 @@
 kind: icons
 canvas: 1:1
-guide: icons_things.png | finished things of our farm, all with the same painting: the market stall, the small blue seasonal stand, the tractor, the bridge, a beehive, the barn with the butcher's annex. When one of them is named below, keep its colours and its idea, only simpler and chunkier.
 ---
 Draw a sheet of SIXTEEN ICONS for a farm game: the last five upgrades and the main buttons of the screen and the menu.
 
@@ -13,12 +12,12 @@ ROW 1, upgrades
 ROW 2, one more upgrade and the action buttons
 5. FISHING TACKLE. A bent wooden fishing rod with a black reel, a red-and-white round float hanging on its line.
 6. HARVEST. A deep woven basket with a high round handle, heaped with a carrot, a red tomato and an ear of corn.
-7. SOW. An open hand seen from the side, palm up, holding a small heap of dark soil with one bright green two-leaf sprout.
+7. SEEDS. A plump open paper seed packet with a picture of one green sprout on its front, five large light-brown seeds spilling out of the top.
 8. UPGRADE. One very thick, short green arrow pointing straight up, #45B041 with a light edge on the upper left and a dark green side on the lower right, like a carved painted wooden block.
 ROW 3, buttons
-9. MARKET STALL. The market stall from picture 1, short and chunky: orange-red roof, yellow-and-white striped awning, a counter full of red and green vegetables.
+9. MAIL ORDER. A big closed white envelope with a round red wax seal, a small green leaf pressed into the seal.
 10. WORKSHOPS. A big steel gear wheel with a wooden hammer crossed in front of it.
-11. TEAM. Head and shoulders of three smiling farm workers close together: in front a girl in a yellow hat, behind her a boy in a green cap and a man with a moustache and a red cap.
+11. WATERING CAN. A chunky light-blue metal watering can with a big round handle, three large blue drops falling from its spout.
 12. COIN. One large thick shiny gold coin turned a little to the side, a sunflower stamped in its middle, two more coins lying flat under it.
 ROW 4, the menu
 13. NOTEBOOK. A thick closed notebook with a bright yellow cover, a brown leather spine, a red ribbon bookmark and a short pencil lying across it.
