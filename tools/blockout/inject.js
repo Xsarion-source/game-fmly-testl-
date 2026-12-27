@@ -349,14 +349,14 @@ function newGround() {
   gDone = true; gNext = () => {
   if (GCH.size === 0 || !gLeft) { gLeft = []; const p = [iso(X0, Y0), iso(X1, Y0), iso(X1, Y1), iso(X0, Y1)], xs = p.map(q => q.x), ys = p.map(q => q.y); for (let iy = Math.floor(Math.min(...ys) / GCS); iy <= Math.max(...ys) / GCS; iy++) for (let ix = Math.floor(Math.min(...xs) / GCS); ix <= Math.max(...xs) / GCS; ix++) if (chunkOn(ix, iy, CORE)) gLeft.push([ix, iy]);
     const mx = (i0 + i1) / 2, my = (j0 + j1) / 2; gLeft.sort((a, b) => Math.hypot(b[0] - mx, b[1] - my) - Math.hypot(a[0] - mx, a[1] - my)); }
-  while (gLeft.length) { const [ix, iy] = gLeft.pop(); if (!GCH.has(id(ix, iy, 1))) { bake(ix, iy, 1); return; } }
-  if (hi) for (let iy = j0 - 1; iy <= j1 + 1; iy++) for (let ix = i0 - 1; ix <= i1 + 1; ix++) if (chunkOn(ix, iy) && !GCH.has(id(ix, iy, 2))) { bake(ix, iy, 2); return; }   // соседние чёткие — заранее
+  while (gLeft.length) { const [ix, iy] = gLeft.pop(); if (!GCH.has(id(ix, iy, 1))) { bake(ix, iy, 1); return true; } }
+  if (hi) for (let iy = j0 - 1; iy <= j1 + 1; iy++) for (let ix = i0 - 1; ix <= i1 + 1; ix++) if (chunkOn(ix, iy) && !GCH.has(id(ix, iy, 2))) { bake(ix, iy, 2); return true; }   // соседние чёткие — заранее
   }; gNext();
   let n2 = 0; for (const k of GCH.keys()) if (k.endsWith(',2')) n2++; const cap = (i1 - i0 + 3) * (j1 - j0 + 3) + 16; if (n2 > cap) for (const k of [...GCH.keys()]) if (n2 > cap && k.endsWith(',2')) { GCH.delete(k); n2--; }
 }
 // уменьшенные копии всех картинок — заранее, по одной за раз, чтобы первый зум не спотыкался
-const warm = [], warmUp = im => { for (let n = 1; n <= 5; n++) warm.push([im, n]); };
-setInterval(() => { if (pointers.size || START.boot) return; const w = warm.findIndex(([im]) => im.naturalWidth); if (w >= 0) { const [[im, n]] = warm.splice(w, 1); mipOf(im, n); } }, 40);
+const warm = [], warmUp = im => { for (let n = 1; n <= 5; n++) warm.push([im, n]); warmT ||= setTimeout(warmGo, 40); }; let warmT = 0;   // всё готово — таймер не тикает
+function warmGo() { let ms = 40; if (!pointers.size && !START.boot) { const w = warm.findIndex(([im]) => im.naturalWidth); if (w >= 0) { const [[im, n]] = warm.splice(w, 1); mipOf(im, n); } else ms = 500; } warmT = warm.length ? setTimeout(warmGo, ms) : 0; }
 
 const build = () => { const lk = look(); G.g1 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 0); G.g2 = mkPath((x, y, k) => k === 0 && ((Math.floor(x / MS) + Math.floor(y / MS)) & 1) === 1); G.p = mkPath((x, y, k) => k === 1); G.r = mkPath((x, y, k) => k === 2); G.w = mkPath((x, y, k) => k === 3 || k === 4); G.b = mkPath((x, y, k) => k === 5); G.key = lk.g[0]; };
 const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); } };
@@ -644,13 +644,17 @@ const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(
 /*RIDE*/
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
 motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
+// карта стоит — телефон дремлет: кадры идут не 60 раз в секунду, а с частотой воды (15; воды на экране нет — 12). Коснулись экрана, поехал поезд, пошёл фермер — сразу полный ход
+let nap = false; { const raf = window.requestAnimationFrame.bind(window), Q = []; let tm = 0, at = 0; const go = () => { clearTimeout(tm); tm = 0; const q = Q.splice(0); raf(t => { at = performance.now(); for (const f of q) f(t); }); };
+  window.requestAnimationFrame = f => { if (!nap || START.on) return raf(f); Q.push(f); tm ||= setTimeout(go, Math.max(4, at + (LIVE.wet ? 57 : 73) - performance.now())); return 0; };
+  for (const e of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'resize', 'visibilitychange']) addEventListener(e, () => { nap = false; if (Q.length) go(); }, { capture: true, passive: true }); }
 // ничего не двигается — всю карту заново не рисуем, живёт только слой воды; два раза в секунду — полный кадр (следы тают, всходы растут)
 // карта стоит — весь экран не перерисовываем: вода живёт своим слоем, поезд и грузовик — своим клочком. Полный кадр — когда что-то сдвинулось, выросла грядка (проверка дважды в секунду) или раз в 5 с про запас
-{ const full = draw, grown = () => { let s = FEET.length ? performance.now() : gSeas ? gSeas.charCodeAt(0) : 0; for (const c of FC) s = s * 5 % 1e9 + stageOf(c) + 1; return s; }; let ft = -1e9, ct = 0, gs = NaN, idle = false;
+{ const full = draw, grown = () => { let s = FEET.length ? performance.now() : gSeas ? gSeas.charCodeAt(0) : 0; for (const c of FC) s = s * 5 % 1e9 + stageOf(c) + 1; return s; }; let ft = -1e9, ct = 0, gs = NaN, idle = false, busy = 0;
   draw = t => { const now = performance.now(); if (START.boot && PEND.size) { START.left++; return; }
     let ok = !START.boot && lastDraw > 0 && now - ft < 5000 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !JOBS.length && !FLO.length && !(P.work > 0);
     if (ok && now - ct > 500) { ct = now; ok = grown() === gs; }
-    if (ok) { idle = true; if (trainSig !== drawTrainSig) ridePart(full, t); else gNext(); return; } idle = false; full(t); BKn++; rideSeen(); ft = ct = now; gs = grown(); if (START.boot && PEND.size) START.left++; };
+    if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; nap = now - busy > 400; LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; full(t); BKn++; rideSeen(); ft = ct = now; gs = grown(); if (START.boot && PEND.size) START.left++; };
   const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); LIVE.draw(); } }; tick(); }
 try { closeNight(); } catch {} S.night = false; S.t = 40;
 { const h = items.find(i => i.n === 'Дом'); if (h) { const [x0, y0, x1, y1] = R(h); let sx = Math.floor((x0 + x1) / 2), sy = y1; while (!walkable(sx, sy) && sy < y1 + 6) sy++; P.x = (Math.floor(sx / MS) + .5) * MS; P.y = (Math.floor(sy / MS) + .5) * MS; } else { P.x = 3.5; P.y = 7.5; } }
