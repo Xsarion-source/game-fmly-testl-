@@ -66,6 +66,8 @@ for (const [, x, y] of L.wild || []) { const X = Math.floor(x * MS), Y = Math.fl
 // блоки на дорожках не стоят; вокруг пустого места — мир: ходить можно по всей сетке, кроме блоков и воды
 // ходьба — по крупным клеткам карты (MS×MS мелких): клетка занята, если занята любая мелкая в ней
 const CX0 = Math.floor(X0 / MS), CY0 = Math.floor(Y0 / MS), CW = Math.ceil(GW / MS), CH = Math.ceil(GH / MS), cbl = new Uint8Array(CW * CH), ckind = new Uint8Array(CW * CH);
+// лавка внутри пустая: фермер входит в неё сзади и встаёт за прилавок; сквозь прилавок и бока прохода нет. BOOTH — её место в крупных клетках
+const BOOTH = (b => b && R(b).map(v => v / MS))(L.items.find(i => i.n === 'Лавка')), inBooth = (x, y) => !!BOOTH && x >= BOOTH[0] && y >= BOOTH[1] && x < BOOTH[2] && y < BOOTH[3];
 // ---- мир по сохранению: что построено (on), что занято, какие дорожки уже есть
 const KS = new Uint8Array(kind), BS = new Uint8Array(blk);   // то, что не меняется: дорога, вода, обрыв, лес
 const PK = 'blockout-paths', edits = (() => { if (GAME) return {}; try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch { return {}; } })(), baseKind = new Uint8Array(kind);
@@ -86,8 +88,10 @@ function world(all) {   // all — всё построено (по нему ра
   if (DECK) for (let y = DECK[2] * MS; y < (DECK[2] + 1) * MS; y++) for (let x = DECK[0] * MS; x < (DECK[1] + 1) * MS; x++) blk[gi(x, y)] = 0;   // настил мостков
   for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) blk[gi(x, y)] = 0;
   for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) { let b = 0, kk = 0; for (let dy = 0; dy < MS; dy++) for (let dx = 0; dx < MS; dx++) { const x = (cx + CX0) * MS + dx, y = (cy + CY0) * MS + dy; if (!inG(x, y)) { b = 1; continue; } if (blk[gi(x, y)]) b = 1; const q = kind[gi(x, y)]; if (q === 1 || q === 2 || q === 5) kk = 1; } cbl[cy * CW + cx] = b; ckind[cy * CW + cx] = kk; }
+  if (BOOTH) for (let y = BOOTH[1]; y < BOOTH[3]; y++) for (let x = BOOTH[0]; x < BOOTH[2]; x++) cbl[(y - CY0) * CW + x - CX0] = 0;
 }
 world(true);
+const boothWall = (ax, ay, bx, by) => inBooth(ax, ay) !== inBooth(bx, by) && (ax !== bx || Math.min(ay, by) !== BOOTH[1] - 1);
 const cok = (cx, cy) => cx >= CX0 && cy >= CY0 && cx < CX0 + CW && cy < CY0 + CH && !cbl[(cy - CY0) * CW + cx - CX0];
 walkable = (x, y) => cok(Math.floor(x / MS), Math.floor(y / MS));
 SPEED *= MS * 0.85;   // скорость в клетках карты прежняя (клетка в MS раз крупнее → в пикселях быстрее)
@@ -103,7 +107,7 @@ findPath = (sx, sy, tx, ty) => {
     const cx = c % CW + CX0, cy = Math.floor(c / CW) + CY0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy;
-      if (!cok(nx, ny) || (dx && dy && (!cok(cx + dx, cy) || !cok(cx, cy + dy)))) continue; if (onDeck(cx, cy) !== onDeck(nx, ny) && (dy || Math.min(cx, nx) !== DECK[0] - 1)) continue;
+      if (!cok(nx, ny) || (dx && dy && (!cok(cx + dx, cy) || !cok(cx, cy + dy)))) continue; if (onDeck(cx, cy) !== onDeck(nx, ny) && (dy || Math.min(cx, nx) !== DECK[0] - 1)) continue; if (boothWall(cx, cy, nx, ny)) continue;
       const n = id(nx, ny), w = (dx && dy ? 1.414 : 1) * (ckind[n] ? .8 : 1), nd = dist[c] + w;
       if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push([nd, n]); }
     }

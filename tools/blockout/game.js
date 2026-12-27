@@ -112,7 +112,7 @@ function actors() {   // все, кто ходит: { x, y, f }
 }
 const tracHome = () => MAXV || !S.bf || Math.abs(S.bf.tr.x - BF.park.x) < .3 && Math.abs(S.bf.tr.y - BF.park.y) < .3;
 // предметы и все живые: то, за чем кто-то стоит, рисуется после него (предмет e закрывает a, если a дальше его передних краёв)
-const behindOf = (a, e) => a.x < e.r[2] && a.y < e.r[3] && !(a.x >= e.r[0] && a.y >= e.r[1]);
+const behindOf = (a, e) => a.x < e.r[2] && a.y < e.r[3] && (e.tap?.n === 'Лавка' || !(a.x >= e.r[0] && a.y >= e.r[1]));   // кто внутри лавки — за её прилавком
 function folk(list, who) {   // who: true — все, 'back' — кто за рельсами, 'front' — кто перед ними
   const V = viewRect(150), A = actors().filter(a => { if (who === 'back' && a.y >= RIDE.ty || who === 'front' && a.y < RIDE.ty) return false; const c = iso(a.x, a.y); return c.x > V.x0 && c.x < V.x1 && c.y > V.y0 && c.y < V.y1 + 100; }).sort((a, b) => a.x + a.y - b.x - b.y);
   if (!A.length) { list.forEach(e => e.f()); return; }
@@ -120,7 +120,8 @@ function folk(list, who) {   // who: true — все, 'back' — кто за р�
   const N = [...list, ...A], n0 = list.length, B = N.map((e, i) => { if (i >= n0) { const c = iso(e.x, e.y); return [c.x - 26, c.y - 130, c.x + 26, c.y + 8]; } const r = e.r, m = r[4] ? 100 : 12; return [(r[0] - r[3]) * 32 - m, (r[0] + r[1]) * 16 - (r[4] || e.tap?.t === 'b' ? 330 : 150), (r[2] - r[1]) * 32 + m, (r[2] + r[3]) * 16 + 20]; });
   const near = (i, j) => B[i][0] < B[j][2] && B[j][0] < B[i][2] && B[i][1] < B[j][3] && B[j][1] < B[i][3], seen = new Uint8Array(N.length), O = [], hide = A.map((a, k) => list.map((e, i) => near(n0 + k, i) ? behindOf(a, e) ? 1 : 2 : 0));   // 1 — предмет закрывает живого, 2 — живой перед предметом
   const go = i => { if (seen[i]) return; seen[i] = 1;
-    if (i < n0) { for (let j = 0; j < i; j++) if (!seen[j] && near(i, j)) go(j); for (let k = 0; k < A.length; k++) if (hide[k][i] === 1) go(n0 + k); }
+    if (i < n0) { for (let j = 0; j < i; j++) if (!seen[j] && near(i, j) && !hide.some(h => h[j] === 1 && h[i] === 2)) go(j);   // дом, человек, дерево: дерево ждёт человека, а не тянет его под дом
+      for (let k = 0; k < A.length; k++) if (hide[k][i] === 1) go(n0 + k); }
     else { const k = i - n0; for (let j = 0; j < k; j++) if (!seen[n0 + j] && near(i, n0 + j) && !hide[k].some((v, q) => v === 1 && hide[j][q] === 2)) go(n0 + j); for (let j = 0; j < n0; j++) if (hide[k][j] === 2) go(j); } O.push(i); };
   for (let i = 0; i < N.length; i++) go(i);
   const put = a => { const up = a.up ?? deckUp(a.x, a.y); if (up) { ctx.save(); ctx.translate(0, -up); a.f(); ctx.restore(); } else a.f(); };
@@ -139,7 +140,7 @@ function drawPlans() {
   if (!zoneOpen(FUTURE[0]) || FUTURE.some(Z => !zoneOpen(Z))) drawZoneRopes();
   for (const Z of FUTURE) if (!zoneOpen(Z)) { const [x, y] = Z.sign; scaled(x + .5, y + .5, 2, () => drawZoneSign({ Z, x, y })); }
   if (S.picnic === S.day && !S.night) scaled(PICNIC.x + .5, PICNIC.y + .5, HK, drawPicnic);
-  if (tasks.length) tasks.forEach((q, i) => { if (i && !q.q) return; const x = big(q.x) * MS, y = big(q.y) * MS, m = i ? .2 : .2 + Math.sin(performance.now() / 160) * .06; if (i) ctx.setLineDash([7, 5]); poly([iso(x + m, y + m), iso(x + 2 - m, y + m), iso(x + 2 - m, y + 2 - m), iso(x + m, y + 2 - m)], null); ctx.strokeStyle = i ? 'rgba(255,255,255,.85)' : '#fff'; ctx.lineWidth = i ? 2.4 : 3; ctx.stroke(); ctx.setLineDash([]); });
+  if (tasks.length) tasks.forEach((q, i) => { if (i && !q.q || inBooth(big(q.x), big(q.y))) return; const x = big(q.x) * MS, y = big(q.y) * MS, m = i ? .2 : .2 + Math.sin(performance.now() / 160) * .06; if (i) ctx.setLineDash([7, 5]); poly([iso(x + m, y + m), iso(x + 2 - m, y + m), iso(x + 2 - m, y + 2 - m), iso(x + m, y + 2 - m)], null); ctx.strokeStyle = i ? 'rgba(255,255,255,.85)' : '#fff'; ctx.lineWidth = i ? 2.4 : 3; ctx.stroke(); ctx.setLineDash([]); });
 }
 // над миром: полоски роста, облачка «готово», значки улучшений, корзинки покупателей, цифры
 const topPt = (n, dz = 0) => {   // точка над крышей блока карты
@@ -200,8 +201,8 @@ const VEDGE = [-40, 30]; window.VOUT = VEDGE[0]; window.BFK = MS; window.REST_DX
 const USED = new Set(), PCELL = (x, y) => PC.has(x + ',' + y);
 function spotAt(fx, fy, o = {}) { let b = null, bd = 1e9; for (let y = Math.floor(fy) - 5; y <= fy + 5; y++) for (let x = Math.floor(fx) - 6; x <= fx + 6; x++) { if (!cok(x, y) || USED.has(x + ',' + y) || FAT.has(x * MS + ',' + y * MS)) continue; const d = Math.hypot(x + .5 - fx, y + .5 - fy) + (PCELL(x, y) ? 0 : o.grass ?? 1.1) + (y < fy - .6 ? 2 : 0); if (d < bd) { bd = d; b = [x, y]; } } if (!b) b = [Math.floor(fx), Math.floor(fy)]; if (!o.share) USED.add(b.join()); return { x: b[0] * MS + 1, y: b[1] * MS + 1 }; }
 const spotOf = (n, dx = 0, o) => { const r = BG(R(itemOf(n))); return spotAt((r[0] + r[2]) / 2 + dx, r[3] + .5, o); }, cellPt = (x, y) => ({ x: x * MS + 1, y: y * MS + 1 });
-{ const s = BG(R(itemOf('Лавка')));   // за лавкой — три места: фермер и два помощника (одного из них рисует лавка)
-  Object.assign(COUNTER, cellPt(s[2] - 1, s[1] - 1)); Object.assign(COUNTER2, COUNTER); Object.assign(STATIONS.stall.idle, cellPt(s[0], s[1] - 1)); Object.assign(CLERK2, cellPt(s[0] - 1, s[1] - 1)); for (const c of [COUNTER, STATIONS.stall.idle, CLERK2]) USED.add(big(c.x) + ',' + big(c.y)); Object.assign(CNT_OFF, { x: .5, y: .5 });
+{ const s = BG(R(itemOf('Лавка')));   // фермер и помощник стоят внутри лавки, у самого прилавка; место второго — позади неё
+  Object.assign(COUNTER, cellPt(s[2] - 1, s[3] - 1)); Object.assign(COUNTER2, COUNTER); Object.assign(STATIONS.stall.idle, cellPt(s[0], s[3] - 1)); for (let y = s[1]; y < s[3]; y++) for (let x = s[0]; x < s[2]; x++) USED.add(x + ',' + y); Object.assign(CLERK2, cellPt(s[0] - 1, s[1] - 1)); for (const c of [COUNTER, STATIONS.stall.idle, CLERK2]) USED.add(big(c.x) + ',' + big(c.y)); Object.assign(CNT_OFF, { x: .5, y: .5 });
   const S0 = [[-5.2, 31.2], [-3.3, 31.4], [-1.4, 31.4], [.4, 31.9], [2.2, 32.4]], S1 = [[-7.2, 31.3], [-9.1, 31.5], [-11, 31.5], [-12.9, 32.2], [-14.8, 32.4]]; QUEUE_SLOTS.forEach((q, i) => Object.assign(q, { x: S0[i][0], y: S0[i][1] })); QUEUE_SLOTS2.forEach((q, i) => Object.assign(q, { x: S1[i][0], y: S1[i][1] }));
   Object.assign(STALL2, { x: s[0] * MS, y: s[1] * MS }); Object.assign(SEASON_SPOT, spotOf('Сезонная лавка', 0, { share: true })); }
 { const b1 = R(itemOf('Скамейка 1')), b2 = R(itemOf('Скамейка 2')); [[b1, .28], [b1, .74], [b2, .2], [b2, .52], [b2, .84]].forEach(([b, u], i) => Object.assign(BENCHES[i], { x: b[0] + (b[2] - b[0]) * u - .5, y: b[3] - .75 })); }
