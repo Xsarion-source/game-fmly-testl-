@@ -2,7 +2,7 @@
 // Новые этапы: SNAP=папка node tools/sim/sim.js $PWD/index.html 336 tests/out/sim.json (бот кладёт lvN.json на каждом уровне),
 // нужные скопировать в tests/fixtures/stages/ и запустить: node tools/sim/stages.js
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const root = path.resolve(__dirname, '../..'), dir = root + '/tests/fixtures/stages', file = root + '/index.html';
+const root = path.resolve(__dirname, '../..'), dir = root + '/tests/fixtures/stages', file = root + '/src/index.html';
 const list = fs.readdirSync(dir).filter(f => /^lv\d+\.json$/.test(f)).map(f => [+f.match(/\d+/)[0], f]).sort((a, b) => a[0] - b[0]);
 const rows = list.map(([L, f]) => {
   const o = JSON.parse(fs.readFileSync(dir + '/' + f, 'utf8'));

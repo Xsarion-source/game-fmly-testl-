@@ -1,6 +1,6 @@
 // отчёт по уровням: node lv.js out.json [index.html]
 const { chromium } = require('playwright'); const o = require('./' + process.argv[2]);
-(async () => { const b = await chromium.launch(), p = await b.newPage(); await p.goto('file://' + (process.argv[3] || require('path').resolve(__dirname, '../../index.html'))); await p.waitForTimeout(800);
+(async () => { const b = await chromium.launch(), p = await b.newPage(); await p.goto('file://' + (process.argv[3] || require('path').resolve(__dirname, '../../src/index.html'))); await p.waitForTimeout(800);
   const U = await p.evaluate(() => { const r = {}; for (const k in UPGRADES) { r[k] = { n: UPGRADES[k].name, c: [] }; for (let l = 0; l < UPGRADES[k].max; l++) { S.up[k] = l; try { r[k].c.push(UPGRADES[k].cost(l)); } catch { r[k].c.push(0); } } } return r; }); await b.close();
   const ld = Object.fromEntries(Object.entries(o.lvlDay).map(([k, v]) => [+k, v])), Ls = Object.keys(ld).map(Number).sort((a, b) => a - b);
   const lvAt = d => Math.max(...Ls.filter(L => ld[L] <= d)); const sp = {}, items = {};

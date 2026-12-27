@@ -2,7 +2,7 @@
 // node sim.js [index.html] [дней] [out.json]
 // SNAP=папка — сохранять ферму ночью, когда бот впервые доходит до каждого уровня (lvN.json, до ночных покупок)
 const { chromium } = require('playwright');
-const file = process.argv[2] || require('path').resolve(__dirname, '../../index.html'), DAYS = +(process.argv[3] || 112), OUT = process.argv[4] || 'sim_out.json';
+const file = process.argv[2] || require('path').resolve(__dirname, '../../src/index.html'), DAYS = +(process.argv[3] || 112), OUT = process.argv[4] || 'sim_out.json';
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));

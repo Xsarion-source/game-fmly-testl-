@@ -1,7 +1,7 @@
 // перезапуск при открытии (новая версия на сайте, ферма в облаке новее): меню показывается один раз, подсолнух не начинает расти заново
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 (async () => {
-  const src = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8'), next = src.replace(/const BUILD = '[^']+'/, "const BUILD = '2099-01-01.999'");
+  const src = fs.readFileSync(path.resolve(__dirname, '../src/index.html'), 'utf8'), next = src.replace(/const BUILD = '[^']+'/, "const BUILD = '2099-01-01.999'");
   const lv = JSON.parse(fs.readFileSync(__dirname + '/fixtures/stages/lv12.json', 'utf8')), farm = JSON.stringify({ ...lv, tut: { done: 1 }, savedAt: 1000, farmId: 'tboot', store: { ...(lv.store || {}), open: 1 } }), CT = Date.now() - 60000;
   const b = await chromium.launch(), errs = [];
   const run = async (name, o) => {

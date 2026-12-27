@@ -1,5 +1,5 @@
 // стартовый экран: загрузка с подсолнухом → меню поверх фермы → «Играть»; время в меню стоит; окна не выскакивают; настоящие клики
-const HTML = require('path').resolve(__dirname, '../index.html'), SRV = require('http').createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(require('fs').readFileSync(HTML)); });   // как с сайта: у file:// Chromium после reload иногда теряет localStorage
+const HTML = require('path').resolve(__dirname, '../src/index.html'), SRV = require('http').createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(require('fs').readFileSync(HTML)); });   // как с сайта: у file:// Chromium после reload иногда теряет localStorage
 let GAME = ''; const OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {

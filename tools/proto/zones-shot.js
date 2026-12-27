@@ -1,5 +1,5 @@
 // Обзор зон «ресторан ↔ сад»: node tools/proto/zones-shot.js [имя]
-const GAME = 'file://' + require('path').resolve(__dirname, '../../index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
+const GAME = 'file://' + require('path').resolve(__dirname, '../../src/index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
 const { chromium } = require('playwright'); const fs = require('fs'); const NAME = process.argv[2] || 'zones';
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', e => errs.push(e.message));

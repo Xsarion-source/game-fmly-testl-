@@ -1,5 +1,5 @@
 // Станция: снимки как на телефоне. node tools/proto/station-shot.js [префикс] [сезон]
-const GAME = 'file://' + require('path').resolve(__dirname, '../../index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
+const GAME = 'file://' + require('path').resolve(__dirname, '../../src/index.html'), OUT = require('path').resolve(__dirname, '../../tests/out') + '/';
 const { chromium } = require('playwright'); const fs = require('fs'); const PRE = process.argv[2] || 'station', SEA = process.argv[3] || 'summer';
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', e => errs.push(e.message));

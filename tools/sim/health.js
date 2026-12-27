@@ -9,7 +9,7 @@
 const { chromium } = require('playwright'); const o = require('./' + process.argv[2]);
 (async () => {
   const b = await chromium.launch(), p = await b.newPage();
-  await p.goto('file://' + (process.argv[3] || require('path').resolve(__dirname, '../../index.html'))); await p.waitForTimeout(800);
+  await p.goto('file://' + (process.argv[3] || require('path').resolve(__dirname, '../../src/index.html'))); await p.waitForTimeout(800);
   // все ступени улучшений: [ключ, ступень (1..), цена, с какого ⭐ открыта]
   const steps = await p.evaluate(() => { const r = [], N = {};
     for (const k in UPGRADES) { N[k] = UPGRADES[k].name; let max = 0; try { S.up[k] = 0; max = UPGRADES[k].max; } catch {}
