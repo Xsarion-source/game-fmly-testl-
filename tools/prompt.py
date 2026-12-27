@@ -13,7 +13,7 @@ if h['kind'] == 'keep':   # повтор одобренного рисунка �
     for n, _ in h['guide']:
         if not any(os.path.exists(P + d + n) for d in ('sprite-guides/', 'sprites/')): sys.exit('нет файла ' + n)
     t, r = body.strip().split('\n\n', 1); n = len(h['guide'])
-    print('ХОЛСТ', h['canvas'], '| ФАЙЛЫ ПО ПОРЯДКУ:', ', '.join(q for q, _ in h['guide']), '\n\n' + t + f'\n\nI attach {n} pictures:\n' + '\n'.join(f'{i}) {q[1]}' for i, q in enumerate(h['guide'], 1)) + '\n\n' + r); sys.exit()
+    print('ХОЛСТ', h['canvas'], '| ФАЙЛЫ ПО ПОРЯДКУ:', ', '.join(q for q, _ in h['guide']), '\n\n' + t + f'\n\nI attach {n} picture{"s" if n > 1 else ""}:\n' + '\n'.join(f'{i}) {q[1]}' for i, q in enumerate(h['guide'], 1)) + '\n\n' + r); sys.exit()
 if h['kind'] == 'raw' and not ('Hay Day' in body and 'Warcraft 3' in body): sys.exit('В промпте должны быть ОБА референса: Hay Day и Warcraft 3')
 if h['kind'] == 'raw': print('ХОЛСТ', h['canvas'], '\n\n' + body.strip()); sys.exit()   # правка готовой картинки: общие блоки не нужны
 if h['kind'] == 'shadow':   # только тень к готовой картинке: шапка picture: файл | что это; scheme: файл со схемой тени. Тело — чем предмет касается земли
