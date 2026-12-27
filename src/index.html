@@ -1363,10 +1363,9 @@ const UPGRADES = {
             get max() { return Math.max(S.up.cozy || 0, S.up.house ? 5 : 4); } },   // фонарики висят на веранде — последний уровень после «Дома фермера»
   ads:    { name: 'Реклама',           ico: '🔸📣', desc: l => `${ADS_STAGE[l]}. Больше покупателей в лавке: +${ADS_GUESTS[l]} → +${ADS_GUESTS[l + 1]} в день (а ещё больше людей приводит уровень фермы ⭐)`, cost: l => [200, 900, 3000, 6800][l], max: 4 },
   fert:   { name: 'Удобрения',         ico: '🔸🧪', desc: l => `Рост быстрее (+${l*20}% → +${(l+1)*20}%)`, cost: l => 50 + l*60, max: 5 },
-  slots:  { name: 'Место на прилавке',  ico: '🔸🧺', desc: l => `Ещё одно место для товара на прилавке: ${3 + l} → ${4 + l}`, cost: l => [150, 450, 1000][l], max: 3 },
-  stall2: { name: 'Вторая лавка',      ico: '🔸🏪', desc: l => 'Ещё одна лавка слева от первой: 6 мест под товар и своя очередь. Торгуют фермер и помощники со станцией «Лавка»', cost: l => [10000][l], max: 1, need: () => S.up.slots >= 3, needText: 'Откроется, когда на прилавке будет 6 мест 🧺' },
+  slots:  { name: 'Место на прилавке',  ico: '🔸🧺', desc: l => `Ещё одно место для товара на прилавке: ${3 + l} → ${4 + l}`, cost: l => [150, 450, 1000, 3000, 7000][l], max: 5 },
   seasonstand: { name: 'Сезонная пристройка', ico: '🔸🍦', desc: l => `Пристройка к лавке на 2 места: в каждом сезоне свои 2 товара — их пекут в пекарне и варят в Молочном доме. Продаются только здесь и дорого`, cost: l => [8000][l], max: 1, need: () => Object.keys(GOODS).some(g => seasonal(g) && recipeOpen(g) && (BAKE[g] ? S.up.bakery : S.up.dhouse)), needText: 'Откроется, когда в пекарне 2 ур. или Молочном доме 2 ур. появятся сезонные рецепты' },
-  sign:   { name: 'Нарядная лавка',    ico: '🔸🪧', desc: l => `${STALL_DECOR[l]}. В нарядной лавке покупатели берут больше: +${l * 5}% → +${(l + 1) * 5}% товара`, cost: l => [150, 300, 550, 900, 1400, 2000][l], max: 6 },
+  sign:   { name: 'Нарядная лавка',    ico: '🔸🪧', desc: l => `${STALL_DECOR[l]}. В нарядной лавке покупатели берут больше: +${l * 5}% → +${(l + 1) * 5}% товара`, cost: l => [150, 300, 550, 900, 1400][l], max: 5 },   // у кого куплена прежняя 6-я ступень — остаётся с её +5%
   helper: { name: 'Помощник',         ico: '🔸👷', desc: l => `Работает на одной или нескольких станциях: поле, сад, курятник, коровник, лавка (помощников: ${l} → ${l+1})`, cost: l => [300, 1500, 4000, 8000, 12000, 16000, 20000, 25000, 30000, 40000][l], max: 10 },
   fairbake:  { name: 'Хлебный лоток',     ico: '🔸🥐', desc: l => `Свой лоток для выпечки на ярмарке: ещё ${BAKE_CRATES} ящика — только под ${Object.keys(BAKE).filter(r => !seasonal(r)).map(r => GOODS[r].e).join('')}`, cost: l => [6000][l], max: 1, need: () => S.up.bakery >= 1, needText: 'Откроется, когда пристроишь пекарню 🏤' },
   fairstall: { name: 'Место на ярмарке', ico: '🔸🎪', desc: l => `Ещё один лоток рядом с шатром фермы: +${CRATES_PER} ящика товара на ярмарку (сейчас ${fairCrates()})`, cost: l => [600, 1500][l], max: 2 },
@@ -1374,9 +1373,9 @@ const UPGRADES = {
 };
 
 // с какого уровня фермы ⭐ открывается улучшение (уже купленное не закрывается никогда)
-const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 14, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, station: 30, truffle: 31, winery: 32, tackle: 16 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
+const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 14, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, station: 30, truffle: 31, winery: 32, tackle: 16 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
 // уровень фермы для следующего уровня здания: [для 1-го, 2-го, …] (у остальных улучшений — только для первой покупки)
-const UP_LVLS = { orchard: [14, 16], tackle: [16, 25], resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32], winery: [32, 34] };
+const UP_LVLS = { slots: [2, 1, 1, 12, 14], orchard: [14, 16], tackle: [16, 25], resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32], winery: [32, 34] };
 // в строке улучшения — уровень, который покупаешь (на максимуме — «макс.»); у разовых улучшений уровня нет
 const upTag = (l, max) => max <= 1 ? '' : ` <small>ур. ${Math.min(l + 1, max)}${l >= max ? ' · макс.' : ''}</small>`;
 const upLvl = key => UP_LVLS[key] ? (UP_LVLS[key][S.up[key]] ?? 0) : S.up[key] ? 0 : UP_LVL[key] || 1;
@@ -1949,6 +1948,10 @@ if (!S.shop) {   // прилавок со слотами: раньше прод�
   S.shop = { a: cand.slice(0, 3 + S.up.slots), season: [] };
 }
 S.shop.b ??= []; S.shop.season ??= [];
+if (!S.mig.one) {   // лавка теперь одна: товар второй встаёт на свободные места первой, остальной просто лежит на складе (со склада он и не уходил)
+  S.mig.one = S.up.stall2 ? 2 : 1;
+  if (S.up.stall2) { S.up.stall2 = 0; const n = 3 + S.up.slots; while (S.shop.a.length < n) S.shop.a.push(null); for (const id of S.shop.b) { const i = S.shop.a.slice(0, n).indexOf(null); if (id && i >= 0 && !S.shop.a.includes(id)) S.shop.a[i] = id; } S.shop.b = []; }
+}
 S.picnic ??= 0; S.special ??= []; S.trophies ??= []; S.contestDay ??= 0; S.spOn ??= []; S.seenGoods ??= []; S.shelfFav ??= []; S.farmer ??= { name: '', girl: false, shirt: '#e8604c', pants: '#3f6fb5', hair: '#7a4a2a', skin: '#f2c49b', hat: 'straw', hatC: '#e8604c' }; S.up.fairstall ??= 0; S.up.fairbake ??= 0; S.fair ??= { stock: {} }; S.fair.pm ??= {};
 if (!S.fair.crates) { S.fair.crates = []; for (const [c, n0] of Object.entries(S.fair.stock || {})) for (let n = n0; n > 0; n -= CRATE) S.fair.crates.push({ id: c, n: Math.min(CRATE, n) }); }   // ящики — явным списком
 syncFair(); syncSpecial();   // особые находки и кубки конкурсов   // товары, снятые с продажи (копятся для заказов и производства)
@@ -2036,7 +2039,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-27.304';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-27.305';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2423,7 +2426,7 @@ function drawDecor(id) {
 const DECOR_OBJ = Object.fromEntries(Object.keys(DECOR_SPOT).map(id => [id, { id }]));
 // покупателей в день растёт с уровнем, но не бесконечно; зато корзинка у каждого больше
 // Спрос — сколько «покупок» в день; людей меньше, зато каждый берёт больше (на дороге спокойнее, выручка та же)
-const ADS_GUESTS = [0, 1, 2, 3.5, 5], ADS_STAGE = ['Табличка-стрелка к лавке', 'Большой щит с картинкой', 'Лампы и цветы у щита', 'Нарядный золотой щит'];   // реклама: 4 стадии
+const ADS_GUESTS = [0, 1, 2, 3.5, 5], ADS_STAGE = ['Табличка-стрелка к лавке', 'Большой щит «ФЕРМА»', 'Козырёк, фонарь и цветы у щита', 'Нарядный золотой щит'];   // реклама: 4 стадии
 const demandAt = L => Math.min(32, 8 + Math.min(14, L) + ADS_GUESTS[Math.min(4, S.up.ads || 0)] + prestigeGuests());
 const peopleFor = D => Math.round(Math.min(19, 5 + D * .5));
 const visitorsBase = () => peopleFor(demandAt(farmLevel())) + truckGuests();   // + покупатели от поставок грузовику
@@ -3563,7 +3566,7 @@ function leave(v, mood) {
     : [{ x: v.x, y: ROAD + 1.2 }, { x: -2, y: ROAD + 1.2 }];
   retarget();
 }
-const shopN = () => 3 + (S.up.slots || 0);   // мест на прилавке: 3 → 6
+const shopN = () => 3 + (S.up.slots || 0);   // мест на прилавке: 3 → 8
 const shopGoods = () => [...S.shop.a.slice(0, shopN()), ...(S.up.stall2 ? S.shop.b.slice(0, 6) : []), ...(S.up.seasonstand ? seasonNow() : [])].filter(Boolean);
 const shopOf = id => S.up.stall2 && S.shop.b.slice(0, 6).includes(id) ? 1 : 0;   // в какую лавку идти за товаром
 const onSale = id => GOODS[id]?.sp ? S.spOn.includes(id) : shopGoods().includes(id);   // продаётся только то, что стоит на прилавке; находки — если выставить вручную
@@ -7310,8 +7313,7 @@ function buyUpgrade(key) {
     butcher: `🥩 Мясная лавка — сытая корова даёт ${BEEF_N[S.up.butcher]} 🥩 в день, забирай вместе с молоком`,
     feedmill: S.up.feedmill === 1 ? '🏭 Кормоцех построен! Тапни на него — засыплю 🌾 и 🌻 на мешки корма' : '🏭 Кормоцех работает быстрее',
     pasture: `🐄 Пастбище больше — места для ${3 + 2 * S.up.pasture} коров. Покупай коров в «Коровнике»`,
-    fert: '🧪 Мешки удобрений у поля', sign: `🪧 ${STALL_DECOR[S.up.sign - 1]} — покупатели берут больше`, bench: '🪑 Скамейка у очереди',
-    stall2: '🏪 Вторая лавка открыта! Выставь на неё товар: «Лавка» → «Лавка 2». Поставь на станцию «Лавка» второго помощника — один встанет за первую лавку, другой за вторую',
+    fert: S.up.fert === 1 ? '🧪 У грядок появился бак с удобрением' : '🧪 Бак с удобрением стал лучше', sign: `🪧 ${STALL_DECOR[S.up.sign - 1]} — покупатели берут больше`, bench: '🪑 Скамейка у очереди',
     slots: `🧺 На прилавке теперь ${shopN()} мест — выставь ещё товар: «Лавка»`,
     fairbake: `🥐 Хлебный лоток на ярмарке — ещё ${BAKE_CRATES} ящика для выпечки. Собирай их до субботы кнопкой 🎪`,
     fairstall: `🎪 Новый лоток на ярмарке — теперь ${fairCrates()} ящиков товара. Собирай их до субботы кнопкой 🎪`,
@@ -7345,7 +7347,6 @@ function upAt(x, y) {   // какое улучшение относится к �
   if (in_('home', 4, 2, 5, 3)) return S.up.bakery < UPGRADES.bakery.max || upLocked('trays') || S.up.trays >= UPGRADES.trays.max ? 'bakery' : 'trays';
   if (in_('flowers', 4, 6, 4, 7) || in_('well', 4, 8, 4, 8) || in_('dog', 1, 4, 1, 4) || in_('swing', 1, 9, 2, 9)) return 'cozy';
   if (in_('stall', 3, 10, 4, 10)) return 'sign';
-  if (in_('stall', 0, 10, 1, 10) && !S.up.stall2) return 'stall2';
   if (in_('ads', 12, 9, 12, 11) || in_('ads', 13, 10, 13, 11)) return 'ads';
   if (in_('fert', 9, 0, 9, 1)) return 'fert';
   if (BENCHES.some(b => b.x === x && b.y === y)) return 'bench';
@@ -11002,7 +11003,7 @@ const SPRITE_KEY = {
   station: () => stLit() + '', stDeco: () => stLit() + season().id,
   penProp: () => season().id,
   farmArch: () => archStage() + '',
-  house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
+  house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
   doghouse: () => '', billboard: () => '', mill: () => (prodQ('mill') > 0) + ',' + S.started,
   tree: () => season().id, flowers: () => '', well: () => '', swing: () => S.up.cozy + '', fence: () => hens() + ',' + cows(), coop: () => S.coop.eggs + ',' + (S.coop.gold || 0) + ',' + hens(), barn: () => cows(),
   trough: () => cows() + ',' + (S.night ? cowsFedTomorrow() : cowsFedToday()) + season().id, reeds: () => season().id, lakeBoat: () => season().id, lakePier: () => S.up.tackle >= 2 ? 'long' : '', fmill: () => fmPile(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
@@ -13551,7 +13552,7 @@ function drawSeasonStand() {   // сезонная пристройка: мал�
 }
 function drawStall(d, t) {
   if (d.b && !S.up.stall2) {   // место под вторую лавку: пунктир с замком
-    if (upLocked('stall2')) return;
+    if (d.b) return;
     ctx.setLineDash([4, 4]); shape([lift(3, 10, 0), lift(5, 10, 0), lift(5, 11, 0), lift(3, 11, 0)]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5 * OLK; ctx.stroke(); ctx.setLineDash([]);
     const q = lift(4, 10.5, 0); ctx.globalAlpha = .8; emoji('🔒', q.x, q.y - 3, 12); ctx.globalAlpha = 1; return;
   }
@@ -13606,7 +13607,7 @@ function drawStall(d, t) {
   stallAwning(L, x0, x1, yb, yf, zb, zf);
   stallSign(d, L, zb + 1);   // вывеска — над тентом, у заднего края
 }
-const STALL_DECOR = ['Светлая вывеска «ФЕРМА»', 'Полосатый тент над прилавком', 'Ящик с цветами на прилавке', 'Гирлянда огоньков на тенте', 'Бочка яблок и корзина моркови', 'Плющ на вывеске и крашеный прилавок'];
+const STALL_DECOR = ['Полосатый тент и белая вывеска', 'Соломенная крыша', 'Черепичная крыша и каменный цоколь', 'Тент под крышей и горшок с цветами', 'Плющ, фонарь и бочка яблок у крашеного прилавка', 'Образцовая лавка'];
 const STALL_AW = { zb: 94, zf: 84 };   // тент высоко — товар на прилавке под ним виден целиком
 const AW_RED = HP.roof, AW_CREAM = HP.trim;   // тент в палитре дома
 function stallSign(d, L, z0) {   // вывеска: 0 — дощечка, 1+ — светлая «ФЕРМА», 6 — золотая рамка
@@ -15379,7 +15380,7 @@ function openNight() {   // ⬆️ Улучшения: только покупк
 }
 const upCount = () => Object.values(shopRows()).reduce((a, rows) => a + rows.filter(r => r.rank === 0).length, 0);   // сколько улучшений можно купить сейчас
 // Магазин ночью — три вкладки; в каждой сначала то, что можно купить, потом дорогое, потом тайны «???», в конце — купленное
-const FARM_UPS = ['land', 'fert', 'ads', 'slots', 'stall2', 'seasonstand', 'sign', 'bench', 'helper', 'cozy', 'fairstall', 'fairbake'];
+const FARM_UPS = ['land', 'fert', 'ads', 'slots', 'seasonstand', 'sign', 'bench', 'helper', 'cozy', 'fairstall', 'fairbake'];
 let upTab = 'farm';
 function shopRows() {
   const rows = { farm: [], crops: [], build: [] };
@@ -15994,7 +15995,7 @@ function calInfo() {
 }
 // ---------- Прилавок: что выставлено на продажу ----------
 let slotSel = 0, shopSel = 0;
-const shopArr = k => k ? S.shop.b : S.shop.a, shopCap = k => k ? 6 : shopN();
+const shopArr = k => k ? S.shop.b : S.shop.a, shopCap = k => shopN();
 function openStall(sel, shop) {
   if (fairOn()) { openFairPack(); return; }
   if (shop !== undefined) shopSel = shop && S.up.stall2 ? 1 : 0;
@@ -16009,7 +16010,7 @@ function openStall(sel, shop) {
     ${S.up.stall2 ? `<div class="pmrow" style="margin-bottom:8px">${['🏪 Лавка 1', '🏪 Лавка 2'].map((t, k) => `<button class="${k === shopSel ? '' : 'alt'}" onclick="openStall(0, ${k})">${t}</button>`).join('')}</div>
       <div class="fpinfo" style="margin-top:-4px">${shopSel ? 'У второй лавки своя очередь. Продаёшь ты или помощник со станцией «Лавка».' : 'Здесь продаёшь ты или помощник со станцией «Лавка».'}</div>` : ''}
     <div class="cgrid">`;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const id = A[i];
     if (i >= n) { h += `<button class="crate lockd" onclick="toast('🔒 Ещё место — ночью: «Улучшения» → «Ферма» → 🧺 «Место на прилавке»')"><span class="ce">🔒</span><small>место</small></button>`; continue; }
     h += id ? `<button class="crate full" onclick="tapShopGood('${id}')"><span class="ce">${GOODS[id].e}</span><b>${S.inv[id] || 0}<i> шт</i></b></button>`
@@ -16033,7 +16034,6 @@ function openStall(sel, shop) {
     for (const id of sps) { const on = onSale(id), g = GOODS[id]; h += `<button class="sg sp ${on ? 'on' : ''}" onclick="toggleSale('${id}')"><span class="e">${g.e}</span><b>${g.name}</b><small>${S.inv[id]} шт · ${sellPrice(id)}💰</small><i>${on ? '✔ продаём' : '🏆 бережём'}</i></button>`; }
     h += `</div>`;
   }
-  if (!S.up.stall2 && !upLocked('stall2')) h += `<div class="fpinfo" style="margin-top:10px">🏪 Можно поставить <b>вторую лавку</b> — ещё 6 мест и своя очередь, торгуют фермер и помощники. Ночью: «Улучшения» → «Ферма».</div>`;
   h += `<button class="wide" style="width:100%;margin-top:12px" onclick="closeNight()">Готово</button>`;
   const top = $('sheet').dataset.view === 'stall' ? $('sheet').scrollTop : 0;
   $('sheet').dataset.view = 'stall'; $('sheet').innerHTML = h; $('overlay').classList.add('show'); $('sheet').scrollTop = top;
@@ -16553,6 +16553,15 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-27.305', t: 'Одна большая лавка', items: [
+    ['🏪', 'Одна лавка вместо двух', 'Все товары теперь на одном прилавке, и места на нём до восьми. Если у тебя была вторая лавка, её товар занял свободные места, а остальной ждёт на складе.'],
+    ['🧺', 'Видно каждое место', 'На прилавке столько ящиков, сколько мест куплено: пустой ящик подскажет, что туда можно что-нибудь выставить.'],
+    ['🐔', 'Вольер растёт на глазах', 'Сначала у кур небольшой дворик, а с «Просторным вольером» забор раздвигается.'],
+    ['🚧', 'Заборы стали настоящими', 'Сквозь загоны больше никто не ходит — все обходят их по дорожке.'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🧺', 'Место на прилавке', 'Седьмое место — 3 000 монет на ⭐12, восьмое — 7 000 на ⭐14. Второй лавки больше нет.'],
+    ['🪧', 'Нарядная лавка', 'Теперь пять ступеней вместо шести. Если шестая куплена, её прибавка остаётся с тобой.'],
+  ] },
   { v: '2026-12-27.304', t: 'Здравствуй, фермерша!', items: [
     ['👧', 'Девочка-фермерша', 'Косички, шляпа с ромашкой и клетчатая рубашка. Она ходит, бегает и торгует за прилавком. Выбрать её можно в профиле: «Изменить внешность» → «Девочка».'],
     ['🎨', 'Наряды — чуть позже', 'Цвета одежды и шляпы на новых фермерах пока не меняются, появятся в одном из следующих обновлений.'],

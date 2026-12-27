@@ -35,7 +35,10 @@ function findPaths() {
     for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const q = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => (x + a + u) + ',' + (y + b + v)); if (q.every(c => PC.has(c)) && q.filter(c => s.has(c)).length >= 2) q.forEach(c => s.add(c)); } }
   return s;
 }
-const shopGoods0 = () => [...S.shop.a.slice(0, shopN()), ...(UPG('stall2') ? S.shop.b.slice(0, 6) : [])].filter(Boolean);   // до шага 3 лавка одна: на полках товар обеих
+const shopRow = () => Array.from({ length: shopN() }, (_, i) => S.shop.a[i] || null);   // ящики на прилавке: купленные места, пустое место — пустой ящик
+// загон кур растёт с «Просторным вольером» секциями забора: 2×1 → 2×2 → 3×2 (как 4×2 → 4×3 → 5×3 клеток раньше)
+const HENP = itemOf('Загон кур'), YSTEP = [[2, 1], [2, 2], [3, 2]]; HENP.full = [...HENP.fin];
+function penFit(all) { const [x, y, X, Y] = HENP.full, st = L.penArt[HENP.n].st, [w, h] = YSTEP[all || MAXV ? 2 : cl0(UPG('yard'), 0, 2)]; HENP.fin = [x, y, Math.min(X, x + w * st), Math.min(Y, y + h * st)]; }
 // ====== часть 2 — поля, грядки, сад: что растёт, берётся из сохранения
 const redraw = () => { lastDraw = -1e9; drawSig = NaN; };
 { const a = PLOT_SLOTS.slice(0, MAX_PLOTS), x = Math.min(...a.map(s => s.x)), y = Math.min(...a.map(s => s.y)), at = (s, X, Y) => { s.x = X * MS + 1; s.y = Y * MS + 1; };   // места игры по номерам → клетки карты: номера и посевы остаются прежними
@@ -193,7 +196,7 @@ function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of 
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
 let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
 function freshWorld() {   // построили или купили — карта пересобирается; земля перепекается, только если изменились дорожки
-  const k = worldKey(); if (k === WK) return; WK = k; if (!MAXV) PSET = findPaths(); world(false); const p = [...PSET].sort().join(';'); if (p !== PK2) { PK2 = p; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; G.g1 = null; }
+  const k = worldKey(); if (k === WK) return; WK = k; penFit(false); if (!MAXV) PSET = findPaths(); world(false); applyYard(); const p = [...PSET].sort().join(';'); if (p !== PK2) { PK2 = p; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; G.g1 = null; }
 }
 // ====== часть 4 — места, люди, покупатели, поля и машины по правилам игры
 const VEDGE = [-40, 30]; window.VOUT = VEDGE[0]; window.BFK = MS; window.REST_DX = [[2, 0], [-2, 0], [0, 2], [2, 2], [-2, 2], [4, 0]];
@@ -221,14 +224,16 @@ Object.assign(MAIL_SPOT, spotOf('Почтовый ящик')); { const t = R(ite
 // ярмарка: палатка фермы — третья; народ, помост и колесо — шаг 6
 { const f = BG(R(itemOf('Палатка 3'))); Object.assign(FAIR_SELL, cellPt(f[0], f[1] - 1)); Object.assign(FAIR_HELP, cellPt(f[0] - 1, f[1] - 1)); FAIR_QUEUE.forEach((q, i) => Object.assign(q, { x: f[0] * MS + 1 - i * 1.9, y: f[3] * MS + .9 })); }
 // загоны: где гуляют звери
-applyYard = () => { YARD = { x0: 2.6, y0: 21, x1: 10.4, y1: 25.4 }; }; applyPasture = () => { PASTURE = { x0: 19.6, y0: 1.8, x1: 27.4, y1: 5.6 }; }; applyYard(); applyPasture(); applyLots = () => {};
+applyYard = () => { const r = HENP.fin; YARD = { x0: r[0] + .6, y0: r[1] + 1, x1: r[2] - .6, y1: r[3] - .6 }; for (const h of [...hensState, ...chicksState]) if (h.x > YARD.x1 || h.y > YARD.y1 || h.x < YARD.x0 || h.y < YARD.y0) { h.x = YARD.x0 + Math.random() * (YARD.x1 - YARD.x0); h.y = YARD.y0 + Math.random() * (YARD.y1 - YARD.y0); h.moving = false; }
+  Object.assign(COOP_SPOT, cellPt(Math.ceil(r[2] / MS), 10)); Object.assign(STATIONS.coop.idle, COOP_SPOT); };
+applyPasture = () => { PASTURE = { x0: 19.6, y0: 1.8, x1: 27.4, y1: 5.6 }; }; applyYard(); applyPasture(); applyLots = () => {};   // кормят и собирают яйца у правого забора, сразу за гнёздами
 Object.assign(PEN, { x0: 74.6, y0: 4.6, x1: 82.4, y1: 9.6 }); Object.assign(FOLD, { x: 74, y: 0 }); Object.assign(SPEN, { x0: 21.6, y0: -14.4, x1: 29.4, y1: -9.4 }); Object.assign(STY, { x: 22, y: -19 }); Object.assign(MUD, { x: 26, y: -11.9, rx: 1.8, ry: 1.2 });
 PEN_PROPS.splice(0, 9, { p: 'rack', pen: 'fold', x0: 78.5, y0: 4, x1: 81, y1: 4.7 });
 penReset(); function penReset() { for (const a of [hensState, chicksState, cowsState, sheepState, pigState, pigletState]) a.length = 0; syncHens(); syncCows(); }
 const roam = (list, B, v, gap, night) => dt => list().forEach((h, i) => { if (S.night) { const p = night(i), d = stepToward(h, p[0], p[1], v, dt); h.moving = !d; h.phase += dt * 8; return; }
   if (h.wait > 0) { h.wait -= dt; h.moving = false; if ((h.pt = (h.pt || 0) - dt) <= 0) { const q = Math.random() < .5; h.peck = q; h.graze = q; h.pt = v > .6 && q ? .5 : 3 + Math.random() * 5; } return; }
   const b = B(); if (!h.moving) { h.tx = cl0(h.x + (Math.random() - .5) * 5, b.x0, b.x1); h.ty = cl0(h.y + (Math.random() - .5) * 4, b.y0, b.y1); h.moving = true; } if (stepToward(h, h.tx, h.ty, v, dt)) { h.moving = false; h.wait = gap + Math.random() * 12; } h.phase += dt * (v > .6 ? 14 : 7); });
-const henGo = roam(() => [...hensState, ...chicksState], () => YARD, .9, 6, i => [3 + i % 7 * .95, 21 + Math.floor(i / 7) * .9]), cowGo = roam(() => cowsState, () => PASTURE, .45, 12, i => [20.4 + i % 3 * 2.6, 2.1 + Math.floor(i / 3) * 1.5]); updateHens = dt => henGo(dt); updateCows = dt => cowGo(dt);
+const henGo = roam(() => [...hensState, ...chicksState], () => YARD, .9, 6, i => { const n = Math.floor((YARD.x1 - YARD.x0) / .95); return [YARD.x0 + .4 + i % n * .95, YARD.y0 + Math.floor(i / n) * .9]; }), cowGo = roam(() => cowsState, () => PASTURE, .45, 12, i => [20.4 + i % 3 * 2.6, 2.1 + Math.floor(i / 3) * 1.5]); updateHens = dt => { if ([...hensState, ...chicksState].some(h => h.x > YARD.x1 + .1 || h.y > YARD.y1 + .1 || h.x < YARD.x0 - .1 || h.y < YARD.y0 - .1)) applyYard(); henGo(dt); }; updateCows = dt => cowGo(dt);
 // шаг: клетка карты вдвое крупнее прежней — все, кроме фермера (у него своя скорость), идут во столько же раз быстрее
 const st0 = stepToward; stepToward = (o, x, y, v, dt) => st0(o, x, y, o === P ? v : v * MS * .85, dt);
 const up0 = updatePlayer; updatePlayer = dt => { const x = P.x, y = P.y; gait(); up0(path.length && !MAN.run && !(P.work > 0) ? dt * (tasks.length > 1 ? .85 : WALK) : dt); footStep(x, y); };   // собирает подряд — шаг быстрый, гуляет — спокойный
@@ -279,7 +284,7 @@ for (const g of BADGE_GROUPS) { const n = GAT[g.keys[0]]; if (n) g.at = () => { 
 upSpot = key => { const l = S.up[key], g = BADGE_GROUPS.find(q => q.keys.includes(key)), nx = (a, n) => { const s = a[Math.min(n, a.length - 1)]; return { x: s.x, y: s.y, h: 40 }; };
   if (key === 'land') return nx(PLOT_SLOTS, S.plots.length); if (key === 'far') return nx(PLOT_SLOTS, MAX_PLOTS + 6 * l); if (key === 'orchard') return { x: TREEC[l * 2 % 20].cx, y: TREEC[l * 2 % 20].cy, h: 150 }; if (key === 'grove') return groveZ() ? nx(FL_SLOTS, FL_OPEN[l]) : { x: FUTURE.find(Z => Z.key === 'grove').sign[0], y: FUTURE.find(Z => Z.key === 'grove').sign[1], h: 120 };
   if (key === 'greenhouse') return pt('Теплица ' + (l >= 3 || l === 2 ? 2 : 1), l ? 260 : 50); if (key === 'clear') return pt(l ? 'Молочный дом' : 'Мельница', 60); if (key === 'store') return pt('Склад', l ? 260 : 60); if (key === 'fert') return pt('Бак удобрений', 120); if (key === 'ads') return pt('Рекламный щит', l ? 280 : 60);
-  if (key === 'tackle') return pt('Мостки', 110); if (key === 'seasonstand') return pt('Сезонная лавка', 60); if (key === 'fairstall' || key === 'fairbake') return fairSeen() ? pt(key === 'fairstall' ? 'Палатка 3' : 'Палатка 6', 60) : null; if (key === 'stall2') return { x: R(itemOf('Лавка'))[0] - 2, y: 28, h: 90 };
+  if (key === 'tackle') return pt('Мостки', 110); if (key === 'seasonstand') return pt('Сезонная лавка', 60); if (key === 'fairstall' || key === 'fairbake') return fairSeen() ? pt(key === 'fairstall' ? 'Палатка 3' : 'Палатка 6', 60) : null;
   if (g && GAT[g.keys[0]]) { const Z = FUTURE.find(F => F.key === key && !zoneOpen(F)); return Z ? { x: Z.sign[0], y: Z.sign[1], h: 110 } : pt(GAT[g.keys[0]], 120); } return null; };
 const buy0 = buyUpgrade; buyUpgrade = key => { const l = S.up[key]; buy0(key); if (S.up[key] !== l) { freshWorld(); pierSync(); const s = upSpot(key); if (s) focusOn(s.x, s.y); redraw(); } };
 // тап: сначала люди и значки, потом картинка под пальцем (по её непрозрачным точкам, ближняя — первая), потом земля

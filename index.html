@@ -1372,10 +1372,9 @@ const UPGRADES = {
             get max() { return Math.max(S.up.cozy || 0, S.up.house ? 5 : 4); } },   // фонарики висят на веранде — последний уровень после «Дома фермера»
   ads:    { name: 'Реклама',           ico: '🔸📣', desc: l => `${ADS_STAGE[l]}. Больше покупателей в лавке: +${ADS_GUESTS[l]} → +${ADS_GUESTS[l + 1]} в день (а ещё больше людей приводит уровень фермы ⭐)`, cost: l => [200, 900, 3000, 6800][l], max: 4 },
   fert:   { name: 'Удобрения',         ico: '🔸🧪', desc: l => `Рост быстрее (+${l*20}% → +${(l+1)*20}%)`, cost: l => 50 + l*60, max: 5 },
-  slots:  { name: 'Место на прилавке',  ico: '🔸🧺', desc: l => `Ещё одно место для товара на прилавке: ${3 + l} → ${4 + l}`, cost: l => [150, 450, 1000][l], max: 3 },
-  stall2: { name: 'Вторая лавка',      ico: '🔸🏪', desc: l => 'Ещё одна лавка слева от первой: 6 мест под товар и своя очередь. Торгуют фермер и помощники со станцией «Лавка»', cost: l => [10000][l], max: 1, need: () => S.up.slots >= 3, needText: 'Откроется, когда на прилавке будет 6 мест 🧺' },
+  slots:  { name: 'Место на прилавке',  ico: '🔸🧺', desc: l => `Ещё одно место для товара на прилавке: ${3 + l} → ${4 + l}`, cost: l => [150, 450, 1000, 3000, 7000][l], max: 5 },
   seasonstand: { name: 'Сезонная пристройка', ico: '🔸🍦', desc: l => `Пристройка к лавке на 2 места: в каждом сезоне свои 2 товара — их пекут в пекарне и варят в Молочном доме. Продаются только здесь и дорого`, cost: l => [8000][l], max: 1, need: () => Object.keys(GOODS).some(g => seasonal(g) && recipeOpen(g) && (BAKE[g] ? S.up.bakery : S.up.dhouse)), needText: 'Откроется, когда в пекарне 2 ур. или Молочном доме 2 ур. появятся сезонные рецепты' },
-  sign:   { name: 'Нарядная лавка',    ico: '🔸🪧', desc: l => `${STALL_DECOR[l]}. В нарядной лавке покупатели берут больше: +${l * 5}% → +${(l + 1) * 5}% товара`, cost: l => [150, 300, 550, 900, 1400, 2000][l], max: 6 },
+  sign:   { name: 'Нарядная лавка',    ico: '🔸🪧', desc: l => `${STALL_DECOR[l]}. В нарядной лавке покупатели берут больше: +${l * 5}% → +${(l + 1) * 5}% товара`, cost: l => [150, 300, 550, 900, 1400][l], max: 5 },   // у кого куплена прежняя 6-я ступень — остаётся с её +5%
   helper: { name: 'Помощник',         ico: '🔸👷', desc: l => `Работает на одной или нескольких станциях: поле, сад, курятник, коровник, лавка (помощников: ${l} → ${l+1})`, cost: l => [300, 1500, 4000, 8000, 12000, 16000, 20000, 25000, 30000, 40000][l], max: 10 },
   fairbake:  { name: 'Хлебный лоток',     ico: '🔸🥐', desc: l => `Свой лоток для выпечки на ярмарке: ещё ${BAKE_CRATES} ящика — только под ${Object.keys(BAKE).filter(r => !seasonal(r)).map(r => GOODS[r].e).join('')}`, cost: l => [6000][l], max: 1, need: () => S.up.bakery >= 1, needText: 'Откроется, когда пристроишь пекарню 🏤' },
   fairstall: { name: 'Место на ярмарке', ico: '🔸🎪', desc: l => `Ещё один лоток рядом с шатром фермы: +${CRATES_PER} ящика товара на ярмарку (сейчас ${fairCrates()})`, cost: l => [600, 1500][l], max: 2 },
@@ -1383,9 +1382,9 @@ const UPGRADES = {
 };
 
 // с какого уровня фермы ⭐ открывается улучшение (уже купленное не закрывается никогда)
-const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 14, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, stall2: 14, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, station: 30, truffle: 31, winery: 32, tackle: 16 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
+const UP_LVL = { resto: 29, kitchen: 8, fridge: 9, butcher: 10, land: 1, fert: 1, ads: 1, bench: 1, sign: 2, slots: 2, orchard: 14, coop: 3, helper: 3, barn: 4, nests: 5, cozy: 5, greenhouse: 5, fairstall: 6, milker: 6, clear: 6, rooster: 7, mill: 7, clover: 8, feedmill: 2, store: 8, dairy: 9, yard: 9, millBin: 9, bakery: 10, stones: 10, oilpress: 10, house: 11, fairbake: 11, far: 12, pasture: 12, dairyBin: 12, trays: 12, dhouse: 13, tank: 14, churn: 14, seasonstand: 15, grove: 17, hive: 18, press: 19, floral: 20, east: 21, fold: 22, weave: 23, giftwrap: 24, sty: 26, station: 30, truffle: 31, winery: 32, tackle: 16 };   // 1-й год: 1–11, 2-й: 12–20, 3-й: 21–28
 // уровень фермы для следующего уровня здания: [для 1-го, 2-го, …] (у остальных улучшений — только для первой покупки)
-const UP_LVLS = { orchard: [14, 16], tackle: [16, 25], resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32], winery: [32, 34] };
+const UP_LVLS = { slots: [2, 1, 1, 12, 14], orchard: [14, 16], tackle: [16, 25], resto: [29, 31, 33], kitchen: [8, 10, 11, 28], fridge: [9, 14, 20], butcher: [10, 17], feedmill: [2, 7, 12], helper: [3, 9, 12, 15, 18, 21, 24, 27, 30, 34], greenhouse: [5, 10, 15, 19], bakery: [10, 14, 16, 18, 20], dhouse: [13, 18, 21], far: [12, 15, 16, 19], grove: [17, 18, 20], hive: [18, 19, 21, 22], press: [19, 21, 24], floral: [20, 23, 25], east: [21, 23, 26], fold: [22, 24, 26], weave: [23, 25, 27], sty: [26, 28, 32], winery: [32, 34] };
 // в строке улучшения — уровень, который покупаешь (на максимуме — «макс.»); у разовых улучшений уровня нет
 const upTag = (l, max) => max <= 1 ? '' : ` <small>ур. ${Math.min(l + 1, max)}${l >= max ? ' · макс.' : ''}</small>`;
 const upLvl = key => UP_LVLS[key] ? (UP_LVLS[key][S.up[key]] ?? 0) : S.up[key] ? 0 : UP_LVL[key] || 1;
@@ -1958,6 +1957,10 @@ if (!S.shop) {   // прилавок со слотами: раньше прод�
   S.shop = { a: cand.slice(0, 3 + S.up.slots), season: [] };
 }
 S.shop.b ??= []; S.shop.season ??= [];
+if (!S.mig.one) {   // лавка теперь одна: товар второй встаёт на свободные места первой, остальной просто лежит на складе (со склада он и не уходил)
+  S.mig.one = S.up.stall2 ? 2 : 1;
+  if (S.up.stall2) { S.up.stall2 = 0; const n = 3 + S.up.slots; while (S.shop.a.length < n) S.shop.a.push(null); for (const id of S.shop.b) { const i = S.shop.a.slice(0, n).indexOf(null); if (id && i >= 0 && !S.shop.a.includes(id)) S.shop.a[i] = id; } S.shop.b = []; }
+}
 S.picnic ??= 0; S.special ??= []; S.trophies ??= []; S.contestDay ??= 0; S.spOn ??= []; S.seenGoods ??= []; S.shelfFav ??= []; S.farmer ??= { name: '', girl: false, shirt: '#e8604c', pants: '#3f6fb5', hair: '#7a4a2a', skin: '#f2c49b', hat: 'straw', hatC: '#e8604c' }; S.up.fairstall ??= 0; S.up.fairbake ??= 0; S.fair ??= { stock: {} }; S.fair.pm ??= {};
 if (!S.fair.crates) { S.fair.crates = []; for (const [c, n0] of Object.entries(S.fair.stock || {})) for (let n = n0; n > 0; n -= CRATE) S.fair.crates.push({ id: c, n: Math.min(CRATE, n) }); }   // ящики — явным списком
 syncFair(); syncSpecial();   // особые находки и кубки конкурсов   // товары, снятые с продажи (копятся для заказов и производства)
@@ -2045,7 +2048,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-27.304';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-27.305';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2432,7 +2435,7 @@ function drawDecor(id) {
 const DECOR_OBJ = Object.fromEntries(Object.keys(DECOR_SPOT).map(id => [id, { id }]));
 // покупателей в день растёт с уровнем, но не бесконечно; зато корзинка у каждого больше
 // Спрос — сколько «покупок» в день; людей меньше, зато каждый берёт больше (на дороге спокойнее, выручка та же)
-const ADS_GUESTS = [0, 1, 2, 3.5, 5], ADS_STAGE = ['Табличка-стрелка к лавке', 'Большой щит с картинкой', 'Лампы и цветы у щита', 'Нарядный золотой щит'];   // реклама: 4 стадии
+const ADS_GUESTS = [0, 1, 2, 3.5, 5], ADS_STAGE = ['Табличка-стрелка к лавке', 'Большой щит «ФЕРМА»', 'Козырёк, фонарь и цветы у щита', 'Нарядный золотой щит'];   // реклама: 4 стадии
 const demandAt = L => Math.min(32, 8 + Math.min(14, L) + ADS_GUESTS[Math.min(4, S.up.ads || 0)] + prestigeGuests());
 const peopleFor = D => Math.round(Math.min(19, 5 + D * .5));
 const visitorsBase = () => peopleFor(demandAt(farmLevel())) + truckGuests();   // + покупатели от поставок грузовику
@@ -3572,7 +3575,7 @@ function leave(v, mood) {
     : [{ x: v.x, y: ROAD + 1.2 }, { x: window.VOUT ?? -2, y: ROAD + 1.2 }];
   retarget();
 }
-const shopN = () => 3 + (S.up.slots || 0);   // мест на прилавке: 3 → 6
+const shopN = () => 3 + (S.up.slots || 0);   // мест на прилавке: 3 → 8
 const shopGoods = () => [...S.shop.a.slice(0, shopN()), ...(S.up.stall2 ? S.shop.b.slice(0, 6) : []), ...(S.up.seasonstand ? seasonNow() : [])].filter(Boolean);
 const shopOf = id => S.up.stall2 && S.shop.b.slice(0, 6).includes(id) ? 1 : 0;   // в какую лавку идти за товаром
 const onSale = id => GOODS[id]?.sp ? S.spOn.includes(id) : shopGoods().includes(id);   // продаётся только то, что стоит на прилавке; находки — если выставить вручную
@@ -7319,8 +7322,7 @@ function buyUpgrade(key) {
     butcher: `🥩 Мясная лавка — сытая корова даёт ${BEEF_N[S.up.butcher]} 🥩 в день, забирай вместе с молоком`,
     feedmill: S.up.feedmill === 1 ? '🏭 Кормоцех построен! Тапни на него — засыплю 🌾 и 🌻 на мешки корма' : '🏭 Кормоцех работает быстрее',
     pasture: `🐄 Пастбище больше — места для ${3 + 2 * S.up.pasture} коров. Покупай коров в «Коровнике»`,
-    fert: '🧪 Мешки удобрений у поля', sign: `🪧 ${STALL_DECOR[S.up.sign - 1]} — покупатели берут больше`, bench: '🪑 Скамейка у очереди',
-    stall2: '🏪 Вторая лавка открыта! Выставь на неё товар: «Лавка» → «Лавка 2». Поставь на станцию «Лавка» второго помощника — один встанет за первую лавку, другой за вторую',
+    fert: S.up.fert === 1 ? '🧪 У грядок появился бак с удобрением' : '🧪 Бак с удобрением стал лучше', sign: `🪧 ${STALL_DECOR[S.up.sign - 1]} — покупатели берут больше`, bench: '🪑 Скамейка у очереди',
     slots: `🧺 На прилавке теперь ${shopN()} мест — выставь ещё товар: «Лавка»`,
     fairbake: `🥐 Хлебный лоток на ярмарке — ещё ${BAKE_CRATES} ящика для выпечки. Собирай их до субботы кнопкой 🎪`,
     fairstall: `🎪 Новый лоток на ярмарке — теперь ${fairCrates()} ящиков товара. Собирай их до субботы кнопкой 🎪`,
@@ -7354,7 +7356,6 @@ function upAt(x, y) {   // какое улучшение относится к �
   if (in_('home', 4, 2, 5, 3)) return S.up.bakery < UPGRADES.bakery.max || upLocked('trays') || S.up.trays >= UPGRADES.trays.max ? 'bakery' : 'trays';
   if (in_('flowers', 4, 6, 4, 7) || in_('well', 4, 8, 4, 8) || in_('dog', 1, 4, 1, 4) || in_('swing', 1, 9, 2, 9)) return 'cozy';
   if (in_('stall', 3, 10, 4, 10)) return 'sign';
-  if (in_('stall', 0, 10, 1, 10) && !S.up.stall2) return 'stall2';
   if (in_('ads', 12, 9, 12, 11) || in_('ads', 13, 10, 13, 11)) return 'ads';
   if (in_('fert', 9, 0, 9, 1)) return 'fert';
   if (BENCHES.some(b => b.x === x && b.y === y)) return 'bench';
@@ -11031,7 +11032,7 @@ const SPRITE_KEY = {
   station: () => stLit() + '', stDeco: () => stLit() + season().id,
   penProp: () => season().id,
   farmArch: () => archStage() + '',
-  house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 + upLocked('stall2') : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
+  house: () => (bakeLoaded().length > 0) + ',' + S.started, press: () => pressBusy() + ',' + S.started, stall: d => ((isRest() || isFair()) && !S.night) + '' + isFair() + (d.b ? 'b' + S.up.stall2 : shopN()) + (d.b ? S.shop.b : S.shop.a).map(id => id ? id + (S.inv[id] > 0) : '-').join(), season: () => S.up.seasonstand + seasonNow().map(g => g + (S.inv[g] > 0)).join(), bakery: () => bakeLoaded().length + ',' + S.started, dairy: () => (prodQ('dairy') > 0) + ',' + S.started + ',' + S.up.dhouse,
   doghouse: () => '', billboard: () => '', mill: () => (prodQ('mill') > 0) + ',' + S.started,
   tree: () => season().id, flowers: () => '', well: () => '', swing: () => S.up.cozy + '', fence: () => hens() + ',' + cows(), coop: () => S.coop.eggs + ',' + (S.coop.gold || 0) + ',' + hens(), barn: () => cows(),
   trough: () => cows() + ',' + (S.night ? cowsFedTomorrow() : cowsFedToday()) + season().id, reeds: () => season().id, lakeBoat: () => season().id, lakePier: () => S.up.tackle >= 2 ? 'long' : '', fmill: () => fmPile(), mailbox: () => JSON.stringify(S.order) + (S.tut?.inbox?.length || 0), trophies: () => S.trophies.map(t => t.p).join(), sack: () => '', bench: () => '', glass: () => '', ghroof: () => '',
@@ -13580,7 +13581,7 @@ function drawSeasonStand() {   // сезонная пристройка: мал�
 }
 function drawStall(d, t) {
   if (d.b && !S.up.stall2) {   // место под вторую лавку: пунктир с замком
-    if (upLocked('stall2')) return;
+    if (d.b) return;
     ctx.setLineDash([4, 4]); shape([lift(3, 10, 0), lift(5, 10, 0), lift(5, 11, 0), lift(3, 11, 0)]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5 * OLK; ctx.stroke(); ctx.setLineDash([]);
     const q = lift(4, 10.5, 0); ctx.globalAlpha = .8; emoji('🔒', q.x, q.y - 3, 12); ctx.globalAlpha = 1; return;
   }
@@ -13635,7 +13636,7 @@ function drawStall(d, t) {
   stallAwning(L, x0, x1, yb, yf, zb, zf);
   stallSign(d, L, zb + 1);   // вывеска — над тентом, у заднего края
 }
-const STALL_DECOR = ['Светлая вывеска «ФЕРМА»', 'Полосатый тент над прилавком', 'Ящик с цветами на прилавке', 'Гирлянда огоньков на тенте', 'Бочка яблок и корзина моркови', 'Плющ на вывеске и крашеный прилавок'];
+const STALL_DECOR = ['Полосатый тент и белая вывеска', 'Соломенная крыша', 'Черепичная крыша и каменный цоколь', 'Тент под крышей и горшок с цветами', 'Плющ, фонарь и бочка яблок у крашеного прилавка', 'Образцовая лавка'];
 const STALL_AW = { zb: 94, zf: 84 };   // тент высоко — товар на прилавке под ним виден целиком
 const AW_RED = HP.roof, AW_CREAM = HP.trim;   // тент в палитре дома
 function stallSign(d, L, z0) {   // вывеска: 0 — дощечка, 1+ — светлая «ФЕРМА», 6 — золотая рамка
@@ -15409,7 +15410,7 @@ function openNight() {   // ⬆️ Улучшения: только покупк
 }
 const upCount = () => Object.values(shopRows()).reduce((a, rows) => a + rows.filter(r => r.rank === 0).length, 0);   // сколько улучшений можно купить сейчас
 // Магазин ночью — три вкладки; в каждой сначала то, что можно купить, потом дорогое, потом тайны «???», в конце — купленное
-const FARM_UPS = ['land', 'fert', 'ads', 'slots', 'stall2', 'seasonstand', 'sign', 'bench', 'helper', 'cozy', 'fairstall', 'fairbake'];
+const FARM_UPS = ['land', 'fert', 'ads', 'slots', 'seasonstand', 'sign', 'bench', 'helper', 'cozy', 'fairstall', 'fairbake'];
 let upTab = 'farm';
 function shopRows() {
   const rows = { farm: [], crops: [], build: [] };
@@ -16024,7 +16025,7 @@ function calInfo() {
 }
 // ---------- Прилавок: что выставлено на продажу ----------
 let slotSel = 0, shopSel = 0;
-const shopArr = k => k ? S.shop.b : S.shop.a, shopCap = k => k ? 6 : shopN();
+const shopArr = k => k ? S.shop.b : S.shop.a, shopCap = k => shopN();
 function openStall(sel, shop) {
   if (fairOn()) { openFairPack(); return; }
   if (shop !== undefined) shopSel = shop && S.up.stall2 ? 1 : 0;
@@ -16039,7 +16040,7 @@ function openStall(sel, shop) {
     ${S.up.stall2 ? `<div class="pmrow" style="margin-bottom:8px">${['🏪 Лавка 1', '🏪 Лавка 2'].map((t, k) => `<button class="${k === shopSel ? '' : 'alt'}" onclick="openStall(0, ${k})">${t}</button>`).join('')}</div>
       <div class="fpinfo" style="margin-top:-4px">${shopSel ? 'У второй лавки своя очередь. Продаёшь ты или помощник со станцией «Лавка».' : 'Здесь продаёшь ты или помощник со станцией «Лавка».'}</div>` : ''}
     <div class="cgrid">`;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const id = A[i];
     if (i >= n) { h += `<button class="crate lockd" onclick="toast('🔒 Ещё место — ночью: «Улучшения» → «Ферма» → 🧺 «Место на прилавке»')"><span class="ce">🔒</span><small>место</small></button>`; continue; }
     h += id ? `<button class="crate full" onclick="tapShopGood('${id}')"><span class="ce">${GOODS[id].e}</span><b>${S.inv[id] || 0}<i> шт</i></b></button>`
@@ -16063,7 +16064,6 @@ function openStall(sel, shop) {
     for (const id of sps) { const on = onSale(id), g = GOODS[id]; h += `<button class="sg sp ${on ? 'on' : ''}" onclick="toggleSale('${id}')"><span class="e">${g.e}</span><b>${g.name}</b><small>${S.inv[id]} шт · ${sellPrice(id)}💰</small><i>${on ? '✔ продаём' : '🏆 бережём'}</i></button>`; }
     h += `</div>`;
   }
-  if (!S.up.stall2 && !upLocked('stall2')) h += `<div class="fpinfo" style="margin-top:10px">🏪 Можно поставить <b>вторую лавку</b> — ещё 6 мест и своя очередь, торгуют фермер и помощники. Ночью: «Улучшения» → «Ферма».</div>`;
   h += `<button class="wide" style="width:100%;margin-top:12px" onclick="closeNight()">Готово</button>`;
   const top = $('sheet').dataset.view === 'stall' ? $('sheet').scrollTop : 0;
   $('sheet').dataset.view = 'stall'; $('sheet').innerHTML = h; $('overlay').classList.add('show'); $('sheet').scrollTop = top;
@@ -16583,6 +16583,15 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-27.305', t: 'Одна большая лавка', items: [
+    ['🏪', 'Одна лавка вместо двух', 'Все товары теперь на одном прилавке, и места на нём до восьми. Если у тебя была вторая лавка, её товар занял свободные места, а остальной ждёт на складе.'],
+    ['🧺', 'Видно каждое место', 'На прилавке столько ящиков, сколько мест куплено: пустой ящик подскажет, что туда можно что-нибудь выставить.'],
+    ['🐔', 'Вольер растёт на глазах', 'Сначала у кур небольшой дворик, а с «Просторным вольером» забор раздвигается.'],
+    ['🚧', 'Заборы стали настоящими', 'Сквозь загоны больше никто не ходит — все обходят их по дорожке.'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🧺', 'Место на прилавке', 'Седьмое место — 3 000 монет на ⭐12, восьмое — 7 000 на ⭐14. Второй лавки больше нет.'],
+    ['🪧', 'Нарядная лавка', 'Теперь пять ступеней вместо шести. Если шестая куплена, её прибавка остаётся с тобой.'],
+  ] },
   { v: '2026-12-27.304', t: 'Здравствуй, фермерша!', items: [
     ['👧', 'Девочка-фермерша', 'Косички, шляпа с ромашкой и клетчатая рубашка. Она ходит, бегает и торгует за прилавком. Выбрать её можно в профиле: «Изменить внешность» → «Девочка».'],
     ['🎨', 'Наряды — чуть позже', 'Цвета одежды и шляпы на новых фермерах пока не меняются, появятся в одном из следующих обновлений.'],
@@ -17215,7 +17224,7 @@ if (L.wild) L.wild = L.wild.filter(([, x, y]) => !behindWall(x * MS, y * MS, 60)
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 const ROOF = ['#c8553d', '#b5483a', '#9a5a3c', '#7d6aa8', '#3f7fa8', '#b8863a'], WALL = ['#f0e0c0', '#e8d4a8', '#f4e8d0', '#e6cfa0'];
 // какая стадия показана: ссылка (#gate2, #pier1…) важнее, потом сохранение, на витрине #max — последняя
-const cl0 = (v, a, b) => Math.max(a, Math.min(b, v)), STG = { gate: () => archStage(), ads: () => UPG('ads'), pier: () => UPG('tackle') >= 2 ? 2 : 1, pot: () => 1, fert: () => UPG('fert'), mail: () => S.order || S.tut?.inbox?.length ? 2 : 1, barn: () => UPG('butcher') ? 1 : 0, dairy: () => UPG('dhouse') ? 1 : 0, house: () => UPG('house'), stall: () => 1 + UPG('sign'), slots: () => Math.max(3, shopGoods0().length) };
+const cl0 = (v, a, b) => Math.max(a, Math.min(b, v)), STG = { gate: () => archStage(), ads: () => UPG('ads'), pier: () => UPG('tackle') >= 2 ? 2 : 1, pot: () => 1, fert: () => UPG('fert'), mail: () => S.order || S.tut?.inbox?.length ? 2 : 1, barn: () => UPG('butcher') ? 1 : 0, dairy: () => UPG('dhouse') ? 1 : 0, house: () => UPG('house'), stall: () => 1 + UPG('sign'), slots: () => shopRow().length };
 const stgN = (key, n, from = 1) => { const m = key && location.hash.match(new RegExp(key + '(\\d)')); return m ? +m[1] : MAXV || !STG[key] ? n - 1 + from : cl0(STG[key](), from, n - 1 + from); };   // номер стадии; from — с какого числа считают
 const gStage = A => A.stages[stgN(A.key, A.stages.length) - 1];
 const boxes = [], flats = [], smalls = [], gates = [];
@@ -17270,9 +17279,13 @@ function findPaths() {
     for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const q = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => (x + a + u) + ',' + (y + b + v)); if (q.every(c => PC.has(c)) && q.filter(c => s.has(c)).length >= 2) q.forEach(c => s.add(c)); } }
   return s;
 }
-const shopGoods0 = () => [...S.shop.a.slice(0, shopN()), ...(UPG('stall2') ? S.shop.b.slice(0, 6) : [])].filter(Boolean);   // до шага 3 лавка одна: на полках товар обеих
+const shopRow = () => Array.from({ length: shopN() }, (_, i) => S.shop.a[i] || null);   // ящики на прилавке: купленные места, пустое место — пустой ящик
+// загон кур растёт с «Просторным вольером» секциями забора: 2×1 → 2×2 → 3×2 (как 4×2 → 4×3 → 5×3 клеток раньше)
+const HENP = itemOf('Загон кур'), YSTEP = [[2, 1], [2, 2], [3, 2]]; HENP.full = [...HENP.fin];
+function penFit(all) { const [x, y, X, Y] = HENP.full, st = L.penArt[HENP.n].st, [w, h] = YSTEP[all || MAXV ? 2 : cl0(UPG('yard'), 0, 2)]; HENP.fin = [x, y, Math.min(X, x + w * st), Math.min(Y, y + h * st)]; }
 
-function world(all) {   // all — всё построено (по нему раз и навсегда выбираются места, где стоят люди)
+function world(all) {
+  penFit(all);   // all — всё построено (по нему раз и навсегда выбираются места, где стоят люди)
   kind.set(KS); blk.set(BS); boxes.length = flats.length = smalls.length = gates.length = 0; DECK = PIERA && gStage(PIERA).deck;
   const lay = (x, y) => { if (inG(x, y)) blk[gi(x, y)] = 1; };
   for (const k of L.cells) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && !kind[gi(x, y)] && (all || pathOn(x, y))) kind[gi(x, y)] = 1; }
@@ -17284,7 +17297,7 @@ function world(all) {   // all — всё построено (по нему ра
       const [x, y] = G.turn ? [A.at[1], A.at[0]] : A.at, h = Math.max(0, G.half * 2 - .3), a = Math.floor(x - h), b = Math.floor(x + h), Y = Math.floor(y); for (let X = a; X <= b; X++) if (A.solid || X === a || X === b) lay(...(G.turn ? [Y, X] : [X, Y])); }
     else if (it.t === 'd') { smalls.push(it); for (let y = Math.floor(y0); y < Math.ceil(y1); y++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) lay(x, y); }
     else if (it.t === 'a') { smalls.push(it); const st = it.step || 2; for (let y = y0; y < y1; y += st) for (let x = x0; x < x1; x += st) lay(Math.floor(x + st / 2), Math.floor(y + st / 2)); }
-    else flats.push(it); }
+    else { flats.push(it); if (it.t === 'p') for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) lay(x, y); } }   // загон огорожен — сквозь него не ходят
   if (DECK) for (let y = DECK[2] * MS; y < (DECK[2] + 1) * MS; y++) for (let x = DECK[0] * MS; x < (DECK[1] + 1) * MS; x++) blk[gi(x, y)] = 0;   // настил мостков
   for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) blk[gi(x, y)] = 0;
   for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) { let b = 0, kk = 0; for (let dy = 0; dy < MS; dy++) for (let dx = 0; dx < MS; dx++) { const x = (cx + CX0) * MS + dx, y = (cy + CY0) * MS + dy; if (!inG(x, y)) { b = 1; continue; } if (blk[gi(x, y)]) b = 1; const q = kind[gi(x, y)]; if (q === 1 || q === 2 || q === 5) kk = 1; } cbl[cy * CW + cx] = b; ckind[cy * CW + cx] = kk; }
@@ -17312,7 +17325,9 @@ findPath = (sx, sy, tx, ty) => {
       if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push([nd, n]); }
     }
   }
-  if (!done[t]) return null;
+  if (!done[t]) {   // стоит внутри загона (старое сохранение, загон вырос) — сперва выйти на ближайшую свободную клетку
+    if (cok(sx, sy)) return null; let b = null, bd = 9; for (let y = sy - 8; y <= sy + 8; y++) for (let x = sx - 8; x <= sx + 8; x++) { const d = Math.hypot(x - sx, y - sy); if (d < bd && cok(x, y)) { bd = d; b = [x, y]; } }
+    const r = b && findPath(b[0] * MS, b[1] * MS, tx * MS, ty * MS); return r && [[(b[0] + .5) * MS - .5, (b[1] + .5) * MS - .5], ...r]; }
   const out = []; for (let c = t; c !== st; c = prev[c]) { const x = c % CW + CX0, y = Math.floor(c / CW) + CY0; out.push([(x + .5) * MS - .5, (y + .5) * MS - .5]); } return out.reverse();   // центры крупных клеток (движок добавляет .5)
 };
 // открытая зона мира (прототип «мир открывается по зонам»): камера не уходит за неё, остальное затемнено
@@ -17753,7 +17768,7 @@ const label = (txt, x, y) => { if (!TOP && !MAXV) return; if (TOP) { const q = t
 const SELLX = ['wheat', 'carrot', 'burger', 'baconburger', 'milk', 'egg', 'borsch', 'fries'], hashN = (k, d) => +((location.hash.match(new RegExp(k + '(\\d)')) || [])[1] || d);
 const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; STI.get = i => { if (!STI[i]) { STI[i] = mk(ST.stages[i].img); STI[i].shade = mk(ST.stages[i].sh); } return STI[i]; }; STI.get(stgN('stall', 6) - 1); STI.tray = mk(ST.tray); }
 function drawStall(it) {
-  const s0 = stgN('stall', 6), im = STI.get(s0 - 1), SELL = MAXV ? SELLX : shopGoods0(); if (!im || !im.naturalWidth) return;
+  const s0 = stgN('stall', 6), im = STI.get(s0 - 1), SELL = MAXV ? SELLX : shopRow(); if (!im || !im.naturalWidth) return;
   const [, , x1, y1] = R(it), K = ST.K, C = iso(x1, y1 - .15), O = { x: C.x - (ST.base[0] + 62) * K, y: C.y - (ST.base[1] - 31) * K }, X = v => O.x + v * K, Y = v => O.y + v * K;
   if (im.shade.naturalWidth) dimg(im.shade, O.x, O.y, 1000 * K, 1000 * K);   // тень на земле — под продавцом
   { const px = X(s0 === 1 ? 480 : s0 === 2 ? 500 : 553), py = Y(s0 === 1 ? 765 : s0 === 2 ? 775 : 814); seller(px, py); }
@@ -17809,12 +17824,13 @@ function drawBox(it) {
 }
 // секции забора загона кур — отдельные элементы с глубиной: ближние к зрителю рисуются поверх зданий (люки, свес крыши)
 const EXT_L = .14;
+const penRun = it => { const A = L.penArt && L.penArt[it.n], r = R(it); return !!(A && A.runA) && r[3] - r[1] > (A.st || L.scale || 2); };   // правый бок — цельной картинкой на две секции; загон в одну секцию глубиной — угловым узлом
 function penSegs(it) {
-  const [x0, y0, x1, y1] = R(it), st = (L.penArt && L.penArt[it.n] && L.penArt[it.n].st) || L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, cor = !!(L.penArt && L.penArt[it.n] && (L.penArt[it.n].corner || L.penArt[it.n].runA)), run = !!(L.penArt && L.penArt[it.n] && L.penArt[it.n].runA), o = [];
+  const [x0, y0, x1, y1] = R(it), st = (L.penArt && L.penArt[it.n] && L.penArt[it.n].st) || L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, cor = !!(L.penArt && L.penArt[it.n] && (L.penArt[it.n].corner || L.penArt[it.n].runA)), run = penRun(it), o = [];
   for (let x = cx1; x < x1; x += st) o.push({ P0: iso(x, y0), P1: iso(x + st, y0), z: x + st + y0, np: x === cx1, r: [x, y0 - .3, x + st, y0] });   // задний: правее курятника
   for (let y = y0; y < y1; y += st) o.push({ P0: iso(x0, y), P1: iso(x0, y + st), z: y === y0 && coop ? R(coop)[2] + R(coop)[3] - .02 : x0 + y + st, np: y === y0, ext: y === y0 ? EXT_L : 0, r: [x0, y, x0 + .3, y + st] });   // левый; первая секция уходит ЗА курятник
   if (coop && !(L.penArt && L.penArt[it.n] && L.penArt[it.n].noPhantom)) o.push({ P0: iso(x0, y0 - st), P1: iso(x0, y0), z: R(coop)[2] + R(coop)[3] - .03, r: [x0, y0 - st, x0 + .3, y0] });   // продолжение забора за углом здания — целиком скрыто домом
-  { const n = Math.round((x1 - x0) / st); for (let k = 0; k < (cor ? n - 1 : n); k++) { const x = x0 + k * st; o.push({ P0: iso(x, y1), P1: iso(x + st, y1), z: x + st + y1, gate: k === (n >> 1), r: [x, y1, x + st, y1 + .3] }); } }   // нижний
+  { const n = Math.round((x1 - x0) / st); for (let k = 0; k < (cor ? n - 1 : n); k++) { const x = x0 + k * st; o.push({ P0: iso(x, y1), P1: iso(x + st, y1), z: x + st + y1, gate: k === Math.min(n >> 1, cor ? n - 2 : n - 1), r: [x, y1, x + st, y1 + .3] }); } }   // нижний
   for (let y = y0; y < (run ? y0 : cor ? y1 - st : y1); y += st) o.push({ P0: iso(x1, y), P1: iso(x1, y + st), z: x1 + y + st, r: [x1, y, x1 + .3, y + st] });   // правый
   return o;
 }
@@ -17884,9 +17900,9 @@ function drawFlat(it) {
   else if (it.t === 'p' && !TOP && L.penArt && L.penArt[it.n]) {   // загон кур: картинка пола + секции забора по периметру
     const PA = L.penArt[it.n]; if (!PA.fe) { PA.fe = new Image(); PA.fe.src = PA.fence; if (PA.runA) { PA.ra = new Image(); PA.ra.src = PA.runA; PA.rb = new Image(); PA.rb.src = PA.runB; PA.ra.onload = PA.rb.onload = () => { lastDraw = -1e9; drawSig = NaN; }; } PA.co = new Image(); PA.co.src = PA.corner; PA.co.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.go = new Image(); PA.go.src = PA.gate; PA.go.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.po = new Image(); PA.po.src = PA.post; PA.po.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.pe = new Image(); PA.pe.src = PA.floor; PA.fe.onload = PA.pe.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (PA.pe.complete && PA.pe.naturalWidth && PA.fe.complete && PA.fe.naturalWidth) {
-      const [T, Rr, Lf] = [PA.T, PA.R, PA.Lf], u = [Rr[0] - T[0], Rr[1] - T[1]], v = [Lf[0] - T[0], Lf[1] - T[1]], g0 = iso(x0, y0), gu = [iso(x1, y0).x - g0.x, iso(x1, y0).y - g0.y], gv = [iso(x0, y1).x - g0.x, iso(x0, y1).y - g0.y];
+      const [T, Rr, Lf] = [PA.T, PA.R, PA.Lf], u = [Rr[0] - T[0], Rr[1] - T[1]], v = [Lf[0] - T[0], Lf[1] - T[1]], [, , fx, fy] = it.full || R(it), g0 = iso(x0, y0), gu = [iso(fx, y0).x - g0.x, iso(fx, y0).y - g0.y], gv = [iso(x0, fy).x - g0.x, iso(x0, fy).y - g0.y];   // маленький загон — тот же пол без растяжения, обрезан по краю
       const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
-      ctx.save(); ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); dimg(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
+      ctx.save(); if (fx > x1 || fy > y1) { ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.clip(); } ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); dimg(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
     }
   }
   else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) { ringSegs(it); const PR = L.penRing[it.n]; penCorner(PR, c[3], c[0], c[1], PR._floor, PR.FK); }   // луг пастбища
@@ -18112,7 +18128,7 @@ function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of 
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
 let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
 function freshWorld() {   // построили или купили — карта пересобирается; земля перепекается, только если изменились дорожки
-  const k = worldKey(); if (k === WK) return; WK = k; if (!MAXV) PSET = findPaths(); world(false); const p = [...PSET].sort().join(';'); if (p !== PK2) { PK2 = p; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; G.g1 = null; }
+  const k = worldKey(); if (k === WK) return; WK = k; penFit(false); if (!MAXV) PSET = findPaths(); world(false); applyYard(); const p = [...PSET].sort().join(';'); if (p !== PK2) { PK2 = p; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; G.g1 = null; }
 }
 
 draw = (t) => {
@@ -18137,10 +18153,10 @@ draw = (t) => {
       return { trac: 1, z: Math.max(x + y + 1, b ? R(b)[2] + R(b)[3] + .02 : 0), r: [x - 1.5, y - .8, x + 1.5, y + .8], f: () => { if (!T.el.naturalWidth || !tracHome()) return; const q = iso(x, y), h = T.w * T.el.naturalHeight / T.el.naturalWidth; dimg(T.el, q.x - T.w * T.ax, q.y - h * T.ay, T.w, h); } }; })),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penRing && L.penRing[f.n]).flatMap(ringSegs)),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: g.r || R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
-      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
+      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && penRun(f)).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
         return [{ z: x1 + y1 + .01, r: [x1 - st, y1, x1, y1 + .3], f: () => penFence({ fe: PA.ra, A: K.S, B: K.V }, Pl, Pv, PA.ra) }, { z: x1 + y1 + .011, r: [x1, y0, x1 + .3, y1], f: () => penFence({ fe: PA.rb, A: K.V, B: K.W }, Pv, Pw, PA.rb) }]; })),
-      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].corner && !L.penArt[f.n].runA).map(f => { const [, , x1, y1] = R(f), st = L.penArt[f.n].st || L.scale || 2;   // угловой узел забора (V): две секции + столб в нижнем углу
-        return { z: x1 + y1 + .01, r: R(f), f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z); if (!PASS) SCN = still;
+      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].corner && !penRun(f)).map(f => { const [, , x1, y1] = R(f), st = L.penArt[f.n].st || L.scale || 2;   // угловой узел забора (V): две секции + столб в нижнем углу
+        return { z: x1 + y1 + .01, r: [x1, y1, x1 + .3, y1 + .3], f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z); if (!PASS) SCN = still;
   if (PASS === 'back') { folk(still.filter(railBack), 'back'); return; }
   const list = rideList(still);
   if (!TOP) { folk(list, true); drawAbove(t); return; }
@@ -18302,14 +18318,16 @@ Object.assign(MAIL_SPOT, spotOf('Почтовый ящик')); { const t = R(ite
 // ярмарка: палатка фермы — третья; народ, помост и колесо — шаг 6
 { const f = BG(R(itemOf('Палатка 3'))); Object.assign(FAIR_SELL, cellPt(f[0], f[1] - 1)); Object.assign(FAIR_HELP, cellPt(f[0] - 1, f[1] - 1)); FAIR_QUEUE.forEach((q, i) => Object.assign(q, { x: f[0] * MS + 1 - i * 1.9, y: f[3] * MS + .9 })); }
 // загоны: где гуляют звери
-applyYard = () => { YARD = { x0: 2.6, y0: 21, x1: 10.4, y1: 25.4 }; }; applyPasture = () => { PASTURE = { x0: 19.6, y0: 1.8, x1: 27.4, y1: 5.6 }; }; applyYard(); applyPasture(); applyLots = () => {};
+applyYard = () => { const r = HENP.fin; YARD = { x0: r[0] + .6, y0: r[1] + 1, x1: r[2] - .6, y1: r[3] - .6 }; for (const h of [...hensState, ...chicksState]) if (h.x > YARD.x1 || h.y > YARD.y1 || h.x < YARD.x0 || h.y < YARD.y0) { h.x = YARD.x0 + Math.random() * (YARD.x1 - YARD.x0); h.y = YARD.y0 + Math.random() * (YARD.y1 - YARD.y0); h.moving = false; }
+  Object.assign(COOP_SPOT, cellPt(Math.ceil(r[2] / MS), 10)); Object.assign(STATIONS.coop.idle, COOP_SPOT); };
+applyPasture = () => { PASTURE = { x0: 19.6, y0: 1.8, x1: 27.4, y1: 5.6 }; }; applyYard(); applyPasture(); applyLots = () => {};   // кормят и собирают яйца у правого забора, сразу за гнёздами
 Object.assign(PEN, { x0: 74.6, y0: 4.6, x1: 82.4, y1: 9.6 }); Object.assign(FOLD, { x: 74, y: 0 }); Object.assign(SPEN, { x0: 21.6, y0: -14.4, x1: 29.4, y1: -9.4 }); Object.assign(STY, { x: 22, y: -19 }); Object.assign(MUD, { x: 26, y: -11.9, rx: 1.8, ry: 1.2 });
 PEN_PROPS.splice(0, 9, { p: 'rack', pen: 'fold', x0: 78.5, y0: 4, x1: 81, y1: 4.7 });
 penReset(); function penReset() { for (const a of [hensState, chicksState, cowsState, sheepState, pigState, pigletState]) a.length = 0; syncHens(); syncCows(); }
 const roam = (list, B, v, gap, night) => dt => list().forEach((h, i) => { if (S.night) { const p = night(i), d = stepToward(h, p[0], p[1], v, dt); h.moving = !d; h.phase += dt * 8; return; }
   if (h.wait > 0) { h.wait -= dt; h.moving = false; if ((h.pt = (h.pt || 0) - dt) <= 0) { const q = Math.random() < .5; h.peck = q; h.graze = q; h.pt = v > .6 && q ? .5 : 3 + Math.random() * 5; } return; }
   const b = B(); if (!h.moving) { h.tx = cl0(h.x + (Math.random() - .5) * 5, b.x0, b.x1); h.ty = cl0(h.y + (Math.random() - .5) * 4, b.y0, b.y1); h.moving = true; } if (stepToward(h, h.tx, h.ty, v, dt)) { h.moving = false; h.wait = gap + Math.random() * 12; } h.phase += dt * (v > .6 ? 14 : 7); });
-const henGo = roam(() => [...hensState, ...chicksState], () => YARD, .9, 6, i => [3 + i % 7 * .95, 21 + Math.floor(i / 7) * .9]), cowGo = roam(() => cowsState, () => PASTURE, .45, 12, i => [20.4 + i % 3 * 2.6, 2.1 + Math.floor(i / 3) * 1.5]); updateHens = dt => henGo(dt); updateCows = dt => cowGo(dt);
+const henGo = roam(() => [...hensState, ...chicksState], () => YARD, .9, 6, i => { const n = Math.floor((YARD.x1 - YARD.x0) / .95); return [YARD.x0 + .4 + i % n * .95, YARD.y0 + Math.floor(i / n) * .9]; }), cowGo = roam(() => cowsState, () => PASTURE, .45, 12, i => [20.4 + i % 3 * 2.6, 2.1 + Math.floor(i / 3) * 1.5]); updateHens = dt => { if ([...hensState, ...chicksState].some(h => h.x > YARD.x1 + .1 || h.y > YARD.y1 + .1 || h.x < YARD.x0 - .1 || h.y < YARD.y0 - .1)) applyYard(); henGo(dt); }; updateCows = dt => cowGo(dt);
 // шаг: клетка карты вдвое крупнее прежней — все, кроме фермера (у него своя скорость), идут во столько же раз быстрее
 const st0 = stepToward; stepToward = (o, x, y, v, dt) => st0(o, x, y, o === P ? v : v * MS * .85, dt);
 const up0 = updatePlayer; updatePlayer = dt => { const x = P.x, y = P.y; gait(); up0(path.length && !MAN.run && !(P.work > 0) ? dt * (tasks.length > 1 ? .85 : WALK) : dt); footStep(x, y); };   // собирает подряд — шаг быстрый, гуляет — спокойный
@@ -18360,7 +18378,7 @@ for (const g of BADGE_GROUPS) { const n = GAT[g.keys[0]]; if (n) g.at = () => { 
 upSpot = key => { const l = S.up[key], g = BADGE_GROUPS.find(q => q.keys.includes(key)), nx = (a, n) => { const s = a[Math.min(n, a.length - 1)]; return { x: s.x, y: s.y, h: 40 }; };
   if (key === 'land') return nx(PLOT_SLOTS, S.plots.length); if (key === 'far') return nx(PLOT_SLOTS, MAX_PLOTS + 6 * l); if (key === 'orchard') return { x: TREEC[l * 2 % 20].cx, y: TREEC[l * 2 % 20].cy, h: 150 }; if (key === 'grove') return groveZ() ? nx(FL_SLOTS, FL_OPEN[l]) : { x: FUTURE.find(Z => Z.key === 'grove').sign[0], y: FUTURE.find(Z => Z.key === 'grove').sign[1], h: 120 };
   if (key === 'greenhouse') return pt('Теплица ' + (l >= 3 || l === 2 ? 2 : 1), l ? 260 : 50); if (key === 'clear') return pt(l ? 'Молочный дом' : 'Мельница', 60); if (key === 'store') return pt('Склад', l ? 260 : 60); if (key === 'fert') return pt('Бак удобрений', 120); if (key === 'ads') return pt('Рекламный щит', l ? 280 : 60);
-  if (key === 'tackle') return pt('Мостки', 110); if (key === 'seasonstand') return pt('Сезонная лавка', 60); if (key === 'fairstall' || key === 'fairbake') return fairSeen() ? pt(key === 'fairstall' ? 'Палатка 3' : 'Палатка 6', 60) : null; if (key === 'stall2') return { x: R(itemOf('Лавка'))[0] - 2, y: 28, h: 90 };
+  if (key === 'tackle') return pt('Мостки', 110); if (key === 'seasonstand') return pt('Сезонная лавка', 60); if (key === 'fairstall' || key === 'fairbake') return fairSeen() ? pt(key === 'fairstall' ? 'Палатка 3' : 'Палатка 6', 60) : null;
   if (g && GAT[g.keys[0]]) { const Z = FUTURE.find(F => F.key === key && !zoneOpen(F)); return Z ? { x: Z.sign[0], y: Z.sign[1], h: 110 } : pt(GAT[g.keys[0]], 120); } return null; };
 const buy0 = buyUpgrade; buyUpgrade = key => { const l = S.up[key]; buy0(key); if (S.up[key] !== l) { freshWorld(); pierSync(); const s = upSpot(key); if (s) focusOn(s.x, s.y); redraw(); } };
 // тап: сначала люди и значки, потом картинка под пальцем (по её непрозрачным точкам, ближняя — первая), потом земля

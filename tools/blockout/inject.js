@@ -51,7 +51,7 @@ if (L.wild) L.wild = L.wild.filter(([, x, y]) => !behindWall(x * MS, y * MS, 60)
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 const ROOF = ['#c8553d', '#b5483a', '#9a5a3c', '#7d6aa8', '#3f7fa8', '#b8863a'], WALL = ['#f0e0c0', '#e8d4a8', '#f4e8d0', '#e6cfa0'];
 // какая стадия показана: ссылка (#gate2, #pier1…) важнее, потом сохранение, на витрине #max — последняя
-const cl0 = (v, a, b) => Math.max(a, Math.min(b, v)), STG = { gate: () => archStage(), ads: () => UPG('ads'), pier: () => UPG('tackle') >= 2 ? 2 : 1, pot: () => 1, fert: () => UPG('fert'), mail: () => S.order || S.tut?.inbox?.length ? 2 : 1, barn: () => UPG('butcher') ? 1 : 0, dairy: () => UPG('dhouse') ? 1 : 0, house: () => UPG('house'), stall: () => 1 + UPG('sign'), slots: () => Math.max(3, shopGoods0().length) };
+const cl0 = (v, a, b) => Math.max(a, Math.min(b, v)), STG = { gate: () => archStage(), ads: () => UPG('ads'), pier: () => UPG('tackle') >= 2 ? 2 : 1, pot: () => 1, fert: () => UPG('fert'), mail: () => S.order || S.tut?.inbox?.length ? 2 : 1, barn: () => UPG('butcher') ? 1 : 0, dairy: () => UPG('dhouse') ? 1 : 0, house: () => UPG('house'), stall: () => 1 + UPG('sign'), slots: () => shopRow().length };
 const stgN = (key, n, from = 1) => { const m = key && location.hash.match(new RegExp(key + '(\\d)')); return m ? +m[1] : MAXV || !STG[key] ? n - 1 + from : cl0(STG[key](), from, n - 1 + from); };   // номер стадии; from — с какого числа считают
 const gStage = A => A.stages[stgN(A.key, A.stages.length) - 1];
 const boxes = [], flats = [], smalls = [], gates = [];
@@ -72,7 +72,8 @@ const BOOTH = (b => b && R(b).map(v => v / MS))(L.items.find(i => i.n === 'Ла�
 const KS = new Uint8Array(kind), BS = new Uint8Array(blk);   // то, что не меняется: дорога, вода, обрыв, лес
 const PK = 'blockout-paths', edits = (() => { if (GAME) return {}; try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch { return {}; } })(), baseKind = new Uint8Array(kind);
 /*GAME1*/
-function world(all) {   // all — всё построено (по нему раз и навсегда выбираются места, где стоят люди)
+function world(all) {
+  penFit(all);   // all — всё построено (по нему раз и навсегда выбираются места, где стоят люди)
   kind.set(KS); blk.set(BS); boxes.length = flats.length = smalls.length = gates.length = 0; DECK = PIERA && gStage(PIERA).deck;
   const lay = (x, y) => { if (inG(x, y)) blk[gi(x, y)] = 1; };
   for (const k of L.cells) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && !kind[gi(x, y)] && (all || pathOn(x, y))) kind[gi(x, y)] = 1; }
@@ -84,7 +85,7 @@ function world(all) {   // all — всё построено (по нему ра
       const [x, y] = G.turn ? [A.at[1], A.at[0]] : A.at, h = Math.max(0, G.half * 2 - .3), a = Math.floor(x - h), b = Math.floor(x + h), Y = Math.floor(y); for (let X = a; X <= b; X++) if (A.solid || X === a || X === b) lay(...(G.turn ? [Y, X] : [X, Y])); }
     else if (it.t === 'd') { smalls.push(it); for (let y = Math.floor(y0); y < Math.ceil(y1); y++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) lay(x, y); }
     else if (it.t === 'a') { smalls.push(it); const st = it.step || 2; for (let y = y0; y < y1; y += st) for (let x = x0; x < x1; x += st) lay(Math.floor(x + st / 2), Math.floor(y + st / 2)); }
-    else flats.push(it); }
+    else { flats.push(it); if (it.t === 'p') for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) lay(x, y); } }   // загон огорожен — сквозь него не ходят
   if (DECK) for (let y = DECK[2] * MS; y < (DECK[2] + 1) * MS; y++) for (let x = DECK[0] * MS; x < (DECK[1] + 1) * MS; x++) blk[gi(x, y)] = 0;   // настил мостков
   for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) blk[gi(x, y)] = 0;
   for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) { let b = 0, kk = 0; for (let dy = 0; dy < MS; dy++) for (let dx = 0; dx < MS; dx++) { const x = (cx + CX0) * MS + dx, y = (cy + CY0) * MS + dy; if (!inG(x, y)) { b = 1; continue; } if (blk[gi(x, y)]) b = 1; const q = kind[gi(x, y)]; if (q === 1 || q === 2 || q === 5) kk = 1; } cbl[cy * CW + cx] = b; ckind[cy * CW + cx] = kk; }
@@ -112,7 +113,9 @@ findPath = (sx, sy, tx, ty) => {
       if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push([nd, n]); }
     }
   }
-  if (!done[t]) return null;
+  if (!done[t]) {   // стоит внутри загона (старое сохранение, загон вырос) — сперва выйти на ближайшую свободную клетку
+    if (cok(sx, sy)) return null; let b = null, bd = 9; for (let y = sy - 8; y <= sy + 8; y++) for (let x = sx - 8; x <= sx + 8; x++) { const d = Math.hypot(x - sx, y - sy); if (d < bd && cok(x, y)) { bd = d; b = [x, y]; } }
+    const r = b && findPath(b[0] * MS, b[1] * MS, tx * MS, ty * MS); return r && [[(b[0] + .5) * MS - .5, (b[1] + .5) * MS - .5], ...r]; }
   const out = []; for (let c = t; c !== st; c = prev[c]) { const x = c % CW + CX0, y = Math.floor(c / CW) + CY0; out.push([(x + .5) * MS - .5, (y + .5) * MS - .5]); } return out.reverse();   // центры крупных клеток (движок добавляет .5)
 };
 // открытая зона мира (прототип «мир открывается по зонам»): камера не уходит за неё, остальное затемнено
@@ -366,7 +369,7 @@ const label = (txt, x, y) => { if (!TOP && !MAXV) return; if (TOP) { const q = t
 const SELLX = ['wheat', 'carrot', 'burger', 'baconburger', 'milk', 'egg', 'borsch', 'fries'], hashN = (k, d) => +((location.hash.match(new RegExp(k + '(\\d)')) || [])[1] || d);
 const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; STI.get = i => { if (!STI[i]) { STI[i] = mk(ST.stages[i].img); STI[i].shade = mk(ST.stages[i].sh); } return STI[i]; }; STI.get(stgN('stall', 6) - 1); STI.tray = mk(ST.tray); }
 function drawStall(it) {
-  const s0 = stgN('stall', 6), im = STI.get(s0 - 1), SELL = MAXV ? SELLX : shopGoods0(); if (!im || !im.naturalWidth) return;
+  const s0 = stgN('stall', 6), im = STI.get(s0 - 1), SELL = MAXV ? SELLX : shopRow(); if (!im || !im.naturalWidth) return;
   const [, , x1, y1] = R(it), K = ST.K, C = iso(x1, y1 - .15), O = { x: C.x - (ST.base[0] + 62) * K, y: C.y - (ST.base[1] - 31) * K }, X = v => O.x + v * K, Y = v => O.y + v * K;
   if (im.shade.naturalWidth) dimg(im.shade, O.x, O.y, 1000 * K, 1000 * K);   // тень на земле — под продавцом
   { const px = X(s0 === 1 ? 480 : s0 === 2 ? 500 : 553), py = Y(s0 === 1 ? 765 : s0 === 2 ? 775 : 814); seller(px, py); }
@@ -422,12 +425,13 @@ function drawBox(it) {
 }
 // секции забора загона кур — отдельные элементы с глубиной: ближние к зрителю рисуются поверх зданий (люки, свес крыши)
 const EXT_L = .14;
+const penRun = it => { const A = L.penArt && L.penArt[it.n], r = R(it); return !!(A && A.runA) && r[3] - r[1] > (A.st || L.scale || 2); };   // правый бок — цельной картинкой на две секции; загон в одну секцию глубиной — угловым узлом
 function penSegs(it) {
-  const [x0, y0, x1, y1] = R(it), st = (L.penArt && L.penArt[it.n] && L.penArt[it.n].st) || L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, cor = !!(L.penArt && L.penArt[it.n] && (L.penArt[it.n].corner || L.penArt[it.n].runA)), run = !!(L.penArt && L.penArt[it.n] && L.penArt[it.n].runA), o = [];
+  const [x0, y0, x1, y1] = R(it), st = (L.penArt && L.penArt[it.n] && L.penArt[it.n].st) || L.scale || 2, coop = L.items.find(i => i.n === 'Курятник'), cx1 = coop ? coop.fin[2] : x0, cor = !!(L.penArt && L.penArt[it.n] && (L.penArt[it.n].corner || L.penArt[it.n].runA)), run = penRun(it), o = [];
   for (let x = cx1; x < x1; x += st) o.push({ P0: iso(x, y0), P1: iso(x + st, y0), z: x + st + y0, np: x === cx1, r: [x, y0 - .3, x + st, y0] });   // задний: правее курятника
   for (let y = y0; y < y1; y += st) o.push({ P0: iso(x0, y), P1: iso(x0, y + st), z: y === y0 && coop ? R(coop)[2] + R(coop)[3] - .02 : x0 + y + st, np: y === y0, ext: y === y0 ? EXT_L : 0, r: [x0, y, x0 + .3, y + st] });   // левый; первая секция уходит ЗА курятник
   if (coop && !(L.penArt && L.penArt[it.n] && L.penArt[it.n].noPhantom)) o.push({ P0: iso(x0, y0 - st), P1: iso(x0, y0), z: R(coop)[2] + R(coop)[3] - .03, r: [x0, y0 - st, x0 + .3, y0] });   // продолжение забора за углом здания — целиком скрыто домом
-  { const n = Math.round((x1 - x0) / st); for (let k = 0; k < (cor ? n - 1 : n); k++) { const x = x0 + k * st; o.push({ P0: iso(x, y1), P1: iso(x + st, y1), z: x + st + y1, gate: k === (n >> 1), r: [x, y1, x + st, y1 + .3] }); } }   // нижний
+  { const n = Math.round((x1 - x0) / st); for (let k = 0; k < (cor ? n - 1 : n); k++) { const x = x0 + k * st; o.push({ P0: iso(x, y1), P1: iso(x + st, y1), z: x + st + y1, gate: k === Math.min(n >> 1, cor ? n - 2 : n - 1), r: [x, y1, x + st, y1 + .3] }); } }   // нижний
   for (let y = y0; y < (run ? y0 : cor ? y1 - st : y1); y += st) o.push({ P0: iso(x1, y), P1: iso(x1, y + st), z: x1 + y + st, r: [x1, y, x1 + .3, y + st] });   // правый
   return o;
 }
@@ -470,9 +474,9 @@ function drawFlat(it) {
   else if (it.t === 'p' && !TOP && L.penArt && L.penArt[it.n]) {   // загон кур: картинка пола + секции забора по периметру
     const PA = L.penArt[it.n]; if (!PA.fe) { PA.fe = new Image(); PA.fe.src = PA.fence; if (PA.runA) { PA.ra = new Image(); PA.ra.src = PA.runA; PA.rb = new Image(); PA.rb.src = PA.runB; PA.ra.onload = PA.rb.onload = () => { lastDraw = -1e9; drawSig = NaN; }; } PA.co = new Image(); PA.co.src = PA.corner; PA.co.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.go = new Image(); PA.go.src = PA.gate; PA.go.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.po = new Image(); PA.po.src = PA.post; PA.po.onload = () => { lastDraw = -1e9; drawSig = NaN; }; PA.pe = new Image(); PA.pe.src = PA.floor; PA.fe.onload = PA.pe.onload = () => { lastDraw = -1e9; drawSig = NaN; }; }
     if (PA.pe.complete && PA.pe.naturalWidth && PA.fe.complete && PA.fe.naturalWidth) {
-      const [T, Rr, Lf] = [PA.T, PA.R, PA.Lf], u = [Rr[0] - T[0], Rr[1] - T[1]], v = [Lf[0] - T[0], Lf[1] - T[1]], g0 = iso(x0, y0), gu = [iso(x1, y0).x - g0.x, iso(x1, y0).y - g0.y], gv = [iso(x0, y1).x - g0.x, iso(x0, y1).y - g0.y];
+      const [T, Rr, Lf] = [PA.T, PA.R, PA.Lf], u = [Rr[0] - T[0], Rr[1] - T[1]], v = [Lf[0] - T[0], Lf[1] - T[1]], [, , fx, fy] = it.full || R(it), g0 = iso(x0, y0), gu = [iso(fx, y0).x - g0.x, iso(fx, y0).y - g0.y], gv = [iso(x0, fy).x - g0.x, iso(x0, fy).y - g0.y];   // маленький загон — тот же пол без растяжения, обрезан по краю
       const det = u[0] * v[1] - u[1] * v[0], a = (gu[0] * v[1] - gv[0] * u[1]) / det, cc = (gv[0] * u[0] - gu[0] * v[0]) / det, b = (gu[1] * v[1] - gv[1] * u[1]) / det, d = (gv[1] * u[0] - gu[1] * v[0]) / det;
-      ctx.save(); ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); dimg(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
+      ctx.save(); if (fx > x1 || fy > y1) { ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.clip(); } ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); dimg(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
     }
   }
   else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) { ringSegs(it); const PR = L.penRing[it.n]; penCorner(PR, c[3], c[0], c[1], PR._floor, PR.FK); }   // луг пастбища
@@ -591,10 +595,10 @@ draw = (t) => {
       return { trac: 1, z: Math.max(x + y + 1, b ? R(b)[2] + R(b)[3] + .02 : 0), r: [x - 1.5, y - .8, x + 1.5, y + .8], f: () => { if (!T.el.naturalWidth || !tracHome()) return; const q = iso(x, y), h = T.w * T.el.naturalHeight / T.el.naturalWidth; dimg(T.el, q.x - T.w * T.ax, q.y - h * T.ay, T.w, h); } }; })),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penRing && L.penRing[f.n]).flatMap(ringSegs)),
     ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n]).flatMap(f => penSegs(f).map(g => ({ z: g.z - .005, r: g.r || R(f), f: () => penFence(L.penArt[f.n], g.P0, g.P1, g.gate ? L.penArt[f.n].go : null, g.np, g.ext) })))),
-      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].runA).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
+      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && penRun(f)).flatMap(f => { const [, y0, x1, y1] = R(f), PA = L.penArt[f.n], st = PA.st || L.scale || 2, K = PA.rK, Pl = iso(x1 - st, y1), Pv = iso(x1, y1), Pw = iso(x1, y0);   // участок A+B: плечо A (вниз-вправо) и плечо B (две секции вверх-вправо) — отдельные записи, каждое со своей глубиной
         return [{ z: x1 + y1 + .01, r: [x1 - st, y1, x1, y1 + .3], f: () => penFence({ fe: PA.ra, A: K.S, B: K.V }, Pl, Pv, PA.ra) }, { z: x1 + y1 + .011, r: [x1, y0, x1 + .3, y1], f: () => penFence({ fe: PA.rb, A: K.V, B: K.W }, Pv, Pw, PA.rb) }]; })),
-      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].corner && !L.penArt[f.n].runA).map(f => { const [, , x1, y1] = R(f), st = L.penArt[f.n].st || L.scale || 2;   // угловой узел забора (V): две секции + столб в нижнем углу
-        return { z: x1 + y1 + .01, r: R(f), f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z); if (!PASS) SCN = still;
+      ...(TOP ? [] : flats.filter(f => f.t === 'p' && L.penArt && L.penArt[f.n] && L.penArt[f.n].corner && !penRun(f)).map(f => { const [, , x1, y1] = R(f), st = L.penArt[f.n].st || L.scale || 2;   // угловой узел забора (V): две секции + столб в нижнем углу
+        return { z: x1 + y1 + .01, r: [x1, y1, x1 + .3, y1 + .3], f: () => penCorner(L.penArt[f.n], iso(x1 - st, y1), iso(x1, y1), iso(x1, y1 - st)) }; }))].filter(e => vis(e.r)).sort((a, b) => a.z - b.z); if (!PASS) SCN = still;
   if (PASS === 'back') { folk(still.filter(railBack), 'back'); return; }
   const list = rideList(still);
   if (!TOP) { folk(list, true); drawAbove(t); return; }
