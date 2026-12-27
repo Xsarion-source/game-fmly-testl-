@@ -1,5 +1,5 @@
 #!/bin/bash
-# Девочка: тело и движение — с модели мальчика (та же GLB, новой не нужно), голова с косичками, кисти и цвета — с docs/sprites/girl_turn.webp → p_man_girl.webp, p_man_girlrun.webp, man.json.
+# Девочка: тело и движение — с модели мальчика (та же GLB, новой не нужно), голова с косичками, кисти и цвета — с docs/sprites/girl_turn.webp (сзади вполоборота — girl_back_r, girl_back_l) → p_man_girl.webp, p_man_girlrun.webp, man.json.
 # bash tools/meshy/girl/build.sh <файл.glb мальчика>   — потом собрать болванку. Общие шаги — tools/meshy/boy; своё здесь: paint.py (цвета, подвороты), head.py (голова), off.json (место головы).
 set -e; T=$(cd "$(dirname "$0")" && pwd); B=$T/../boy; W=$T/../../../tests/out/girl; rm -rf $W/v2; mkdir -p $W/v2/tx $W/npm; cp "$1" $W/m.glb.new; mv $W/m.glb.new $W/m.glb; chmod u+w $W/m.glb; cp $B/paint.py $W/; cp $B/*.py $B/snap.js $B/r.html $W/v2/; cp $T/head.py $T/off.json $W/v2/; rm $W/v2/paint.py; cp $T/paint.py $W/v2/girl.py; cd $W; unset NODE_OPTIONS
 sed -i 's/farmer_turn/girl_turn/' v2/paint2.py v2/hand.py; sed -i 's/(900,650,994,822)/(900,650,1006,822)/' v2/hand.py   # левая кисть вполоборота чуть шире

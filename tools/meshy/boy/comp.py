@@ -66,10 +66,11 @@ def frame(src,pose,d,lw=8.6):
         c=c*(1-fr[...,None])+col_*np.where(a_>0,fr/np.maximum(a_,1e-3),0)[...,None]+col_*np.where(a_>0,bk/np.maximum(a_,1e-3),0)[...,None]; alpha=alpha*(1-fr)+fr+bk; bd=np.where(fr>.5,dz,bd)
     c=c/np.maximum(alpha,1e-3)[...,None]
     # голова
-    h=head(k); hh,ww=h.shape[:2]; I0,I1=INFO['i0'],INFO[pose]; y_=-yaw if mi else yaw; n0,n1=proj(I0['neck'],yaw),proj(I1['neck'],yaw); t0,t1=proj(I0['top'],yaw),proj(I1['top'],yaw); an=lambda v:np.arctan2(v[0],-v[1]); roll=(an(t1-n1)-an(t0-n0))*.7
-    dx,dy=OFF[str(k)]; x0=(6 if k==0 else 0)*SC-dx; y0=70*SC-dy; 
+    K,hm=(5,0) if k==3 and mi and '5' in OFF else (k,mi)   # у девочки сзади влево — свой рисунок головы, не зеркало
+    h=head(K); hh,ww=h.shape[:2]; I0,I1=INFO['i0'],INFO[pose]; y_=-yaw if mi else yaw; n0,n1=proj(I0['neck'],yaw),proj(I1['neck'],yaw); t0,t1=proj(I0['top'],yaw),proj(I1['top'],yaw); an=lambda v:np.arctan2(v[0],-v[1]); roll=(an(t1-n1)-an(t0-n0))*.7
+    dx,dy=OFF[str(K)]; x0=(6 if k==0 else 0)*SC-dx; y0=70*SC-dy; 
     # точка кадра → точка картинки головы
-    co,si=np.cos(roll),np.sin(roll); fl=np.array([[-1,0,959],[0,1,0],[0,0,1.]]) if mi else np.eye(3); mv=np.array([[co,-si,n1[0]-co*n0[0]+si*n0[1]],[si,co,n1[1]-si*n0[0]-co*n0[1]],[0,0,1]]); m=(mv@fl@np.array([[SC,0,x0],[0,SC,y0],[0,0,1.]]))[:2]; w_=lambda q,f:cv2.warpAffine(q,m,(960,1440),flags=f); H_=np.dstack([w_(h[...,:4].copy(),cv2.INTER_CUBIC),w_(h[...,4].copy(),cv2.INTER_LINEAR)]).clip(0,1)
+    co,si=np.cos(roll),np.sin(roll); fl=np.array([[-1,0,959],[0,1,0],[0,0,1.]]) if hm else np.eye(3); mv=np.array([[co,-si,n1[0]-co*n0[0]+si*n0[1]],[si,co,n1[1]-si*n0[0]-co*n0[1]],[0,0,1]]); m=(mv@fl@np.array([[SC,0,x0],[0,SC,y0],[0,0,1.]]))[:2]; w_=lambda q,f:cv2.warpAffine(q,m,(960,1440),flags=f); H_=np.dstack([w_(h[...,:4].copy(),cv2.INTER_CUBIC),w_(h[...,4].copy(),cv2.INTER_LINEAR)]).clip(0,1)
     ha=H_[...,3]; lw_=H_[...,4]>.5; dark=(H_[...,:3]@np.array([.3,.59,.11]))<.5*ha; under=lw_&((cl==5)|(cl==6)); ha=np.where(under,0,ha); hc=H_[...,:3]*255
     # тень от головы на шею и воротник
     if k in(0,1,2): 
