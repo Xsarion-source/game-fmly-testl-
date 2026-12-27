@@ -38,7 +38,8 @@ L.padArt['Перрон (скамейки, фонари)'] = { imgs: { '': b64('p
 // деревья окружения: [вид, x, y] в клетках карты (точка корней) — docs/map/wild_x2.json, места как в игре (place_wild.js)
 { const T = JSON.parse(fs.readFileSync(path.join(__dirname, 'trees.json'))); L.wildArt = Object.fromEntries(['oak', 'birch', 'spruce', 'maple'].map(k => [k, { ...T[k + 's'], img: b64(`t_${k}s.webp`), sh: b64(`t_${k}s_sh.webp`) }])); const WS = { p: ['oak', 'birch', 'maple'], a: ['oak', 'birch', 'maple'], w: ['oak', 'birch', 'spruce', 'maple'] };
   // сезоны: ключ «вид+сезон» (p — весна, a — осень, w — зима; лето без буквы), клёны осенью ещё в четырёх расцветках maplea1…a4; тень у всех летняя
-  for (const n of [...Object.entries(WS).flatMap(([s, ks]) => ks.map(k => k + s)), 'maplea1', 'maplea2', 'maplea3', 'maplea4']) L.wildArt[n] = { ...T[n], img: b64(`t_${n}.webp`) }; L.wild = JSON.parse(fs.readFileSync(path.join(__dirname, '../../docs/map/wild_x2.json'))); }
+  for (const n of [...Object.entries(WS).flatMap(([s, ks]) => ks.map(k => k + s)), 'maplea1', 'maplea2', 'maplea3', 'maplea4']) L.wildArt[n] = { ...T[n], img: b64(`t_${n}.webp`) }; L.wild = JSON.parse(fs.readFileSync(path.join(__dirname, '../../docs/map/wild_x2.json')));
+  for (const k of ['apple', 'pear', 'cherry', 'peach']) if (L.wild.some(t => t[0] === k)) L.wildArt[k] = { ...T[k + 4], img: b64(`t_${k}4.webp`), sh: b64(`t_${k}4_sh.webp`) }; }   // фруктовые, посаженные в редакторе поодиночке, — всегда спелые
 { const T = JSON.parse(fs.readFileSync(path.join(__dirname, 'trees.json'))); L.treeArt = { 'Деревья: 5 столбцов × 4 ряда': ['peach', 'pear', 'cherry', 'apple'].map(k => Object.fromEntries([0, 1, 2, 3, 4].map(n => [n, { ...T[k + n], img: b64(`t_${k}${n}.webp`), sh: b64(`t_${k}${n}_sh.webp`) }]))) }; }
 // ульи (cut_hives.py): mix — цвета по столбцам, в ряду все пять разные (0 жёлтый, 1 мятный, 2 голубой, 3 розовый, 4 красный)
 { const T = JSON.parse(fs.readFileSync(path.join(__dirname, 'hives.json'))), H = [0, 1, 2, 3, 4].map(k => ({ ...T.hive, img: b64(`hive${k}.webp`) })); L.treeArt['Ульи: 2 столбца × 4'] = [[3, 1, 4, 2, 0], [4, 0, 2, 3, 1]].map((r, i) => ({ mix: r.map(k => H[k]), sh: i ? null : { ...T.sh, sh: b64('hive_sh.webp') } })); }
@@ -58,14 +59,19 @@ L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bal
 { const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'road.json'))), g = n => ({ ...G[n], ...PROP(n) }), bench = g('bench'), W = { solid: 1, e: .18 };
   Object.assign(L.gateArt, { 'Рекламный щит': { ...W, key: 'ads', at: [43, 30.9], stages: [1, 2, 3, 4].map(i => g('ads' + i)), text: [['ФЕРМА', 1, 0]], ink: '#a8392c' }, 'Доска почёта': { ...W, at: [29, 30.9], stages: [g('honor')], text: [['ДОСТИЖЕНИЯ', 1, 0]], ink: '#f3e3b0' },
     'Скамейка 1': { ...W, e: 0, at: [9.1, 31.4], stages: [bench] }, 'Скамейка 2': { ...W, e: 0, at: [13.6, 31.4], stages: [bench] }, 'Фонарь': { ...W, e: 0, at: [11.3, 30.9], stages: [g('lamp')] } });
-  L.items = L.items.filter(i => !/^Скамейки/.test(i.n)); for (const n of ['Скамейка 1', 'Скамейка 2', 'Фонарь']) { const [x, y] = L.gateArt[n].at; L.items.push({ n, t: 'd', fin: [(x - .5) / 2, (y - .5) / 2, (x + .5) / 2, (y + .5) / 2] }); } }
+}
 // берег (cut_shore.py): мостки — короткие и длинные (#pier1, #pier2), лодка; box — занятое место в клетках движка, deck — по каким крупным клеткам ходят (x от, x до, y), lift — высота настила
 { const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'shore.json'))), g = (n, at, box) => ({ ...G[n], ...PROP(n), at, box });
   Object.assign(L.gateArt, { 'Мостки': { key: 'pier', e: 0, stages: [{ ...g('pier1', [50.4, 72.2], [40, 70, 51, 72]), deck: [20, 23, 35] }, { ...g('pier2', [54.4, 72.2], [40, 70, 55, 72]), deck: [20, 25, 35] }], lift: 46 }, 'Лодка': { e: 0, stages: [{ ...g('boat', [45.6, 75], [45.6, 73, 50.6, 75]), film: b64('p_boat_film.webp') }] } }); }
 // коптильня и гостевой домик (cut_smoke.py), котёл перед коптильней: #pot1 — вода, не горит, #pot2 — огонь (по умолчанию); стоит на клетке дорожки
 { const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'smoke.json'))), pot = n => ({ ...G[n], ...PROP(n), box: [24, 58, 26, 60] }), H3 = (n, w, h) => ({ ...PROP(n), ax: G[n].a[0] / w, ay: G[n].a[1] / h, span: 192 / G[n].s / w, ratio: h / w });   // H3 — дом в три клетки по фасаду; w, h — размер картинки
   L.sprites['Коптильня'] = H3('smokehouse', 1031, 874); L.sprites['Гостевой домик'] = H3('guesthouse', 1236, 1101);
-  L.gateArt['Котёл'] = { key: 'pot', e: 0, z: 85.99, at: [25, 59], stages: [pot('pot1'), pot('pot2')] }; L.items.push({ n: 'Котёл', t: 'd', fin: [12, 29, 13, 30] }); }
+  L.gateArt['Котёл'] = { key: 'pot', e: 0, z: 85.99, at: [25, 59], stages: [pot('pot1'), pot('pot2')] }; }
+// места ворот, щитов, скамеек, мостков, лодки и котла — с карты: HOME — левый верхний угол блока на карте, при котором верны числа выше; блок сдвинули в редакторе — картинка сдвигается вместе с ним
+{ const HOME = { 'арка фермы': [-5.5, 15], 'арка ярмарки': [-7.5, 23], 'Рекламный щит': [20, 15], 'Доска почёта': [13, 15], 'Скамейка 1': [3.95, 15.4], 'Скамейка 2': [6.2, 15.4], 'Фонарь': [5.4, 15.2], 'Мостки': [20.5, 35], 'Лодка': [22.8, 36.5], 'Котёл': [12, 29] };
+  for (const [n, h] of Object.entries(HOME)) { const i = L.items.find(i => i.n === n), A = L.gateArt[n]; if (!i) continue; const dx = i.fin[0] - h[0], dy = i.fin[1] - h[1]; if (!dx && !dy) continue;
+    const mv = o => ({ ...o, ...(o.at && { at: [o.at[0] + dx * 2, o.at[1] + dy * 2] }), ...(o.box && { box: o.box.map((v, k) => v + (k % 2 ? dy : dx) * 2) }), ...(o.deck && { deck: [o.deck[0] + dx, o.deck[1] + dx, o.deck[2] + dy] }) });
+    L.gateArt[n] = { ...mv(A), ...(A.z && { z: A.z + (dx + dy) * 2 }), stages: A.stages.map(mv) }; } }
 // фермер (tools/hero): лист 8 сторон × 12 фаз шага и стойка
 L.man = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'man.json')))).map(([k, v]) => [k, { ...v, ...PROP('man_' + k) }]));
 // лавка (cut_stall.py): 6 стадий в общих координатах 1000×1000, полки — углы «передний левый, передний правый, задний правый» верхней и нижней полки; лотки, товар, продавца и надпись ставит inject.js
