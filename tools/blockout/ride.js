@@ -1,6 +1,7 @@
 // поезд и грузовик: рисунки из игры (trainCarDraw, pickupDraw), но в масштабе новой карты и по её рельсам и дорогам. Ездят по кругу, пока открыта ферма; в игре этим будут ведать дни недели и заказы.
 // Поезд: тоннель → перрон (стоит) → за правый край. Грузовик: справа по большой дороге → к складу (стоит) → в лес, за ближние заросли (gateOver)
-const RIDE = { ty: (RAIL[1] + RAIL[3]) / 2, tk: 2.2, tv: 7, ta: 1.8, park: [13, -7], lane: -7, road: 34, gv: 6.4, gone: [-91, 142], on: !/still/.test(location.hash) };   // tk — во сколько раз поезд крупнее, чем в игре: по колее; gone — где грузовика и поезда уже не видно
+const [WHB, GTB] = ['Склад', 'арка фермы'].map(n => R(L.items.find(i => i.n === n)));   // стоянка — на дорожке перед складом, въезд — правой половиной дорожки под аркой: переставили их на карте — грузовик едет туда же
+const RIDE = { ty: (RAIL[1] + RAIL[3]) / 2, tk: 2.2, tv: 7, ta: 1.8, park: [WHB[0] + 5, WHB[3] + 3], lane: (GTB[0] + GTB[2]) / 2 + 1, road: 34, gv: 6.4, gone: [-91, 142], on: !/still/.test(location.hash) };   // tk — во сколько раз поезд крупнее, чем в игре: по колее; gone — где грузовика и поезда уже не видно
 const TCARS = (() => { let a = 0; return TRAIN_CARS.map(c => { const o = { k: c.k, d: (a + c.f) / 64 * RIDE.tk, h: Math.max(c.f, c.r) / 64 * RIDE.tk }; a += c.f + c.r + TRAIN_GAP; return o; }); })(), TLEN = TRAIN_CARS.reduce((q, c) => q + c.f + c.r + TRAIN_GAP, 0) / 64 * RIDE.tk;
 const PLAT = flats.find(f => L.padArt && L.padArt[f.n] && /^Перрон/.test(f.n)), TSTOP = (PLAT ? R(PLAT)[0] : 0) + .6 + TLEN;   // хвост — у левого края перрона, паровоз за ним, не на мосту
 const TR = { x: TSTOP, v: 0, st: 'stop', w: 14, ph: 0, puff: 0, smoke: [] };

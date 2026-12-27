@@ -71,7 +71,9 @@ L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bal
 { const HOME = { 'арка фермы': [-5.5, 15], 'арка ярмарки': [-7.5, 23], 'Рекламный щит': [20, 15], 'Доска почёта': [13, 15], 'Скамейка 1': [3.95, 15.4], 'Скамейка 2': [6.2, 15.4], 'Фонарь': [5.4, 15.2], 'Мостки': [20.5, 35], 'Лодка': [22.8, 36.5], 'Котёл': [12, 29] };
   for (const [n, h] of Object.entries(HOME)) { const i = L.items.find(i => i.n === n), A = L.gateArt[n]; if (!i) continue; const dx = i.fin[0] - h[0], dy = i.fin[1] - h[1]; if (!dx && !dy) continue;
     const mv = o => ({ ...o, ...(o.at && { at: [o.at[0] + dx * 2, o.at[1] + dy * 2] }), ...(o.box && { box: o.box.map((v, k) => v + (k % 2 ? dy : dx) * 2) }), ...(o.deck && { deck: [o.deck[0] + dx, o.deck[1] + dx, o.deck[2] + dy] }) });
-    L.gateArt[n] = { ...mv(A), ...(A.z && { z: A.z + (dx + dy) * 2 }), stages: A.stages.map(mv) }; } }
+    L.gateArt[n] = { ...mv(A), ...(A.z && { z: A.z + (dx + dy) * 2 }), stages: A.stages.map(mv) }; }
+  // доску почёта в редакторе повернули вдоль дорожки (блок 1×3) — картинка лицом вправо
+  const i = L.items.find(i => i.n === 'Доска почёта'), [x0, y0, x1, y1] = i.fin; if (y1 - y0 > x1 - x0) Object.assign(L.gateArt[i.n], { at: [x0 + x1 - .1, y0 + y1], stages: [{ ...JSON.parse(fs.readFileSync(path.join(__dirname, 'road.json'))).honor_r, ...PROP('honor_r') }] }); }
 // фермер (tools/hero): лист 8 сторон × 12 фаз шага и стойка
 L.man = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'man.json')))).map(([k, v]) => [k, { ...v, ...PROP('man_' + k) }]));
 // лавка (cut_stall.py): 6 стадий в общих координатах 1000×1000, полки — углы «передний левый, передний правый, задний правый» верхней и нижней полки; лотки, товар, продавца и надпись ставит inject.js

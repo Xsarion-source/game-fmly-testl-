@@ -61,7 +61,7 @@ for (const it of items) {
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inG(x, y)) blk[gi(x, y)] = 1;
   } else if (L.gateArt[it.n]) { gates.push(it);   // ворота — проход: заняты только клетки столбов; щиты и скамейки (solid) — вся длина
     const A = L.gateArt[it.n], G = A.stages[A.stages.length - 1], B = G.box; if (B) { for (let Y = Math.floor(B[1]); Y < B[3]; Y++) for (let X = Math.floor(B[0]); X < B[2]; X++) if (inG(X, Y)) blk[gi(X, Y)] = 1; continue; }
-    const [x, y] = A.at, h = Math.max(0, G.half * 2 - .3), a = Math.floor(x - h), b = Math.floor(x + h), Y = Math.floor(y); for (let X = a; X <= b; X++) if ((A.solid || X === a || X === b) && inG(X, Y)) blk[gi(X, Y)] = 1; }
+    const [x, y] = G.turn ? [A.at[1], A.at[0]] : A.at, h = Math.max(0, G.half * 2 - .3), a = Math.floor(x - h), b = Math.floor(x + h), Y = Math.floor(y); for (let X = a; X <= b; X++) { const c = G.turn ? [Y, X] : [X, Y]; if ((A.solid || X === a || X === b) && inG(...c)) blk[gi(...c)] = 1; } }
   else if (it.t === 'd') {
     smalls.push(it);
     for (let y = Math.floor(y0); y < Math.ceil(y1); y++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) if (inG(x, y)) blk[gi(x, y)] = 1;
@@ -578,10 +578,10 @@ function drawSmall(it) {
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
 }
 // ворота фермы, арка ярмарки, флажки: картинка по середине между столбами, надпись на доске ставим сами
-const gateOf = it => { const A = L.gateArt[it.n], g = gStage(A), [x, y] = g.at || A.at, hx = g.half * 2, B = g.box; return { z: A.z ?? (B ? (B[0] + B[1] + B[2] + B[3]) / 2 : x + y + 1), r: B || [x - hx - .45, y - .25, x + hx + .45, y + .25], f: g.film ? BOAT.still : () => {
+const gateOf = it => { const A = L.gateArt[it.n], g = gStage(A), [x, y] = g.at || A.at, hx = g.half * 2, B = g.box; return { z: A.z ?? (B ? (B[0] + B[1] + B[2] + B[3]) / 2 : x + y + 1), r: B || (g.turn ? [x - .25, y - hx - .45, x + .25, y + hx + .45] : [x - hx - .45, y - .25, x + hx + .45, y + .25]), f: g.film ? BOAT.still : () => {
   if (!g.el) { g.el = new Image(); g.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; g.el.src = g.img; warmUp(g.el); } if (!g.el.naturalWidth) return;
   const e = A.e ?? .45, q = iso(x + e, y + e), X = v => q.x + (v - g.a[0]) * g.s, Y = v => q.y + (v - g.a[1]) * g.s; dimg(g.el, X(0), Y(0), g.el.naturalWidth * g.s, g.el.naturalHeight * g.s);
-  if (g.sign && A.text) { const h = g.sign[2] * g.s; ctx.save(); ctx.transform(1, .47, 0, 1, X(g.sign[0]), Y(g.sign[1])); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = A.ink; for (const [t, k, dy] of A.text) { ctx.font = `900 ${h * k}px Nunito, sans-serif`; ctx.fillText(t, 0, dy * h); } ctx.restore(); } } }; };
+  if (g.sign && A.text) { const h = g.sign[2] * g.s; ctx.save(); ctx.transform(1, g.turn ? -.47 : .47, 0, 1, X(g.sign[0]), Y(g.sign[1])); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = A.ink; for (const [t, k, dy] of A.text) { ctx.font = `900 ${h * k}px Nunito, sans-serif`; ctx.fillText(t, 0, dy * h); } ctx.restore(); } } }; };
 // лодка качается: свой маленький холст поверх карты, двигается вместе с водой (15 раз в секунду) — карту ради неё не перерисовываем. Без живой воды стоит на карте как все
 const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
   const A = L.gateArt['Лодка'], g = A.stages[0], M = 10, c = document.createElement('canvas'), x = c.getContext('2d'), [im, fi] = [g.img, g.film].map(u => { const i = new Image(); i.onload = () => { lastDraw = -1e9; drawSig = NaN; }; i.src = u; return i; }), q = iso(...A.at || g.at), u0 = q.x - (g.a[0] + M) * g.s, v0 = q.y - (g.a[1] + M) * g.s;
