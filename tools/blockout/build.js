@@ -11,6 +11,7 @@ if (fs.existsSync(UP)) {
   const zN = new Map(L.zones.map(z => [z.n, z])); L.zones = U.zones.map(u => ({ ...(zN.get(u.n) || {}), n: u.n, fin: u.r }));
   L.pa = U.pathsAdded || []; L.pd = U.pathsErased || [];
   const CP = path.join(root, 'docs/map/user_cells_x2.json'); if (fs.existsSync(CP)) L.cells = JSON.parse(fs.readFileSync(CP, 'utf8'));   // дорожки как в редакторе (tools/blockout/paths.js)
+  L.cellLv = JSON.parse(fs.readFileSync(path.join(root, 'docs/map/user_cells_lv.json'), 'utf8')); L.cellHand = Object.keys(U.pathLv || {});   // с какого ⭐ клетка есть в редакторе; клетки, где ⭐ поставлен руками
   console.log('расстановка из user.json:', L.items.length, 'блоков,', L.pa.length, '+/', L.pd.length, '− клеток дорожек');
 }
 // картинки зданий: имя блока → спрайт (пока курятник 2×1, растянутый до размера блока). Якорь — нижний угол основания (400,685 из 655×693), длинная сторона 2 клетки = 375 px

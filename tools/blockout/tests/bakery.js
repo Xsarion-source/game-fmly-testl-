@@ -1,6 +1,6 @@
 // пекарня отдельным зданием: условие покупки (мельница и вторая расчистка), берёза на её месте, купленная раньше без расчистки, тапы, где стоит фермер
 require('./_srv.js')(['условие', 'раньше', 'работа'], async (n, { p, ev, ok, open, click }) => {
-  await open(n === 'работа' ? 'lv31' : 'lv12'); const set = (c, m, b) => ev(`{S.up.clear=${c};S.up.mill=${m};S.up.bakery=${b};freshWorld()}`), box = () => ev(`boxes.some(b=>b.n==='Пекарня')`), birch = () => ev(`!treeGone(L.wild.find(t=>t[3]&&t[3].u==='Под сыроварню'))`), stem = () => ev(`!!blk[gi(54,17)]`);
+  await open(n === 'работа' ? 'lv31' : 'lv12'); const set = (c, m, b) => ev(`{S.up.clear=${c};S.up.mill=${m};S.up.bakery=${b};freshWorld()}`), box = () => ev(`boxes.some(b=>b.n==='Пекарня')`), birch = () => ev(`!treeGone(L.wild.find(t=>t[1]===27.1&&t[2]===8.9))`), stem = () => ev(`!!blk[gi(54,17)]`);
   const mid = `iso(...mid(R(itemOf('Пекарня'))))`, clr = () => ev(`{closeNight();setTasks([]);path=[];closeTray();$('toast').innerText=''}`), shown = () => ev(`$('overlay').classList.contains('show')`), at = async (e, up = 0) => { const q = await ev(`(c=>[c.x,c.y-${up}])(${e})`); await click(...q); };
   if (n === 'условие') {
     await set(1, 1, 0); ok('открыта без второй расчистки', await ev(`upLocked('bakery')`)); ok('берёзы нет до расчистки', await birch() && await stem()); ok('дом стоит', !await box());
