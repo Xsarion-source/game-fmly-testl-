@@ -4,5 +4,5 @@
 cd "$(dirname "$0")/../../.."; mkdir -p tests/out/bl; export NODE_OPTIONS="-r $PWD/tools/blockout/tests/_pre.js"; O=tests/out/bl; rm -f $O/*.txt
 r() { for t in "$@"; do a=""; f=$t; [ $t = drag ] && a='&still'; case $t in walks?) a=${t#walks}; f=walks;; mangirl) a=girl; f=manrun;; esac; timeout 100 node tools/blockout/tests/$f.js $a > $O/$t.txt 2>&1; echo "$t [$?]: $(tail -1 $O/$t.txt | cut -c1-150)"; done; }
 r lim   # пять экранов сразу — отдельно, рядом с другими не успевает загрузиться
-(r err play taps goods brwalk bakery light & r stages layers man pinch live manrun mangirl girl acts pen yard2 garden shop & r walks0 void3 boatchk & r walks1 swalk drag lots river & wait)
+(r err play taps goods brwalk bakery light sway & r stages layers man pinch live manrun mangirl girl acts pen yard2 garden shop & r walks0 void3 boatchk & r walks1 swalk drag lots river & wait)
 grep -h '✗\|не прошло: [1-9]' $O/walks?.txt; exit 0
