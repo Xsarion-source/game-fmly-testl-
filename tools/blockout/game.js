@@ -23,27 +23,33 @@ function on(it) {
 // мосты: дорожный стоит всегда, мостик к полю появляется с зоной «За рекой», мостик к вокзалу — со станцией; пока за рекой всё закрыто, перейти нельзя и по дорожному
 const farOpen = () => MAXV || UPG('east') > 0 || UPG('station') > 0, bridgeKey = b => b[3] - b[1] > MS ? '' : b[1] >= 0 ? 'east' : 'station';
 const bridgeOn = b => MAXV || !bridgeKey(b) || UPG(bridgeKey(b)) > 0, crossOn = b => bridgeKey(b) ? bridgeOn(b) : farOpen(), pastRiver = (x, y) => x / MS > riverC(y / MS)[0];
-const ZTREE = ['За рекой', 'Ж/Д станция', 'Сад', 'Склад', 'Цеховой двор'];   // лес в закрытой зоне: уходит, когда зона открыта (или в ней уже что-то построено)
+const ZTREE = ['За рекой', 'Ж/Д станция', 'Сад', 'Склад', 'Цеховой двор', 'Ресторан'];   // лес в закрытой зоне: уходит, когда зона открыта (или в ней уже что-то построено)
 const zoneFree = n => { const Z = FUTURE.find(F => F.name === n); return !Z || zoneOpen(Z) || items.some(i => (KEYOF[i.n] || GRP[i.g] || i.g === 'far' || i.g === 'fl') && zoneItem(i) === Z && on(i)); };
 const CLEARZ = { 'Под мельницу': 1, 'Под сыроварню': 2 };
 const lotAt = (x, y) => Object.keys(CLEARZ).find(n => ZN[n] && UPG('clear') < CLEARZ[n] && inR2(ZN[n], x, y));   // нерасчищенный лесок под этой точкой
-function treeGone([, x, y, w]) { if (!w?.u) return false; if (MAXV || pathOn(x * MS, y * MS)) return true; if (ZTREE.includes(w.u)) return zoneFree(w.u); const c = CLEARZ[w.u], it = c ? null : itemOf(w.u); if (c ? UPG('clear') >= c : it && on(it)) return true; return L.items.some(i => { if (i.t !== 'b' || !on(i)) return false; const r = BG(R(i)); return x > r[0] - .5 && x < r[2] + 1 && y > r[1] - .5 && y < r[3] + 1.5; }); }
+function treeGone([, x, y, w]) { if (!w?.u) return false; if (MAXV || pathOn(x * MS, y * MS)) return true; if (ZTREE.includes(w.u)) return zoneFree(w.u); if (w.u > 0) return mapLvl() >= w.u; if (w.u === 'Ярмарка') return fairSeen(); const c = CLEARZ[w.u], it = c ? null : itemOf(w.u); if (c ? UPG('clear') >= c : it && on(it)) return true; return L.items.some(i => { if (i.t !== 'b' || !on(i)) return false; const r = BG(R(i)); return x > r[0] - .5 && x < r[2] + 1 && y > r[1] - .5 && y < r[3] + 1.5; }); }
 // дорожки: от большой дороги по клеткам карты кратчайшим путём к каждому построенному месту; широкие остаются широкими
 const PC = new Set(L.cells.map(k => k.split(',').map(v => Math.floor(v / MS)).join())), nb4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 let PSET = PC; const pathOn = (x, y) => PSET.has(Math.floor(x / MS) + ',' + Math.floor(y / MS));
 const NARROW = L.bridges.filter(bridgeKey).map(b => ({ b, r: b.map(v => v / MS) })), onNarrow = (x, y) => NARROW.some(({ r }) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3]);   // мостики в клетках карты
-const PFROM = (() => {   // через мостики не ведём: дорожка к постройке своего берега не должна сворачивать за реку; обход от дороги: откуда пришли в каждую клетку дорожки
+// ⭐ клеток — из редактора карты: раньше своего уровня клетка не появляется, даже если к чему-то ведёт
+const mapLvl = () => Math.max(farmLevel(), ...Object.keys(UP_LVL).map(k => UPG(k) > 0 ? UP_LVLS[k]?.[UPG(k) - 1] ?? UP_LVL[k] : 1));   // уровень для карты: куплено раньше своего ⭐ (уровни в игре менялись) — дорожка к нему всё равно есть
+const HAND = new Set(L.cellHand), cellsAt = l => new Set([...PC].filter(k => (L.cellLv[k] || 1) <= l));
+const pathsFrom = PC => {   // через мостики не ведём: дорожка к постройке своего берега не должна сворачивать за реку; обход от дороги: откуда пришли в каждую клетку дорожки
   const o = new Map(), q = [], ok = (x, y) => !onNarrow(x, y) && (PC.has(x + ',' + y) || [2, 5].includes(kind[gi(x * MS, y * MS)]));
   for (let x = Math.ceil(X0 / MS); x < X1 / MS; x++) for (let y = Math.floor(dy0 / MS); y < dy1 / MS; y++) { o.set(x + ',' + y, null); q.push([x, y]); }
-  for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; for (const [a, b] of nb4) { const k = (x + a) + ',' + (y + b); if (!o.has(k) && inG((x + a) * MS, (y + b) * MS) && ok(x + a, y + b)) { o.set(k, x + ',' + y); q.push([x + a, y + b]); } } } return o; })();
-const nearPath = r => { let b = null, bd = 3.3; for (const k of PC) { const [x, y] = k.split(',').map(Number), dx = Math.max(r[0] - x - 1, x - r[2], 0), dy = Math.max(r[1] - y - 1, y - r[3], 0), d = Math.hypot(dx, dy) + .04 * Math.hypot(x + .5 - (r[0] + r[2]) / 2, y - r[3]); if (d < bd) { bd = d; b = k; } } return b; };
+  for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; for (const [a, b] of nb4) { const k = (x + a) + ',' + (y + b); if (!o.has(k) && inG((x + a) * MS, (y + b) * MS) && ok(x + a, y + b)) { o.set(k, x + ',' + y); q.push([x + a, y + b]); } } } return o; };
+const nearPath = (r, PC) => { let b = null, bd = 3.3; for (const k of PC) { const [x, y] = k.split(',').map(Number), dx = Math.max(r[0] - x - 1, x - r[2], 0), dy = Math.max(r[1] - y - 1, y - r[3], 0), d = Math.hypot(dx, dy) + .04 * Math.hypot(x + .5 - (r[0] + r[2]) / 2, y - r[3]); if (d < bd) { bd = d; b = k; } } return b; };
 function findPaths() {
-  const s = new Set(), go = k => { while (k && !s.has(k)) { s.add(k); k = PFROM.get(k); } }, all = f => { for (const k of PC) { const [x, y] = k.split(',').map(Number); if (f(x, y)) go(k); } }, inR = r => (x, y) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
-  for (const it of items) if (on(it) && !it.n.startsWith('Рельсы')) { const k = nearPath(BG(R(it))); if (k) go(k); }
+  const PC = cellsAt(mapLvl()), PFROM = pathsFrom(PC), s = new Set(), go = k => { while (k && !s.has(k)) { s.add(k); k = PFROM.get(k); } }, all = f => { for (const k of PC) { const [x, y] = k.split(',').map(Number); if (f(x, y)) go(k); } }, inR = r => (x, y) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
+  for (const it of items) if (on(it) && !it.n.startsWith('Рельсы')) { const k = nearPath(BG(R(it)), PC); if (k) go(k); }
   for (const { b, r } of NARROW) if (bridgeOn(b)) { const y = r[1]; for (let x = r[0]; x < r[2]; x++) if (PC.has(x + ',' + y)) s.add(x + ',' + y); go((r[0] - 1) + ',' + y); go(r[2] + ',' + y); }   // мостик — вместе с дорожками с обеих сторон
   if (groveZ()) all(inR(BG(ZN['Сад']))); if (UPG('east')) all((x, y) => x >= 35 && y >= 7 && y < 15);
   for (const k of [...s]) { const [x, y] = k.split(',').map(Number);   // квадрат 2×2 целиком из дорожки, половина его уже есть — берём весь
     for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const q = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => (x + a + u) + ',' + (y + b + v)); if (q.every(c => PC.has(c)) && q.filter(c => s.has(c)).length >= 2) q.forEach(c => s.add(c)); } }
+  const seen = new Set(), by = k => { const [x, y] = k.split(',').map(Number); return nb4.map(([a, b]) => (x + a) + ',' + (y + b)).filter(c => PC.has(c)); };   // перемычка между двумя дорожками — тоже дорожка; клетка, которой ⭐ поставлен руками, продолжает дорожку, если дальше идти пока некуда
+  for (const k0 of PC) { if (s.has(k0) || seen.has(k0) || onNarrow(...k0.split(',').map(Number))) continue; const q = [k0], ends = new Set(); seen.add(k0); for (const k of q) for (const c of by(k)) if (s.has(c)) ends.add(c); else if (!seen.has(c)) { seen.add(c); q.push(c); } if (ends.size && q.length < 2 && HAND.has(k0)) s.add(k0); if (ends.size < 2) continue;
+    const Q = new Set(q); for (let n = -1; n !== Q.size;) { n = Q.size; for (const k of Q) if (by(k).filter(c => s.has(c) || Q.has(c)).length < 2) Q.delete(k); } Q.forEach(k => s.add(k)); }   // отростки к ещё не построенному не берём
   return s;
 }
 const shopRow = () => Array.from({ length: shopN() }, (_, i) => S.shop.a[i] || null);   // ящики на прилавке: купленные места, пустое место — пустой ящик
@@ -170,6 +176,7 @@ const tracHome = () => MAXV || !S.bf || Math.abs(S.bf.tr.x - BF.park.x) < .3 && 
 // предметы и все живые: то, за чем кто-то стоит, рисуется после него (предмет e закрывает a, если a дальше его передних краёв)
 const behindOf = (a, e) => a.x < e.r[2] && a.y < e.r[3] && (e.tap?.n === 'Лавка' || !(a.x >= e.r[0] && a.y >= e.r[1]));   // кто внутри лавки — за её прилавком
 function folk(list, who) {   // who: true — все, 'back' — кто за рельсами, 'front' — кто перед ними
+  const sh = list.filter(e => e.z < -1e5); if (sh.length) { sh.forEach(e => e.f()); list = list.filter(e => e.z >= -1e5); }   // тени деревьев лежат на земле: сначала они, никого не закрывают и порядок не путают
   const V = viewRect(150), A = actors().filter(a => { if (who === 'back' && a.y >= RIDE.ty || who === 'front' && a.y < RIDE.ty) return false; const c = iso(a.x, a.y); return c.x > V.x0 && c.x < V.x1 && c.y > V.y0 && c.y < V.y1 + 100; }).sort((a, b) => a.x + a.y - b.x - b.y);
   if (!A.length) { list.forEach(e => e.f()); return; }
   // bb — место на экране, если оно больше основания (передний забор загона идёт и по правой стороне)
@@ -264,7 +271,7 @@ const gameSig = () => { if (MAXV) return 0; let h = (S.night ? 7 : 0) + visitors
 const movers = () => MAXV ? [] : [...helpers, ...visitors, ...hensState, ...chicksState, ...cowsState, ...pigState, ...pigletState, ...sheepState, ...(S.bf && eastOpen() ? [S.bf.tr] : [])];
 function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } return s; }
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
-let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
+let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + farmLevel() + ',' + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
 function freshWorld() {   // построили или купили — карта пересобирается; земля перепекается, только если изменились дорожки
   const k = worldKey(); if (k === WK) return; WK = k; penFit(false); if (!MAXV) PSET = findPaths(); world(false); if (!MAXV) for (const o of [P, ...helpers]) if (o && Number.isFinite(o.x) && !findPath(o.x, o.y, HOME.x, HOME.y)) { o.x = HOME.x + .5; o.y = HOME.y + .5; if (o === P) setTasks([]); else o.path = []; }   // стоял там, откуда теперь не выйти (за рекой, на путях), — возвращается к дому
   applyYard(); applyPasture(); const p = [...PSET].sort().join(';'); if (p !== PK2) { PK2 = p; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; G.g1 = null; }
