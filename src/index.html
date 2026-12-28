@@ -2049,7 +2049,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-28.315';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-28.316';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -4427,6 +4427,8 @@ function standProd() {   // фермер на клетке сбора мельн
   if (S.up.winery && WINE_SPOT.x === x && WINE_SPOT.y === y && wineOut() > 0) return collectWine();
   if (S.up.kitchen && KITCHEN_SPOT.x === x && KITCHEN_SPOT.y === y && kitOut() > 0) return collectKitchen();
   if (S.up.hive && HIVE_SPOT.x === x && HIVE_SPOT.y === y && hiveOut() > 0) return collectHive();
+  if (!S.night && S.up.sty && STY_SPOT.x === x && STY_SPOT.y === y && styFits()) return collectBacon();
+  if (!S.night && S.up.fold && FOLD_SPOT.x === x && FOLD_SPOT.y === y && sheepReady() && fits('wool', WOOL_N)) return shearSheep();
   return false;
 }
 function collectBake() {
@@ -5243,6 +5245,7 @@ function updateBacon(dt) {   // днём сытые свиньи дают бек
     if (S.up.truffle) { let n = 0; for (let i = 0; i < pigsFedToday(); i++) if (Math.random() < TRUF_P) n++; n = Math.min(n, TRUF_CAP - (S.sty.tr || 0));
       if (n > 0) { S.sty.tr = (S.sty.tr || 0) + n; addFloat(MUD.x, MUD.y, `🍄 ${n > 1 ? '×' + n : ''}`.trim()); toast(n > 1 ? `🍄 Свиньи нашли ${n} трюфеля!` : '🍄 Свинья нашла трюфель!'); } } }
 }
+const styFits = () => (S.sty.b > 0 && fits('bacon')) || (S.sty.tr > 0 && fits('truffle'));
 function collectBacon() {
   if (!S.sty.b && !S.sty.tr) return false;
   let got = 0;
@@ -12734,6 +12737,8 @@ const PICKUP = [
   { on: () => S.up.winery > 0, spot: () => WINE_SPOT, ready: () => wineOut() > 0 },
   { on: () => S.up.kitchen > 0, spot: () => KITCHEN_SPOT, ready: () => kitOut() > 0 },
   { on: () => S.up.hive > 0, spot: () => HIVE_SPOT, ready: () => hiveOut() > 0 },
+  { on: () => S.up.sty > 0, spot: () => STY_SPOT, ready: () => S.sty.b > 0 || S.sty.tr > 0 },
+  { on: () => S.up.fold > 0, spot: () => FOLD_SPOT, ready: () => sheepReady() > 0 },
 ];
 const pickupSpots = () => [
   ...PICKUP.filter(p => p.on()).map(p => ({ ...p.spot(), ready: p.ready() })),
@@ -16565,6 +16570,12 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-28.316', t: 'Где забирать', items: [
+    ['🥚', 'Яйца — прямо у гнёзд', 'У курятника появилось заметное место сбора: подойди по дорожке к гнёздам, и яйца твои.'],
+    ['🟨', 'Видно, куда подойти', 'У каждой постройки, где что-то забирают, на земле теперь светлая клетка. Стала ярко-жёлтой — готово, пора забирать.'],
+    ['🍯', 'Ничего не прячется', 'У ульев, пресса, винодельни и Молочного дома место сбора теперь на виду, а не под деревом или за товаром.'],
+    ['🐑', 'Бекон, трюфели и шерсть', 'Встань на клетку у свинарника или овчарни — фермер сам заберёт всё готовое.'],
+  ] },
   { v: '2026-12-28.315', t: 'Свет и погода', items: [
     ['🌅', 'День снова меняет краски', 'Утро нежно-розовое, днём ясно, вечером всё заливает золотом, а после заката наступает синяя ночь.'],
     ['🏮', 'Огни по вечерам', 'В сумерках загораются окна домов и цехов, лавка и фонари, а фермер ходит со своим огоньком.'],
