@@ -2109,7 +2109,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-28.328';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-28.329';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -7309,15 +7309,33 @@ function readyJobs() {
   return jobs;
 }
 
-function routeThrough(list, from) {   // жадный обход: каждый раз к ближайшей клетке
-  const out = []; let cx = from ? from.x : Math.floor(P.x), cy = from ? from.y : Math.floor(P.y);
-  const rest = list.slice();
-  while (rest.length) {
-    let bi = 0, bd = 1e9;
-    rest.forEach((t, k) => { const d = Math.abs(t.x - cx) + Math.abs(t.y - cy); if (d < bd) { bd = d; bi = k; } });
-    const t = rest.splice(bi, 1)[0]; out.push(t); cx = t.x; cy = t.y;
-  }
-  return out;
+// маршрут по грядкам: ровной змейкой, без пропусков и возвратов — короткий путь, который начинается от фермера (или от from) и кончается где угодно
+const hopLen = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) * 1.02;   // чуть охотнее вдоль ряда — поэтому ряды проходит целиком
+function routeThrough(list, from) {
+  const st = from || { x: Math.floor(P.x), y: Math.floor(P.y) }, n = list.length;
+  if (n < 2) return list.slice();
+  const near = []; { let c = st; const rest = list.slice(); while (rest.length) { let k = 0; rest.forEach((t, i) => { if (hopLen(c, t) < hopLen(c, rest[k])) k = i; }); c = rest.splice(k, 1)[0]; near.push(c); } }
+  const snake = (u, v, du, dv) => { const rows = [...new Set(list.map(t => t[v]))].sort((a, b) => (a - b) * dv); return rows.flatMap((r, i) => list.filter(t => t[v] === r).sort((a, b) => (a[u] - b[u]) * (i % 2 ? -du : du))); };
+  const len = r => r.reduce((a, t, i) => a + hopLen(i ? r[i - 1] : st, t), 0);
+  const tidy = r => {   // распутываем: разворот куска или перенос одной грядки, пока путь становится короче
+    for (let go = true, lim = 60; go && lim--;) {
+      go = false;
+      for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++) {
+        const a = i ? r[i - 1] : st, d = r[j + 1];
+        if (hopLen(a, r[j]) + (d ? hopLen(r[i], d) : 0) < hopLen(a, r[i]) + (d ? hopLen(r[j], d) : 0) - 1e-6) { r = [...r.slice(0, i), ...r.slice(i, j + 1).reverse(), ...r.slice(j + 1)]; go = true; }
+      }
+      for (let i = 0; i < n; i++) { const q = r.slice(), [t] = q.splice(i, 1), w = slipIn(q, t, st); if (len(w) < len(r) - 1e-6) { r = w; go = true; } }
+    }
+    return r;
+  };
+  let best = null, bl = 1e9;
+  for (const r0 of [snake('x', 'y', 1, 1), snake('x', 'y', -1, 1), snake('x', 'y', 1, -1), snake('x', 'y', -1, -1), near]) { const r = tidy(r0), l = len(r); if (l < bl - 1e-6) { best = r; bl = l; } }
+  return best;
+}
+function slipIn(r, t, st) {   // вставить грядку в готовый маршрут там, где крюк меньше всего
+  let k = 0, bd = 1e9;
+  for (let i = 0; i <= r.length; i++) { const a = i ? r[i - 1] : st, b = r[i], d = hopLen(a, t) + (b ? hopLen(t, b) - hopLen(a, b) : 0); if (d < bd - 1e-6) { bd = d; k = i; } }
+  return [...r.slice(0, k), t, ...r.slice(k)];
 }
 
 function buyUpgrade(key) {
@@ -16542,8 +16560,8 @@ function soonRipe() {
 }
 function harvestRefresh() {   // созрело новое — добавить его перед яйцами и мастерскими
   const fresh = harvestRoute('list').filter(t => !t.steady && !tasks.some(q => q.x === t.x && q.y === t.y)); if (!fresh.length) return false;
-  const k = tasks.findIndex(q => q.steady), crops = routeThrough(fresh, k > 0 ? tasks[k - 1] : null);
-  tasks.splice(k < 0 ? tasks.length : k, 0, ...crops); return true;
+  const k = tasks.findIndex(q => q.steady), at = { x: Math.floor(P.x), y: Math.floor(P.y) }, now = k < 0 ? tasks : tasks.slice(0, k), rest = k < 0 ? [] : tasks.slice(k);
+  tasks = [...(now.length ? fresh.reduce((r, t) => slipIn(r, t, at), now) : routeThrough(fresh)), ...rest]; return true;   // по пути, а не в конец: иначе бегал бы с края на край
 }
 // ---------- Посев: кнопка «Семена» и узкая лента семян рядом с ней ----------
 // «Семена» открывает ленту, и кнопка становится «Засеять»: ещё один тап — фермер засевает всё выбранным, лента закрывается.
@@ -16726,6 +16744,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-28.329', t: 'Ровные грядки', items: [
+    ['🌾', 'Поле растёт квадратом', 'Первое расширение теперь открывает участок рядом с первыми грядками, ближе к дорожке. Если он уже куплен — грядки переехали туда вместе с посевами, ничего не пропало.'],
+    ['🧺', 'Урожай по порядку', 'Фермер собирает и сеет ровной змейкой и больше не бегает с одного края поля на другой.'],
+    ['👟', 'Бодро до конца', 'К последней грядке фермер идёт так же быстро, как и к остальным.'],
+  ] },
   { v: '2026-12-28.328', t: 'Новая иконка', items: [
     ['🖼️', 'У игры новая иконка', 'Теперь на ней фермер и его корова. Если игра уже стоит на экране «Домой», там может остаться прежняя картинка — играть это не мешает.'],
   ] },
@@ -18163,10 +18186,11 @@ function ringSegs(it) {   // забор цельной картинкой: ле�
 const FIMG = {}, fimg = k => { if (!FIMG[k] && L.fields[k]) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); } return FIMG[k]; };
 
 const redraw = () => { lastDraw = -1e9; drawSig = NaN; };
-{ const a = PLOT_SLOTS.slice(0, MAX_PLOTS), x = Math.min(...a.map(s => s.x)), y = Math.min(...a.map(s => s.y)), at = (s, X, Y) => { s.x = X * MS + 1; s.y = Y * MS + 1; };   // места игры по номерам → клетки карты: номера и посевы остаются прежними
-  a.forEach(s => at(s, s.x - x, s.y - y - 1)); PLOT_SLOTS.slice(MAX_PLOTS).forEach(s => at(s, s.x - FAR.x0, s.y - FAR.y0 - 15));
+const FIELD_Z = [1, 3, 2, 4];   // в каком порядке открываются участки основного поля (номера «Грядка N» на карте): второй — рядом с первым, поле растёт квадратом, а не полоской
+{ const a = PLOT_SLOTS.slice(0, MAX_PLOTS), at = (s, X, Y) => { s.x = X * MS + 1; s.y = Y * MS + 1; };   // места игры по номерам → клетки карты: номера и посевы остаются прежними
+  a.forEach((s, i) => { const z = FIELD_Z[i / 6 | 0] - 1; at(s, z % 2 * 3 + i % 3, (z >> 1) * 2 + (i % 6 / 3 | 0) - 1); }); PLOT_SLOTS.slice(MAX_PLOTS).forEach(s => at(s, s.x - FAR.x0, s.y - FAR.y0 - 15));
   const F = [1, 2, 3, 4].map(n => BG(R(itemOf('Цветник ' + n)))); FL_SLOTS.forEach((s, i) => { const f = F[Math.floor(i / 6)]; at(s, f[0] + i % 3, f[1] + Math.floor(i % 6 / 3)); });
-  ['Грядка ', 'Дальняя грядка '].forEach((n, k) => [1, 2, 3, 4].forEach(i => { const r = R(itemOf(n + i)); Object.assign(ZONES[k * 4 + i - 1], { x0: r[0], y0: r[1], x1: r[2] - 1, y1: r[3] - 1 }); })); }
+  ['Грядка ', 'Дальняя грядка '].forEach((n, k) => [1, 2, 3, 4].forEach(i => { const r = R(itemOf(n + (k ? i : FIELD_Z[i - 1]))); Object.assign(ZONES[k * 4 + i - 1], { x0: r[0], y0: r[1], x1: r[2] - 1, y1: r[3] - 1 }); })); }
 const big = v => Math.floor(v / MS), sameCell = (s, x, y) => big(s.x) === big(x) && big(s.y) === big(y);
 slotAt = (x, y) => PLOT_SLOTS.findIndex(s => sameCell(s, x, y)); flAt = (x, y) => FL_SLOTS.findIndex(s => sameCell(s, x, y)); snakeOrd = q => { const X = big(q.x), Y = big(q.y) + 15; return Y * 20 + (Y & 1 ? 19 - X : X); };
 const FC = L.items.filter(it => it.t === 'f').flatMap(it => { const [x0, y0, x1, y1] = R(it), cs = it.cs, o = []; for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) o.push({ it, x, y, cs, k: it.g === 'bf' ? 'bf' : it.g === 'fl' ? 'fl' : 'plot', i: it.g === 'bf' ? (x - x0) / cs : it.g === 'fl' ? flAt(x, y) : slotAt(x, y), j: nNum(it) - 1 }); return o; });
@@ -18885,13 +18909,15 @@ const st0 = stepToward; stepToward = (o, x, y, v, dt) => st0(o, x, y, o === P ? 
 // взмах рукой (P.act): «берёт» и «сеет» — что именно, видно по тому, потрачены ли семена (SOW). Взмах чуть длиннее прежней паузы, поэтому между соседними грядками шаг чуть быстрее: сбор и посев идут с прежней скоростью
 const SOW = { n: 0 }, ACT_T = { take: .3, sow: .36 }, pay0 = paySeed; paySeed = c => { SOW.n++; pay0(c); };
 const picnicking = () => S.picnic === S.day && !S.night && !path.length && !tasks.length && Math.floor(P.x) === PICNIC.x && Math.floor(P.y) === PICNIC.y;
+let brisk = false;   // работает подряд: быстрый шаг до самой последней грядки, а не пока в очереди больше одной
+const sT0 = setTasks; setTasks = (l, k) => { if (!k) brisk = false; sT0(l, k); };
 const up0 = updatePlayer; updatePlayer = dt => {
   if (picnicking()) MAN.sit = MAN.sit > .002 || MAN.d === 1 || MAN.d === 7 ? Math.min(1, (MAN.sit || 0) + dt / 1.25) : .001; else if (MAN.sit > 0) { MAN.sit = Math.max(0, MAN.sit - dt / 1); P.moving = false; return; }   // повернулся к нам, присел, сел на плед; позвали — сперва встаёт
-  const x = P.x, y = P.y, w = P.work, n = SOW.n; gait(); up0(path.length && !MAN.run && !(P.work > 0) ? dt * (tasks.length > 1 ? (tasks[0].sow || tasks[0].crop ? 1.06 : .95) : WALK) : dt); footStep(x, y);   // собирает подряд — шаг быстрый, гуляет — спокойный
+  const x = P.x, y = P.y, w = P.work, n = SOW.n; gait(); if (tasks.length > 1 || autoHarvest || tasks[0]?.sow) brisk = true; else if (!tasks.length && !path.length) brisk = false; up0(path.length && !MAN.run && !(P.work > 0) ? dt * (brisk && tasks.length ? (tasks[0].sow || tasks[0].crop ? 1.06 : .95) : WALK) : dt); footStep(x, y);   // собирает подряд — шаг быстрый, гуляет — спокойный
   if (P.work > 0 && !(w > 0) && inShop() !== P) { P.act = SOW.n > n ? 'sow' : 'take'; P.work = P.workT = ACT_T[P.act]; }
 };
 const uh0 = updateHelper; updateHelper = (h, dt) => { const n = SOW.n; uh0(h, dt); if (SOW.n > n) h.sowT = performance.now(); };
-zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y1 + 1) / MS]; return (zoneIdle.c ??= [])[z] ??= spotAt(z < 4 ? (z % 2 ? 6.5 : -.5) : z % 2 ? 6.5 : -.5, z < 4 ? y - 1 : y - .5, { share: true, grass: 0, x }); };
+zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y1 + 1) / MS]; return (zoneIdle.c ??= [])[z] ??= spotAt((z < 4 ? z > 1 : z % 2) ? 6.5 : -.5, z < 4 ? y - 1 : y - .5, { share: true, grass: 0, x }); };
 // дорога и покупатели: появляются на дороге в стороне от лавки, уходят обратно по ней же
 ROAD = dy0;
 const sp0 = spawnVisitor; spawnVisitor = () => { const had = new Set(visitors); sp0(); for (const v of visitors) if (!had.has(v)) { v.x = v.x < 5 ? VEDGE[0] : VEDGE[1]; v.y = ROAD + .5 + Math.random() * .4; } };
