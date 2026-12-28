@@ -22,7 +22,7 @@ put(cell('crop_ripe_corn', 0, 0, 1, 1), 'corn')
 for k, n in enumerate('wheat carrot tomato sunflower apple cherry egg milk flour sugar oil tulip glad dahlia fern rose'.split()): put(cell('goods_basic', k % 4, k // 4, 4, 4), n)
 for k, n in enumerate('burger cheeseburger baconburger combo soup borsch stew salad omelet breakfast sandwich ketchup steak puree fries draniki'.split()): put(cell('goods_kitchen', k % 4, k // 4, 4, 4), n)
 for k, n in enumerate('cheese sour butter honey bread croissant pie cherrypie cake medovik peachtart pizza cherryyog peachmousse comb pickles'.split()): put(cell('goods_bakery', k % 4, k // 4, 4, 4), n)
-for n in ('cake', 'honey', 'bread', 'croissant', 'chick'): put(cell('good_' + n, 0, 0, 1, 1), n)   # отдельными картинками, вместо листа
+for n in ('cake', 'honey', 'bread', 'croissant', 'chick', 'strawberry'): put(cell('good_' + n, 0, 0, 1, 1), n)   # отдельными картинками, вместо листа
 put(cell('goods_bakery2', 0, 0, 2, 1), 'pie'); put(cell('goods_bakery2', 1, 0, 2, 1), 'peachtart')
 for k, n in enumerate('pear peach grape orange lemon banana pineapple mango coconut vanilla cinnamon coffee cocoa chocolate truffle goldegg'.split()): put(cell('goods_fruit', k % 4, k // 4, 4, 4), n)
 for k, n in enumerate('juiceApple juiceCherry juiceStraw juicePear juicePeach juiceOrange juicePine juiceMango jamApple jamCherry jamStraw jamPear jamPeach jamOrange jamPine jamMango'.split()): put(cell('goods_juice_jam', k % 4, k // 4, 4, 4), n)

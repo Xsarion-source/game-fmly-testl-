@@ -27,6 +27,11 @@ def arm_layer(k,mi,yaw,pose,sd):   # слой предплечья с кисть
     a0=np.arctan2(*(Wp-C)[::-1]); R=lambda t:np.array([[np.cos(t),-np.sin(t)],[np.sin(t),np.cos(t)]]); M=R(an)@np.diag([f,1])@R(-a0)*SC
     if fl: M=M@np.diag([-1,1]); C=C*[-1,1]
     m=np.c_[M,P0-M@C]; l=cv2.warpAffine(q,m,(960,1440),flags=cv2.INTER_CUBIC).clip(0,1); Y,X=np.mgrid[0:1440,0:960].astype(np.float32); t=((X-P0[0])*np.cos(an)+(Y-P0[1])*np.sin(an))/max(f*L0,1); d0,d1=dproj(c3,yaw),dproj(w3,yaw); return l[...,:3]*255,l[...,3],d0+(d1-d0)*np.clip(t,-.3,2)-.02,.06*(1-np.clip(t/.22,0,1)),(1 if sd=='Right' else 2)
+BAG={}
+def bag_layer(pose,yaw):   # мешочек с семенами: плоская картинка (v2/bag.png), место — «bag» из acts.py
+    if 'a' not in BAG: a=np.asarray(Image.open('v2/bag.png').convert('RGBA')).astype(np.float32)/255; a[...,:3]*=a[...,3:]; BAG['a']=a
+    a=BAG['a']; b=INFO[pose]['bag']; z=BAGW*PX/a.shape[1]; c=proj(b,yaw); m=np.array([[z,0,c[0]-z*a.shape[1]/2],[0,z,c[1]-z*a.shape[0]/2]]); l=cv2.warpAffine(a,m,(960,1440),flags=cv2.INTER_CUBIC).clip(0,1); return l[...,:3]*255,l[...,3],np.full(l.shape[:2],dproj(b,yaw)-.07),0,-1
+BAGW=.30
 def frame(src,pose,d,lw=8.6):
     k,mi,yaw=DIR[d]; R=lambda m:np.asarray(Image.open(f'{src}/{pose}_{yaw}_{m}.png').convert('RGBA')).astype(np.float32); c0,c1,ax,nl=[R(m) for m in range(4)]; al=c0[...,3]>127; code=np.round(ax[...,0]).astype(int); cl=np.where(al,code//16,0); pt=np.where(al,code%16,-1); dep=np.where(al,(ax[...,1]+ax[...,2]/255)/255*2.4,9)
     # крошечные обрывки частей — к соседней части
@@ -61,7 +66,7 @@ def frame(src,pose,d,lw=8.6):
     c=c1[...,:3]*(1-lit[...,None])+c0[...,:3]*lit[...,None]; ix=near(~al); c=c[ix[0],ix[1]]; ink=np.where(a2,ink,1)[...,None]; c=c*(1-ink)+INK*ink
     # руки с рисунка: по глубине перед телом или за ним
     bd=dep[ix[0],ix[1]]+3.8; bp=pt[ix[0],ix[1]]; c=c*alpha[...,None]
-    for col_,a_,dz,pu,sp in sorted((arm_layer(k,mi,yaw,pose,sd) for sd in('Right','Left')),key=lambda q:-q[2][720,480]):
+    for col_,a_,dz,pu,sp in sorted([arm_layer(k,mi,yaw,pose,sd) for sd in('Right','Left')]+([bag_layer(pose,yaw)] if 'bag' in INFO[pose] else []),key=lambda q:-q[2][720,480]):
         dz=dz+pu*(bp==sp); fr=G((dz<bd),1.2)*a_; fr=np.where(alpha>0,np.clip(fr,0,1),a_); bk=(a_-fr)*(1-alpha)
         c=c*(1-fr[...,None])+col_*np.where(a_>0,fr/np.maximum(a_,1e-3),0)[...,None]+col_*np.where(a_>0,bk/np.maximum(a_,1e-3),0)[...,None]; alpha=alpha*(1-fr)+fr+bk; bd=np.where(fr>.5,dz,bd)
     c=c/np.maximum(alpha,1e-3)[...,None]

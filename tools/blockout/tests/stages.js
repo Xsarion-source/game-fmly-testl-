@@ -1,7 +1,7 @@
 // игра на новой карте по этапам: node stages.js [lv3 lv7 …] — до каждого места можно дойти, день и ночь проходят, покупателей обслуживают, сохранение цело после перезапуска
 const A = process.argv.slice(2); require('./_srv.js')(A.length ? A : ['new', 'lv3', 'lv12', 'lv31'], async (n, { p, ev, ok, open, again }) => {
   await open(n);
-  const lost = await ev(`(()=>{const q=GMAP.spots(),bad=[];for(const k in q){const s=q[k];if(!findPath(Math.floor(HOME.x),Math.floor(HOME.y),Math.floor(s.x),Math.floor(s.y)))bad.push(k)}return bad.join(' ')})()`); ok('не дойти: ' + lost, !lost);
+  const lost = await ev(`(()=>{const q=GMAP.spots(),bad=[],F0=Z=>!zoneFree(Z.name);for(const k in q){const s=q[k],Z=FUTURE.find(F=>ZTREE.includes(F.name)&&inR2(F.rect,s.x,s.y));if(Z&&F0(Z)&&!cok(big(s.x),big(s.y)))continue;if(!farOpen()&&pastRiver(s.x,s.y)){if(findPath(HOME.x,HOME.y,s.x,s.y))bad.push("за рекой "+k);continue}if(!findPath(Math.floor(HOME.x),Math.floor(HOME.y),Math.floor(s.x),Math.floor(s.y)))bad.push(k)}return bad.join(' ')})()`); ok('не дойти: ' + lost, !lost);
   const dup = await ev(`(()=>{const m={},q=GMAP.spots(),o=[];for(const k in q){if(/^[TPF]\\d|^Z|BAKE|MILL|STALL|CLERK|COUNTER/.test(k))continue;const c=big(q[k].x)+','+big(q[k].y);if(m[c]&&k!=='FAIR_SELL')o.push(m[c]+'='+k);m[c]=k}return o.join(' ')})()`); ok('два дела на одной клетке: ' + dup, !dup);
   const hold = `[S.plots.length,S.trees.length,S.fl.length,S.bf?S.bf.s.length:0,JSON.stringify(S.up),(S.decor||[]).length>=(window.DC0??=(S.decor||[]).length)]`, keep0 = JSON.stringify(await ev(hold));
   const run = s => ev(`(()=>{for(let i=0;i<${s * 20}&&!S.night;i++)step(.05)})()`);

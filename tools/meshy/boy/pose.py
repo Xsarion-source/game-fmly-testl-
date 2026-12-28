@@ -48,7 +48,7 @@ def make(B,A):
 def walk(u):
     B=body('Walking',u); c=np.cos(2*np.pi*(u-.20)); return B,arms(B,(4+25*c,4-25*c),(20+12*c,20-12*c),11,(5+7*c,5-7*c))
 def run(u):
-    B=body('Running',u); c=np.cos(2*np.pi*(u-.21)); return B,arms(B,(-4+34*c,-4-34*c),(76+10*c,76-10*c),15,(14+10*c,14-10*c))
+    B=body('Running',u); c=np.cos(2*np.pi*(u-.21)); return B,arms(B,(-9+29*c,-9-29*c),(54-6*c,54+6*c),15,(9+5*c,9-5*c))   # кисть не выше пояса: иначе спереди и сзади кажется, что он машет рукой
 def idle(u=0): return ID,arms(ID,(-9,-9),(18,18),17,(4,4))
 if __name__=='__main__':
     from PIL import Image; idm=np.asarray(Image.open('v2/tx/id.png'))[...,0]//20; tv=np.clip((g.U*2048).astype(int),0,2047); cv=idm[tv[:,1],tv[:,0]]; sl=(A_>.8)&(cv==5); Q0=np.where(lft[:,None],g.P*FL,g.P); sc=float(np.percentile(((Q0-E)@u2)[sl],99)); LF=float(np.linalg.norm(H-E)); print('манжета на',round(sc,3),'длина предплечья',round(LF,3))
