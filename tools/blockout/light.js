@@ -36,6 +36,7 @@ const LITE = (() => {
             g.globalCompositeOperation = 'source-over'; for (const [x, y, r, a] of all) { g.globalAlpha = .62 * lk * a; g.drawImage(WARM, x - r, y - r, r * 2, r * 2); } } } }
       if (!o.on) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, 0, c.width * LQ, c.height * LQ); ctx.restore(); },
     // лодка и дым живут своими холстами поверх карты — тот же оттенок по их рисунку
+    css: () => css,   // чем подкрашивать: сменился — свой холст перерисовать
     tint: (x, w, h) => { if (!css) return; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-atop'; x.fillStyle = css; x.fillRect(0, 0, w, h); x.restore(); } };
   // ---- погода
   let box = null, wkey = '', tm = 0; const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
