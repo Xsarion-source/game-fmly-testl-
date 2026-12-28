@@ -52,15 +52,18 @@ mz=(x>B)&(y<.508); L[mz]=5
 no=np.hypot(((az-.072)*.85+(y-.4425)*.5)/.0165,((y-.4425)*.85-(az-.072)*.5)/.0125)<1; L[mz&no]=6
 zz=np.linspace(-.054,.052,60); yy=.3665-.0165*(np.abs(zz+.001)/.053)**2.2; md=np.min(np.hypot(z[:,None]-zz,y[:,None]-yy),1) if len(z)<1 else np.hypot(0,np.abs(y-(.3665-.0165*(np.abs(z+.001)/.053)**2.2)))*np.where(az<.054,1,99); L[mz&(x>.40)&(md<.0042)]=7
 L[(((y-.538)/.027)**2+(((x-.363)**2+(az-.105)**2)/.0195**2)<1)]=8
+if __import__('os').environ.get('SHUT'):   # спящая: вместо глаза — чёрточка, чуть прогнутая вниз (color_s.png, id_s.png; модель не пересобирается)
+    ey=L==8; L[ey]=np.where(patch[ey]>0,1,0); t=(az-.105)*.93-(x-.363)*.36; L[(np.hypot(x-.363,az-.105)<.05)&(np.abs(t)<.032)&(np.abs(y-(.529+.012*(t/.032)**2))<.0075)]=8
 L[ear]=9; cr=np.interp(az,[.16,.2,.24,.28,.32,.35],[.570,.572,.588,.598,.595,.585]); L[ear&(n[:,0]>-.1)&(y<cr-.002)&(x>.222)&(az>.185)]=10
 L[(y>.636+.80*np.maximum(0,.142-az))&(az>.075)&(x>.175)&(x<.275)]=11
 L[(np.abs(col-.3637)<.0180)&((y>.282)|(y>.24)&(az>.017+(.285-y)*.75)&(x<.222))]=12
 L[(x>.2025)&(x<.32)&(az<.056)&(y<.292)&(y>.15)&(((y<.283)&((y<.24)|(x>=.222)|(az<=.017+(.285-y)*.75)))|((az<.021)&(col>.352)&(y<.31)))]=13
 PAL=['FCFBF8','575254','4E4A4D','F5A6A8','4E4A4D','F7ACAE','A96E72','5A3024','4B2A1C','575254','F5A6A8','EFDDB8','B4733F','F8C840']   # белый чистый: на рисунке он кремовый (#FBF4E3) и на траве желтил
 rgb=np.array([[int(h[i:i+2],16) for i in(0,2,4)] for h in PAL])
+if __import__('os').environ.get('SHUT'): rgb[8]=(36,18,14)
 lab=np.full((S,S),-1); lab[ok]=L; print(np.bincount(L))
 def pad(a): i=nd.distance_transform_edt(~ok,return_distances=False,return_indices=True); return a[tuple(i)]
-lab=pad(lab); Image.fromarray(rgb[lab].astype('uint8')).save('color.png'); Image.fromarray((lab*18).astype('uint8')).convert('RGB').save('id.png')
+lab=pad(lab); sh='_s' if __import__('os').environ.get('SHUT') else ''; Image.fromarray(rgb[lab].astype('uint8')).save(f'color{sh}.png'); Image.fromarray((lab*18).astype('uint8')).convert('RGB').save(f'id{sh}.png'); sh and __import__('sys').exit()
 nm=np.asarray(Image.open('nm.png').convert('RGB')).astype(float).copy(); w=np.zeros((S,S)); w[ok]=np.clip((.034-np.linalg.norm(p-C,axis=1))/.006,0,1); w=w[...,None]; nm=nm*(1-w)+np.array([128,128,255])*w; Image.fromarray(nm.round().astype('uint8')).save('normal.png')
 # --- новый GLB
 def png(f): return open(f,'rb').read()

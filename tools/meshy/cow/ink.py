@@ -5,9 +5,9 @@ def render(views,w,h,z,c=(0,.748,0),SS=3,lw=3.2):   # views: [(yaw,el,anim,t)]
     for y,e,*a in views:
         for m in 'ciNd':
             o=dict(c=c,z=z,w=w*SS,h=h*SS,m=m); 
-            if a: o['a'],o['t']=a[:2]; len(a)>2 and o.update(L=a[2])
+            if a: o['a'],o['t']=a[:2]; len(a)>2 and o.update({('P' if a[0]==3 else 'L'):a[2]}); a and a[0]==3 and o.update(k=a[1],shut=a[2].get('shut',0))
             J.append([y,e,o])
-    r=subprocess.run(['node','snap.js',json.dumps(J),f'p{__import__("os").getpid()}.png','4','v3.html'],capture_output=True,text=True); q=[l for l in r.stdout.splitlines() if 'GPU' not in l]; q and print(q[:3]); r.returncode and print(r.stderr[-500:])
+    r=subprocess.run(['node','snap.js',json.dumps(J),f'p{__import__("os").getpid()}.png','4','v4.html'],capture_output=True,text=True); q=[l for l in r.stdout.splitlines() if 'GPU' not in l]; q and print(q[:3]); r.returncode and print(r.stderr[-500:])
     S=np.asarray(Image.open(f'p{__import__("os").getpid()}.png').convert('RGBA')).astype(float); W,H=w*SS,h*SS; out=[]
     for i in range(len(views)):
         C,I,N,D=[S[i*H:(i+1)*H,k*W:(k+1)*W] for k in range(4)]; A=C[...,3]>128; L=np.round(I[...,0]/18).astype(int); L[~A]=-1
