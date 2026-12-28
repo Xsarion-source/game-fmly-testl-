@@ -114,6 +114,33 @@ function drawMe() {
   const pp = iso(P.x, P.y); if (man(pp)) return; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill(); scaled(P.x, P.y, PSC, () => drawPerson(P, PLAYER_LOOK));
 }
 const beast = (a, kind, extra, w, h, ax, ay, fn) => { const key = kind + animKey(a, extra); return { x: a.x, y: a.y, o: a, f: () => actImg(a, key, a.x, a.y, w, h, ax, ay, AK, () => fn({ ...a, x: 0, y: 0, phase: phaseOf(animKey(a, '')) }, 0)) }; };
+// корова картинкой (tools/meshy/cow): 8 сторон × 12 кадров — шаг, оглядывается, щиплет траву (4 кадра наклона + 8 жуёт). Пока листы едут — прежняя. Стоящие коровы меняют кадр в общем такте (COWT мс), и карта ради них не перерисовывается: только клочки вокруг тех, у кого кадр сменился (cowPart, как грузовик в ride.js)
+const COW = { u: 88, st: new WeakMap(), im: {} };   // u — сколько точек мира в единице модели (длина коровы ≈ .95)
+const cowPic = k => { let im = COW.im[k]; if (!im && L.cow) { im = COW.im[k] = new Image(); im.onload = () => redraw(); im.src = L.cow[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
+const cowReady = () => ['walk', 'look', 'graze'].map(cowPic).every(Boolean);
+const COWT = 130, cowNow = () => COW.time ?? performance.now();   // COW.time — остановить (проверки)
+function cowPose(c) {   // [лист, кадр, сторона]
+  const now = cowNow(), T = Math.floor(now / COWT), w = COW.st.get(c); if (w && !c.moving && w.tick === T) return w.pose; const q = cowNext(c, now, T), m = COW.st.get(c); m.tick = T; return m.pose = q;
+}
+function cowNext(c, now, T) {
+  const p = iso(c.x, c.y); let m = COW.st.get(c); if (!m) COW.st.set(c, m = { x: p.x, y: p.y, d: c.flip ? 7 : 1, to: c.flip ? 7 : 1, t: 0, ph: 0, dn: 0, at: now, o: Math.floor(Math.random() * 36) });
+  const u = p.x - m.x, v = (p.y - m.y) * 2, l = Math.hypot(u, v); if (l > 90) { m.x = p.x; m.y = p.y; } else if (l > .4) { m.ph += l / (.47 * COW.u); m.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; m.x = p.x; m.y = p.y; }
+  if (m.d !== m.to && now - m.t > 110) { m.d = (m.d + ((m.to - m.d + 8) % 8 <= 4 ? 1 : 7)) % 8; m.t = now; }
+  const eat = c.graze && !c.moving && !S.night, dt = Math.min(200, now - m.at); m.at = now; m.dn = Math.max(0, Math.min(1, m.dn + dt / (eat ? 550 : 350) * (eat ? 1 : -1)));   // dn — насколько опущена голова
+  if (m.dn >= 1) return ['graze', 4 + (T + m.o) % 8, m.d]; if (m.dn > 0) return ['graze', Math.min(3, Math.floor(m.dn * 4)), m.d];
+  return c.moving ? ['walk', Math.floor((m.ph % 1) * 12), m.d] : ['look', S.night ? 0 : Math.floor((T + m.o) / 3) % 12, m.d];
+}
+function drawCowPic(c) {
+  const [k, n, d] = cowPose(c), q = L.cow[k]; COW.st.get(c).seen = k + n + d; const s = COW.u / q.u, p = iso(c.x, c.y), a = d * Math.PI / 4;
+  ctx.save(); ctx.translate(p.x + 5 - Math.sin(a) * COW.u * .06, p.y - Math.cos(a) * COW.u * .03); ctx.scale(1, .5); ctx.rotate(Math.atan2(Math.cos(a), Math.sin(a))); ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(0, 0, COW.u * .37, COW.u * .2, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(COW.im[k], n * q.w, d * q.h, q.w, q.h, p.x - q.ax * s, p.y - q.ay * s, q.w * s, q.h * s);
+}
+function cowPart(full, t) {   // карта замерла: перерисовать только коров, у которых сменился кадр
+  if (MAXV || START.on || !cowsState.length || !cowReady()) return; const T = Math.floor(cowNow() / COWT); if (COW.tick === T) return; COW.tick = T; const V = viewRect(80), bs = [];
+  for (const c of cowsState) { const p = iso(c.x, c.y); if (p.x < V.x0 || p.x > V.x1 || p.y < V.y0 || p.y > V.y1) continue; const m = COW.st.get(c), old = m && m.pose, q = cowPose(c); if (!old || m.seen === q.join('')) continue;
+    const b = [p.x - 78, p.y - 88, p.x + 78, p.y + 40]; if (SWAY.over(b)) { m.pose = old; continue; } bs.push(b); }   // за качающимся деревом — ждёт полного кадра
+  if (!bs.length) return; COW.parts = (COW.parts || 0) + 1; PASS = 'truck'; try { clipTo(bs, () => full(t)); } finally { PASS = ''; }
+}
 function actors() {   // все, кто ходит: { x, y, f }
   if (MAXV) return [{ x: P.x, y: P.y, o: P, f: drawMe }];
   const o = [], sh = inShop(); if (sh !== P) o.push({ x: P.x, y: P.y, o: P, f: drawMe });
@@ -121,7 +148,7 @@ function actors() {   // все, кто ходит: { x, y, f }
   for (const v of visitors) if (!v.bench || v.sitting || v.x > VEDGE[0]) o.push({ x: v.x, y: v.y, o: v, f: () => drawVisitor(v) });
   for (const h of hensState) o.push(beast(h, 'h', (h.peck ? 1 : 0) + '|' + (h.rooster ? 1 : 0), 34, 36, 17, 29, q => drawHen(q, 0)));
   for (const h of chicksState) o.push(beast(h, 'c', '', 20, 18, 10, 14, q => drawChick(q, 0)));
-  for (const c of cowsState) o.push(beast(c, 'w', c.graze ? 'g' : '', 64, 56, 32, 45, q => drawCow(q, 0)));
+  for (const c of cowsState) o.push(cowReady() ? { x: c.x, y: c.y, o: c, f: () => drawCowPic(c) } : beast(c, 'w', c.graze ? 'g' : '', 64, 56, 32, 45, q => drawCow(q, 0)));
   for (const c of pigState) { const d = Math.ceil((c.dirty || 0) * 3); o.push(beast(c, 'p', (c.graze ? 'g' : '') + (c.mud ? 'm' : '') + d, 48, 44, 24, 34, q => drawPig({ ...q, dirty: d / 3 }, 0))); }
   for (const c of pigletState) o.push(beast(c, 'l', '', 48, 44, 24, 34, q => drawPig(q, 0)));
   for (const c of sheepState) { const w = c.wool < .15 ? 0 : c.wool < .5 ? 1 : c.wool < 1 ? 2 : 3; o.push(beast(c, 's', (c.graze ? 'g' : '') + w, 48, 46, 24, 36, q => drawSheep({ ...q, wool: [0, .35, .7, 1][w] }, 0))); }
@@ -135,8 +162,9 @@ const behindOf = (a, e) => a.x < e.r[2] && a.y < e.r[3] && (e.tap?.n === 'Лав
 function folk(list, who) {   // who: true — все, 'back' — кто за рельсами, 'front' — кто перед ними
   const V = viewRect(150), A = actors().filter(a => { if (who === 'back' && a.y >= RIDE.ty || who === 'front' && a.y < RIDE.ty) return false; const c = iso(a.x, a.y); return c.x > V.x0 && c.x < V.x1 && c.y > V.y0 && c.y < V.y1 + 100; }).sort((a, b) => a.x + a.y - b.x - b.y);
   if (!A.length) { list.forEach(e => e.f()); return; }
+  // bb — место на экране, если оно больше основания (передний забор загона идёт и по правой стороне)
   // предметы — в своём порядке; каждый живой — после того, перед чем стоит, и до того, что его закрывает. Предмет сдвигается, только если этого требует живой рядом и на экране предметы друг друга не задевают
-  const N = [...list, ...A], n0 = list.length, B = N.map((e, i) => { if (i >= n0) { const c = iso(e.x, e.y); return [c.x - 26, c.y - 130, c.x + 26, c.y + 8]; } const r = e.r, m = r[4] ? 100 : 12; return [(r[0] - r[3]) * 32 - m, (r[0] + r[1]) * 16 - (r[4] || e.tap?.t === 'b' ? 330 : 150), (r[2] - r[1]) * 32 + m, (r[2] + r[3]) * 16 + 20]; });
+  const N = [...list, ...A], n0 = list.length, B = N.map((e, i) => { if (i >= n0) { const c = iso(e.x, e.y); return [c.x - 26, c.y - 130, c.x + 26, c.y + 8]; } const r = e.bb || e.r, m = r[4] ? 100 : 12; return [(r[0] - r[3]) * 32 - m, (r[0] + r[1]) * 16 - (r[4] || e.tap?.t === 'b' ? 330 : 150), (r[2] - r[1]) * 32 + m, (r[2] + r[3]) * 16 + 20]; });
   const near = (i, j) => B[i][0] < B[j][2] && B[j][0] < B[i][2] && B[i][1] < B[j][3] && B[j][1] < B[i][3], seen = new Uint8Array(N.length), O = [], hide = A.map((a, k) => list.map((e, i) => near(n0 + k, i) ? behindOf(a, e) ? 1 : 2 : 0));   // 1 — предмет закрывает живого, 2 — живой перед предметом
   const go = i => { if (seen[i]) return; seen[i] = 1;
     if (i < n0) { for (let j = 0; j < i; j++) if (!seen[j] && near(i, j) && !hide.some(h => h[j] === 1 && h[i] === 2)) go(j);   // дом, человек, дерево: дерево ждёт человека, а не тянет его под дом
@@ -261,16 +289,22 @@ Object.assign(MAIL_SPOT, spotOf('Почтовый ящик')); { const t = R(ite
 // загоны: где гуляют звери
 applyYard = () => { const r = HENP.fin; YARD = { x0: r[0] + .6, y0: r[1] + 1, x1: r[2] - .6, y1: r[3] - .6 }; for (const h of [...hensState, ...chicksState]) if (h.x > YARD.x1 || h.y > YARD.y1 || h.x < YARD.x0 || h.y < YARD.y0) { h.x = YARD.x0 + Math.random() * (YARD.x1 - YARD.x0); h.y = YARD.y0 + Math.random() * (YARD.y1 - YARD.y0); h.moving = false; }
   Object.assign(COOP_SPOT, cellPt(...CLEAR.coop)); Object.assign(STATIONS.coop.idle, COOP_SPOT); };
-applyPasture = () => { const r = COWP.fin, B = PASTURE = { x0: r[0] + .6, y0: r[1] + 1.4, x1: r[2] - .6, y1: r[3] - .4 }; for (const c of cowsState) if (c.x > B.x1 || c.y > B.y1 || c.x < B.x0 || c.y < B.y0) { c.x = B.x0 + Math.random() * (B.x1 - B.x0); c.y = B.y0 + Math.random() * (B.y1 - B.y0); c.moving = false; }
+// корова крупная: ясли и воду обходит, а из нескольких мест выбирает то, где до соседок дальше всего (кто идёт — считается там, куда идёт)
+const cowWall = (x, y) => { const PR = L.penRing[COWP.n], f = COWP.fin; return ['feed', 'water'].some(k => { const F = PR[k], A = PR.now?.[k] || F?.at; if (!F || !A || k === 'water' && !PR.now?.water && F.item) return false; const X = f[0] + A[0], Y = f[1] + A[1]; return x > X - F.size[0] - .5 && x < X + .45 && y > Y - F.size[1] - .4 && y < Y + .45; }); };
+// на ночь — по местам: каждое следующее как можно дальше от занятых
+let BEDS = null; const cowBed = i => { const B = PASTURE; if (!BEDS || BEDS.B !== B || BEDS.p.length < cowsState.length) { const a = [], p = []; for (let y = B.y0; y <= B.y1 + .01; y += .25) for (let x = B.x0; x <= B.x1 + .01; x += .25) if (!cowWall(x, y)) a.push([x, y]); while (p.length < Math.max(1, cowsState.length)) p.push(p.length ? a.reduce((m, q) => { const d = Math.min(...p.map(o => Math.hypot(o[0] - q[0], o[1] - q[1]))); return d > m[2] ? [...q, d] : m; }, [...a[0], -1]).slice(0, 2) : a[0] || [B.x0, B.y0]); BEDS = { B, p }; } return BEDS.p[i]; };
+applyPasture = () => { const r = COWP.fin, B = PASTURE = { x0: r[0] + .95, y0: r[1] + 1.2, x1: r[2] - 1.1, y1: r[3] - (r[3] - r[1] < 4 ? .75 : 1) }; for (const c of cowsState) if (c.x > B.x1 || c.y > B.y1 || c.x < B.x0 || c.y < B.y0) { [c.x, c.y] = cowBed(cowsState.indexOf(c)); c.moving = false; }
   Object.assign(BARN_SPOT, cellPt(11, Math.ceil(r[3] / MS))); Object.assign(STATIONS.barn.idle, BARN_SPOT); }; applyYard(); applyPasture(); applyLots = () => {};   // кормят и собирают яйца прямо у гнёзд, где кончается дорожка: вольер растёт в другую сторону, место не меняется
 Object.assign(PEN, { x0: 74.6, y0: 4.6, x1: 82.4, y1: 9.6 }); Object.assign(FOLD, { x: 74, y: 0 }); Object.assign(SPEN, { x0: 21.6, y0: -14.4, x1: 29.4, y1: -9.4 }); Object.assign(STY, { x: 22, y: -19 }); Object.assign(MUD, { x: 26, y: -11.9, rx: 1.8, ry: 1.2 });
 // ясли и корыто — там, где их картинки (L.penRing): звери их обходят. Первая запись — перёд яслей, к нему овцы подходят поесть; звери крупнее прежних, поэтому с запасом
 PEN_PROPS.splice(0, 9, { p: 'rack', pen: 'fold', x0: 80, y0: 4.6, x1: 81.7, y1: 5.55 }, { p: 'rack', pen: 'fold', x0: 79.7, y0: 3, x1: 84, y1: 5.55 }, { p: 'water', pen: 'fold', x0: 78, y0: 7.4, x1: 80, y1: 8.3 }, { p: 'tub', pen: 'sty', x0: 21.4, y0: -12.6, x1: 24.8, y1: -11.2 });
 penReset(); function penReset() { for (const a of [hensState, chicksState, cowsState, sheepState, pigState, pigletState]) a.length = 0; syncHens(); syncCows(); }
+syncCows = (f => () => { const n = cowsState.length; f(); BEDS = null; for (let i = n; i < cowsState.length; i++) [cowsState[i].x, cowsState[i].y] = cowBed(i); })(syncCows); cowsState.length = 0; syncCows();   // новая корова — на свободное место
+const apart = (h, all, pick) => { if (!cowsState.includes(h)) return pick(); let best = null, far = -99, out = cowWall(h.x, h.y); for (let i = 0; i < 14; i++) { const q = pick(); let d = 9; for (const o of all) if (o !== h) d = Math.min(d, Math.hypot((o.moving ? o.tx : o.x) - q[0], (o.moving ? o.ty : o.y) - q[1])); if (cowWall(...q)) d -= 50; else if (!out) for (let t = 1; t < 10; t++) if (cowWall(h.x + (q[0] - h.x) * t / 10, h.y + (q[1] - h.y) * t / 10)) { d -= 20; break; } if (d > far) { far = d; best = q; } } return best; };
 const roam = (list, B, v, gap, night) => dt => list().forEach((h, i) => { if (S.night) { const p = night(i), d = stepToward(h, p[0], p[1], v, dt); h.moving = !d; h.phase += dt * 8; return; }
   if (h.wait > 0) { h.wait -= dt; h.moving = false; if ((h.pt = (h.pt || 0) - dt) <= 0) { const q = Math.random() < .5; h.peck = q; h.graze = q; h.pt = v > .6 && q ? .5 : 3 + Math.random() * 5; } return; }
-  const b = B(); if (!h.moving) { h.tx = cl0(h.x + (Math.random() - .5) * 5, b.x0, b.x1); h.ty = cl0(h.y + (Math.random() - .5) * 4, b.y0, b.y1); h.moving = true; } if (stepToward(h, h.tx, h.ty, v, dt)) { h.moving = false; h.wait = gap + Math.random() * 12; } h.phase += dt * (v > .6 ? 14 : 7); });
-const henGo = roam(() => [...hensState, ...chicksState], () => YARD, .9, 6, i => { const n = Math.floor((YARD.x1 - YARD.x0) / .95); return [YARD.x0 + .4 + i % n * .95, YARD.y0 + Math.floor(i / n) * .9]; }), cowGo = roam(() => cowsState, () => PASTURE, .45, 12, i => [PASTURE.x0 + .8 + i % 3 * (PASTURE.x1 - PASTURE.x0 > 5 ? 2.6 : 1.8), PASTURE.y0 + .3 + Math.floor(i / 3) * 1.5]); updateHens = dt => { if ([...hensState, ...chicksState].some(h => h.x > YARD.x1 + .1 || h.y > YARD.y1 + .1 || h.x < YARD.x0 - .1 || h.y < YARD.y0 - .1)) applyYard(); henGo(dt); }; updateCows = dt => { if (cowsState.some(c => c.x > PASTURE.x1 + .1 || c.y > PASTURE.y1 + .1 || c.x < PASTURE.x0 - .1 || c.y < PASTURE.y0 - .1)) applyPasture(); cowGo(dt); };
+  const b = B(); if (!h.moving) { [h.tx, h.ty] = apart(h, list(), () => [cl0(h.x + (Math.random() - .5) * 5, b.x0, b.x1), cl0(h.y + (Math.random() - .5) * 4, b.y0, b.y1)]); h.moving = true; } if (stepToward(h, h.tx, h.ty, v, dt)) { h.moving = false; h.wait = gap + Math.random() * 12; } h.phase += dt * (v > .6 ? 14 : 7); });
+const henGo = roam(() => [...hensState, ...chicksState], () => YARD, .9, 6, i => { const n = Math.floor((YARD.x1 - YARD.x0) / .95); return [YARD.x0 + .4 + i % n * .95, YARD.y0 + Math.floor(i / n) * .9]; }), cowGo = roam(() => cowsState, () => PASTURE, .45, 12, cowBed); updateHens = dt => { if ([...hensState, ...chicksState].some(h => h.x > YARD.x1 + .1 || h.y > YARD.y1 + .1 || h.x < YARD.x0 - .1 || h.y < YARD.y0 - .1)) applyYard(); henGo(dt); }; updateCows = dt => { if (cowsState.some(c => c.x > PASTURE.x1 + .1 || c.y > PASTURE.y1 + .1 || c.x < PASTURE.x0 - .1 || c.y < PASTURE.y0 - .1)) applyPasture(); if (!S.night) for (const c of cowsState) if (!c.moving && c.wait > 0 && cowWall(c.x, c.y)) c.wait = 0; cowGo(dt); };
 // шаг: клетка карты вдвое крупнее прежней — все, кроме фермера (у него своя скорость), идут во столько же раз быстрее
 const st0 = stepToward; stepToward = (o, x, y, v, dt) => st0(o, x, y, o === P ? v : v * MS * .85, dt);
 // взмах рукой (P.act): «берёт» и «сеет» — что именно, видно по тому, потрачены ли семена (SOW). Взмах чуть длиннее прежней паузы, поэтому между соседними грядками шаг чуть быстрее: сбор и посев идут с прежней скоростью

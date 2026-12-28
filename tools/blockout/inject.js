@@ -486,7 +486,7 @@ function ringSegs(it) {   // забор цельной картинкой: ле�
   const PR = L.penRing[it.n], [x0, y0, x1, y1] = R(it), b = L.items.find(i => i.g === it.g && i.t === 'b'), zb = b ? R(b)[2] + R(b)[3] : x0 + y0;
   for (const k of ['left', 'right', 'front', 'floor']) if (PR[k] && !PR['_' + k]) { const im = PR['_' + k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PR[k]; }
   const [, , fx, fy] = it.full || R(it), g = k => () => penCorner(PR, iso(x0, fy), iso(x0, y0), iso(fx, y0), it.full ? ringCut(PR, k, [fx - x0, fy - y0], { w: x1 - x0, h: y1 - y0 }) : PR['_' + k], PR.K);
-  return [{ z: PR.near ? zb + .01 : zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], f: g('front') }, ...feeders(PR, x0, y0), ...(it.g === 'cow' ? cowSegs(x0, y0, x1, y1) : [])];
+  return [{ z: PR.near ? zb + .01 : zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], bb: [x0, y0, x1, y1 + .3], f: g('front') }, ...feeders(PR, x0, y0), ...(it.g === 'cow' ? cowSegs(x0, y0, x1, y1) : [])];
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}, fimg = k => { if (!FIMG[k] && L.fields[k]) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); } return FIMG[k]; };
@@ -747,7 +747,7 @@ let nap = false; { const raf = window.requestAnimationFrame.bind(window), Q = []
     if (ok && now - ct > 500) { ct = now; ok = grown() === gs; }
     // в кадре качаются деревья (sway.js): пока кто-то ходит или едет — рисуем их в карте; тихо 0,3 с — один кадр с окошками, и карта снова замирает
     if (SWAY.n) { if (ok && trainSig !== drawTrainSig) ok = calm = false; if (!calm) mt = now; else if (!ok) arm = SWAY.cap; else if (!SWAY.cap) { arm = now - mt > 300; ok = !arm && now - ft < 58; } }
-    if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; nap = now - busy > 400 && !lively() && !SWAY.hot(); LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; freshWorld(); SWAY.begin(arm); full(t); SWAY.end(); BKn++; rideSeen(); ft = ct = now; asig = actSig(); gs = grown(); if (START.boot && PEND.size) START.left++; };
+    if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; cowPart(full, t); nap = now - busy > 400 && !lively() && !SWAY.hot(); LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; freshWorld(); SWAY.begin(arm); full(t); SWAY.end(); BKn++; rideSeen(); ft = ct = now; asig = actSig(); gs = grown(); if (START.boot && PEND.size) START.left++; };
   const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); SWAY.draw(); LIVE.draw(); SMOKE.draw(); BEES.draw(); SAILS.draw(); } }; tick(); }
 if (MAXV) { try { closeNight(); } catch {} S.night = false; S.t = 40; }
 /*GAME4*/

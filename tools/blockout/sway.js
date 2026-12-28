@@ -17,6 +17,7 @@ const SWAY = (() => {
     // x, y — в крупных клетках
     near: (x, y) => { const k = WK; if (!near || nk !== k) { nk = k; near = new Map(); near.z = L.zones.filter(z => z.n === 'Ферма' || FUTURE.some(F => F.name === z.n && zoneOpen(F))).map(z => { const r = z.fin.map(v => v / MS); if (z.n === 'Ферма') r[3] += 6; return r; }); }   // у фермы — и деревья через дорогу: они в одном кадре с двором
       const q = x + ',' + y; if (!near.has(q)) near.set(q, near.z.some(([a, b, c, d]) => x > a - 2 && x < c + 2 && y > b - 2 && y < d + 2)); return near.get(q); },
+    over: b => { if (!o.cap) return false; const T = camT(), m = dpr * zoom; return W.some(({ r }) => T.x + b[2] * m > r[0] && T.x + b[0] * m < r[0] + r[2] && T.y + b[3] * m > r[1] && T.y + b[1] * m < r[1] + r[3]); },   // задевает ли место окошко
     begin: arm => { live = !still && !MAXV && !TOP && !START.boot && LITE.nightK() < 1 && weather() === 'wind' && !fairOn(); o.n = 0; o.arm = arm && live; W = []; if (!live && lay.width > 1) { lay.width = lay.height = 1; pool.length = 0; } },
     tree: (e, a, X, Y) => { const p = iso(X, Y), w = { e, a, p, x: X / MS, y: Y / MS }; if (!live || !o.near(w.x, w.y)) return false;
       const h = a.w * e.naturalHeight / e.naturalWidth, T = camT(), m = dpr * zoom, up = a.w * a.ay, s = up * MAX + 2, c = (v, M) => Math.max(0, Math.min(M, v));
