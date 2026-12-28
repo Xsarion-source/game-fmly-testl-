@@ -116,7 +116,27 @@ const drawHelper = h => { const pose = picPose(h); if (pose === 'lie' || pose ==
 // помощник сеет — в руке тот же мешочек, семена летят на грядку; несёт его, пока идёт к следующей
 function helperBag(h) { const t = performance.now() - (h.sowT || -1e9); if (t > 1500) return; const im = helperBag.im ||= Object.assign(new Image(), { src: L.bag.img }); if (!im.naturalWidth) return; const c = iso(h.x, h.y), f = h.flip ? -1 : 1, w = 27, k = w / im.naturalWidth; if (t < 500) seeds({ x: c.x, y: c.y }, h.flip ? 7 : 1, t / 500); ctx.drawImage(im, c.x + f * 17 - w / 2, c.y - 48, w, im.naturalHeight * k); }
 const edgeA = v => v.x < VEDGE[0] + 5 ? Math.max(0, (v.x - VEDGE[0]) / 5) : v.x > VEDGE[1] - 5 ? Math.max(0, (VEDGE[1] - v.x) / 5) : 1;   // у края дороги покупатель появляется и тает
-const drawVisitor = v => { const a = edgeA(v); if (a <= 0) return; ctx.globalAlpha = a; person(v, v.look, v.look, !!v.sitting); ctx.globalAlpha = 1; };
+// покупатель картинкой (tools/meshy/guest): 10 обликов — шаг и стойка с 8 сторон (5 рядов, влево — отражение), шестой ряд — садится на лавочку, встаёт теми же кадрами назад. Лист едет, только когда такой гость появился; не приехал совсем — прежний человечек
+const GST = { im: {}, st: new WeakMap(), path: .58, SIT: 1.1 };   // path — путь за два шага в долях роста: гость идёт быстрее фермера, поэтому шаг шире
+const gstPic = k => { let im = GST.im[k]; if (!im) { im = GST.im[k] = new Image(); im.onload = () => redraw(); im.onerror = () => { im.bad = 1; redraw(); }; im.src = L.gst[k].img; warmUp(im); } return im; };
+const gstKey = v => { if (L.gst[v.g]) return v.g; const w = season().id === 'winter', busy = new Set(visitors.map(o => o.g)), all = Object.keys(L.gst).filter(k => L.gst[k].when !== (w ? 's' : 'w')), free = all.filter(k => !busy.has(k)); return v.g = pick(free.length ? free : all); };
+const gstSit = v => !v.sitting ? 0 : Math.max(0, Math.min(1, ((v.sit0 ??= v.sit) - v.sit - .3) / GST.SIT, v.sit / GST.SIT));   // 0 — стоит, 1 — сидит
+function gstPose(v) {   // [кадр, ряд, отразить]
+  const c = iso(v.x, v.y), now = performance.now(); let m = GST.st.get(v); if (!m) GST.st.set(v, m = { x: c.x, y: c.y, d: v.x < 0 ? 1 : 5, to: v.x < 0 ? 1 : 5, ph: Math.random(), t: 0 });
+  const face = (x, y) => (Math.round(Math.atan2(x, y) / (Math.PI / 4)) + 8) % 8, u = c.x - m.x, w = (c.y - m.y) * 2, l = Math.hypot(u, w);
+  if (l > .05) { if (l < 90) { m.ph += l / (GST.path * MAN.h); m.to = face(u, w); } m.x = c.x; m.y = c.y; }
+  if (v.sitting) m.to = 7; else if (!v.moving && v.state === 'waiting') { const q = counterOf(v), p = iso(q.x + .5, q.y + .5); m.to = face(p.x - c.x, (p.y - c.y) * 2); }   // ждёт — лицом к прилавку
+  if (m.d !== m.to && now - m.t > 45) { m.d = (m.d + ((m.to - m.d + 8) % 8 <= 4 ? 1 : 7)) % 8; m.t = now; }
+  const s = m.d === 7 ? gstSit(v) : 0, f = m.d > 4; if (s > 0) return [Math.round(s * 11), 5, 1]; return [v.moving ? Math.floor(m.ph % 1 * 12) : 12, f ? 8 - m.d : m.d, f ? 1 : 0];
+}
+const gstSeen = v => { const V = viewRect(90), q = iso(v.x, v.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; };
+const gstBusy = () => visitors.some(v => { if (!gstSeen(v)) return false; const m = GST.st.get(v), s = v.sitting && gstSit(v); return m && m.d !== m.to || v.sitting && (s > 0 && s < 1 || s === 0); });
+const drawVisitor = v => {
+  const a = edgeA(v); if (a <= 0) return; const k = gstKey(v), im = gstPic(k); ctx.globalAlpha = a; if (im.bad) { person(v, v.look, v.look, !!v.sitting); ctx.globalAlpha = 1; return; } if (!im.naturalWidth) { ctx.globalAlpha = 1; return; }
+  const c = iso(v.x, v.y), q = L.gst[k], h = MAN.h, s = h / q.f, [n, r, f] = gstPose(v);
+  ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(c.x + h * .07, c.y - 1, h * .23, h * .085, 0, 0, 7); ctx.fill();
+  ctx.imageSmoothingQuality = 'high'; ctx.save(); ctx.translate(c.x, c.y); if (f) ctx.scale(-1, 1); ctx.drawImage(im, n * q.w, r * q.h, q.w, q.h, -q.ax * s, -q.ay * s, q.w * s, q.h * s); ctx.restore(); ctx.globalAlpha = 1;
+};
 function drawMe() {
   const pp = iso(P.x, P.y); if (man(pp)) return; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(pp.x, pp.y, 13 * PSC, 6 * PSC, 0, 0, 7); ctx.fill(); scaled(P.x, P.y, PSC, () => drawPerson(P, PLAYER_LOOK));
 }
@@ -157,11 +177,13 @@ function cowPart(full, t) {   // карта замерла: перерисова
     const u = COW.u; bs.push([p.x - u * .74, p.y - u * .9, p.x + u * .74, p.y + u * .42]); }
   if (!bs.length) return; COW.parts = (COW.parts || 0) + 1; PASS = 'truck'; try { clipTo(bs, (q, all) => { SWAY.part = all; full(t); }); } finally { PASS = ''; SWAY.part = null; } SWAY.fresh();
 }
+const BFRONT = () => R(itemOf('Скамейка 1'))[3] + .1;
+const onBench = v => v.state === 'leaving' && v.y < BFRONT() && v.y > BFRONT() - 1.4 && ['Скамейка 1', 'Скамейка 2'].some(n => { const r = R(itemOf(n)); return v.x > r[0] && v.x < r[2] + .3; });   // сидит — всегда поверх лавочки
 function actors() {   // все, кто ходит: { x, y, f }
   if (MAXV) return [{ x: P.x, y: P.y, o: P, f: drawMe }];
   const o = [], sh = inShop(); if (sh !== P) o.push({ x: P.x, y: P.y, o: P, f: drawMe });
   for (const h of helpers) if (h !== sh && !indoors(h)) o.push({ x: h.x, y: h.y, o: h, f: () => drawHelper(h) });
-  for (const v of visitors) if (!v.bench || v.sitting || v.x > VEDGE[0]) o.push({ x: v.x, y: v.y, o: v, f: () => drawVisitor(v) });
+  for (const v of visitors) if (!v.bench || v.sitting || v.x > VEDGE[0]) o.push({ x: v.x, y: onBench(v) ? BFRONT() : v.y, o: v, f: () => drawVisitor(v) });
   for (const h of hensState) o.push(beast(h, 'h', (h.peck ? 1 : 0) + '|' + (h.rooster ? 1 : 0), 34, 36, 17, 29, q => drawHen(q, 0)));
   for (const h of chicksState) o.push(beast(h, 'c', '', 20, 18, 10, 14, q => drawChick(q, 0)));
   for (const c of cowsState) o.push(cowReady() ? { x: c.x, y: c.y, o: c, f: () => drawCowPic(c) } : beast(c, 'w', c.graze ? 'g' : '', 64, 56, 32, 45, q => drawCow(q, 0)));
@@ -269,7 +291,7 @@ function drawAbove(t) {
 // что поменялось на карте само (облачка, полоски, ночь) — раз в полсекунды сверяется; кто двигается в кадре — кадр нужен сразу, но не чаще 20 раз в секунду
 const gameSig = () => { if (MAXV) return 0; let h = (S.night ? 7 : 0) + visitors.length * 3 + S.trees.length; const add = v => { for (const c of String(v)) h = (h * 31 + c.charCodeAt(0)) % 1e9; }; for (const b of bubbles()) add(b[2]); for (const b of bars()) h = (h * 7 + Math.floor(b[2] * 20)) % 1e9; for (const v of visitors) add(v.state + v.slot); for (const p of pickupSpots()) add(p.ready ? 1 : 0); add(worldKey()); add(LITE.sig()); return h; };
 const movers = () => MAXV ? [] : [...helpers, ...visitors, ...hensState, ...chicksState, ...cowsState, ...pigState, ...pigletState, ...sheepState, ...(S.bf && eastOpen() ? [S.bf.tr] : [])];
-function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } return s; }
+function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } for (const v of visitors) if (GST.st.has(v) && gstSeen(v)) { const p = gstPose(v); k += .37; s += (p[0] + p[1] * 13 + p[2] * 78) * k * .01; } return s; }
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
 let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + farmLevel() + ',' + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
 function freshWorld() {   // построили или купили — карта пересобирается; земля перепекается, только если изменились дорожки
@@ -286,7 +308,7 @@ const spotOf = (n, dx = 0, o) => { const r = BG(R(itemOf(n))); return spotAt((r[
   Object.assign(COUNTER, cellPt(s[2] - 1, s[3] - 1)); Object.assign(COUNTER2, COUNTER); Object.assign(STATIONS.stall.idle, cellPt(s[0], s[3] - 1)); for (let y = s[1]; y < s[3]; y++) for (let x = s[0]; x < s[2]; x++) USED.add(x + ',' + y); Object.assign(CLERK2, cellPt(s[0] - 1, s[1] - 1)); for (const c of [COUNTER, STATIONS.stall.idle, CLERK2]) USED.add(big(c.x) + ',' + big(c.y)); Object.assign(CNT_OFF, { x: .5, y: .5 });
   const S0 = [[-5.2, 31.2], [-3.3, 31.4], [-1.4, 31.4], [.4, 31.9], [2.2, 32.4]], S1 = [[-7.2, 31.3], [-9.1, 31.5], [-11, 31.5], [-12.9, 32.2], [-14.8, 32.4]]; QUEUE_SLOTS.forEach((q, i) => Object.assign(q, { x: S0[i][0], y: S0[i][1] })); QUEUE_SLOTS2.forEach((q, i) => Object.assign(q, { x: S1[i][0], y: S1[i][1] }));
   Object.assign(STALL2, { x: s[0] * MS, y: s[1] * MS }); Object.assign(SEASON_SPOT, spotOf('Сезонная лавка', 0, { share: true })); }
-{ const b1 = R(itemOf('Скамейка 1')), b2 = R(itemOf('Скамейка 2')); [[b1, .28], [b1, .74], [b2, .2], [b2, .52], [b2, .84]].forEach(([b, u], i) => Object.assign(BENCHES[i], { x: b[0] + (b[2] - b[0]) * u - .5, y: b[3] - .75 })); }
+{ const b1 = R(itemOf('Скамейка 1')), b2 = R(itemOf('Скамейка 2')); [[b1, .454], [b1, .83], [b2, .454], [b2, .64], [b2, .83]].forEach(([b, u], i) => Object.assign(BENCHES[i], { x: b[0] + (b[2] - b[0]) * u - .5, y: b[3] - .75 })); }
 Object.assign(HOME, spotOf('Дом', .3)); Object.assign(REST.idle, HOME); STATIONS.field.idle = spotAt(3.5, 3.6);
 // у этих середина фасада закрыта деревом, забором или товаром у стены — место на видной клетке рядом (проверка — tests/pickup.js)
 const CLEAR = { coop: [4, 8], hive: [9, -14], press: [-19, -4], winery: [23, -12], dairy: [23, 12] }, clearAt = k => { USED.add(CLEAR[k].join()); return cellPt(...CLEAR[k]); };
@@ -339,10 +361,14 @@ zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y
 // дорога и покупатели: появляются на дороге в стороне от лавки, уходят обратно по ней же
 ROAD = dy0;
 const sp0 = spawnVisitor; spawnVisitor = () => { const had = new Set(visitors); sp0(); for (const v of visitors) if (!had.has(v)) { v.x = v.x < 5 ? VEDGE[0] : VEDGE[1]; v.y = ROAD + .5 + Math.random() * .4; } };
+const BSIT = -.92;   // где стоят ступни сидящего, от переднего края места лавочки (подогнано по картинке p_bench)
 const GW2 = () => { const r = R(itemOf('арка ярмарки')); return (r[0] + r[2]) / 2; };
 retarget = () => { const F = fairOn(), n = [0, 0]; for (const v of visitors) { if (v.state === 'leaving') continue; const sh = F ? 0 : v.shop || 0, i = n[sh]++; v.slot = i; const Q = F ? FAIR_QUEUE : sh ? QUEUE_SLOTS2 : QUEUE_SLOTS, q = Q[i] || { x: Q[4].x + (sh || F ? -1.5 : 1.5), y: F ? Q[4].y : ROAD + .6 };
   v.wps = !F ? [{ x: q.x, y: v.y }, { x: q.x, y: q.y }] : v.y > FAIR_QUEUE[0].y - 1 ? [{ x: q.x, y: q.y }] : [...(v.y < ROAD + 2 ? [{ x: GW2(), y: v.y }] : []), { x: GW2(), y: q.y }, { x: q.x, y: q.y }]; } };
 const lv0 = leave; leave = (v, m) => { const F = fairOn(); lv0(v, m); if (F && v.state === 'leaving') v.wps = [{ x: GW2(), y: v.y }, { x: GW2(), y: ROAD + 1.4 }, { x: VEDGE[0], y: ROAD + 1.4 }]; };
+// лавочка: гость встаёт перед ней спиной и садится; тройка на короткой лавочке не помещается — средний идёт дальше
+const lv1 = leave; leave = (v, m) => { lv1(v, m); if (v.bench == null) return; const near = visitors.some(o => o !== v && o.bench != null && o.bench > 1 && v.bench > 1 && Math.abs(o.bench - v.bench) === 1);
+  if (near) { v.bench = null; v.wps = [{ x: v.x, y: ROAD + 1.4 }, { x: VEDGE[0], y: ROAD + 1.4 }]; return; } const b = BENCHES[v.bench], x = b.x + .5, y = b.y + .75 + BSIT; delete v.sit0; v.wps = [{ x: v.x, y: ROAD + .4 }, { x, y: ROAD + .4 }, { x, y }]; };
 updateFair = () => { fairFolk = []; };   // гости ярмарки — шаг 6
 // мостки и дед Матвей
 pierSync = () => { const D = gStage(PIERA).deck; Object.assign(LAKE_SPOT, cellPt(D[1] - 1, D[2])); Object.assign(PIER, { x0: D[0] * MS, x1: (D[1] + 1) * MS, y0: D[2] * MS, y1: (D[2] + 1) * MS, hz: PIERA.lift / HK }); Object.assign(MATVEY, { x: (D[1] + .6) * MS, y: (D[2] + .6) * MS }); }; pierSync();

@@ -82,6 +82,7 @@ L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bal
   // доску почёта в редакторе повернули вдоль дорожки (блок 1×3) — картинка лицом вправо
   const i = L.items.find(i => i.n === 'Доска почёта'), [x0, y0, x1, y1] = i.fin; if (y1 - y0 > x1 - x0) Object.assign(L.gateArt[i.n], { at: [x0 + x1 - .1, y0 + y1], stages: [{ ...JSON.parse(fs.readFileSync(path.join(__dirname, 'road.json'))).honor_r, ...PROP('honor_r') }] }); }
 // фермер (tools/hero): лист 8 сторон × 12 фаз шага и стойка
+L.gst = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'guests.json')))).map(([k, v]) => [k, { ...v, ...PROP('gst_' + k) }]));   // покупатели
 L.man = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'man.json')))).map(([k, v]) => [k, { ...v, ...PROP('man_' + k) }]));
 L.bag = PROP('bag');   // мешочек с семенами в руке помощника; у фермера он уже в кадрах
 L.cow = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'cow.json')))).map(([k, v]) => [k, { ...v, ...PROP('cow_' + k) }]));   // корова: шаг, оглядывается, щиплет траву (tools/meshy/cow)
