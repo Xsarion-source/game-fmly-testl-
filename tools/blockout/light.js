@@ -46,19 +46,21 @@ const LITE = (() => {
     for (let a = 0; a < e.width; a += s.width) for (let b = 0; b < e.height; b += s.height) x.drawImage(s, a, b); box.append(e); e.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${dx}px,${h}px,0)` }], { duration: dur * 1000, iterations: Infinity }); return e; };
   const rain = (L1, lw, a) => (x, i) => { const l = L1 * (.75 + rnd(i, 3) * .5); x.strokeStyle = `rgba(226,238,255,${a})`; x.lineWidth = lw; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, 0); x.lineTo(.36 * l, l); x.stroke(); };
   const flake = (r0, r1, a, k = 1) => (x, i) => { x.fillStyle = `rgba(255,255,255,${a})`; x.beginPath(); x.ellipse(0, 0, (r0 + rnd(i, 4) * r1) * k, r0 + rnd(i, 4) * r1, .6, 0, 7); x.fill(); };
-  // ветер: раз в 17 с порыв, четыре листа летят по одному с промежутками (как было в прежней графике)
+  // ветер: с каждым порывом четыре листа летят по одному с промежутками (как было в прежней графике). Порывы — один на отрезок в GUST секунд, со случайным сдвигом и силой; фронт идёт по карте слева направо (front — задержка по u = x − y в крупных клетках), по нему же клонятся деревья (sway.js)
+  o.GUST = 13; o.gust = i => [i * o.GUST + rnd(i % 997, 11) * 4, .8 + rnd(i % 997, 12) * .4]; o.front = u => u * .09;
+  const next = () => { const t = performance.now() / 1000, d = o.front((cam.x - cw / 2 / zoom) / 32 / MS); let i = Math.floor((t - d) / o.GUST) - 1; while (o.gust(i)[0] + d < t + .05) i++; tm = setTimeout(gust, (o.gust(i)[0] + d - t) * 1000); };
   const gust = () => { clearTimeout(tm); if (!box) return; box.replaceChildren(); const C = { spring: ['#d9f08a', '#a6d85a'], summer: ['#cfe86a', '#9fd14a'], autumn: ['#f6b23a', '#e0662a'] }[season().id] || ['#d9f08a', '#a6d85a'];
     if (!document.hidden) for (let i = 0; i < 4; i++) { const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 60; e.style.cssText = 'position:absolute;left:-10px;top:-10px;width:20px;height:20px;will-change:transform;opacity:0'; x.scale(3, 3); x.translate(10, 10);
       x.beginPath(); x.moveTo(-7, 0); x.quadraticCurveTo(0, -5.5, 7, 0); x.quadraticCurveTo(0, 5.5, -7, 0); x.fillStyle = C[i % 2]; x.fill(); x.strokeStyle = 'rgba(60,40,20,.75)'; x.lineWidth = 1.2; x.stroke(); x.beginPath(); x.moveTo(-6, 0); x.lineTo(6, 0); x.lineWidth = .8; x.stroke();
       const y0 = (.15 + Math.random() * .65) * ch, K = []; for (let j = 0; j <= 32; j++) { const u = j / 32; K.push({ opacity: 1, transform: `translate3d(${(-20 + u * (cw + 40)).toFixed(1)}px,${(y0 + Math.sin(u * 6 + i) * 16 + u * 30).toFixed(1)}px,0) rotate(${(u * 8 + i).toFixed(2)}rad) scale(1,${(.55 + .45 * Math.sin(u * 12 + i)).toFixed(2)})` }); }
-      box.append(e); e.animate(K, { duration: 3200, delay: 700 + i * 1100 + Math.random() * 500 }); }
-    tm = setTimeout(gust, 17000); };
+      box.append(e); e.animate(K, { duration: 3200, delay: i * 900 + Math.random() * 500 }); }
+    next(); };
   o.sky = () => { const w = START.boot || TOP ? 'sun' : wx(), k = w + (w === 'sun' || w === 'heat' ? '' : [season().id, cw, ch].join()); if (k === wkey) return; wkey = k; clearTimeout(tm);
     if (box) { const b = box; box = null; b.style.opacity = 0; setTimeout(() => b.remove(), 1500); } if (w === 'sun' || w === 'heat') return;
     box = document.createElement('div'); box.className = 'wx'; box.dataset.w = w; box.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;transition:opacity 1.4s;opacity:0'; $('hud').before(box); { const b = box; requestAnimationFrame(() => requestAnimationFrame(() => { b.style.opacity = 1; })); }
     if (w === 'rain') { sheet(115.2, 320, 1, 9, 1.05, rain(9, 1.1, .5)); sheet(144, 400, 1.5, 11, .88, rain(15, 1.6, .72)); }
     else if (w === 'snow') { sheet(180, 260, 1, 14, 8.5, flake(1.1, 1.1, .75), 0); sheet(230, 340, 1.5, 16, 7, flake(1.8, 1.8, .92), 0); }
     else if (season().id === 'winter') { sheet(200, 200, 1, 16, 1.9, flake(1, 1.2, .75, 1.5)); sheet(300, 270, 1.5, 24, 1.7, flake(1.5, 1.8, .92, 1.6)); }
-    else gust(); };
+    else next(); };
   return o;
 })();
