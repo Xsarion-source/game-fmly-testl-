@@ -84,9 +84,9 @@ const rideSeen = () => { for (const k in rideBox) rideOld[k] = rideBox[k](); };
 // Кадр только вокруг того, что едет. Поезд: из снимка BK (всё, что за рельсами, один раз на положение камеры) копируются столбики, сверху — вагоны и то, что перед ними. Грузовик: маленький клочок обычным рисованием
 let BK = null, BKkey = '';
 function clipTo(bs, fn) {   // границы столбиков — на целых пикселях, без полутонов по краю; viewRect на это время — их общий прямоугольник
-  const m = dpr * zoom, C = camT(), W = cv.width, H = cv.height, c = (v, M) => Math.max(0, Math.min(M, v)); let q = null; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath();
-  for (const b of bs) { const x0 = c(Math.round(C.x + b[0] * m), W), y0 = c(Math.floor(C.y + b[1] * m), H), x1 = c(Math.round(C.x + b[2] * m), W), y1 = c(Math.ceil(C.y + b[3] * m), H); if (x1 <= x0 || y1 <= y0) continue; ctx.rect(x0, y0, x1 - x0, y1 - y0); q = q ? [Math.min(q[0], x0), Math.min(q[1], y0), Math.max(q[2], x1), Math.max(q[3], y1)] : [x0, y0, x1, y1]; }
-  if (q) { ctx.clip(); const vr = viewRect; viewRect = (p = 0) => ({ x0: (q[0] - C.x) / m - p, x1: (q[2] - C.x) / m + p, y0: (q[1] - C.y) / m - p, y1: (q[3] - C.y) / m + p }); try { fn(q); } finally { viewRect = vr; } } ctx.restore();
+  const m = dpr * zoom, C = camT(), W = cv.width, H = cv.height, c = (v, M) => Math.max(0, Math.min(M, v)); let q = null; const all = []; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath();
+  for (const b of bs) { const x0 = c(Math.round(C.x + b[0] * m), W), y0 = c(Math.floor(C.y + b[1] * m), H), x1 = c(Math.round(C.x + b[2] * m), W), y1 = c(Math.ceil(C.y + b[3] * m), H); if (x1 <= x0 || y1 <= y0) continue; ctx.rect(x0, y0, x1 - x0, y1 - y0); all.push([x0, y0, x1, y1]); q = q ? [Math.min(q[0], x0), Math.min(q[1], y0), Math.max(q[2], x1), Math.max(q[3], y1)] : [x0, y0, x1, y1]; }
+  if (q) { ctx.clip(); const vr = viewRect; viewRect = (p = 0) => ({ x0: (q[0] - C.x) / m - p, x1: (q[2] - C.x) / m + p, y0: (q[1] - C.y) / m - p, y1: (q[3] - C.y) / m + p }); try { fn(q, all); } finally { viewRect = vr; } } ctx.restore();
 }
 function railShot(full, t) {   // снимок полосы вдоль рельсов без поезда; вся полоса, что попала на экран
   const V = viewRect(0), key = [cam.x, cam.y, zoom, cv.width, cv.height, gSeas, P.x, P.y, BKn].join(); if (key === BKkey) return; BKkey = key; BK ??= document.createElement('canvas'); if (BK.width !== cv.width || BK.height !== cv.height) { BK.width = cv.width; BK.height = cv.height; }

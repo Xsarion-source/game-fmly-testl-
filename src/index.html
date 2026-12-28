@@ -2097,7 +2097,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-28.326';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-28.327';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -5136,7 +5136,7 @@ function updateSheep(dt) {
     if (c.wait > 0) { c.wait -= dt; c.moving = false; if ((c.gt = (c.gt || 0) - dt) <= 0) { c.graze = !c.graze; c.gt = 3 + Math.random() * 5; } return; }
     if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v));
       const rk = PEN_PROPS[0], eat = Math.random() < .3;   // иногда — к яслям, поесть сена (встаёт перед решёткой и жуёт)
-      const p = eat ? { x: rk.x0 + .15 + Math.random() * (rk.x1 - rk.x0 - .3), y: rk.y1 + .38 } : penPick('fold', () => ({ x: cl(c.x + (Math.random() - .5) * 2, PEN.x0 + .45, PEN.x1 - .45), y: cl(c.y + (Math.random() - .5) * 1.6, PEN.y0 + .45, PEN.y1 - .45) }), c); c.tx = p.x; c.ty = p.y; c.eat = eat; c.moving = true; c.flip = c.tx < c.x; }
+      const p = eat ? { x: rk.x0 + .15 + Math.random() * (rk.x1 - rk.x0 - .3), y: rk.y1 + .38 } : penPick('fold', () => ({ x: cl(c.x + (Math.random() - .5) * 6, PEN.x0 + .45, PEN.x1 - .45), y: cl(c.y + (Math.random() - .5) * 6, PEN.y0 + .45, PEN.y1 - .45) }), c); c.tx = p.x; c.ty = p.y; c.eat = eat; c.moving = true; c.flip = c.tx < c.x; }
     if (stepToward(c, c.tx, c.ty, .5, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; if (c.eat) { c.wait += 6; c.graze = true; c.gt = c.wait; } }
     c.phase += dt * 8;
   });
@@ -5323,7 +5323,7 @@ function updatePigs(dt) {
     if (S.night) { const p = { x: STY.x + .4 + (i % 2) * .8, y: SPEN.y0 + .6 + Math.floor(i / 2) * .6 }, done = stepToward(c, p.x, p.y, .45, dt); c.moving = !done; c.mud = false; c.phase += dt * 6; return; }   // ночью — у дверей свинарника
     if (c.wait > 0) { c.wait -= dt; c.moving = false; if ((c.gt = (c.gt || 0) - dt) <= 0) { c.graze = !c.graze; c.gt = 3 + Math.random() * 5; } return; }
     if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mud = Math.random() < .3;   // иногда — поваляться в луже
-      const p = mud ? { x: MUD.x + (Math.random() - .5) * 1.4, y: MUD.y + (Math.random() - .5) * .9 } : penPick('sty', () => ({ x: cl(c.x + (Math.random() - .5) * 2.4, SPEN.x0 + .5, SPEN.x1 - .5), y: cl(c.y + (Math.random() - .5) * 2, SPEN.y0 + .6, SPEN.y1 - .5) }), c); c.tx = p.x; c.ty = p.y;
+      const p = mud ? { x: MUD.x + (Math.random() - .5) * 2.4, y: MUD.y + (Math.random() - .5) * 1.5 } : penPick('sty', () => ({ x: cl(c.x + (Math.random() - .5) * 7, SPEN.x0 + .5, SPEN.x1 - .5), y: cl(c.y + (Math.random() - .5) * 4, SPEN.y0 + .6, SPEN.y1 - .5) }), c); c.tx = p.x; c.ty = p.y;
       c.moving = true; c.flip = c.tx < c.x; if (c.mud) c.dirty = 1; c.mud = false; }   // из лужи выходит грязной
     if (stepToward(c, c.tx, c.ty, .45, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; c.mud = Math.hypot((c.x - MUD.x) / MUD.rx, (c.y - MUD.y) / MUD.ry) < .9; }
     c.phase += dt * 9; if (c.dirty) c.dirty = Math.max(0, c.dirty - dt / 90);   // грязь подсыхает и осыпается за полторы минуты
@@ -16684,6 +16684,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-28.327', t: 'Просторные загоны', items: [
+    ['🏡', 'Загоны стали больше', 'Коровам, свиньям, овцам и курам теперь есть где погулять. Коровник и курятник просторнее с самого начала и растут дальше с улучшениями.'],
+    ['🐄', 'Коровы подросли', 'Теперь сразу видно: это взрослые коровы, а не телята. Жуют и оглядываются они гораздо плавнее.'],
+    ['🥛', 'Молоко на виду', 'Место, где забирают молоко, больше не прячется за теплицей.'],
+  ] },
   { v: '2026-12-28.326', t: 'Новые коровы', items: [
     ['🐄', 'Коровы стали как живые', 'Пятнистые, с колокольчиком на ошейнике. Поворачиваются во все стороны, машут хвостом и оглядываются.'],
     ['🌿', 'Щиплют травку', 'Корова наклоняется к траве, жуёт и снова поднимает голову.'],

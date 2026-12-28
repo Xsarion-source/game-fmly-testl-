@@ -17,9 +17,11 @@ const SWAY = (() => {
     // x, y — в крупных клетках
     near: (x, y) => { const k = WK; if (!near || nk !== k) { nk = k; near = new Map(); near.z = L.zones.filter(z => z.n === 'Ферма' || FUTURE.some(F => F.name === z.n && zoneOpen(F))).map(z => { const r = z.fin.map(v => v / MS); if (z.n === 'Ферма') r[3] += 6; return r; }); }   // у фермы — и деревья через дорогу: они в одном кадре с двором
       const q = x + ',' + y; if (!near.has(q)) near.set(q, near.z.some(([a, b, c, d]) => x > a - 2 && x < c + 2 && y > b - 2 && y < d + 2)); return near.get(q); },
-    over: b => { if (!o.cap) return false; const T = camT(), m = dpr * zoom; return W.some(({ r }) => T.x + b[2] * m > r[0] && T.x + b[0] * m < r[0] + r[2] && T.y + b[3] * m > r[1] && T.y + b[1] * m < r[1] + r[3]); },   // задевает ли место окошко
+    // клочок карты (коровы, cowPart) задел окошко: фон дерева обновляется только в этом клочке — тем же порядком, что и в полном кадре
+    part: null, fresh: () => { last = 0; o.draw(); },
     begin: arm => { live = !still && !MAXV && !TOP && !START.boot && LITE.nightK() < 1 && weather() === 'wind' && !fairOn(); o.n = 0; o.arm = arm && live; W = []; if (!live && lay.width > 1) { lay.width = lay.height = 1; pool.length = 0; } },
     tree: (e, a, X, Y) => { const p = iso(X, Y), w = { e, a, p, x: X / MS, y: Y / MS }; if (!live || !o.near(w.x, w.y)) return false;
+      if (o.part && o.cap) { const v = W.find(q => q.x === w.x && q.y === w.y); if (!v) return true; const [X0, Y0, wd, hg] = v.r, q = v.b.getContext('2d'); let hit = false; for (const [a0, b0, a1, b1] of o.part) { const l = Math.max(a0, X0), u = Math.max(b0, Y0), n = Math.min(a1, X0 + wd) - l, k = Math.min(b1, Y0 + hg) - u; if (n <= 0 || k <= 0) continue; hit = true; q.clearRect(l - X0, u - Y0, n, k); q.drawImage(cv, l, u, n, k, l - X0, u - Y0, n, k); } if (hit) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(X0, Y0, wd, hg); ctx.restore(); } return true; }
       const h = a.w * e.naturalHeight / e.naturalWidth, T = camT(), m = dpr * zoom, up = a.w * a.ay, s = up * MAX + 2, c = (v, M) => Math.max(0, Math.min(M, v));
       const x0 = c(Math.floor(T.x + (p.x - a.w * a.ax - s) * m), cv.width), y0 = c(Math.floor(T.y + (p.y - up) * m) - 1, cv.height), x1 = c(Math.ceil(T.x + (p.x + a.w * (1 - a.ax) + s) * m), cv.width), y1 = c(Math.ceil(T.y + (p.y - up + h) * m) + 1, cv.height); if (x1 <= x0 || y1 <= y0) return true;
       o.n++; if (!o.arm || ctx !== MAIN_CTX) { put(w); return true; }

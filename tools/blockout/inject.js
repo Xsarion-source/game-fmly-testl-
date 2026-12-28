@@ -468,25 +468,27 @@ const feeders = (PR, x0, y0) => ['feed', 'water'].filter(k => PR[k] && (!PR[k].i
 // #cows — девять коров из игры в будущем размере, чтобы проверить, хватает ли места (статичные, для примерки)
 const COWS = /cows/.test(location.hash) ? [[.16, .2], [.4, .14], [.13, .5], [.36, .42], [.58, .5], [.16, .8], [.4, .76], [.6, .82], [.9, .52]] : [], COWK = 1.9;
 const cowSegs = (x0, y0, x1, y1) => COWS.map(([u, v], i) => { const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * v; return { z: x + y + .4, r: [x - 1, y - 1, x + 1, y + 1], f: () => { const p = iso(x, y); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(COWK, COWK); ctx.translate(-p.x, -p.y); drawCow({ x, y, flip: i % 2 === 1, moving: false, phase: 0, i, id: i }, 0); ctx.restore(); } }; });
-// загон меньше нарисованного: забор складывается из кусков той же картинки — лишние секции убираются, у полусекций укорочены доски (рез по ровной доске), столбы целые. Готовая склейка хранится, на размер — одна
-function ringCut(PR, k, [W, H], { w, h }) {
-  const src = PR['_' + k], key = k + w + ',' + h; if (w === W && h === H || !src.naturalWidth) return src; PR.cut ??= {}; if (PR.cut[key]) return PR.cut[key];
-  const c = document.createElement('canvas'), g = c.getContext('2d'), iw = c.width = src.naturalWidth, ih = c.height = src.naturalHeight, K = PR.K;
-  const dw = (W - w) / W, dh = (H - h) / H, A = [-(K.R[0] - K.V[0]) * dw, -(K.R[1] - K.V[1]) * dw], B = [-(K.L[0] - K.V[0]) * dh, -(K.L[1] - K.V[1]) * dh], half = dh > 0 && dh < .5;   // A — сдвиг правого края влево, B — переднего края назад
-  const put = (x0, x1, a, b, y0 = 0, y1 = ih) => { x0 = Math.max(0, x0); x1 = Math.min(iw, x1); const dx = A[0] * a + B[0] * b, dy = A[1] * a + B[1] * b; g.save(); g.beginPath(); g.rect(x0 + dx, y0 + dy, x1 - x0, y1 - y0); g.clip(); g.drawImage(src, dx, dy); g.restore(); };
-  // границы кусков — точки картинки 1250×703 (cut_pasture.py): столбы по фасаду 79 · 296 · 517 · 735, вбок 735 · 953 · 1171 и 79 · 296 · 493
-  if (k === 'front') { put(0, dw ? 498 : 716, 0, 1);
-    if (!dh) put(716, iw, 1, 0); else if (half) { const q = B[0] / 2, m = 845; put(1060, iw, 1, 0); put(m, 1060 - q, 1, .5); put(716, m - q, 1, 1); } else { put(973, iw, 1, 0); put(716, 754, 1, 1); } }
-  else if (k === 'left') { put(0, dw ? 498 : iw, 0, 1, 358);   // тень переднего забора
-    if (!dh) put(0, iw, 0, 0, 0, 358); else if (half) { const q = B[0] / 2, m = 200; put(400, iw, 0, 0, 0, 358); put(m, 400 - q, 0, .5, 0, 358); put(0, m - q, 0, 1, 0, 358); } else put(300, iw, 0, 0, 0, 358); }
-  else put(1021, iw, 1, 0, 455);   // правый край у самого угла здания: от куска за зданием остаётся только тень
-  return PR.cut[key] = Object.assign(c, { naturalWidth: iw, naturalHeight: ih, complete: true });   // ведёт себя как картинка (dimg, mipOf)
+// забор загона любого размера складывается из секций той же картинки (нарисовано 3 × 2 секции): столб с доской повторяется, полсекции — доски короче. w, h — секций по фасаду и вбок. Готовая склейка хранится, на размер — одна
+// PR.P — края столбов в картинке: L — правый край левого угла, m — правый край среднего слева, p — левый край третьего по фасаду, c — левый край нижнего угла, q — левый край среднего справа, r — левый край правого угла, e — столб у стены справа [левый, правый]
+function ringCut(PR, k, w, h) {
+  const src = PR['_' + k], key = k + w + ',' + h; if (!src.naturalWidth) return null; PR.cut ??= {}; if (PR.cut[key]) return PR.cut[key];
+  const K = PR.K, P = PR.P, A = [(K.R[0] - K.V[0]) / 3, (K.R[1] - K.V[1]) / 3], B = [(K.L[0] - K.V[0]) / 2, (K.L[1] - K.V[1]) / 2], a = w - 3, b = h - 2, iw = src.naturalWidth, ih = src.naturalHeight, ox = Math.max(0, -Math.round(b * B[0]));
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.ceil(iw + Math.max(0, a * A[0]) + ox); c.height = Math.ceil(ih + Math.max(0, a * A[1] + b * B[1]));
+  const split = own => { const t = document.createElement('canvas'), q = t.getContext('2d'), at = (u, v) => [K.V[0] + u * A[0] + v * B[0], K.V[1] + u * A[1] + v * B[1]], m = .07; t.width = iw; t.height = ih; q.drawImage(src, 0, 0); q.globalCompositeOperation = own ? 'destination-in' : 'destination-out'; q.beginPath(); [[-9, -9], [3 - m, -9], [3 - m, 2 - m], [-9, 2 - m]].forEach((e, i) => q[i ? 'lineTo' : 'moveTo'](...at(...e))); q.fill(); return t; };   // в левом слое лежит и тень переднего забора: она растёт вместе с ним
+  const put = (im, x0, x1, u, v) => { x0 = Math.max(0, x0); x1 = Math.min(iw, x1); if (x1 <= x0) return; const dx = Math.round(ox + A[0] * u + B[0] * v), dy = Math.round(A[1] * u + B[1] * v); g.drawImage(im, x0, 0, x1 - x0, ih, x0 + dx, dy, x1 - x0, ih); };   // u, v — сдвиг в секциях
+  const lens = n => { const o = []; for (; n > .01; n -= 1) o.push(Math.min(1, n)); return o; };
+  const front = im => { put(im, 0, P.c, 0, b); for (let i = 1; i <= a; i++) put(im, P.c - A[0], P.c, i, b);   // фасад слева направо
+    put(im, P.r, iw, a, 0); let t = 0; for (const l of lens(h - 1)) { put(im, P.q, P.q - B[0] * l, a, t + l - 1); t += l; } put(im, P.c, P.q, a, b); };   // правая сторона: от дальнего угла к нам
+  if (k === 'front') front(src);
+  else if (k === 'left') { const own = split(true); put(own, P.m, iw, 0, 0); let t = 1; for (const l of lens(h - 1)) { put(own, P.m + B[0] * l, P.m, 0, t - 1); t += l; } put(own, 0, P.L, 0, b); front(split(false)); }
+  else { const [e0, e1] = P.e, sh = (P.r - e0) / A[0]; put(src, e0 - 60, iw, 0, 0); for (let i = 1; i <= a; i++) { put(src, e0, iw, i - 1 + sh, 0); put(src, e1, iw, i, 0); } }   // у стены: столб на своём месте, дальше — столб на стыке и доски до следующего (в картинке эта секция чуть короче, доски ложатся внахлёст)
+  PR.cut[key] = Object.assign(c, { naturalWidth: c.width, naturalHeight: c.height, complete: true }); c.K = { V: [K.V[0] + ox, K.V[1]], R: [K.V[0] + ox + A[0] * w, K.V[1] + A[1] * w], L: [K.V[0] + ox + B[0] * h, K.V[1] + B[1] * h] }; return c;   // ведёт себя как картинка (dimg, mipOf)
 }
 function ringSegs(it) {   // забор цельной картинкой: левая сторона уходит ЗА угол здания, правый кусок упирается в его угол, передний слой — после животных
   const PR = L.penRing[it.n], [x0, y0, x1, y1] = R(it), b = L.items.find(i => i.g === it.g && i.t === 'b'), zb = b ? R(b)[2] + R(b)[3] : x0 + y0;
   for (const k of ['left', 'right', 'front', 'floor']) if (PR[k] && !PR['_' + k]) { const im = PR['_' + k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PR[k]; }
-  const [, , fx, fy] = it.full || R(it), g = k => () => penCorner(PR, iso(x0, fy), iso(x0, y0), iso(fx, y0), it.full ? ringCut(PR, k, [fx - x0, fy - y0], { w: x1 - x0, h: y1 - y0 }) : PR['_' + k], PR.K);
-  return [{ z: PR.near ? zb + .01 : zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 + .01, r: [x0, y1, x1, y1 + .3], bb: [x0, y0, x1, y1 + .3], f: g('front') }, ...feeders(PR, x0, y0), ...(it.g === 'cow' ? cowSegs(x0, y0, x1, y1) : [])];
+  const g = k => () => { const im = ringCut(PR, k, (x1 - x0) / 3, (y1 - y0) / 3); if (im) penCorner(PR, iso(x0, y1), iso(x0, y0), iso(x1, y0), im, im.K); };
+  return [{ z: PR.near ? zb + .01 : zb - .02, r: [x0, y0, x0 + .3, y1], f: g('left') }, { z: zb + .01, r: [x0, y0, x1, y0 + .3], f: g('right') }, { z: x1 + y1 - .5, r: [x0, y1, x1, y1 + .3], bb: [x0, y0, x1, y1 + .3], f: g('front') }, ...feeders(PR, x0, y0), ...(it.g === 'cow' ? cowSegs(x0, y0, x1, y1) : [])];
 }
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}, fimg = k => { if (!FIMG[k] && L.fields[k]) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); } return FIMG[k]; };
@@ -506,7 +508,7 @@ function drawFlat(it) {
       ctx.save(); if (fx > x1 || fy > y1) { ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.clip(); } ctx.transform(a, b, cc, d, g0.x - (a * T[0] + cc * T[1]), g0.y - (b * T[0] + d * T[1])); dimg(PA.pe, 0, 0); ctx.restore(); if (location.hash.includes('dbg')) { ctx.save(); ctx.strokeStyle = 'blue'; ctx.lineWidth = 2; ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.stroke(); ctx.restore(); }
     }
   }
-  else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) { ringSegs(it); const PR = L.penRing[it.n], [, , fx, fy] = it.full || R(it), small = fx > x1 || fy > y1; if (small) { ctx.save(); ctx.beginPath(); c.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.clip(); } penCorner(PR, iso(x0, fy), c[0], iso(fx, y0), PR._floor, PR.FK); if (small) ctx.restore(); }   // луг пастбища
+  else if (it.t === 'p' && !TOP && L.penRing && L.penRing[it.n]) { ringSegs(it); const PR = L.penRing[it.n]; penCorner(PR, iso(x0, y1), c[0], iso(x1, y0), PR._floor, PR.FK); }   // луг пастбища
   else if (it.t === 'p') { poly(c, 'rgba(210,190,120,.35)'); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke(); }
   else if (it.t === 's' && !TOP && L.padArt && L.padArt[it.n]) { const PA = L.padArt[it.n], s = PA.imgs[seasKey()] ? seasKey() : '', E = PA.el ??= {};
     if (!E[s]) { const im = E[s] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = PA.imgs[s]; warmUp(im); }
