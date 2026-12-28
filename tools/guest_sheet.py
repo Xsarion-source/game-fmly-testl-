@@ -1,6 +1,7 @@
 # Схемы для гостей (задачи guests, guest_turn, guest_hats1, guest_hats2). Из листа мальчика берём позу и размер, голова — болванкой без волос и шляпы.
 # python3 tools/guest_sheet.py            → docs/sprite-guides/guest_places.png (пять одинаковых фигур вполоборота), guest_heads.png (3 ряда голов × 5 сторон, под шляпы)
 # python3 tools/guest_sheet.py turn N     → guest_sheet.png: гость N (1–5) с одобренного docs/sprites/guests.webp на втором месте листа пяти сторон; дальше prompt.py guest_turn
+# python3 tools/guest_sheet.py turn N helpers1 → helpers1_N.png: помощник N с листа docs/sprites/helpers1.webp (или helpers2); дальше prompt.py helper_<имя>_turn
 import sys, numpy as np; from PIL import Image, ImageDraw; from scipy import ndimage as nd
 G='docs/sprite-guides/'; INK=(74,36,22); C1,C2,C3=(226,226,226),(205,205,205),(184,184,184)
 def boxes(im,big=20000):
@@ -36,10 +37,10 @@ def heads():
     for r in range(3):
         for v in range(5): skull(d,320+640*v,360+600*r,1.12,v)
     S.save(G+'guest_heads.png')
-def turn(n):
-    F=Image.open('docs/sprites/guests.webp').convert('RGB'); g=boxes(F,F.width*F.height*.004)
+def turn(n,src='guests'):
+    F=Image.open(f'docs/sprites/{src}.webp').convert('RGB'); g=boxes(F,F.width*F.height*.004)
     if len(g)!=5: sys.exit(f'на листе гостей нашлось фигур: {len(g)}, нужно 5')
     g=g[n-1]; b=B[1]; k=T.height/F.height; k=min(k,(T.height-20)/(g[3]-g[1])); c=F.crop((g[0]-6,g[1]-6,g[2]+6,g[3]+6)); c=c.resize((round(c.width*k),round(c.height*k)),Image.LANCZOS)
-    S=Image.new('RGB',T.size,'white'); S.paste(c,(round((b[0]+b[2])/2-c.width/2),round(b[3]+6*k-c.height))); a=np.asarray(S).copy(); a[a.min(2)>246]=255; Image.fromarray(a).save(G+'guest_sheet.png')
-if sys.argv[1:2]==['turn']: turn(int(sys.argv[2]))
+    S=Image.new('RGB',T.size,'white'); S.paste(c,(round((b[0]+b[2])/2-c.width/2),round(b[3]+6*k-c.height))); a=np.asarray(S).copy(); a[a.min(2)>246]=255; Image.fromarray(a).save(G+('guest_sheet.png' if src=='guests' else f'{src}_{n}.png'))
+if sys.argv[1:2]==['turn']: turn(int(sys.argv[2]),*sys.argv[3:4])
 else: places(); heads()
