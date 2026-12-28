@@ -1,0 +1,18 @@
+// помощник картинкой (Ваня, id 0): ходит, не бегает, собирает взмахом, сеет с мешочком, на пикнике садится, стоит за прилавком; шаг — сколько шагов в секунду против фермера
+require('./_srv.js')(['поле', 'лавка', 'пикник'], async (w, T) => {
+  const wait = async (s, ms = 15000) => { for (let i = 0; i < ms / 50; i++) { if (await T.ev(s)) return true; await T.p.waitForTimeout(50); } return false; }, shot = n => T.p.screenshot({ path: `tests/out/bl/helper_${n}.png` }), fs = require('fs'); fs.mkdirSync('tests/out/bl', { recursive: true });
+  await T.open('lv12'); await T.ev(`closeNight();S.night=false;S.t=40;S.day-=(S.day-1)%84-2;S.helpers.forEach(h=>{h.stations=[]});visitors=[]`); await T.p.waitForTimeout(3500);
+  await T.ev(`{window.SEEN={};const d=manDraw;manDraw=(im,q,n,c,row)=>{const k=Object.keys(MAN.im).find(k=>MAN.im[k]===im);(SEEN[k]??=new Set()).add(n);return d(im,q,n,c,row)};window.VH=helpers[0]}`);
+  const see = `camFree=true;zoom=.75;cam.x=iso(VH.x,VH.y).x;cam.y=iso(VH.x,VH.y).y-40;`; T.ok('помощник без картинки', await T.ev(`helpers.length>0&&VH.look.pic==='vanya'`));
+  if (w === 'поле') {
+    await T.ev(`S.coins=99999;S.sel='wheat';S.inv={};S.plots.forEach((p,i)=>{p.crop='wheat';p.prog=1});Object.assign(S.helpers[0],{stations:['field'],zones:[0],replant:true,seed:'wheat'});P.x=PLOT_SLOTS[0].x-1.5;P.y=PLOT_SLOTS[0].y+1.5;VH.x=HOME.x+.5;VH.y=HOME.y+.5;VH.path=[];${see}`);
+    const st = await T.ev(`JSON.stringify(S.helpers[0])`); await T.ev(`S.helpers[0].stations=[];VH.target=null;VH.work=0;VH.x=PICNIC.x+.5;VH.y=PICNIC.y+.5;VH.path=findPath(PICNIC.x,PICNIC.y,HOME.x,HOME.y);${see}`); await T.p.waitForTimeout(500); const q = `[VH.man.ph,performance.now(),VH.moving]`, a = await T.ev(q); await T.p.waitForTimeout(1000); const l = await T.ev(q), sp = (l[0] - a[0]) / (l[1] - a[1]) * 1000; T.ok('не идёт', l[2]); await T.ev(`S.helpers[0]=${st};VH.path=[]`);
+    T.ok('не собрал или не посеял', await wait(`VH.act==='sow'&&VH.work>0`)); await T.ev(see); await T.p.waitForTimeout(150); await shot('sow'); await T.p.waitForTimeout(2500); await T.ev(see); await T.p.waitForTimeout(150); await shot('field');
+    const s = await T.ev(`Object.keys(SEEN).map(k=>k+':'+SEEN[k].size).join(' ')`); T.ok('семенит: ' + sp.toFixed(2), sp > 1 && sp < 2.4); T.ok('нет посева ' + s, /vanyasow/.test(s)); await T.ev(`S.helpers[0].replant=false;S.plots.forEach((p,i)=>{p.crop='wheat';p.prog=1})`); T.ok('сбор без взмаха', await wait(`VH.act==='take'&&VH.work>0&&!!SEEN.vanyatake&&SEEN.vanyatake.size>2`)); T.ok('бег', !/vanyarun/.test(s)); T.ok('старый рисунок', await T.ev(`VH.man&&helperPic(VH)==='vanya'`)); return s + ' | циклов шага в секунду ' + sp.toFixed(2);
+  }
+  if (w === 'лавка') {
+    await T.ev(`Object.assign(S.helpers[0],{stations:['stall']});VH.x=STATIONS.stall.idle.x+.5;VH.y=STATIONS.stall.idle.y+.5;VH.path=[];P.x=HOME.x+3.5;P.y=HOME.y+1.5;SEEN={};${see}`); await T.p.waitForTimeout(900); await shot('stall'); T.ok('за прилавком не Ваня', await T.ev(`inShop()===VH&&!!SEEN.vanya`));
+    await T.ev(`openHelpers()`); await T.p.waitForTimeout(500); await shot('team'); return 'стоит за прилавком';
+  }
+  await T.ev(`S.day+=(7-S.day%7)%7;S.t=40;S.night=false;S.picnic=S.day;VH.x=PICNIC.x+1.5;VH.y=PICNIC.y+3.5;VH.path=[];VH.think=0;P.x=PICNIC.x+2.5;P.y=PICNIC.y+3.5;${see}`); const ok = await wait(`VH.man&&VH.man.sit===1`, 12000); await T.p.waitForTimeout(250); await T.ev(see); await T.p.waitForTimeout(200); await shot('picnic'); T.ok('не сел: ' + await T.ev(`JSON.stringify([S.day%7,isRest(),picPose(VH),VH.man])`), ok && await T.ev(`!!SEEN.vanyasit&&SEEN.vanyasit.has(13)`)); return 'сидит на пикнике';
+});
