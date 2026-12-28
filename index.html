@@ -98,21 +98,23 @@
   .w-cl { width: 9em; height: 2.6em; border-radius: 2em; background: var(--c, #fff); opacity: .6; } .w-cl::before, .w-cl::after { content: ''; position: absolute; border-radius: 50%; background: inherit; } .w-cl::before { width: 4em; height: 4em; left: 1.6em; top: -1.8em; } .w-cl::after { width: 3em; height: 3em; left: 4.6em; top: -1em; } #sunbox.dark .w-cl { opacity: .3; }
   .w-dft { left: 0; animation: wDft var(--t, 34s) linear infinite var(--d, 0s); } @keyframes wDft { from { transform: translateX(-10em); } to { transform: translateX(42em); } }
   .w-bob { animation: wBob 5s ease-in-out infinite alternate var(--d, 0s); } @keyframes wBob { from { transform: translateX(-.8em); } to { transform: translateX(.8em); } }
-  .w-dr { position: absolute; top: -1.8em; width: .32em; height: 1.7em; border-radius: .2em; background: #eaf6ff; opacity: .6; animation: wRain 1.1s linear infinite var(--d); } @keyframes wRain { from { transform: rotate(12deg); } to { transform: translate(-2.4em, 11.6em) rotate(12deg); } }
+  .w-dr { position: absolute; top: -1.8em; width: .2em; height: 1.3em; border-radius: .2em; background: #eaf6ff; opacity: .28; animation: wRain 1.8s linear infinite var(--d); } @keyframes wRain { from { transform: rotate(12deg); } to { transform: translate(-2.4em, 11.6em) rotate(12deg); } }
   .w-fl { position: absolute; top: -.9em; width: .8em; height: .8em; border-radius: 50%; background: #fff; animation: wSnow var(--t) linear infinite var(--d); } @keyframes wSnow { 25% { transform: translate(.9em, 2.8em); } 50% { transform: translate(-.2em, 5.6em); } 75% { transform: translate(.8em, 8.4em); } 100% { transform: translate(0, 11.2em); } }
-  .w-wv { position: absolute; inset: 0; width: 100%; height: 100%; } .w-wv path { fill: none; stroke: #fff; stroke-width: 3; stroke-opacity: .75; stroke-linecap: round; stroke-dasharray: 46 260; animation: wWv 5s linear infinite var(--d); } @keyframes wWv { from { stroke-dashoffset: 50; } to { stroke-dashoffset: -262; } }
-  .w-lf { position: absolute; left: -2em; width: 1.05em; height: .62em; border-radius: 100% 0; background: var(--lf); animation: wLf 6.4s linear infinite var(--d); } @keyframes wLf { 35% { transform: translate(14em, -1.2em) rotate(260deg); } 65% { transform: translate(26em, 1.3em) rotate(390deg); } 100% { transform: translate(42em, -.4em) rotate(560deg); } }
-  .w-wv.hz path { stroke: #fff6c0; stroke-width: 2.4; stroke-dasharray: none; opacity: 0; animation: wHz 2.4s ease-in infinite var(--d); } @keyframes wHz { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: .95; } 100% { opacity: 0; transform: translateY(-22px); } }
-  .w-g { border-radius: 50%; } .w-g1 { left: -14%; width: 78%; height: 9em; top: 6.4em; background: var(--g1); } .w-g2 { left: 32%; width: 86%; height: 9em; top: 6.7em; background: var(--g2); }
+  .w-wv { position: absolute; inset: 0; width: 100%; height: 100%; } .w-wv path { fill: none; stroke: #fff; stroke-width: 1.7; stroke-opacity: .42; stroke-linecap: round; stroke-dasharray: 46 260; animation: wWv 5s linear infinite var(--d); } @keyframes wWv { from { stroke-dashoffset: 50; } to { stroke-dashoffset: -262; } }
+  .w-lf { position: absolute; left: -2em; width: .85em; height: .5em; border-radius: 100% 0; background: var(--lf); opacity: .7; animation: wLf 6.4s linear infinite var(--d); } @keyframes wLf { 35% { transform: translate(14em, -1.2em) rotate(260deg); } 65% { transform: translate(26em, 1.3em) rotate(390deg); } 100% { transform: translate(42em, -.4em) rotate(560deg); } }
+  .w-wv.pg path { stroke-width: 1.2; stroke-opacity: .5; stroke-dasharray: 20 286; }
+  .w-wv.hz path { stroke: #fff6c0; stroke-width: 2; stroke-dasharray: none; opacity: 0; animation: wHz 4.4s ease-in-out infinite var(--d); } @keyframes wHz { 0% { opacity: 0; transform: translateY(8px); } 45% { opacity: .5; } 100% { opacity: 0; transform: translateY(-16px); } }
+  #wxNt { background: linear-gradient(#131c47, #42529a); opacity: 0; transition: opacity 3s linear; } .w-g { transition: background-color 3s linear; } .w-g::after { transition: opacity 3s; } .w-cl { transition: opacity 3s; } .w-arc { transition: opacity 2s; } #sunbox.dark .w-arc { opacity: 0; }
+  .w-x { width: 100%; height: 100%; } .w-in { animation: wIn 2.5s ease-in-out; } .w-out { opacity: 0; animation: wOut 2.5s ease-in-out; } @keyframes wOut { from { opacity: 1; } } @keyframes wIn { from { opacity: 0; } }
+  .w-g { border-radius: 50%; --sh: linear-gradient(rgba(255,255,255,.34), rgba(255,255,255,0) 1.5em, rgba(20,40,10,.2) 4em); } .w-g1 { left: -14%; width: 78%; height: 9em; top: 6.4em; background: var(--sh); background-color: var(--g1); } .w-g2 { left: 32%; width: 86%; height: 9em; top: 6.7em; background: var(--sh); background-color: var(--g2); }
   /* поля по сезону: весной цветы, летом рядки пшеницы, осенью опавшие листья; холм под датой чистый — точка у числа читалась бы как знак */
   #sunbox .w-g { overflow: hidden; } .w-g::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
   #sunbox[data-se=spring] .w-g1::after { background: radial-gradient(circle at 1em 1.1em, #ff8fb8 .28em, transparent .33em), radial-gradient(circle at 3em 2.1em, #fff .26em, transparent .31em), radial-gradient(circle at 5em 1.4em, #ffd84a .24em, transparent .29em); background-size: 6em 2.7em; }
-  #sunbox[data-se=summer] .w-g1::after { background: repeating-linear-gradient(104deg, rgba(196,134,20,.5) 0 .22em, transparent .22em 1em); } #sunbox[data-se=summer] .w-g2::after { background: repeating-linear-gradient(76deg, rgba(20,90,24,.3) 0 .3em, transparent .3em 1.5em); }
-  #sunbox[data-se=autumn] .w-g1::after { background: radial-gradient(ellipse, #ffd24a .3em, transparent .34em) 0 .6em / 4.7em 2.5em, radial-gradient(ellipse, #8f3414 .28em, transparent .32em) 2.4em 1.2em / 6.3em 2.9em; } #sunbox.dark .w-g::after { opacity: .3; }
-  .w-ic { left: .8em; top: .7em; width: 8.6em; height: 8.6em; filter: drop-shadow(0 .1em .3em rgba(30,50,80,.5)); } .w-ic .top { width: 100%; height: 100%; clip-path: inset(0 0 39% 0); }
-  .w-sway { width: 100%; height: 100%; animation: wSway 3.4s ease-in-out infinite alternate; } @keyframes wSway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } } .w-puff { width: 100%; height: 100%; animation: wPuff 3.6s ease-in-out infinite alternate; } @keyframes wPuff { from { transform: translateX(-.4em); } to { transform: translateX(.5em); } }
-  .w-halo { inset: -.4em; border-radius: 50%; background: radial-gradient(rgba(255,240,130,.95) 35%, rgba(255,225,90,.45) 55%, rgba(255,225,90,0) 70%); animation: wHal 1.5s ease-in-out infinite alternate; } @keyframes wHal { from { transform: scale(.85); } to { transform: scale(1.15); } }
-  .w-box { left: 1em; right: 1em; top: 5em; height: 3.7em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } .w-box .w-dr { opacity: 1; height: 1.5em; width: .46em; top: -1.6em; box-shadow: 0 0 0 .08em #4f8fc4; animation: wDr2 .8s linear infinite var(--d); } @keyframes wDr2 { from { transform: rotate(10deg); } to { transform: translate(-.8em, 5.6em) rotate(10deg); } } .w-box .w-fl { box-shadow: 0 0 0 .08em #8ab4d6; animation-name: wSn2; } @keyframes wSn2 { 50% { transform: translate(.7em, 2.4em); } 100% { transform: translate(0, 4.8em); } }
+  #sunbox[data-se=summer] .w-g1::after { background: repeating-radial-gradient(closest-side, rgba(176,112,10,.2) 0, rgba(176,112,10,0) 4%, rgba(176,112,10,0) 8%, rgba(176,112,10,.2) 12%); } #sunbox[data-se=summer] .w-g2::after { background: repeating-radial-gradient(closest-side, rgba(14,70,20,.18) 0, rgba(14,70,20,0) 5%, rgba(14,70,20,0) 10%, rgba(14,70,20,.18) 15%); }
+  #sunbox[data-se=autumn] .w-g1::after { background: radial-gradient(ellipse, #ffd24a .3em, transparent .34em) 0 .6em / 4.7em 2.5em, radial-gradient(ellipse, #8f3414 .28em, transparent .32em) 2.4em 1.2em / 6.3em 2.9em; } .w-g::after { opacity: var(--dk, 1); } #sunbox[data-se=winter] .w-g { --sh: linear-gradient(rgba(255,255,255,.5), rgba(120,165,205,.08) 1.4em, rgba(90,140,190,.5) 4em); } #sunbox[data-se=winter] .w-lf { width: .38em; height: .38em; border-radius: 50%; opacity: .85; }
+  .w-ic { left: .8em; top: .7em; width: 8.6em; height: 8.6em; filter: drop-shadow(0 .1em .3em rgba(30,50,80,.5)); }
+  .w-sway { width: 100%; height: 100%; animation: wSway 5s ease-in-out infinite alternate; } @keyframes wSway { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } } .w-puff { width: 100%; height: 100%; animation: wPuff 5s ease-in-out infinite alternate; } @keyframes wPuff { from { transform: translateX(-.12em); } to { transform: translateX(.12em); } }
+  .w-halo { inset: -.4em; border-radius: 50%; background: radial-gradient(rgba(255,240,130,.95) 35%, rgba(255,225,90,.45) 55%, rgba(255,225,90,0) 70%); animation: wHal 3.2s ease-in-out infinite alternate; } @keyframes wHal { from { transform: scale(.96); } to { transform: scale(1.06); } }
   #sunbox #phase { left: 9.6em; right: .4em; bottom: .25em; display: flex; align-items: center; justify-content: center; gap: .35em; white-space: nowrap; } #phase b { font-size: 2.8em; font-weight: 900; color: #fff; text-shadow: 0 .06em 0 var(--tx), 0 0 .16em var(--tx), 0 0 .1em var(--tx); } #phase .ss { position: static; width: 2.9em; height: 2.9em; flex: none; } #phase .cd { display: flex; align-items: center; gap: .15em; margin-left: .7em; } #phase .cd .ss { width: 2.2em; height: 2.2em; } #phase .cd b { font-size: 2.2em; }
   .hcard { background: #f0e5cb; border-radius: 12px; padding: 8px 10px; margin-top: 8px; font-size: 14px; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
@@ -971,7 +973,7 @@
   const say = t => { if (dead++) return; document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#7f8e42;color:#fff;font:700 20px sans-serif;text-align:center;padding:24px">' + t + '. Обновите страницу.</div>'); };
   window.BLK_GOT = kb => { got += kb; const e = document.querySelector('.st-tip small'); if (e && !window.BLK) e.textContent = 'Загружаю картинки… ' + Math.round(BLK_P() * 100) + ' %'; if (--left) return; try { BLK_RUN(); window.BLK = 1; } catch (e) { say('Игра не запустилась'); throw e; } rest(); };   // последними приходят или картинки, или сама страница
   const js = (u, n) => { const e = document.createElement('script'); e.src = u; e.onerror = () => n < 3 ? setTimeout(() => js(u, n + 1), 700 * (n + 1)) : BLK_FAIL(); document.head.append(e); }; window.BLK_FAIL = () => { if (!window.BLK) say('Картинки не загрузились'); };
-  const rest = () => { const q = F.map((f, k) => k).filter(k => F[k] && F[k][2].includes(S.toLowerCase())), keep = window.BLK_KEEP = []; let n = 6; const next = () => { if (!q.length) { if (!--n) js('a/icons-4158d66ca1.js', 0); return; } const im = new Image(); im.onload = im.onerror = next; im.src = A[q.shift()]; keep.push(im); }; for (let i = 0; i < 6; i++) next(); };   // остальная карта — пока открыто меню, потом иконки окон
+  const rest = () => { const q = F.map((f, k) => k).filter(k => F[k] && F[k][2].includes(S.toLowerCase())), keep = window.BLK_KEEP = []; let n = 6; const next = () => { if (!q.length) { if (!--n) js('a/icons-8a96aa6798.js', 0); return; } const im = new Image(); im.onload = im.onerror = next; im.src = A[q.shift()]; keep.push(im); }; for (let i = 0; i < 6; i++) next(); };   // остальная карта — пока открыто меню, потом иконки окон
   const get = (k, n) => { const u = 'a/' + F[k][0] + '.webp', ok = v => { A[k] = v; BLK_GOT(F[k][1]); }, bad = () => n < 3 ? setTimeout(() => get(k, n + 1), 700 * (n + 1)) : BLK_FAIL();
     if (web && n !== 1) fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => ok(URL.createObjectURL(b))).catch(bad); else { const im = new Image(); im.onload = () => ok(u); im.onerror = bad; im.src = u; } };
   F.forEach((f, k) => { if (!f) return; A[k] = 'a/' + f[0] + '.webp'; if (f[2].includes(S)) { left++; all += f[1]; } }); js('a/core-d1a5ab506f.js', 0); F.forEach((f, k) => { if (f && f[2].includes(S)) get(k, 0); }); }</script>
@@ -1042,7 +1044,7 @@ if (!location.hash.startsWith('#play')) {
       <div class="hudrow">
         <div id="lvlbox"><button class="round" id="profileBtn" title="Фермер и уровень фермы">🧑‍🌾</button><span id="lvlnum">1</span><div id="lvlbar"><i></i></div></div>
         <div id="sunbox" title="Время суток">
-          <div class="w-l" id="wxBack"></div><svg class="w w-arc" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M4 58Q100 -30 196 58"/></svg><div id="sunIcon"></div><div class="w-l" id="wxFx"></div><div class="w-g w-g1"></div><div class="w-g w-g2"></div><div class="w-ic" id="wxIc"></div><div id="phase"></div>
+          <div class="w-l" id="wxNt"></div><div class="w-l" id="wxBack"></div><svg class="w w-arc" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M4 58Q100 -30 196 58"/></svg><div id="sunIcon"></div><div class="w-l" id="wxFx"></div><div class="w-g w-g1"></div><div class="w-g w-g2"></div><div class="w-ic" id="wxIc"></div><div id="phase"></div>
         </div>
         <div class="hr"><span class="pill" id="coins">💰 0</span><button class="round" id="menuBtn" title="Меню">☰</button></div>
       </div>
@@ -2109,7 +2111,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-28.331';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-28.332';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -10794,10 +10796,10 @@ ICON_DRAW['🍚📦'] = K => {   // бункер мельницы: воронк�
   };
   for (const [k, f] of Object.entries(UI)) ICON_DRAW['🔸' + k] = f;
 }
-const UI_PIC = {"@beds":["🔸land"],"@tree":["🔸orchard","🌳"],"@b_coop":["🔸coop"],"@nest":["🔸nests"],"@rooster":["🔸rooster","🐓"],"@yard":["🔸yard"],"@b_barn":["🔸barn"],"@milker":["🔸milker"],"@clover":["🔸clover","🍀"],"@tank":["🔸tank"],"@b_butcher":["🔸butcher"],"@b_feedmill":["🔸feedmill","🏭"],"@cow_grass":["🔸pasture"],"@blossom":["🔸grove"],"@b_store":["🔸store","🏬"],"@b_greenhouse":["🔸greenhouse","🏡"],"@axe":["🔸clear","🪓"],"@b_mill":["🔸mill","🌬️"],"@kettle":["🔸dairy"],"@b_house":["🔸house","🏠"],"@bin":["🔸millBin"],"@vats":["🔸dairyBin"],"@b_dhouse":["🔸dhouse","🏦"],"@churn":["🔸churn"],"@press":["🔸oilpress"],"@stones":["🔸stones"],"@trays":["🔸trays"],"@b_floral":["🔸floral"],"@gift":["🔸giftwrap","🎁"],"@b_hive":["🔸hive","🐝"],"@scarecrow":["🔸far"],"@b_tractor":["🔸east","🚜"],"@b_weave":["🔸weave"],"@fridge":["🔸fridge","🧊"],"@dome":["🔸resto","🍽️"],"@b_kitchen":["🔸kitchen"],"@b_sty":["🔸sty"],"@b_station":["🔸station","🚉"],"@b_winery":["🔸winery"],"@rod":["🔸tackle","🎣"],"@pig_truffle":["🔸truffle"],"@b_fold":["🔸fold"],"@b_press":["🔸press"],"@b_bakery":["🔸bakery","🏤"],"@tulips":["🔸cozy"],"@horn":["🔸ads","📣"],"@fert":["🔸fert"],"@crate":["🔸slots"],"@b_stall":["🔸stall2","🏪"],"@b_season":["🔸seasonstand"],"@sign":["🔸sign","🪧"],"@helper":["🔸helper","👷"],"@breadbasket":["🔸fairbake"],"@fairstall":["🔸fairstall"],"@bench":["🔸bench","🪑"],"@harvest":["🧺"],"@sow":["🌱"],"@team":["👥"],"@up":["⬆️"],"@notebook":["📒"],"@calendar":["📅"],"@coin":["💰"],"@cup":["🏆"],"@battery":["🔋"],"@film":["🎞"],"@loupe":["🔎"],"@help":["📖"],"@save":["💾"],"@gear":["🛠","⚙️"],"@restart":["🔄"],"@lock":["🔒"],"@star":["⭐"],"@tent":["🎪"],"@sun":["☀️"],"@moon":["🌙"],"@rain":["🌧️"],"@snow":["❄️"],"@mail":["✉️"],"@hen":["🐔"],"@cow":["🐄"],"@pig":["🐖"],"@sheep":["🐑"],"@truck":["🚚"],"@menu":["☰"],"@wind":["💨"],"@heat":["🔆"],"@snowman":["⛄"],"@sunny":["🔸sunny"],"@moonstar":["🔸moonstar"],"@works":["🔸works"],"@b_cheese":["🔸cheesery"],"@news":["🔸news"],"@door":["🔸door"],"@purse":["🔸purse"]};   // картинка → какими значками она бывает в игре
+const UI_PIC = {"@beds":["🔸land"],"@tree":["🔸orchard","🌳"],"@b_coop":["🔸coop"],"@nest":["🔸nests"],"@rooster":["🔸rooster","🐓"],"@yard":["🔸yard"],"@b_barn":["🔸barn"],"@milker":["🔸milker"],"@clover":["🔸clover","🍀"],"@tank":["🔸tank"],"@b_butcher":["🔸butcher"],"@b_feedmill":["🔸feedmill","🏭"],"@cow_grass":["🔸pasture"],"@blossom":["🔸grove"],"@b_store":["🔸store","🏬"],"@b_greenhouse":["🔸greenhouse","🏡"],"@axe":["🔸clear","🪓"],"@b_mill":["🔸mill","🌬️"],"@kettle":["🔸dairy"],"@b_house":["🔸house","🏠"],"@bin":["🔸millBin"],"@vats":["🔸dairyBin"],"@b_dhouse":["🔸dhouse","🏦"],"@churn":["🔸churn"],"@press":["🔸oilpress"],"@stones":["🔸stones"],"@trays":["🔸trays"],"@b_floral":["🔸floral"],"@gift":["🔸giftwrap","🎁"],"@b_hive":["🔸hive","🐝"],"@scarecrow":["🔸far"],"@b_tractor":["🔸east","🚜"],"@b_weave":["🔸weave"],"@fridge":["🔸fridge","🧊"],"@dome":["🔸resto","🍽️"],"@b_kitchen":["🔸kitchen"],"@b_sty":["🔸sty"],"@b_station":["🔸station","🚉"],"@b_winery":["🔸winery"],"@rod":["🔸tackle","🎣"],"@pig_truffle":["🔸truffle"],"@b_fold":["🔸fold"],"@b_press":["🔸press"],"@b_bakery":["🔸bakery","🏤"],"@tulips":["🔸cozy"],"@horn":["🔸ads","📣"],"@fert":["🔸fert"],"@crate":["🔸slots"],"@b_stall":["🔸stall2","🏪"],"@b_season":["🔸seasonstand"],"@sign":["🔸sign","🪧"],"@helper":["🔸helper","👷"],"@breadbasket":["🔸fairbake"],"@fairstall":["🔸fairstall"],"@bench":["🔸bench","🪑"],"@harvest":["🧺"],"@sow":["🌱"],"@team":["👥"],"@up":["⬆️"],"@notebook":["📒"],"@calendar":["📅"],"@coin":["💰"],"@cup":["🏆"],"@battery":["🔋"],"@film":["🎞"],"@loupe":["🔎"],"@help":["📖"],"@save":["💾"],"@gear":["🛠","⚙️"],"@restart":["🔄"],"@lock":["🔒"],"@star":["⭐"],"@tent":["🎪"],"@sun":["☀️"],"@moon":["🌙"],"@rain":["🌧️"],"@snow":["❄️"],"@mail":["✉️"],"@hen":["🐔"],"@cow":["🐄"],"@pig":["🐖"],"@sheep":["🐑"],"@truck":["🚚"],"@menu":["☰"],"@wind":["💨"],"@heat":["🔆"],"@snowman":["⛄"],"@windsnow":["🔸windsnow"],"@moonstar":["🔸moonstar"],"@works":["🔸works"],"@b_cheese":["🔸cheesery"],"@news":["🔸news"],"@door":["🔸door"],"@purse":["🔸purse"]};   // картинка → какими значками она бывает в игре
 const icText = e => K => { K.c.font = '50px system-ui, sans-serif'; K.c.textAlign = 'center'; K.c.textBaseline = 'middle'; K.c.fillStyle = '#5a3a24'; K.c.fillText(e, 32, 34); };
 for (const k in UPGRADES) { const u = UPGRADES[k]; ICON_DRAW['🔸' + k] = ICON_DRAW[u.ico]; u.ico = '🔸' + k; }
-for (const [k, e] of [['news', '✨'], ['door', '🏠'], ['purse', '💰'], ['works', '🏭'], ['cheesery', '🏦'], ['sunny', '☀️'], ['moonstar', '🌙']]) ICON_DRAW['🔸' + k] = ICON_DRAW[e];
+for (const [k, e] of [['news', '✨'], ['door', '🏠'], ['purse', '💰'], ['works', '🏭'], ['cheesery', '🏦'], ['windsnow', '💨'], ['moonstar', '🌙']]) ICON_DRAW['🔸' + k] = ICON_DRAW[e];
 for (const e of Object.values(UI_PIC).flat()) ICON_DRAW[e] ??= icText(e);
 // у каждого цеха своя картинка — в полоске цехов, во вкладках, в заголовке окна и в работах помощников
 const wIco = k => k === 'dairy' ? (S.up.dhouse ? '🔸dhouse' : '🔸cheesery') : '🔸' + k;
@@ -14689,36 +14691,50 @@ function fitPhase() {   // дата не помещается (узкий тел
 }
 // ——— окошко погоды на доске ———
 const WXS = {   // сезон: значок, цвета холмов, обводка букв, что летит по ветру, небо днём (верх, низ)
-  spring: ['🌸', '#bfe889', '#93d468', '#3d6b24', '#f7a6c4', '#a3dcf3', '#fff0f4'], summer: ['🌻', '#f3cd4c', '#4aa53c', '#1f5418', '#7cc23f', '#3faaf0', '#cdeeff'],
-  autumn: ['🍂', '#e58f3c', '#bd5f2c', '#5f2a10', '#e8702a', '#86c3e2', '#fbe9cf'], winter: ['⛄', '#f4f9ff', '#d9e8f5', '#3b5f86', '#ffffff', '#8ecbee', '#eaf6fd'],
+  spring: ['🌸', '#bfe889', '#93d468', '#3d6b24', '#f7a6c4', '#a3dcf3', '#fff0f4'], summer: ['🌻', '#ecc95c', '#5cab48', '#1f5418', '#7cc23f', '#3faaf0', '#cdeeff'],
+  autumn: ['🍂', '#e58f3c', '#bd5f2c', '#5f2a10', '#e8702a', '#86c3e2', '#fbe9cf'], winter: ['⛄', '#ffffff', '#e6f1fb', '#2a4c75', '#ffffff', '#5fa9dc', '#a9d3ee'],
 };
-const WX_SUN = '🔸sunny', WX_MOON = '🔸moonstar';   // часы на небе
-const WX_SKY = [[0, '#ff9f8a', '#ffe0b4'], [.09, '#f7c9b0', '#fff0d2'], [.2], [.68], [.8, '#f5b98a', '#ffe6b6'], [.9, '#ee7f5c', '#ffd08c'], [1, '#7d5f9e', '#f59e74']];
-function wxSkyAt(x, w, night, se = season().id) {
-  let a = '#131c47', b = '#42529a';
-  if (!night) { const i = Math.max(1, WX_SKY.findIndex(q => x <= q[0])), [p, q] = [WX_SKY[i - 1], WX_SKY[i]].map(v => v[1] ? v : [v[0], WXS[se][5], WXS[se][6]]), k = (x - p[0]) / (q[0] - p[0]); a = hexMix(p[1], q[1], k); b = hexMix(p[2], q[2], k);
-    if (w === 'heat') { a = hexMix(a, '#ffb53f', .92); b = hexMix(b, '#fff2ad', .92); } if (w === 'rain') { a = hexMix(a, '#5f7689', .6); b = hexMix(b, '#a9bdc9', .6); } if (w === 'snow') { a = hexMix(a, '#9db9cf', .6); b = hexMix(b, '#e3edf4', .6); } }
+const WX_SUN = '<svg viewBox="0 0 40 40"><g stroke-linecap="round" fill="none"><path d="M32.4 20L35.8 20M28.77 28.77L31.17 31.17M20 32.4L20 35.8M11.23 28.77L8.828 31.17M7.6 20L4.2 20M11.23 11.23L8.828 8.828M20 7.6L20 4.2M28.77 11.23L31.17 8.828" stroke="#a8610f" stroke-width="6"/><path d="M32.4 20L35.8 20M28.77 28.77L31.17 31.17M20 32.4L20 35.8M11.23 28.77L8.828 31.17M7.6 20L4.2 20M11.23 11.23L8.828 8.828M20 7.6L20 4.2M28.77 11.23L31.17 8.828" stroke="#ffd23c" stroke-width="3.2"/></g><circle cx="20" cy="20" r="8.6" fill="#ffc62e" stroke="#a8610f" stroke-width="1.6"/><path d="M14.6 18.4A6 6 0 0 1 19 14.4" stroke="#fff3b8" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';   // часы на небе: простое солнце без лица, лицо — только у крупного значка
+const WX_MOON = '🔸moonstar', WX_WSNOW = '🔸windsnow';
+const WX_SKY = [[0, '#ff9f8a', '#ffe0b4'], [.09, '#f7c9b0', '#fff0d2'], [.2], [.68], [.8, '#f5b98a', '#ffe6b6'], [.88, '#ee7f5c', '#ffd08c'], [.94, '#8a5f9c', '#f59e74'], [1, '#40407f', '#a8698c']];
+function wxSkyAt(x, w, se = season().id) {   // дневное небо; ночь — отдельный слой #wxNt, он проступает постепенно
+  const i = Math.max(1, WX_SKY.findIndex(q => x <= q[0])), [p, q] = [WX_SKY[i - 1], WX_SKY[i]].map(v => v[1] ? v : [v[0], WXS[se][5], WXS[se][6]]), k = (x - p[0]) / (q[0] - p[0]); let a = hexMix(p[1], q[1], k), b = hexMix(p[2], q[2], k);
+    if (w === 'heat') { a = hexMix(a, '#ffb53f', .92); b = hexMix(b, '#fff2ad', .92); } if (w === 'rain') { a = hexMix(a, '#5f7689', .6); b = hexMix(b, '#a9bdc9', .6); } if (w === 'snow') { a = hexMix(a, '#7f9fbb', .6); b = hexMix(b, '#a9c2d6', .6); }
   return `linear-gradient(${a}, ${b})`;
 }
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const WX_CL = { sun: '<div class="w-cl w-dft" style="top:2.6em;--t:46s;--d:-14s"></div>', wind: '<div class="w-cl w-dft" style="top:2.2em;--t:17s;--d:-6s"></div><div class="w-cl w-dft" style="top:3.4em;--t:14s;--d:-12s"></div>' };   // облака позади солнца: ясный день не должен начинаться с туч
 const WX_FX = {   // всё, что движется, — только сдвигом и прозрачностью: телефон не перерисовывает
-  sun: () => '<div class="w-cl w-dft" style="top:2em;--t:38s;--d:-12s"></div>',
-  wind: () => `<div class="w-cl w-dft" style="top:2.2em;--t:17s;--d:-6s"></div><div class="w-cl w-dft" style="top:3.4em;--t:14s;--d:-12s"></div><svg class="w w-wv" viewBox="0 0 320 100" preserveAspectRatio="none">${[[20, 0], [46, -2.6]].map(([y, d]) => `<path pathLength="300" style="--d:${d}s" d="M-10 ${y}C60 ${y - 14} 110 ${y + 14} 170 ${y}S280 ${y - 12} 335 ${y}"/>`).join('')}</svg>${many(4, i => `<i class="w-lf" style="top:${1.6 + i * 37 % 40 / 10}em;--d:${-i * 1.6}s"></i>`)}`,
-  rain: () => `<div class="w-cl w-bob" style="--c:#8496a6;top:1.5em;left:9em"></div><div class="w-cl w-bob" style="--c:#73869a;top:1em;left:21em;--d:-2s"></div>${many(6, i => `<i class="w-dr" style="left:${i * 11 + 43}%;--d:${-(i * 37 % 100) / 90}s"></i>`)}`,
-  heat: () => `<svg class="w w-wv hz" viewBox="0 0 320 100" preserveAspectRatio="none">${many(4, i => `<path style="--d:${-i * .6}s" d="M${100 + i * 54} 60q8 -9 16 0t16 0t16 0"/>`)}</svg>`,
+  sun: () => '',
+  wind: se => { const z = se === 'winter';   // зимой пурга: полоски короче и тоньше, вместо листьев мелкие снежинки
+    return `<svg class="w w-wv${z ? ' pg' : ''}" viewBox="0 0 320 100" preserveAspectRatio="none">${(z ? [[14, 0], [30, -1.7], [45, -3.1], [58, -.9]] : [[20, 0], [46, -2.6]]).map(([y, d]) => `<path pathLength="300" style="--d:${d}s" d="M-10 ${y}C60 ${y - 14} 110 ${y + 14} 170 ${y}S280 ${y - 12} 335 ${y}"/>`).join('')}</svg>${many(z ? 7 : 4, i => `<i class="w-lf" style="top:${1.2 + i * 37 % 45 / 10}em;--d:${-i * (z ? .9 : 1.6)}s"></i>`)}`; },
+  rain: () => `<div class="w-cl w-bob" style="--c:#8496a6;top:1.5em;left:9em"></div><div class="w-cl w-bob" style="--c:#73869a;top:1em;left:21em;--d:-2s"></div>${many(6, i => `<i class="w-dr" style="left:${i * 11 + 43}%;--d:${-(i * 37 % 100) / 55}s"></i>`)}`,
+  heat: () => `<svg class="w w-wv hz" viewBox="0 0 320 100" preserveAspectRatio="none">${many(5, i => `<path style="--d:${-i * 1.7 % 4.4}s" d="M${122 + i * 40} 66q-6 -6 0 -12t0 -12t0 -12"/>`)}</svg>`,
   snow: () => `<div class="w-cl w-bob" style="--c:#dfe8f0;top:1.3em;left:10em"></div><div class="w-cl w-bob" style="--c:#cfdbe6;top:1em;left:21em;--d:-2s"></div>${many(8, i => `<i class="w-fl" style="left:${i * 8.2 + 38}%;--t:${3.4 + i % 4 * .7}s;--d:${-(i * 53 % 40) / 10}s"></i>`)}`,
 };
-const wxIcon = (w, night) => night && (w === 'sun' || w === 'heat') ? '<div class="w-sway">🌙</div>' : { sun: '<div class="w-sway">☀️</div>', heat: '<div class="w-halo"></div><div class="w-sway">🔆</div>', wind: '<div class="w-puff">💨</div>',
-  rain: `<div class="w-box">${many(5, i => `<i class="w-dr" style="left:${10 + i * 20}%;--d:${-(i * 37 % 80) / 100}s"></i>`)}</div><div class="top">🌧️</div>`, snow: `<div class="w-box">${many(5, i => `<i class="w-fl" style="left:${6 + i * 19}%;--t:2.4s;--d:${-(i * 53 % 24) / 10}s"></i>`)}</div><div class="top">❄️</div>` }[w];
-let wxSig = '';
-function wxBuild() {   // перестраивается, только когда сменились погода, день или ночь: иначе анимация дёргалась бы
-  const w = weather(), n = !!S.night, c = cal(), se = season().id, sig = [w, n, S.day, timeScale].join(); if (sig === wxSig) return; wxSig = sig;
-  const box = $('sunbox'), [e, g1, g2, tx, lf] = WXS[se], ico = `<span class="ss">${e}</span>`, left = SEASON_LEN - c.sday + 1, st = box.style;
-  box.classList.toggle('dark', n); box.dataset.se = se; st.setProperty('--g1', n ? hexMix(g1, '#1b2a5a', .6) : g1); st.setProperty('--g2', n ? hexMix(g2, '#1b2a5a', .6) : g2); st.setProperty('--tx', tx); st.setProperty('--lf', lf);
-  $('wxBack').innerHTML = n && w !== 'rain' && w !== 'snow' ? `<div class="w-l w-st">${[[38, 14], [47, 42], [58, 20], [66, 46], [73, 12], [84, 40], [93, 18]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${-i * .6}s"></i>`).join('')}</div>` : '';
-  $('wxFx').innerHTML = WX_FX[w](); $('wxIc').innerHTML = wxIcon(w, n);
-  $('sunIcon').innerHTML = !n ? `<div>${WX_SUN}</div>` : w === 'sun' || w === 'heat' ? '' : `<div>${WX_MOON}</div>`; box.querySelector('.w-arc').style.display = n ? 'none' : '';
+const wxIcon = (w, night, se) => night && (w === 'sun' || w === 'heat') ? '<div class="w-sway">🌙</div>' : { sun: '<div class="w-sway">☀️</div>', heat: '<div class="w-halo"></div><div class="w-sway">🔆</div>', wind: `<div class="w-puff">${se === 'winter' ? WX_WSNOW : '💨'}</div>`,
+  rain: '<div class="w-puff">🌧️</div>', snow: '<div class="w-puff">❄️</div>' }[w];   // тучи — картинкой целиком: настоящий дождь и снег идут на карте
+function wxSwap(el, html) {   // прежний значок тает, новый проступает
+  if (el._h === html) return; const old = [...el.children].filter(x => !x.classList.contains('w-out')), first = el._h === undefined; el._h = html;
+  old.forEach(x => { x.classList.remove('w-in'); x.classList.add('w-out'); setTimeout(() => x.remove(), 2600); });
+  if (html) { el.insertAdjacentHTML('beforeend', html); if (!first) el.lastElementChild.classList.add('w-in'); }
+}
+function wxBuild() {   // перестраивается, только когда сменились погода или день: иначе анимация дёргалась бы
+  const box = $('sunbox'), w = weather(), n = !!S.night, c = cal(), se = season().id, sig = [w, n, S.day, timeScale].join(); if (sig === box._s) return; box._s = sig;
+  const [e, , , tx, lf] = WXS[se], ico = `<span class="ss">${e}</span>`, left = SEASON_LEN - c.sday + 1, st = box.style, fx = w + se;
+  box.classList.toggle('dark', n); box.dataset.se = se; st.setProperty('--tx', tx); st.setProperty('--lf', lf);
+  if (fx !== box._f) { box._f = fx;   // облака и листья ночью плывут дальше, а не начинают заново
+    $('wxNt').innerHTML = w !== 'rain' && w !== 'snow' ? `<div class="w-l w-st">${[[38, 14], [47, 42], [58, 20], [66, 46], [73, 12], [84, 40], [93, 18]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${-i * .6}s"></i>`).join('')}</div>` : '';
+    $('wxBack').innerHTML = WX_CL[w] || ''; $('wxFx').innerHTML = WX_FX[w](se); }
+  wxSwap($('wxIc'), `<div class="w-x">${wxIcon(w, n, se)}</div>`);
+  wxSwap($('sunIcon'), !n ? `<div>${WX_SUN}</div>` : w === 'sun' || w === 'heat' ? '' : `<div>${WX_MOON}</div>`);
   $('phase').innerHTML = `<b>${WD[c.dow]}</b>${ico}<b>${c.sday}</b>${se === 'autumn' && left <= 10 ? `<span class="cd"><span class="ss">⛄</span><b>${left}</b></span>` : ''}${timeScale > 1 ? `<b>×${timeScale}</b>` : ''}`; fitPhase();
+}
+function wxTick(frac) {   // солнце по дуге, небо и сумерки: темнеет с 80% дня, остальное дотекает за 3 секунды после конца дня
+  wxBuild(); const box = $('sunbox'), st = box.style, [, g1, g2] = WXS[season().id], k = Math.max(0, (frac - .8) / .2), d = S.night ? 1 : k * k * (3 - 2 * k) * .55;
+  st.background = wxSkyAt(frac, weather()); $('wxNt').style.opacity = d; st.setProperty('--g1', hexMix(g1, '#1b2a5a', .6 * d)); st.setProperty('--g2', hexMix(g2, '#1b2a5a', .6 * d)); st.setProperty('--dk', 1 - .7 * d);
+  const m = $('sunIcon').querySelector('div:not(.w-out)'), x = S.night ? .5 : frac;
+  if (m) { m.style.left = 2 + 96 * x + '%'; m.style.top = (58 - 176 * x * (1 - x)) / .6 + '%'; }
 }
 const fmtN = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');   // 12 345 — узкий пробел
 const fmtCoins = n => n < 1e4 ? String(n) : n < 1e5 ? fmtN(n) : n < 1e6 ? (Math.floor(n / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + 'K' : (Math.floor(n / 1e4) / 100).toFixed(2).replace('.', ',') + 'M';
@@ -15026,11 +15042,9 @@ function renderHud() {
   const step = Math.round(frac * 60);   // обновляем плавно, но без мельтешения
   const sig = (S.night ? 'n' : S.started ? 'd' : 'r') + step;
   if (sig === hudSig) return; hudSig = sig;
-  wxBuild();
-  const box = $('sunbox'), label = S.night ? 'Ночь' : !S.started ? 'Рассвет' : PHASES.find(p => frac < p[0])?.[1] || 'Закат', x = S.night ? .5 : frac, m = $('sunIcon').firstElementChild;
-  box.style.background = wxSkyAt(frac, weather(), S.night);
+  wxTick(frac);
+  const box = $('sunbox'), label = S.night ? 'Ночь' : !S.started ? 'Рассвет' : PHASES.find(p => frac < p[0])?.[1] || 'Закат';
   box.title = `${dayName()} · ${WEEKDAYS[cal().dow]} · ${label} · ${wxOf().name}` + (timeScale > 1 ? ` ⏩${timeScale}` : '');
-  if (m) { m.style.left = 2 + 96 * x + '%'; m.style.top = (58 - 176 * x * (1 - x)) / .6 + '%'; }
 }
 
 function renderUI() {
@@ -16744,6 +16758,12 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-28.332', t: 'Спокойное небо', items: [
+    ['🌙', 'Плавные сумерки', 'В окошке погоды вечер наступает постепенно: закат, сиреневое небо, первые звёзды — и только потом ночь.'],
+    ['💨', 'Мягкие ветер и дождь', 'Листья, капли и полоски ветра стали тоньше и тише и больше не отвлекают от фермы.'],
+    ['❄️', 'Зимняя пурга', 'У зимнего ветра свой значок со снежинками, а по небу летит мелкий снег.'],
+    ['⛰️', 'Холмы и солнышко', 'Холмы стали объёмными, снег хорошо виден на фоне неба, а солнце в ясный день больше не прячется за облако.'],
+  ] },
   { v: '2026-12-28.331', t: 'Ферма растёт вместе с вами', items: [
     ['🛤️', 'Дорожки появляются постепенно', 'В начале на ферме только самые нужные тропинки. С новыми уровнями дорожек становится больше, а главная аллея — шире.'],
     ['🌳', 'Больше деревьев', 'Вокруг фермы и на берегу подросли новые дубы, берёзы и клёны. Лес на ещё не открытых участках стал гуще и уходит, когда участок становится вашим.'],
