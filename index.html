@@ -778,6 +778,7 @@
   .up { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
   .up .ico { font-size: 28px; width: 48px; text-align: center; flex: none; } .up .ico img.ic { width: 48px; height: 48px; margin: -4px 0; vertical-align: middle; }
   .m-tile .mt-e img.ic { width: 42px; height: 42px; } .ms-e img.ic { width: 32px; height: 32px; vertical-align: middle; } .ms-row .ms-e { width: 34px; }
+  #prodPop .pe img.ic { width: 50px; height: 50px; margin: -5px 0 -2px; } #bakeBtn span img.ic { width: 34px; height: 34px; margin: -3px 0; } .ptabs button img.ic { width: 34px; height: 34px; } #sheet h2 img.ic { width: 1.5em; height: 1.5em; margin: -.25em 0; vertical-align: middle; }
   #menuBtn img.ic { width: 28px; height: 28px; } #truckBtn img.ic { width: 42px; height: 42px; }
   .up .txt { flex: 1; font-size: 14px; }
   .up .txt b { display: block; font-size: 15px; }
@@ -920,7 +921,7 @@
   const say = t => { if (dead++) return; document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#7f8e42;color:#fff;font:700 20px sans-serif;text-align:center;padding:24px">' + t + '. Обновите страницу.</div>'); };
   window.BLK_GOT = kb => { got += kb; const e = document.querySelector('.st-tip small'); if (e && !window.BLK) e.textContent = 'Загружаю картинки… ' + Math.round(BLK_P() * 100) + ' %'; if (--left) return; try { BLK_RUN(); window.BLK = 1; } catch (e) { say('Игра не запустилась'); throw e; } rest(); };   // последними приходят или картинки, или сама страница
   const js = (u, n) => { const e = document.createElement('script'); e.src = u; e.onerror = () => n < 3 ? setTimeout(() => js(u, n + 1), 700 * (n + 1)) : BLK_FAIL(); document.head.append(e); }; window.BLK_FAIL = () => { if (!window.BLK) say('Картинки не загрузились'); };
-  const rest = () => { const q = F.map((f, k) => k).filter(k => F[k] && F[k][2].includes(S.toLowerCase())), keep = window.BLK_KEEP = []; let n = 6; const next = () => { if (!q.length) { if (!--n) js('a/icons-9ce4b18348.js', 0); return; } const im = new Image(); im.onload = im.onerror = next; im.src = A[q.shift()]; keep.push(im); }; for (let i = 0; i < 6; i++) next(); };   // остальная карта — пока открыто меню, потом иконки окон
+  const rest = () => { const q = F.map((f, k) => k).filter(k => F[k] && F[k][2].includes(S.toLowerCase())), keep = window.BLK_KEEP = []; let n = 6; const next = () => { if (!q.length) { if (!--n) js('a/icons-6edbee5d0f.js', 0); return; } const im = new Image(); im.onload = im.onerror = next; im.src = A[q.shift()]; keep.push(im); }; for (let i = 0; i < 6; i++) next(); };   // остальная карта — пока открыто меню, потом иконки окон
   const get = (k, n) => { const u = 'a/' + F[k][0] + '.webp', ok = v => { A[k] = v; BLK_GOT(F[k][1]); }, bad = () => n < 3 ? setTimeout(() => get(k, n + 1), 700 * (n + 1)) : BLK_FAIL();
     if (web && n !== 1) fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => ok(URL.createObjectURL(b))).catch(bad); else { const im = new Image(); im.onload = () => ok(u); im.onerror = bad; im.src = u; } };
   F.forEach((f, k) => { if (!f) return; A[k] = 'a/' + f[0] + '.webp'; if (f[2].includes(S)) { left++; all += f[1]; } }); js('a/core-faee934245.js', 0); F.forEach((f, k) => { if (f && f[2].includes(S)) get(k, 0); }); }</script>
@@ -1014,7 +1015,7 @@ if (!location.hash.startsWith('#play')) {
         <button class="act" id="plantAll"><span>🌱</span>Засеять</button>
         <button class="act" id="nightBtn" style="display:none"><span>⬆️</span>Улучшить</button>
         <button class="act" id="stallBtn" onclick="openStall()"><span>🏪</span>Лавка</button>
-        <button class="act" id="bakeBtn" style="display:none" onclick="toggleProdPop()"><span class="chev">▲</span><span>🏭</span>Цеха</button>
+        <button class="act" id="bakeBtn" style="display:none" onclick="toggleProdPop()"><span class="chev">▲</span><span>🔸works</span>Цеха</button>
         <button class="act" id="helperBtn" style="display:none"><span>👥</span>Команда</button>
       </div>
     </div>
@@ -2060,7 +2061,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-27.312';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-27.313';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -4683,7 +4684,7 @@ function openPress() {
   const st = S.press, q = st.q, sp = pressRate();
   const helper = S.helpers.map((c, i) => c.stations.includes('press') ? hName(i) : '').filter(Boolean);
   const state = !pressBusy() ? 'Добавь сок или варенье из списка ниже' : pressOut() >= 20 ? 'Полка заставлена — забери готовое' : S.night ? '🌙 Ночью домик не работает — утром продолжит' : !S.started ? '☀️ Ждёт начала дня' : 'Пресс и котёл работают одновременно';
-  let h = `<h2>🧃🍎 Соки и варенье</h2><div class="fpinfo">Пресс давит соки из фруктов и клубники, котёл варит варенье с сахаром 🧂 — из одной варки 2 банки. Продукты уходят со склада сразу, в очередь до ${PRESS_CAP} штук.</div>${prodTabs('press')}
+  let h = `<h2>🔸press Соки и варенье</h2><div class="fpinfo">Пресс давит соки из фруктов и клубники, котёл варит варенье с сахаром 🧂 — из одной варки 2 банки. Продукты уходят со склада сразу, в очередь до ${PRESS_CAP} штук.</div>${prodTabs('press')}
     <div class="pr-wrap"><div class="pr-row">`;
   st.sl.forEach((o, i) => {   // в окошке пресса и котла поднимается сок / варенье своего цвета
     const S2 = PRESS_SLOTS[i], pal = o ? JJ_PAL[[...GOODS[o.r].e][1]] : null, col = pal ? pal[i][1] : 'transparent';
@@ -5631,7 +5632,7 @@ function openWeave() {
   const st = S.weave, q = st.q, sp = weaveRate(), o = st.sl[0];
   const helper = S.helpers.map((c, i) => c.stations.includes('weave') ? hName(i) : '').filter(Boolean);
   const state = !weaveBusy() ? 'Станок свободен — выбери, что делать' : weaveOut() >= 20 ? 'Полка заставлена — забери готовое' : S.night ? '🌙 Ночью мастерская закрыта — утром продолжит' : !S.started ? '☀️ Ждёт начала дня' : 'Ткачиха за работой';
-  let h = `<h2>🧶 Ткацкая мастерская</h2><div class="fpinfo">Из шерсти 🐑 прядут пряжу 🧶, из пряжи вяжут носки, шарфы, свитера и пледы — чем сложнее вещь, тем она дороже. Продукты уходят со склада сразу, в очередь до ${WEAVE_CAP} вещей. Зимой вязаное покупают охотнее.</div>${prodTabs('weave')}
+  let h = `<h2>🔸weave Ткацкая мастерская</h2><div class="fpinfo">Из шерсти 🐑 прядут пряжу 🧶, из пряжи вяжут носки, шарфы, свитера и пледы — чем сложнее вещь, тем она дороже. Продукты уходят со склада сразу, в очередь до ${WEAVE_CAP} вещей. Зимой вязаное покупают охотнее.</div>${prodTabs('weave')}
     <div class="fl-wrap"><button class="fl-table${o ? '' : ' idle'}" ${o ? 'onclick="unWvSlot(0)"' : ''}><b class="pr-tag">Прялка и станок</b>
       <span class="fl-ic">${o ? GOODS[o.r].e : '🧶'}</span><div class="fl-bar"><i id="wvBar0" style="width:${o ? Math.min(100, 100 * o.t / WEAVE[o.r].time) : 0}%"></i></div><small id="wvT0">${o ? 'ещё ' + fmtSec(wvLeft(o)) : 'свободен'}</small></button>
       <div class="pr-state">${state}</div></div><div class="pr-q fl-q">`;
@@ -5788,7 +5789,7 @@ function openKitchen() {
   const st = S.kitchen, q = st.q, sp = kitRate();
   const helper = S.helpers.map((c, i) => c.stations.includes('kitchen') ? hName(i) : '').filter(Boolean);
   const state = !kitBusy() ? 'Плита и стол свободны — выбери, что готовить' : kitOut() >= 20 ? 'Полка заставлена — забери готовое' : S.night ? '🌙 Ночью кухня закрыта — утром продолжит' : !S.started ? '☀️ Ждёт начала дня' : 'Плита и стол работают одновременно';
-  let h = `<h2>🍲 Кухня</h2><div class="fpinfo">На плите варят горячее, на столе режут салаты, делают бутерброды и закатывают банки — одновременно. Продукты уходят со склада сразу, в очередь до ${KITCHEN_CAP} блюд.</div>${prodTabs('kitchen')}
+  let h = `<h2>🔸kitchen Кухня</h2><div class="fpinfo">На плите варят горячее, на столе режут салаты, делают бутерброды и закатывают банки — одновременно. Продукты уходят со склада сразу, в очередь до ${KITCHEN_CAP} блюд.</div>${prodTabs('kitchen')}
     <div class="fl-wrap kt-wrap"><div class="kt-row">`;
   st.sl.forEach((o, i) => { const K = KITCHEN_SLOTS[i];
     h += `<button class="fl-table${o ? '' : ' idle'}" ${o ? `onclick="unKitSlot(${i})"` : ''}><b class="pr-tag">${K.name}</b>
@@ -5954,7 +5955,7 @@ function openWinery() {
   const st = S.winery, q = st.q, sp = wineRate();
   const helper = S.helpers.map((c, i) => c.stations.includes('winery') ? hName(i) : '').filter(Boolean);
   const state = !wineBusy() ? 'Бочки свободны — выбери, что заложить' : wineOut() >= 20 ? 'Полка заставлена — забери готовое' : S.night ? '🌙 Ночью винодельня закрыта — утром продолжит' : !S.started ? '☀️ Ждёт начала дня' : 'Вино зреет в бочках';
-  let h = `<h2>🍷 Винодельня</h2><div class="fpinfo">Виноград 🍇 привозит особый вагон — ящиками. В двух бочках зреет вино, со 2 уровня в котле варят глинтвейн (зимой он дороже). Продукты уходят со склада сразу, в очередь до ${WINE_CAP} бутылок.</div>${prodTabs('winery')}
+  let h = `<h2>🔸winery Винодельня</h2><div class="fpinfo">Виноград 🍇 привозит особый вагон — ящиками. В двух бочках зреет вино, со 2 уровня в котле варят глинтвейн (зимой он дороже). Продукты уходят со склада сразу, в очередь до ${WINE_CAP} бутылок.</div>${prodTabs('winery')}
     <div class="fl-wrap kt-wrap"><div class="kt-row">`;
   st.sl.forEach((o, i) => { const K = WINE_SLOTS[i], lock = (S.up.winery || 0) < (K.lv || 1);
     h += `<button class="fl-table${o ? '' : ' idle'}" ${o ? `onclick="unWnSlot(${i})"` : ''}><b class="pr-tag">${K.name}</b>
@@ -7081,7 +7082,7 @@ function openFloral() {
   const st = S.floral, q = st.q, sp = floralRate(), o = st.sl[0];
   const helper = S.helpers.map((c, i) => c.stations.includes('floral') ? hName(i) : '').filter(Boolean);
   const state = !floralBusy() ? 'Стол свободен — выбери букет ниже' : floralOut() >= 20 ? 'Полка заставлена — забери готовое' : S.night ? '🌙 Ночью мастерская закрыта — утром продолжит' : !S.started ? '☀️ Ждёт начала дня' : 'Флорист собирает букет';
-  let h = `<h2>💐🌹 Букеты</h2><div class="fpinfo">Из цветов сада собираются букеты — они дороже, чем цветы поштучно. 🌱 Цветы своего сезона свежие — и они, и букеты только из них продаются на 20% дороже. Цветы уходят со склада сразу, в очередь до ${FLORAL_CAP} букетов. Для сборного букета и корзинки копи цветы разных сезонов.</div>${prodTabs('floral')}
+  let h = `<h2>🔸floral Букеты</h2><div class="fpinfo">Из цветов сада собираются букеты — они дороже, чем цветы поштучно. 🌱 Цветы своего сезона свежие — и они, и букеты только из них продаются на 20% дороже. Цветы уходят со склада сразу, в очередь до ${FLORAL_CAP} букетов. Для сборного букета и корзинки копи цветы разных сезонов.</div>${prodTabs('floral')}
     <div class="fl-wrap"><button class="fl-table${o ? '' : ' idle'}" ${o ? 'onclick="unFlSlot(0)"' : ''}><b class="pr-tag">Стол флориста</b>
       <span class="fl-ic">${o ? GOODS[o.r].e : '💐🌹'}</span><div class="fl-bar"><i id="flBar0" style="width:${o ? Math.min(100, 100 * o.t / FLORAL[o.r].time) : 0}%"></i></div><small id="flT0">${o ? 'ещё ' + fmtSec(flLeft(o)) : 'свободен'}</small></button>
       <div class="pr-state">${state}</div></div><div class="pr-q fl-q">`;
@@ -10724,11 +10725,15 @@ ICON_DRAW['🍚📦'] = K => {   // бункер мельницы: воронк�
   };
   for (const [k, f] of Object.entries(UI)) ICON_DRAW['🔸' + k] = f;
 }
-const UI_PIC = {"@beds":["🔸land"],"@tree":["🔸orchard","🌳"],"@b_coop":["🔸coop"],"@nest":["🔸nests"],"@rooster":["🔸rooster","🐓"],"@yard":["🔸yard"],"@b_barn":["🔸barn"],"@milker":["🔸milker"],"@clover":["🔸clover","🍀"],"@tank":["🔸tank"],"@b_butcher":["🔸butcher"],"@b_feedmill":["🔸feedmill"],"@cow_grass":["🔸pasture"],"@blossom":["🔸grove"],"@b_store":["🔸store","🏬"],"@b_greenhouse":["🔸greenhouse","🏡"],"@axe":["🔸clear","🪓"],"@b_mill":["🔸mill","🌬️"],"@kettle":["🔸dairy"],"@b_house":["🔸house","🏠"],"@bin":["🔸millBin"],"@vats":["🔸dairyBin"],"@b_dhouse":["🔸dhouse","🏦"],"@churn":["🔸churn"],"@press":["🔸oilpress"],"@stones":["🔸stones"],"@trays":["🔸trays"],"@b_floral":["🔸floral"],"@gift":["🔸giftwrap","🎁"],"@b_hive":["🔸hive","🐝"],"@scarecrow":["🔸far"],"@b_tractor":["🔸east","🚜"],"@b_weave":["🔸weave"],"@fridge":["🔸fridge","🧊"],"@dome":["🔸resto","🍽️"],"@b_kitchen":["🔸kitchen"],"@b_sty":["🔸sty"],"@b_station":["🔸station","🚉"],"@b_winery":["🔸winery"],"@rod":["🔸tackle","🎣"],"@pig_truffle":["🔸truffle"],"@b_fold":["🔸fold"],"@b_press":["🔸press"],"@oven":["🔸bakery","🏤"],"@tulips":["🔸cozy"],"@horn":["🔸ads","📣"],"@fert":["🔸fert"],"@crate":["🔸slots"],"@b_stall":["🔸stall2","🏪"],"@b_season":["🔸seasonstand"],"@sign":["🔸sign","🪧"],"@helper":["🔸helper","👷"],"@breadbasket":["🔸fairbake"],"@fairstall":["🔸fairstall"],"@bench":["🔸bench","🪑"],"@harvest":["🧺"],"@sow":["🌱"],"@gear_hammer":["🏭"],"@team":["👥"],"@up":["⬆️"],"@notebook":["📒"],"@calendar":["📅"],"@coin":["💰"],"@cup":["🏆"],"@battery":["🔋"],"@film":["🎞"],"@loupe":["🔎"],"@help":["📖"],"@save":["💾"],"@gear":["🛠","⚙️"],"@restart":["🔄"],"@lock":["🔒"],"@star":["⭐"],"@tent":["🎪"],"@sun":["☀️"],"@moon":["🌙"],"@rain":["🌧️"],"@snow":["❄️"],"@mail":["✉️"],"@hen":["🐔"],"@cow":["🐄"],"@pig":["🐖"],"@sheep":["🐑"],"@truck":["🚚"],"@menu":["☰"],"@news":["🔸news"],"@door":["🔸door"],"@purse":["🔸purse"]};   // картинка → какими значками она бывает в игре
+const UI_PIC = {"@beds":["🔸land"],"@tree":["🔸orchard","🌳"],"@b_coop":["🔸coop"],"@nest":["🔸nests"],"@rooster":["🔸rooster","🐓"],"@yard":["🔸yard"],"@b_barn":["🔸barn"],"@milker":["🔸milker"],"@clover":["🔸clover","🍀"],"@tank":["🔸tank"],"@b_butcher":["🔸butcher"],"@b_feedmill":["🔸feedmill","🏭"],"@cow_grass":["🔸pasture"],"@blossom":["🔸grove"],"@b_store":["🔸store","🏬"],"@b_greenhouse":["🔸greenhouse","🏡"],"@axe":["🔸clear","🪓"],"@b_mill":["🔸mill","🌬️"],"@kettle":["🔸dairy"],"@b_house":["🔸house","🏠"],"@bin":["🔸millBin"],"@vats":["🔸dairyBin"],"@b_dhouse":["🔸dhouse","🏦"],"@churn":["🔸churn"],"@press":["🔸oilpress"],"@stones":["🔸stones"],"@trays":["🔸trays"],"@b_floral":["🔸floral"],"@gift":["🔸giftwrap","🎁"],"@b_hive":["🔸hive","🐝"],"@scarecrow":["🔸far"],"@b_tractor":["🔸east","🚜"],"@b_weave":["🔸weave"],"@fridge":["🔸fridge","🧊"],"@dome":["🔸resto","🍽️"],"@b_kitchen":["🔸kitchen"],"@b_sty":["🔸sty"],"@b_station":["🔸station","🚉"],"@b_winery":["🔸winery"],"@rod":["🔸tackle","🎣"],"@pig_truffle":["🔸truffle"],"@b_fold":["🔸fold"],"@b_press":["🔸press"],"@b_bakery":["🔸bakery","🏤"],"@tulips":["🔸cozy"],"@horn":["🔸ads","📣"],"@fert":["🔸fert"],"@crate":["🔸slots"],"@b_stall":["🔸stall2","🏪"],"@b_season":["🔸seasonstand"],"@sign":["🔸sign","🪧"],"@helper":["🔸helper","👷"],"@breadbasket":["🔸fairbake"],"@fairstall":["🔸fairstall"],"@bench":["🔸bench","🪑"],"@harvest":["🧺"],"@sow":["🌱"],"@team":["👥"],"@up":["⬆️"],"@notebook":["📒"],"@calendar":["📅"],"@coin":["💰"],"@cup":["🏆"],"@battery":["🔋"],"@film":["🎞"],"@loupe":["🔎"],"@help":["📖"],"@save":["💾"],"@gear":["🛠","⚙️"],"@restart":["🔄"],"@lock":["🔒"],"@star":["⭐"],"@tent":["🎪"],"@sun":["☀️"],"@moon":["🌙"],"@rain":["🌧️"],"@snow":["❄️"],"@mail":["✉️"],"@hen":["🐔"],"@cow":["🐄"],"@pig":["🐖"],"@sheep":["🐑"],"@truck":["🚚"],"@menu":["☰"],"@works":["🔸works"],"@b_cheese":["🔸cheesery"],"@news":["🔸news"],"@door":["🔸door"],"@purse":["🔸purse"]};   // картинка → какими значками она бывает в игре
 const icText = e => K => { K.c.font = '50px system-ui, sans-serif'; K.c.textAlign = 'center'; K.c.textBaseline = 'middle'; K.c.fillStyle = '#5a3a24'; K.c.fillText(e, 32, 34); };
 for (const k in UPGRADES) { const u = UPGRADES[k]; ICON_DRAW['🔸' + k] = ICON_DRAW[u.ico]; u.ico = '🔸' + k; }
-for (const [k, e] of [['news', '✨'], ['door', '🏠'], ['purse', '💰']]) ICON_DRAW['🔸' + k] = ICON_DRAW[e];
+for (const [k, e] of [['news', '✨'], ['door', '🏠'], ['purse', '💰'], ['works', '🏭'], ['cheesery', '🏦']]) ICON_DRAW['🔸' + k] = ICON_DRAW[e];
 for (const e of Object.values(UI_PIC).flat()) ICON_DRAW[e] ??= icText(e);
+// у каждого цеха своя картинка — в полоске цехов, во вкладках, в заголовке окна и в работах помощников
+const wIco = k => k === 'dairy' ? (S.up.dhouse ? '🔸dhouse' : '🔸cheesery') : '🔸' + k;
+for (const n of PROD_NAV) n.ico = () => wIco(n.k);
+for (const [T, ks] of [[PROD, ['mill', 'dairy']], [STATIONS, ['mill', 'dairy', 'winery', 'weave', 'kitchen', 'floral', 'press', 'bakery']]]) for (const k of ks) Object.defineProperty(T[k], 'ico', { get: () => wIco(k), configurable: true, enumerable: true });
 for (const e of ['🎃', '🌽', '🍓', '🧀']) ICON_DRAW[e + '🌟'] = ICON_DRAW[e];
 const ICON_KEYS = new Set([...Object.keys(ICON_DRAW), ...Object.keys(ICON_ALIAS)]);
 const ICON_RE = new RegExp('(' + [...ICON_KEYS].sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')');
@@ -14658,7 +14663,7 @@ const STORE_GROUPS = [
   ['🐑 Шерсть и вязание', () => ['wool', ...Object.keys(WEAVE)]],
   ['🍷 Винодельня', () => Object.keys(WINE)],
   ['🍲 Кухня', () => ['lettuce', 'cucumber', ...Object.keys(KITCHEN)]],
-  ['🏭 Цеха', () => ['flour', 'sugar', 'oil', 'truffleoil', 'cheese', 'sour', 'butter', ...Object.keys(BAKE).filter(r => !seasonal(r)), ...Object.keys(DAIRY).filter(r => !seasonal(r) && !['cheese', 'sour', 'butter'].includes(r))]],
+  ['🔸works Цеха', () => ['flour', 'sugar', 'oil', 'truffleoil', 'cheese', 'sour', 'butter', ...Object.keys(BAKE).filter(r => !seasonal(r)), ...Object.keys(DAIRY).filter(r => !seasonal(r) && !['cheese', 'sour', 'butter'].includes(r))]],
   ['🌸 Сезонное', () => Object.keys(GOODS).filter(seasonal)],
   ['🌟 Находки', () => Object.keys(GOODS).filter(g => GOODS[g].sp)],
 ];
@@ -16602,6 +16607,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-27.313', t: 'Цеха с картинками', items: [
+    ['🧀', 'У каждого цеха своя картинка', 'В списке цехов теперь видны сами домики: мельница, пекарня, соки, букеты, ткацкая и другие. Нужный находится с первого взгляда.'],
+    ['🍞', 'Новая кнопка «Цеха»', 'Вместо молотка с шестерёнкой — хлеб, сыр и варенье: то, что в цехах и делают.'],
+  ] },
   { v: '2026-12-27.312', t: 'Своя пекарня', items: [
     ['🏤', 'Пекарня переехала', 'Теперь это отдельный домик между Молочным домом и рекой: с хлебом на прилавке, полосатым навесом и большой печью за окном. Тапни по нему — откроется печь.'],
     ['🍞', 'Всё на месте', 'Если пекарня у тебя уже есть, она переехала вместе со всеми рецептами и выпечкой.'],
