@@ -10,9 +10,9 @@ SHEETS = dict(
     menu=(4, 'menu gear battery film loupe news help save door restart lock star truck tent sun moon'),
     workshops=(3, 'clover milker tank kettle vats churn bin stones press'),
     farm=(4, 'beds fert axe scarecrow tree blossom rain snow horn crate trays sign bench tulips fairstall breadbasket'))
-SKIP = {'seeds', 'can', 'helper2'}   # пока негде показать
+SKIP = {'seeds', 'can', 'helper2', 'gear_hammer', 'oven'}   # пока негде показать
 BLD = dict(b_house=('house2', 0), b_mill=('mill', 0), b_feedmill=('feedmill', 0), b_store=('store', 0), b_station=('station', 0), b_greenhouse=('greenhouse', 'tomato'),
-    b_dhouse=('dairy', 'milk'), b_kitchen=('kitchen', 'soup'), b_weave=('weave', 'yarn'), b_press=('press', 'jamCherry'), b_floral=('floral', 'bqMix'), b_winery=('winery', 'grape'),
+    b_bakery=('bakery', 'bread'), b_dhouse=('dairy', 'milk'), b_kitchen=('kitchen', 'soup'), b_weave=('weave', 'yarn'), b_press=('press', 'jamCherry'), b_floral=('floral', 'bqMix'), b_winery=('winery', 'grape'),
     b_butcher=('barn_butcher', 'beef'), b_season=('season_stand_clean', 'icecream'), b_hive=('hives_red', 'honey'), b_tractor=('tractor', 0), b_stall=('stall_7', 0),
     b_coop=('coop', '@hen'), b_barn=('barn', '@cow'), b_sty=('sty', '@pig'), b_fold=('fold', '@sheep'))
 def box(i): return i.crop(i.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
@@ -31,9 +31,16 @@ def icon(b, h):
     if not h: return b
     h = CUT[h[1:]] if h[0] == '@' else box(Image.open(f'{G}{h}.webp').convert('RGBA')); h = scale(h, 280 / max(h.size))
     W = Image.new('RGBA', (440, 440)); W.paste(b, (440 - b.width, 400 - b.height), b); W.alpha_composite(h, (0, 440 - h.height)); return box(W)
+def pile(*parts):   # (картинка, размер, x, низ): дальние — первыми
+    W = Image.new('RGBA', (460, 460))
+    for i, m, x, y in parts: i = scale(i, m / max(i.size)); W.alpha_composite(i, (x, y - i.height))
+    return box(W)
+def good(n): return box(Image.open(f'{G}{n}.webp').convert('RGBA'))
 def save(i, n):
     z = scale(i, (Z - 4) / max(i.size)); o = Image.new('RGBA', (Z, Z)); o.alpha_composite(z, ((Z - z.width) // 2, (Z - z.height) // 2)); o.save(f'{O}{n}.webp', quality=86, method=6)
 if __name__ == '__main__':
     for f in glob.glob(O + '*.webp'): os.remove(f)
     for n, i in CUT.items(): n in SKIP or save(i, n)
     for n, v in BLD.items(): save(icon(*v), n)
+    save(pile((bld('cheese'), 400, 60, 400), (good('cheese'), 270, 0, 450)), 'b_cheese')   # сыроварня до перестройки в Молочный дом
+    save(pile((good('jamStraw'), 270, 185, 300), (good('bread'), 290, 0, 400), (good('cheese'), 260, 200, 430)), 'works')   # кнопка «Цеха»: что в них делают
