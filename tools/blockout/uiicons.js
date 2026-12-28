@@ -10,14 +10,14 @@ const UP = { land: 'beds', orchard: 'tree', coop: 'b_coop', nests: 'nest', roost
 const EM = { '🏠': 'b_house', '🧺': 'harvest', '🌱': 'sow', '🏪': 'b_stall', '🏭': 'b_feedmill', '🏬': 'b_store', '👥': 'team', '👷': 'helper', '⬆️': 'up', '📒': 'notebook', '📅': 'calendar', '💰': 'coin', '🏆': 'cup',
   '🔋': 'battery', '🎞': 'film', '🔎': 'loupe', '📖': 'help', '💾': 'save', '🛠': 'gear', '⚙️': 'gear', '🔄': 'restart', '🔒': 'lock', '⭐': 'star', '🎪': 'tent', '☀️': 'sun', '🌙': 'moon', '🌧️': 'rain', '❄️': 'snow', '✉️': 'mail',
   '📣': 'horn', '🎣': 'rod', '🐔': 'hen', '🐄': 'cow', '🐖': 'pig', '🐑': 'sheep', '🐓': 'rooster', '🎁': 'gift', '🪑': 'bench', '🍀': 'clover', '🧊': 'fridge', '🍽️': 'dome', '🚚': 'truck', '🐝': 'b_hive', '🪓': 'axe', '🌬️': 'b_mill',
-  '🏡': 'b_greenhouse', '🏤': 'b_bakery', '🏦': 'b_dhouse', '🚉': 'b_station', '🪧': 'sign', '🌳': 'tree', '🚜': 'b_tractor', '☰': 'menu', '🔸works': 'works', '🔸cheesery': 'b_cheese', '🔸news': 'news', '🔸door': 'door', '🔸purse': 'purse' };
+  '🏡': 'b_greenhouse', '🏤': 'b_bakery', '🏦': 'b_dhouse', '🚉': 'b_station', '🪧': 'sign', '🌳': 'tree', '🚜': 'b_tractor', '☰': 'menu', '💨': 'wind', '🔆': 'heat', '⛄': 'snowman', '🔸sunny': 'sunny', '🔸moonstar': 'moonstar', '🔸works': 'works', '🔸cheesery': 'b_cheese', '🔸news': 'news', '🔸door': 'door', '🔸purse': 'purse' };
 exports.map = (() => { const m = {}; const add = (e, n) => (m['@' + n] ??= []).push(e); for (const k in UP) add('🔸' + k, UP[k]); for (const e in EM) add(e, EM[e]); return m; })();
 exports.pics = () => Object.fromEntries(Object.keys(exports.map).map(n => [n, 'data:image/webp;base64,' + fs.readFileSync(path.join(__dirname, `ui_${n.slice(1)}.webp`)).toString('base64')]));
 exports.patch = rep => {
   rep('const ICON_KEYS = new Set(', `const UI_PIC = ${JSON.stringify(exports.map)};   // картинка → какими значками она бывает в игре
 const icText = e => K => { K.c.font = '50px system-ui, sans-serif'; K.c.textAlign = 'center'; K.c.textBaseline = 'middle'; K.c.fillStyle = '#5a3a24'; K.c.fillText(e, 32, 34); };
 for (const k in UPGRADES) { const u = UPGRADES[k]; ICON_DRAW['🔸' + k] = ICON_DRAW[u.ico]; u.ico = '🔸' + k; }
-for (const [k, e] of [['news', '✨'], ['door', '🏠'], ['purse', '💰'], ['works', '🏭'], ['cheesery', '🏦']]) ICON_DRAW['🔸' + k] = ICON_DRAW[e];
+for (const [k, e] of [['news', '✨'], ['door', '🏠'], ['purse', '💰'], ['works', '🏭'], ['cheesery', '🏦'], ['sunny', '☀️'], ['moonstar', '🌙']]) ICON_DRAW['🔸' + k] = ICON_DRAW[e];
 for (const e of Object.values(UI_PIC).flat()) ICON_DRAW[e] ??= icText(e);
 // у каждого цеха своя картинка — в полоске цехов, во вкладках, в заголовке окна и в работах помощников
 const wIco = k => k === 'dairy' ? (S.up.dhouse ? '🔸dhouse' : '🔸cheesery') : '🔸' + k;
@@ -25,6 +25,7 @@ for (const n of PROD_NAV) n.ico = () => wIco(n.k);
 for (const [T, ks] of [[PROD, ['mill', 'dairy']], [STATIONS, ['mill', 'dairy', 'winery', 'weave', 'kitchen', 'floral', 'press', 'bakery']]]) for (const k of ks) Object.defineProperty(T[k], 'ico', { get: () => wIco(k), configurable: true, enumerable: true });
 const ICON_KEYS = new Set(`);
   for (const [a, b] of [['🧃🍎 Соки и варенье', '🔸press Соки и варенье'], ['🧶 Ткацкая мастерская', '🔸weave Ткацкая мастерская'], ['🍲 Кухня', '🔸kitchen Кухня'], ['🍷 Винодельня', '🔸winery Винодельня'], ['💐🌹 Букеты', '🔸floral Букеты']]) rep(`<h2>${a}</h2>`, `<h2>${b}</h2>`);
+  rep("const WX_SUN = '☀️', WX_MOON = '🌙'", "const WX_SUN = '🔸sunny', WX_MOON = '🔸moonstar'");   // часы на небе — свои солнышко и месяц
   rep('<span>🏭</span>Цеха</button>', '<span>🔸works</span>Цеха</button>'); rep("['🏭 Цеха', () =>", "['🔸works Цеха', () =>");
   rep("name: '🏭 Кормоцех'", "name: '🔸feedmill Кормоцех'"); rep('<h2>🏭 Кормоцех</h2>', '<h2>🔸feedmill Кормоцех</h2>');
   rep("row('✨', 'Что нового'", "row('🔸news', 'Что нового'"); rep("row('🏠', 'На стартовый экран'", "row('🔸door', 'На стартовый экран'"); rep("['💰', 'Экономика'", "['🔸purse', 'Экономика'");

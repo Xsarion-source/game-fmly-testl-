@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await load(70, o => { o.gh.forEach(x => { x.crop = null; x.prog = 0; }); });
   await tray(); const r3 = await seed('cucumber'); console.log('огурец зимой:', JSON.stringify(r3)); if (r3.sel !== 'cucumber') errs.push('cucumber pick');
   const free = await p.evaluate(() => S.gh.filter(x => !x.crop).length);
-  await p.locator('#seedTray .all').click(); for (let i = 0; i < 40; i++) await p.evaluate(() => { for (let k = 0; k < 20; k++) step(0.1); });
+  await p.waitForTimeout(400); await p.locator('#plantAll').click(); if (await p.evaluate(() => trayOpen)) errs.push('лента не закрылась после «Засеять»'); for (let i = 0; i < 40; i++) await p.evaluate(() => { for (let k = 0; k < 20; k++) step(0.1); });
   const gh = await p.evaluate(() => S.gh.filter(x => x.crop === 'cucumber').length); console.log('в теплице огурцов', gh, 'из', free); if (!gh) errs.push('cucumber sow');
   await p.screenshot({ path: OUT + 'season_winter.png' });
   // весна (день 1 года 2 = 85): огурцы тепличные — сеют круглый год, помощник «то же» сажает их же

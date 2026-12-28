@@ -89,14 +89,34 @@
   .pill { background: rgba(255,248,231,.92); border-radius: 999px; padding: 4px 10px; font-size: 15px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
   #sunbox { position: relative; width: 132px; height: 52px; border-radius: 14px; overflow: hidden; pointer-events: auto;
             box-shadow: 0 2px 0 rgba(0,0,0,.15); transition: background 1.5s; background: #9fd8ff; cursor: default; }
-  #sunbox svg { position: absolute; inset: 0; }
-  #sunIcon { position: absolute; font-size: 18px; line-height: 1; width: 1.2em; height: 1.2em; transform: translate(-50%, -50%); transition: left .5s linear, top .5s linear; }
-  #phase { position: absolute; left: 0; right: 0; bottom: 2px; white-space: nowrap; text-align: center; font-size: 11px; font-weight: 800; color: #3b2a1a; letter-spacing: .02em; }
-  #sunbox.dark #phase { color: #e8ecff; }
+  /* окошко погоды: слева крупный значок, справа живое небо — солнышко идёт по дуге от рассвета до заката. Высота окошка = 10em, всё внутри в em */
+  #sunbox { font-size: 5px; line-height: 1; font-weight: 900; isolation: isolate; } #sunbox::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 .3em .5em rgba(60,30,10,.35); z-index: 9; pointer-events: none; }
+  #sunbox div, #sunbox .w { position: absolute; } .w-l { inset: 0; } #sunbox img.ic { margin: 0; display: block; width: 100%; height: 100%; max-width: none; }
+  .w-st i { position: absolute; width: .45em; height: .45em; border-radius: 50%; background: #fff; animation: wTw 2.4s infinite alternate; } @keyframes wTw { to { opacity: .2; } }
+  .w-arc { position: absolute; left: 12.6em; top: 1.5em; width: calc(100% - 14.4em); height: 5.6em; } .w-arc path { fill: none; stroke: #fff; stroke-opacity: .8; stroke-width: 1.4; stroke-dasharray: 2.5 4; vector-effect: non-scaling-stroke; }
+  #sunIcon { left: 12.6em; right: 1.8em; top: 1.5em; height: 5.6em; } #sunIcon div { width: 4.6em; height: 4.6em; margin: -2.3em; filter: drop-shadow(0 0 .35em rgba(255,240,170,.9)); }
+  .w-cl { width: 9em; height: 2.6em; border-radius: 2em; background: var(--c, #fff); opacity: .6; } .w-cl::before, .w-cl::after { content: ''; position: absolute; border-radius: 50%; background: inherit; } .w-cl::before { width: 4em; height: 4em; left: 1.6em; top: -1.8em; } .w-cl::after { width: 3em; height: 3em; left: 4.6em; top: -1em; } #sunbox.dark .w-cl { opacity: .3; }
+  .w-dft { left: 0; animation: wDft var(--t, 34s) linear infinite var(--d, 0s); } @keyframes wDft { from { transform: translateX(-10em); } to { transform: translateX(42em); } }
+  .w-bob { animation: wBob 5s ease-in-out infinite alternate var(--d, 0s); } @keyframes wBob { from { transform: translateX(-.8em); } to { transform: translateX(.8em); } }
+  .w-dr { position: absolute; top: -1.8em; width: .32em; height: 1.7em; border-radius: .2em; background: #eaf6ff; opacity: .6; animation: wRain 1.1s linear infinite var(--d); } @keyframes wRain { from { transform: rotate(12deg); } to { transform: translate(-2.4em, 11.6em) rotate(12deg); } }
+  .w-fl { position: absolute; top: -.9em; width: .8em; height: .8em; border-radius: 50%; background: #fff; animation: wSnow var(--t) linear infinite var(--d); } @keyframes wSnow { 25% { transform: translate(.9em, 2.8em); } 50% { transform: translate(-.2em, 5.6em); } 75% { transform: translate(.8em, 8.4em); } 100% { transform: translate(0, 11.2em); } }
+  .w-wv { position: absolute; inset: 0; width: 100%; height: 100%; } .w-wv path { fill: none; stroke: #fff; stroke-width: 3; stroke-opacity: .75; stroke-linecap: round; stroke-dasharray: 46 260; animation: wWv 5s linear infinite var(--d); } @keyframes wWv { from { stroke-dashoffset: 50; } to { stroke-dashoffset: -262; } }
+  .w-lf { position: absolute; left: -2em; width: 1.05em; height: .62em; border-radius: 100% 0; background: var(--lf); animation: wLf 6.4s linear infinite var(--d); } @keyframes wLf { 35% { transform: translate(14em, -1.2em) rotate(260deg); } 65% { transform: translate(26em, 1.3em) rotate(390deg); } 100% { transform: translate(42em, -.4em) rotate(560deg); } }
+  .w-wv.hz path { stroke: #fff6c0; stroke-width: 2.4; stroke-dasharray: none; opacity: 0; animation: wHz 2.4s ease-in infinite var(--d); } @keyframes wHz { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: .95; } 100% { opacity: 0; transform: translateY(-22px); } }
+  .w-g { border-radius: 50%; } .w-g1 { left: -14%; width: 78%; height: 9em; top: 6.4em; background: var(--g1); } .w-g2 { left: 32%; width: 86%; height: 9em; top: 6.7em; background: var(--g2); }
+  /* поля по сезону: весной цветы, летом рядки пшеницы, осенью опавшие листья; холм под датой чистый — точка у числа читалась бы как знак */
+  #sunbox .w-g { overflow: hidden; } .w-g::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  #sunbox[data-se=spring] .w-g1::after { background: radial-gradient(circle at 1em 1.1em, #ff8fb8 .28em, transparent .33em), radial-gradient(circle at 3em 2.1em, #fff .26em, transparent .31em), radial-gradient(circle at 5em 1.4em, #ffd84a .24em, transparent .29em); background-size: 6em 2.7em; }
+  #sunbox[data-se=summer] .w-g1::after { background: repeating-linear-gradient(104deg, rgba(196,134,20,.5) 0 .22em, transparent .22em 1em); } #sunbox[data-se=summer] .w-g2::after { background: repeating-linear-gradient(76deg, rgba(20,90,24,.3) 0 .3em, transparent .3em 1.5em); }
+  #sunbox[data-se=autumn] .w-g1::after { background: radial-gradient(ellipse, #ffd24a .3em, transparent .34em) 0 .6em / 4.7em 2.5em, radial-gradient(ellipse, #8f3414 .28em, transparent .32em) 2.4em 1.2em / 6.3em 2.9em; } #sunbox.dark .w-g::after { opacity: .3; }
+  .w-ic { left: .8em; top: .7em; width: 8.6em; height: 8.6em; filter: drop-shadow(0 .1em .3em rgba(30,50,80,.5)); } .w-ic .top { width: 100%; height: 100%; clip-path: inset(0 0 39% 0); }
+  .w-sway { width: 100%; height: 100%; animation: wSway 3.4s ease-in-out infinite alternate; } @keyframes wSway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } } .w-puff { width: 100%; height: 100%; animation: wPuff 3.6s ease-in-out infinite alternate; } @keyframes wPuff { from { transform: translateX(-.4em); } to { transform: translateX(.5em); } }
+  .w-halo { inset: -.4em; border-radius: 50%; background: radial-gradient(rgba(255,240,130,.95) 35%, rgba(255,225,90,.45) 55%, rgba(255,225,90,0) 70%); animation: wHal 1.5s ease-in-out infinite alternate; } @keyframes wHal { from { transform: scale(.85); } to { transform: scale(1.15); } }
+  .w-box { left: 1em; right: 1em; top: 5em; height: 3.7em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } .w-box .w-dr { opacity: 1; height: 1.5em; width: .46em; top: -1.6em; box-shadow: 0 0 0 .08em #4f8fc4; animation: wDr2 .8s linear infinite var(--d); } @keyframes wDr2 { from { transform: rotate(10deg); } to { transform: translate(-.8em, 5.6em) rotate(10deg); } } .w-box .w-fl { box-shadow: 0 0 0 .08em #8ab4d6; animation-name: wSn2; } @keyframes wSn2 { 50% { transform: translate(.7em, 2.4em); } 100% { transform: translate(0, 4.8em); } }
+  #sunbox #phase { left: 9.6em; right: .4em; bottom: .25em; display: flex; align-items: center; justify-content: center; gap: .35em; white-space: nowrap; } #phase b { font-size: 2.8em; font-weight: 900; color: #fff; text-shadow: 0 .06em 0 var(--tx), 0 0 .16em var(--tx), 0 0 .1em var(--tx); } #phase .ss { position: static; width: 2.9em; height: 2.9em; flex: none; } #phase .cd { display: flex; align-items: center; gap: .15em; margin-left: .7em; } #phase .cd .ss { width: 2.2em; height: 2.2em; } #phase .cd b { font-size: 2.2em; }
   .hcard { background: #f0e5cb; border-radius: 12px; padding: 8px 10px; margin-top: 8px; font-size: 14px; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 5px; }
-  #sunIcon img.ic { display: block; vertical-align: 0; width: 1.2em; height: 1.2em; max-width: none; flex: none; }
   img.ic { width: 1.25em; height: 1.25em; vertical-align: -.28em; display: inline-block; pointer-events: none; -webkit-user-drag: none; }
   .chip { padding: 6px 9px; font-size: 13px; background: #fff; border: 2px solid var(--line); border-radius: 999px; }
   .chip.on { background: #3e9b3a; border-color: #3e9b3a; color: #fff; }
@@ -356,29 +376,23 @@
   #seedTray { display: none; pointer-events: auto; align-self: stretch; max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; background: rgba(255,248,231,.97); border-radius: 22px; padding: 8px 10px 10px;
               box-shadow: 0 6px 18px rgba(0,0,0,.25), 0 3px 0 rgba(0,0,0,.15); border: 2.5px solid #e9c46a; animation: up .2s; touch-action: pan-x; position: relative; z-index: 5; }
   #seedTray.show { display: block; }
-  #seedTray .grab { width: 40px; height: 5px; border-radius: 3px; background: #d9c49c; margin: 0 auto 8px; }
-  #seedTray .th { display: flex; gap: 8px; margin: 0 2px 8px; }
-  #seedTray .tt { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 7px 6px; border-radius: 12px; border: 1.5px solid #ecdcb8; background: #f3e8cf; color: #6b5440; font: 900 15px system-ui, sans-serif; }
-  #seedTray .tt small { font-size: 12px; font-weight: 800; opacity: .8; }
-  #seedTray .tt.on { background: #fff; color: #4a2e18; border-color: #f0c24a; box-shadow: 0 2px 0 #dba93c; }
-  #seedTray .cnt { display: inline-flex; align-items: center; gap: 4px; background: #efe3c8; border-radius: 999px; padding: 3px 10px; font-size: 15px; font-weight: 900; color: #4a2e18; }
   #seedTray .row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 7px 2px 3px; margin-top: -7px; }
   #seedTray .row::-webkit-scrollbar { display: none; }
   #seedTray .sd { position: relative; flex: none; width: 56px; height: 66px; border-radius: 16px; background: #fff; border: 2.5px solid #ead9b5; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 2px 0 #d9c49c; padding: 0; font: inherit; color: #4a2e18; }
   #seedTray .sd .e { font-size: 28px; line-height: 1.1; } #seedTray .sd .c { font-size: 11.5px; font-weight: 900; }
+  #seedTray .sep { flex: none; width: 2px; margin: 8px 1px; border-radius: 1px; background: #e2cfa6; }   /* поле | сад | не сезон */
+  #plantAll.open.none { background: #f3ead2; box-shadow: 0 0 0 3px #d9c49c; }   /* сеять некуда или не на что */
+  #seedTray .sd .c.ns { font-size: 9.5px; white-space: nowrap; }
   #seedTray .sd.sel { border-color: #f4a92b; background: #fff1d1; }
   #seedTray .sd.dis { opacity: .5; }
   #seedTray .sd .gh { position: absolute; top: -7px; right: -6px; font-size: 12px; background: #fff; border: 1.5px solid #ead9b5; border-radius: 9px; padding: 0 3px; line-height: 1.3; }
-  #seedTray .all { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 10px; padding: 9px 10px; border-radius: 16px; border: none; background: #ffd34d; box-shadow: 0 3px 0 #c98f1c; font: 900 min(18px, 4.6vw) system-ui, sans-serif; color: #4a2e18; white-space: nowrap; }
-  #seedTray .all:disabled { background: #e8dcc2; box-shadow: 0 3px 0 #cbb994; color: #8a7a63; }
-  #seedTray .all .sub { font-size: min(14px, 3.6vw); font-weight: 800; background: rgba(255,255,255,.55); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
   #actions { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 10px calc(10px + env(safe-area-inset-bottom));
              display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
   #actions button { pointer-events: auto; }
   .arow { display: flex; gap: max(6px, min(14px, calc((100vw - 340px) / 4))); justify-content: center; }
   .act { --s: min(64px, calc((100vw - 20px - var(--n, 5) * 6px) / var(--n, 5))); width: var(--s); height: var(--s); flex: none; padding: 0; border-radius: 50%; background: rgba(255,248,231,.96); box-shadow: 0 3px 0 rgba(0,0,0,.2);
          display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; line-height: 1.1; }
-  .act span { font-size: 24px; line-height: 1; margin-bottom: 2px; }
+  .act span { font-size: calc(var(--s) * .48); line-height: 1; margin-bottom: 1px; } .act span:not(.chev, .pr) img.ic { width: calc(var(--s) * .6) !important; height: calc(var(--s) * .6) !important; margin: 0 !important; display: block; }   /* картинка — 60% кнопки, у всех одинаково */
   #dayBtn, #restBtn { margin-bottom: 8px; }   /* не липнет к стрелке над «Засеять» */
   .sunrise { background: #ffd34d; padding: 12px 22px; border-radius: 999px; font-size: 17px; box-shadow: 0 3px 0 rgba(0,0,0,.2); animation: pulse 1.6s 4; }
   @keyframes pulse { 50% { transform: scale(1.04); } }
@@ -680,25 +694,18 @@
   .sh-grab { width: 46px; height: 5px; border-radius: 3px; background: #d6c3a0; margin: 0 auto 7px; }
   .sh-row { display: flex; align-items: center; gap: 10px; min-height: 30px; }
   .sh-row h2 { flex: 1; margin: 0 !important; font-size: 22px !important; letter-spacing: .2px; }
-  .sh-row .sp { flex: 1; }
-  /* заголовок окна — лента-табличка на верхнем краю окна, над фермой */
-  #sheetTitle { position: absolute; left: 50%; bottom: calc(min(82%, 760px) - 22px); transform: translateX(-50%); z-index: 5; pointer-events: none; display: none; animation: ribUp .3s;
-                max-width: calc(100% - 70px); white-space: nowrap; }
-  #sheetTitle.show { display: block; }
-  #sheetTitle .rib { position: relative; display: flex; align-items: center; gap: 6px; padding: 7px 26px 9px; border-radius: 14px; border: 3px solid #7a4a2a;
-                     background: linear-gradient(#ffd96a, #f2a72e); box-shadow: 0 4px 0 #7a4a2a, 0 8px 16px rgba(0,0,0,.25);
-                     font: 900 23px/1.1 system-ui, sans-serif; color: #5a3416; text-shadow: 0 1.5px 0 #fff3c4; overflow: hidden; text-overflow: ellipsis; }
-  #sheetTitle .rib.long { font-size: 16px; padding: 9px 22px 10px; }   /* длинное название — мельче, чтобы влезло на узком экране */
-  #sheetTitle .rib::before, #sheetTitle .rib::after { content: ''; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #7a4a2a; box-shadow: 0 0 0 2.5px #ffe9a8; }
-  #sheetTitle .rib::before { left: 9px; } #sheetTitle .rib::after { right: 9px; }
-  #sheetTitle .fl { position: absolute; top: 50%; transform: translateY(-50%); font: 900 30px/1 Georgia, serif; color: #fff7dc; text-shadow: 0 2px 0 #7a4a2a, 0 0 6px rgba(0,0,0,.25); }
-  #sheetTitle .fl.l { left: -20px; } #sheetTitle .fl.r { right: -20px; }
+  .sh-row .sp { flex: 1; } .sh-coins { font-size: 16px; font-weight: 900; color: #4a2e18; white-space: nowrap; }
+  /* заголовок окна — просто надпись в шапке: без плашки и обводки, чтобы не путать с кнопкой */
+  #sheetTitle { position: absolute; left: 50%; bottom: calc(min(82%, 760px) - 49px); height: 32px; display: none; align-items: center; transform: translateX(-50%); z-index: 5; pointer-events: none; animation: ribUp .3s; max-width: calc(100% - 100px); white-space: nowrap; }
+  #sheetTitle.show { display: flex; }
+  #sheetTitle .rib { display: flex; align-items: center; gap: 7px; font: 900 22px/1.15 system-ui, sans-serif; color: #4a2e18; overflow: hidden; text-overflow: ellipsis; } #sheetTitle .rib img.ic { width: 28px; height: 28px; margin: 0; }
+  #sheetTitle .rib.long { font-size: 17px; }   /* длинное название — мельче, чтобы влезло на узком экране */
   .sh-info { flex: none; width: 32px; height: 32px; border-radius: 50%; padding: 0; background: #f3e8cf; border: 1.5px solid #e2cfa6; color: #7a5a3a; box-shadow: none;
              font: italic 900 18px Georgia, 'Times New Roman', serif; display: flex; align-items: center; justify-content: center; }
   #sheet .tabs { top: calc(var(--shh, 0px) - 14px); }
   #sheet.drag { transition: none !important; }
   #sheet { position: relative; z-index: 1; }
-  .sh-head.titled { min-height: 26px; padding-top: 6px; } .sh-head.titled .sh-grab { visibility: hidden; margin-bottom: 0; }
+  body:not(.land) .sh-head.titled { box-sizing: border-box; height: 53px; }
   .fres2 { padding: 12px; border-radius: 16px; background: linear-gradient(#4f9a52, #2f7a3a); color: #fff8e6; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); }
   .fres2.gold { background: linear-gradient(#e9b23a, #c47f1c); } .fres2.silver { background: linear-gradient(#8fa3b8, #5f7690); } .fres2.bronze { background: linear-gradient(#c9874f, #9a5a2e); }
   .fr-top { display: flex; align-items: center; gap: 12px; } .fr-medal { font-size: 64px; line-height: 1; filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); }
@@ -812,7 +819,6 @@
   #profileBtn { border: 3px solid #ffd34d; width: 46px; height: 46px; }
   #lvlbar { bottom: -6px; left: 4px; right: 4px; height: 6px; }
   #sunbox { height: 50px; border-radius: 12px; flex: 1; max-width: 170px; box-shadow: inset 0 2px 0 rgba(0,0,0,.08); }
-  #sunbox svg { left: 50%; margin-left: -66px; width: 132px; height: 50px; }
   #coins.pill { background: #fffaf0; border-radius: 12px; height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 16px; font-weight: 900; box-shadow: inset 0 2px 0 rgba(0,0,0,.06); }
   #menuBtn { border-radius: 12px; width: 40px; height: 40px; }
   #shelf { position: relative; z-index: 1; height: 50px; margin: 0 10px; pointer-events: auto; overflow: hidden;
@@ -834,12 +840,12 @@
   #fairBtn .glow { border-radius: 16px; }
   #actions .arow { padding: 8px 6px; border-radius: 22px; background: linear-gradient(#d9a868, #b8834d); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 4px 0 #7a4a2a, 0 6px 12px rgba(0,0,0,.25); }
   .act { border-radius: 16px; background: linear-gradient(#fffaf0, #f6e2b0); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
-  /* ===== Телефон на боку (body.land, ставит resize): одна доска сверху, кнопки столбиком справа, ярмарка и цели слева, окна — панелью справа ===== */
+  /* ===== Телефон на боку (body.land, ставит resize): одна доска сверху, кнопки столбиком справа, ярмарка и цели слева, окна — на весь экран с рейкой справа ===== */
   .land { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --pw: calc(min(58vw, 520px) + var(--sr)); }
   .land #hud { --sb: 70px; padding: calc(6px + env(safe-area-inset-top)) calc(8px + var(--sr)) 0 calc(8px + var(--sl)); }
   .land #hud .hudrow { height: 50px; padding: 0 6px; border-radius: 16px; }
   .land #profileBtn { width: 40px; height: 40px; line-height: 36px; }
-  .land #sunbox { flex: none; width: 160px; height: 42px; margin-left: 4px; } .land #sunbox svg { top: -6px; } .land #phase { font-size: 10px; }
+  .land #sunbox { flex: none; width: 160px; height: 42px; margin-left: 4px; } .land #sunbox { font-size: 4.2px; }
   .land #coins.pill, .land #menuBtn { height: 36px; line-height: 36px; } .land #menuBtn { width: 36px; }
   .land #shelf { flex: 1; min-width: 0; height: 44px; margin: 0; border-radius: 12px; box-shadow: inset 0 3px 5px rgba(120,80,40,.35); }
   .land #inv { padding-top: 2px; } .land #shelf .more { top: 2px; right: 3px; }
@@ -847,23 +853,67 @@
   .land #fairBtn, .land #goalBtn, .land #truckBtn { right: auto; left: calc(10px + var(--sl)); }
   .land #actions { left: calc(70px + var(--sl)); right: 0; top: calc(62px + env(safe-area-inset-top)); padding: 0 calc(90px + var(--sr)) 10px 0; justify-content: flex-end; }
   .land #actions .arow { position: absolute; right: calc(8px + var(--sr)); top: 0; bottom: 8px; margin: auto 0; height: max-content; flex-direction: column; gap: 6px !important; padding: 7px; border-radius: 20px; }
-  .land .act { --s: min(56px, calc((var(--ch, 390px) - 88px - (var(--n, 5) - 1) * 6px) / var(--n, 5))); width: 56px; font-size: clamp(8.5px, calc(var(--s) * .19), 9.5px); line-height: 1; } .land .act span { font-size: min(21px, calc(var(--s) * .44)); line-height: 1; margin-bottom: 0; }
+  .land .act { --s: min(56px, calc((var(--ch, 390px) - 88px - (var(--n, 5) - 1) * 6px) / var(--n, 5))); width: 56px; font-size: clamp(8.5px, calc(var(--s) * .19), 9.5px); line-height: 1; } .land .act span { font-size: calc(var(--s) * .48); margin-bottom: 0; }
+  body:not(.land) .act { font-size: clamp(8.5px, calc(var(--s) * .17), 10px); }   /* шесть кнопок вечером — подписи не касаются краёв */
   .land #plantAll .chev, .land #bakeBtn .chev { top: 50%; left: -17px; transform: translateY(-50%) rotate(-90deg); font-size: 9px; }
   .land #plantAll .pr { top: -7px; right: -4px; font-size: 10.5px; white-space: nowrap; }
   .land #seedTray, .land #prodPop { width: 100%; max-width: 440px; margin: 0; align-self: flex-end; animation-name: landIn; }
+  .land #seedTray { position: absolute; right: calc(90px + var(--sr)); bottom: 8px; width: 72px; padding: 4px 0; border-radius: 18px; touch-action: pan-y; }   /* семена на боку — столбиком рядом с кнопками */
+  .land #seedTray .row { flex-direction: column; align-items: center; gap: 7px; max-height: calc(var(--ch, 390px) - 92px - env(safe-area-inset-top)); overflow: hidden auto; margin: 0; padding: 7px 0 5px; overscroll-behavior: contain; }
+  .land #seedTray .sep { width: 42px; height: 2px; margin: 1px 0; }
+  .land:has(#seedTray.show) #toast { max-width: min(440px, calc(100% - 330px)); }   /* подсказка не заходит на столбик */
   .land #actions:has(#seedTray.show, #prodPop.show) :is(#dayBtn, #restBtn) { display: none !important; }   /* открыта полоска — кнопка дня не прыгает вверх, а ждёт */
   .land #dayBtn, .land #restBtn { flex: none; margin-bottom: 0; } .land #tutBar { margin: 0; max-width: 460px; font-size: 13px; padding: 6px 10px; }
   .land .act.tut-pulse::after { content: '▶'; left: -36px; top: 50%; transform: translateY(-50%); animation-name: tutl; } @keyframes tutl { to { left: -28px; } }
   .land #goalBtn.tut-pulse::after { content: '◀'; left: 62px; top: 50%; transform: translateY(-50%); animation-name: tutr; } @keyframes tutr { to { left: 54px; } }
   .land #toast { left: calc(50% - 10px); max-width: min(440px, calc(100% - 190px)); }
-  .land #overlay { justify-content: flex-end; background: rgba(10,15,35,.32); }
-  .land #overlay.show ~ #toast { left: calc((100vw - var(--pw)) / 2); max-width: calc(100vw - var(--pw) - 24px); }
-  .land #sheet { width: var(--pw); max-width: none; height: 100%; border-radius: 20px 0 0 20px; padding-right: calc(14px + var(--sr)); animation-name: landIn; }
-  .land .sh-head { border-radius: 20px 0 0 0; } .land .sh-grab { display: none; } .land .sh-head.titled { min-height: 46px; }
-  .land #sheetTitle { left: calc(100vw - var(--pw) / 2 - var(--sr) / 2); top: 4px; bottom: auto; max-width: calc(var(--pw) - 80px); animation-name: ribIn; }
-  .land #sheetTitle .rib { font-size: 16px; padding: 5px 22px 6px; } .land #sheetTitle .rib.long { font-size: 14px; padding: 6px 20px 7px; }
+  .land:has(#overlay.show) :is(#dayBtn, #restBtn) { visibility: hidden; }   /* не выглядывает из-под окна */
+  /* окна на боку: на весь экран под верхней доской; справа, под той же рукой, что и кнопки, деревянная рейка (railSheet), слева содержимое плитками */
+  .land #overlay { background: linear-gradient(transparent var(--ht), rgba(10,15,35,.45) var(--ht)); --ht: calc(58px + env(safe-area-inset-top)); }
+  .land #overlay.show ~ #toast { left: 50%; }
+  .land #sheet { width: calc(100% - 16px - var(--sl) - var(--sr)); max-width: none; height: calc(100% - 62px - env(safe-area-inset-top)); margin: 0 calc(8px + var(--sr)) 0 calc(8px + var(--sl)); border: 2.5px solid #b8834d; border-bottom: 0; border-radius: 18px 18px 0 0; }
+  .land #sheetTitle { display: none; }
+  .land #sheet.railed { display: grid; grid-template-columns: minmax(0, 1fr) var(--rw, 146px); align-items: start; padding: 0; } .land #sheet > .pane { grid-area: 1 / 1; } .land #sheet > .rail { grid-area: 1 / 2; } .land #sheet.thin { --rw: 120px; } .thin .rl-t .rib { font-size: 14px; gap: 4px; }
+  .land .sh-grab { display: none; }
+  .rail { position: sticky; top: 0; z-index: 4; height: var(--rh, 320px); box-sizing: border-box; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; overflow: hidden; background: linear-gradient(90deg, #c4925a, #d9a868); box-shadow: inset 2px 0 0 rgba(122,74,42,.35); }
+  .rail .rl-t { flex: none; margin: 0; padding: 2px 0 7px; border-bottom: 2px solid rgba(90,52,22,.28); box-shadow: 0 1.5px 0 rgba(255,236,196,.35); } .rl-t .rib { display: flex; align-items: center; justify-content: center; gap: 6px; font: 900 17px/1.12 system-ui, sans-serif; color: #43270f; text-align: center; } .rl-t.s .rib { font-size: 14px; } .rl-t .rib img.ic { width: 26px; height: 26px; margin: 0; flex: none; }
+  .rail .tabs { position: static; flex: 1 1 auto; min-height: 0; flex-direction: column; gap: 7px; margin: 0 -8px; padding: 7px 8px 4px; background: none; overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
+  .rail .tabs::-webkit-scrollbar { display: none; }
+  .rail .tabs button { flex: none; width: 100%; height: 42px; padding: 2px 6px; font-size: 13px; line-height: 1.1; } .rail .tabs .n { right: -3px; }
+  .rail .ptabs { display: grid; grid-template-columns: 1fr 1fr; align-content: start; } .rail .ptabs button { height: clamp(34px, calc((var(--rh, 320px) - 138px) / 4), 46px); min-width: 0; font-size: 0; display: flex; align-items: center; justify-content: center; } .rail .ptabs button img.ic { width: 38px; height: 38px; margin: 0; } .rail .ptabs button .n { font-size: 12px; }
+  .rail .sh-head { position: static; flex: none; order: 9; margin: auto 0 0; padding: 0; min-height: 0; background: none; border: 0; border-radius: 0; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .rail .sh-row { flex: 1; min-height: 0; } .rail .sh-row .sp, .rail .sh-coins { display: none; }
+  .sh-x { flex: none; width: 38px; height: 36px; padding: 0; border-radius: 12px; border: 2px solid #c99a62; background: #fffaf0; box-shadow: 0 2px 0 rgba(0,0,0,.2); color: #7a4a2a; font: 900 17px system-ui, sans-serif; }
+  .land #sheet.plain .sh-head { display: flex; justify-content: flex-end; min-height: 0; padding: 6px 10px 4px; }
   @keyframes landIn { from { transform: translateX(100%); } to { transform: none; } }
-  @keyframes ribIn { from { transform: translateX(calc(-50% + var(--pw))); } to { transform: translateX(-50%); } }
+  .rail .rnav { display: grid; grid-template-columns: 1fr 1fr; align-content: start; } .rail .rnav button { height: clamp(34px, calc((var(--rh, 320px) - 138px) / 3), 46px); min-width: 0; font-size: 26px; display: flex; align-items: center; justify-content: center; } .rail .rnav img.ic { width: 34px; height: 34px; margin: 0; }
+  .rail .m-card { flex-direction: column; text-align: center; gap: 6px; padding: 10px 8px; margin: 0; width: 100%; box-sizing: border-box; } .rail .m-card .ms-go { display: none; } .rail .m-card .mc-t { width: 100%; }
+  .rail .ws { margin: 0; padding: 8px; font-size: 12.5px; min-height: 0; overflow: hidden auto; } .rail .ws-tip { display: none; }
+  /* содержимое — плитками */
+  .land #sheet[data-rl=stall] { --rw: 236px; } .rail .cgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: min(72px, calc((var(--rh, 320px) - 112px) / 3)); gap: 7px; margin: 0; flex: 1 1 auto; min-height: 0; overflow: hidden auto; align-content: start; scrollbar-width: none; } .rail .crate { aspect-ratio: auto; width: 100%; min-width: 0; min-height: 0; height: 100%; padding: 2px; box-sizing: border-box; }
+  [data-rl=stall] .pane > .cpanel { border: 0; padding: 0; margin: 0; background: none; } .pane .stallg { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  [data-rl=night] .pane, [data-rl=upgroup] .pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; } [data-rl=night] .pane > :not(.up), [data-rl=upgroup] .pane > :not(.up) { grid-column: 1 / -1; } .pane > #shopAnchor { position: absolute; }
+  :is([data-rl=night], [data-rl=upgroup]) .pane > .up { flex-direction: column; align-items: center; text-align: center; gap: 3px; margin: 0; padding: 8px 6px 7px; min-height: 136px; box-sizing: border-box; min-width: 0; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .ico { width: 50px; height: 50px; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .ico img.ic { width: 50px; height: 50px; margin: 0; }
+  :is([data-rl=night], [data-rl=upgroup]) .pane > .up .txt { font-size: 12px; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .txt b { font-size: 13px; line-height: 1.12; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .txt small { font-size: 10.5px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up button { padding: 0; font-size: 15px; }
+  .pane .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); } .pane .goal { padding: 8px 10px; } .pane .goal .gt { font-size: 14.5px; line-height: 1.2; }
+  [data-rl=menu] .pane { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; } .pane .m-tiles { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); margin: 0; } [data-rl=menu] .pane > div:nth-of-type(2) { grid-area: 2 / 1; } [data-rl=menu] .pane > div:nth-of-type(3) { grid-area: 3 / 1; align-self: start; } [data-rl=menu] .pane > div:nth-of-type(4) { grid-area: 2 / 2; } [data-rl=menu] .pane > div:nth-of-type(5) { grid-area: 3 / 2; } [data-rl=menu] .pane > div:nth-of-type(6) { grid-column: 1 / -1; }
+  [data-rl=helpers] .pane:has(> .hy-row) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } [data-rl=helpers] .pane > .hy-row { margin: 0; min-width: 0; } [data-rl=helpers] .pane > :not(.hy-row) { grid-column: 1 / -1; }
+  [data-rl=cal] .pane.two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .pane.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; align-items: start; } .lp { position: sticky; top: 10px; min-width: 0; } .rp { min-width: 0; } .lp > :first-child, .rp > :first-child { margin-top: 0; }
+  .lp :is(.ov-row, .bq, .pr-row, .cgrid) > *, .lp .dh-plan > * { min-width: 0; } .lp .crate { aspect-ratio: 1.05; width: 100%; box-sizing: border-box; } .lp .ov-cell { box-sizing: border-box; } .lp .bq > * { flex: 1 1 0; } .rp .rc-ing { flex-wrap: wrap; row-gap: 0; }
+  .lp .bsh-items { min-width: 90px; } .lp .bsh-items:has(> :nth-child(3)) { flex: 1 0 100%; order: 2; }
+  .lp .pr-q { overflow: hidden; } .lp .pr-q > * { flex: 1 1 0; min-width: 0; }
+  .rp .rcp, .rp .rcp.r3 { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+  [data-rl=feedmill] .pane { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } [data-rl=feedmill] .pane > :not(.fg) { grid-column: 1 / -1; margin: 0; } .fg { min-width: 0; background: #fffaf0; border: 1.5px solid #ecdcb8; border-radius: 14px; padding: 8px 10px; } .fg h3 { margin: 0 0 2px; }
+  [data-rl=resto] .pane { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; } [data-rl=resto] .pane > * { margin: 0; min-width: 0; } [data-rl=resto] .pane > :not(.mline, .rs-top, .rs-chips) { grid-column: 1 / -1; }
+  .eco2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } .eco2 > div { min-width: 0; } .eco2 > div > h3:first-child { margin-top: 0; }
+  [data-rl=profile] .pane { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; align-items: start; } [data-rl=profile] .pane > :not(.pf-card, .summary) { grid-column: 1 / -1; margin: 0; } [data-rl=profile] .pane > :is(.pf-card, .summary) { margin: 0; min-width: 0; box-sizing: border-box; }
+  [data-rl=prod] .pane:not(.two) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; } [data-rl=prod] .pane:not(.two) > * { margin: 0; min-width: 0; } [data-rl=prod] .pane:not(.two) > :not(.mline) { grid-column: 1 / -1; }
+  .pane .tyard, .pane .mbox { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 14px; align-items: start; } .pane :is(.tyard, .mbox) > .ty-grid { grid-column: 2; grid-row: 1 / span 6; margin: 0; } .pane :is(.tyard, .mbox) > :not(.ty-grid) { grid-column: 1; }
+/* узкое окно (маленький телефон, вырез по бокам): рейка уже, содержимое мельче */
+    .land #sheet.slim { --rw: 130px; } .land #sheet.slim.thin { --rw: 108px; } .land #sheet.slim[data-rl=stall] { --rw: 200px; } .land #sheet.railed .pane { zoom: var(--z, 1); } .slim .rail .ptabs button img.ic, .slim .rail .rnav img.ic { width: 30px; height: 30px; }
+    .slim .rail .crate .ce { font-size: 21px; line-height: 1; } .slim .rail .crate b { font-size: 14px; line-height: 1; } .slim .rail .crate b i { font-size: 10px; } .slim .rail .crate small { font-size: 9px; } .slim .rl-t .rib { font-size: 15px; gap: 4px; } .slim .rl-t .rib img.ic { width: 22px; height: 22px; } .slim .lp .kt-row { gap: 4px; } .slim .lp .kt-row > * { min-width: 0; padding-left: 2px; padding-right: 2px; } .slim .rl-t.s .rib, .slim.thin .rl-t .rib { font-size: 13px; }
+  [data-rl=saves] .pane { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } [data-rl=saves] .pane > div { margin: 0; } [data-rl=saves] .pane > :is(:nth-child(-n+2), :nth-child(n+6)) { grid-column: 1 / -1; }
+  .pane { min-width: 0; padding: 10px 12px calc(14px + env(safe-area-inset-bottom)); } .pane > :first-child { margin-top: 0; } .rl-close { display: none !important; }
   .land #infoBox, .land #lvlUp { padding: 10px; } .land #infoBox > div, .land .lu-card { max-height: 100%; overflow-y: auto; } .land .lu-card { max-width: 420px; padding: 10px 16px 12px; }
   .land .lu-star { font-size: 46px; } .land .lu-n { font-size: 34px; } .land .lu-t { margin: 0 0 6px; }
   /* ===== Стартовый экран (#start): загрузка — рассвет и растущий подсолнух, потом меню поверх своей фермы. Вывеска у них общая ===== */
@@ -921,7 +971,7 @@
   const say = t => { if (dead++) return; document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#7f8e42;color:#fff;font:700 20px sans-serif;text-align:center;padding:24px">' + t + '. Обновите страницу.</div>'); };
   window.BLK_GOT = kb => { got += kb; const e = document.querySelector('.st-tip small'); if (e && !window.BLK) e.textContent = 'Загружаю картинки… ' + Math.round(BLK_P() * 100) + ' %'; if (--left) return; try { BLK_RUN(); window.BLK = 1; } catch (e) { say('Игра не запустилась'); throw e; } rest(); };   // последними приходят или картинки, или сама страница
   const js = (u, n) => { const e = document.createElement('script'); e.src = u; e.onerror = () => n < 3 ? setTimeout(() => js(u, n + 1), 700 * (n + 1)) : BLK_FAIL(); document.head.append(e); }; window.BLK_FAIL = () => { if (!window.BLK) say('Картинки не загрузились'); };
-  const rest = () => { const q = F.map((f, k) => k).filter(k => F[k] && F[k][2].includes(S.toLowerCase())), keep = window.BLK_KEEP = []; let n = 6; const next = () => { if (!q.length) { if (!--n) js('a/icons-4c564645b3.js', 0); return; } const im = new Image(); im.onload = im.onerror = next; im.src = A[q.shift()]; keep.push(im); }; for (let i = 0; i < 6; i++) next(); };   // остальная карта — пока открыто меню, потом иконки окон
+  const rest = () => { const q = F.map((f, k) => k).filter(k => F[k] && F[k][2].includes(S.toLowerCase())), keep = window.BLK_KEEP = []; let n = 6; const next = () => { if (!q.length) { if (!--n) js('a/icons-4158d66ca1.js', 0); return; } const im = new Image(); im.onload = im.onerror = next; im.src = A[q.shift()]; keep.push(im); }; for (let i = 0; i < 6; i++) next(); };   // остальная карта — пока открыто меню, потом иконки окон
   const get = (k, n) => { const u = 'a/' + F[k][0] + '.webp', ok = v => { A[k] = v; BLK_GOT(F[k][1]); }, bad = () => n < 3 ? setTimeout(() => get(k, n + 1), 700 * (n + 1)) : BLK_FAIL();
     if (web && n !== 1) fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => ok(URL.createObjectURL(b))).catch(bad); else { const im = new Image(); im.onload = () => ok(u); im.onerror = bad; im.src = u; } };
   F.forEach((f, k) => { if (!f) return; A[k] = 'a/' + f[0] + '.webp'; if (f[2].includes(S)) { left++; all += f[1]; } }); js('a/core-cb8ab12807.js', 0); F.forEach((f, k) => { if (f && f[2].includes(S)) get(k, 0); }); }</script>
@@ -992,9 +1042,7 @@ if (!location.hash.startsWith('#play')) {
       <div class="hudrow">
         <div id="lvlbox"><button class="round" id="profileBtn" title="Фермер и уровень фермы">🧑‍🌾</button><span id="lvlnum">1</span><div id="lvlbar"><i></i></div></div>
         <div id="sunbox" title="Время суток">
-          <svg viewBox="0 0 132 50" width="132" height="50"><path d="M14 34 A52 24 0 0 1 118 34" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2" stroke-dasharray="3 4"/>
-            <line x1="6" y1="34" x2="126" y2="34" stroke="rgba(60,40,20,.35)" stroke-width="1.5"/></svg>
-          <span id="sunIcon">☀️</span><span id="phase">Рассвет</span>
+          <div class="w-l" id="wxBack"></div><svg class="w w-arc" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M4 58Q100 -30 196 58"/></svg><div id="sunIcon"></div><div class="w-l" id="wxFx"></div><div class="w-g w-g1"></div><div class="w-g w-g2"></div><div class="w-ic" id="wxIc"></div><div id="phase"></div>
         </div>
         <div class="hr"><span class="pill" id="coins">💰 0</span><button class="round" id="menuBtn" title="Меню">☰</button></div>
       </div>
@@ -1012,7 +1060,7 @@ if (!location.hash.startsWith('#play')) {
       <div id="prodPop"></div>
       <div class="arow">
         <button class="act" id="harvestAll"><span>🧺</span>Собрать</button>
-        <button class="act" id="plantAll"><span>🌱</span>Засеять</button>
+        <button class="act" id="plantAll"><span>🌱</span>Семена</button>
         <button class="act" id="nightBtn" style="display:none"><span>⬆️</span>Улучшить</button>
         <button class="act" id="stallBtn" onclick="openStall()"><span>🏪</span>Лавка</button>
         <button class="act" id="bakeBtn" style="display:none" onclick="toggleProdPop()"><span class="chev">▲</span><span>🔸works</span>Цеха</button>
@@ -1357,7 +1405,7 @@ const UPGRADES = {
   floral: { name: 'Букетная мастерская', ico: '🔸💐🌹', desc: l => l === 0 ? 'Светлый домик в саду: из тюльпанов, гладиолусов и георгинов собираются букеты 💐. Розы и корзинки — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('floral', l + 1).filter(r => FLORAL[r].kind !== 'gift').map(r => GOODS[r].name.toLowerCase()).join(', ')}. Флорист собирает в ${[1, 1, 1.5, 2][l]} раза быстрее`, cost: l => [60000, 70000, 100000][l], max: 3, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
   giftwrap: { name: 'Подарочная упаковка', ico: '🔸🎁', desc: () => 'Атласные ленты, открытки и зелень: в мастерской появятся подарочные букеты 🎁 — из тех же цветов и папоротника 🌿, они на 40% дороже', cost: () => 55000, max: 1, need: () => S.up.floral >= 1, needText: 'Откроется после букетной мастерской 💐' },
   hive: { name: 'Пасека', ico: '🐝', desc: l => l === 0 ? 'Два улья на поляне за дальними грядками. Пчёлы сами носят мёд 🍯 днём — чем больше цветёт цветочных грядок, тем быстрее. Иногда попадаются соты. Ночью, зимой и в дождь пчёлы в улье' : l === 3 ? 'Ещё 4 улья — всего 10' : `Ещё 2 улья — всего ${[2, 4, 6][l]}`, cost: l => [30000, 45000, 60000, 80000][l], max: 4, need: () => S.up.grove >= 1, needText: 'Откроется, когда построишь сад 🌸' },
-  far: { name: 'Дальнее поле', ico: '🌾', desc: l => l === 0 ? 'Поле за складом: участок из 6 грядок, как на основном поле. Сей через «Засеять», а участок можно отдать помощнику' : `Ещё участок из 6 грядок (сейчас ${6 * l})`, cost: l => [3000, 5000, 8000, 12000][l], max: 4, need: () => S.up.store >= 1 && S.up.land >= 3, needText: 'Откроется, когда построишь склад 📦 и расширишь основное поле до конца' },
+  far: { name: 'Дальнее поле', ico: '🌾', desc: l => l === 0 ? 'Поле за складом: участок из 6 грядок, как на основном поле. Семена — на кнопке «Семена», а участок можно отдать помощнику' : `Ещё участок из 6 грядок (сейчас ${6 * l})`, cost: l => [3000, 5000, 8000, 12000][l], max: 4, need: () => S.up.store >= 1 && S.up.land >= 3, needText: 'Откроется, когда построишь склад 📦 и расширишь основное поле до конца' },
   east: { name: 'За рекой', ico: '🚜🌉', desc: l => ['Новая зона за мостом: большое поле на 2 полосы, гараж и трактор с трактористом дядей Мишей. Он сам сеет 🌾 пшеницу и 🌻 подсолнухи, убирает урожай и везёт на склад — помощник не нужен', 'Третья полоса большого поля', 'Четвёртая полоса большого поля'][l], cost: l => [60000, 80000, 110000][l], max: 3 },
   weave: { name: 'Ткацкая мастерская', ico: '🧶', desc: l => l === 0 ? 'Мастерская в Цеховом дворе за мельницей: из шерсти 🐑 прядут пряжу 🧶 и вяжут носки 🧦. Шарфы, свитера и пледы — на следующих уровнях' : `${l + 1} уровень: ${recipesAt('weave', l + 1).map(r => GOODS[r].name.toLowerCase()).join(', ')}. Работает в ${[1, 1, 1.5, 2][l + 1]} раза быстрее`, cost: l => [80000, 100000, 140000][l], max: 3, need: () => S.up.fold >= 1, needText: 'Откроется, когда построишь овчарню 🐑' },
   fridge: { name: 'Холодильник', ico: '🧊', desc: l => `Холодная комната в красном амбаре: молоко, сыр, масло, мясо и готовые блюда лежат в ней и не занимают места на складе. ${l === 0 ? '' : 'Сейчас ' + FRIDGE.cap[l] + ' → '}${FRIDGE.cap[l + 1]} мест`, cost: l => [4000, 9000, 18000][l], max: 3, need: () => S.up.fridge > 0 || S.up.kitchen > 0 && S.up.store > 0, get needText() { return S.up.kitchen > 0 ? 'Откроется, когда построишь склад 📦' : S.up.store > 0 ? 'Откроется, когда построишь кухню 🍲' : 'Откроется, когда построишь склад 📦 и кухню 🍲'; } },
@@ -2061,7 +2109,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-28.324';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-28.325';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3652,7 +3700,7 @@ function tapVisitor(v) {
 // ---------- Грядки ----------
 // что сажать в теплице: выбранное справа, иначе что росло, иначе первое открытое
 function ghPick() { return GH_CROPS.includes(S.sel) ? S.sel : null; }   // в теплицу — только выбранные 🍅 или 🍓
-const GH_WRONG = () => `🏡 В теплице растут только ${GH_CROPS.filter(id => !noSow(id)).map(id => CROP[id].e).join(' и ').replace(/ и (?=.* и )/g, ', ')} — выбери в «Засеять»${GH_CROPS.some(id => S.unlocked.includes(id)) ? '' : ' (сначала открой ночью)'}`;
+const GH_WRONG = () => `🏡 В теплице растут только ${GH_CROPS.filter(id => !noSow(id)).map(id => CROP[id].e).join(' и ').replace(/ и (?=.* и )/g, ', ')} — выбери в «Семенах»${GH_CROPS.some(id => S.unlocked.includes(id)) ? '' : ' (сначала открой ночью)'}`;
 function harvestBed(p, s, gh) {   // в теплице — гроздь из GH_YIELD плодов
   let n = gh === true ? GH_YIELD : 1;
   if (!fits(p.crop, n)) { storeFullNote(p.crop); return false; }   // склад полон — урожай ждёт на грядке
@@ -3664,7 +3712,7 @@ function harvestBed(p, s, gh) {   // в теплице — гроздь из GH_
 }
 const bedArr = g => g === 'fl' ? S.fl : g ? S.gh : S.plots, bedSlots = g => g === 'fl' ? FL_SLOTS : g ? GH_SLOTS : PLOT_SLOTS;
 const flPick = () => CROP[S.sel]?.fl ? S.sel : null;
-const FL_WRONG = () => '🌷 На цветочных грядках растут только цветы — выбери их в «Засеять»';
+const FL_WRONG = () => '🌷 На цветочных грядках растут только цветы — выбери их в «Семенах»';
 function plotAct(i, mode, gh, crop) {
   const p = bedArr(gh)[i], s = bedSlots(gh)[i];
   if (!p) return;
@@ -4299,7 +4347,7 @@ function tapFeedMill() {
 const GRANNY = { skin: '#f2c9a0', hair: '#cfc9c1', bun: true, glasses: true, shirt: '#8e5aa8', shirtDark: '#6e4488', pants: '#5a4632', hat: null };
 const grannyHi = () => S.farmer.name?.trim() ? `Здравствуй, ${esc(S.farmer.name.trim())}!` : S.farmer.girl ? 'Здравствуй, внученька!' : 'Здравствуй, внучек!';
 const TUT = [   // шаг: текст подсказки, куда показать, когда выполнен
-  { t: 'Посади подсолнух: нажми «Засеять» и выбери 🌻', el: 'plantAll', done: () => S.plots.some(p => p.crop) || S.life.harvested > 0 },
+  { t: 'Посади подсолнухи: «Семена» → выбери 🌻 → «Засеять»', el: 'plantAll', done: () => S.plots.some(p => p.crop) || S.life.harvested > 0 },
   { t: 'Подожди, пока вырастет, и собери урожай: «Собрать»', el: 'harvestAll', done: () => S.life.harvested > 0 },
   { t: 'Выставь урожай в лавку: «Лавка» → положи 🌻 на прилавок', el: 'stallBtn', done: () => shopGoods().some(id => (S.inv[id] || 0) > 0) || S.life.served > 0 },
   { t: 'Покупатель ждёт у лавки — нажми на него, чтобы продать', el: null, done: () => S.life.served > 0 },
@@ -4307,7 +4355,7 @@ const TUT = [   // шаг: текст подсказки, куда показа�
   { t: 'Загляни в Тетрадь фермера — там цели сезона', el: 'goalBtn', done: () => !!S.tut?.nb },
 ];
 const LETTERS = {
-  hello: () => ({ text: [grannyHi(), 'Ферма теперь твоя — я перебралась в город к внукам, а хозяйство оставляю тебе. Не бойся, начнём с малого, я подскажу.', 'Посади подсолнухи: семена бесплатные, растут быстро. Нажми «Засеять» внизу и выбери 🌻.'], task: 0 }),
+  hello: () => ({ text: [grannyHi(), 'Ферма теперь твоя — я перебралась в город к внукам, а хозяйство оставляю тебе. Не бойся, начнём с малого, я подскажу.', 'Посади подсолнухи: семена бесплатные, растут быстро. Нажми «Семена», выбери 🌻 и нажми «Засеять».'], task: 0 }),
   calendar: () => ({ text: [grannyHi(), 'Расскажу, как на ферме идёт время. В неделе 7 дней. По воскресеньям выходной: лавка закрыта, покупателей нет, но грядки растут и куры несутся — хороший день, чтобы спокойно посадить и подготовиться к неделе.', 'Сезон длится 3 недели, в году 4 сезона: весна, лето, осень и зима. У каждого сезона свои культуры и цены, а зимой поля под снегом.', 'Календарь с прогнозом погоды открывается, если нажать на солнце вверху экрана.'] }),
   sunday: () => ({ text: [grannyHi(), 'Напоминаю: завтра воскресенье — выходной. Покупателей не будет, лавка отдыхает. Посади что-нибудь с вечера — к понедельнику вырастет.'] }),
   weather: () => ({ text: [grannyHi(), `Сегодня ${wxOf().e} ${wxOf().name.toLowerCase()}! Погода каждый день своя, и она помогает: 🌧️ в дождь поле растёт быстрее, 💨 в ветер мельница мелет быстрее, 🔆 в жару приходит больше покупателей, а ❄️ в снегопад дороже молочное и выпечка.`, 'Прогноз на неделю — в календаре: нажми на солнце вверху.'] }),
@@ -5962,7 +6010,7 @@ function openWinery() {
     <div class="fl-wrap kt-wrap"><div class="kt-row">`;
   st.sl.forEach((o, i) => { const K = WINE_SLOTS[i], lock = (S.up.winery || 0) < (K.lv || 1);
     h += `<button class="fl-table${o ? '' : ' idle'}" ${o ? `onclick="unWnSlot(${i})"` : ''}><b class="pr-tag">${K.name}</b>
-      <span class="fl-ic">${o ? GOODS[o.r].e : K.ico}</span><div class="fl-bar"><i id="wnBar${i}" style="width:${o ? Math.min(100, 100 * o.t / WINE[o.r].time) : 0}%"></i></div><small id="wnT${i}">${o ? 'ещё ' + fmtSec(wnLeft(o)) : lock ? `🔒 ${K.lv} ур.` : 'свободна'}</small></button>`; });
+      <span class="fl-ic">${o ? GOODS[o.r].e : K.ico}</span><div class="fl-bar"><i id="wnBar${i}" style="width:${o ? Math.min(100, 100 * o.t / WINE[o.r].time) : 0}%"></i></div><small id="wnT${i}">${o ? 'ещё ' + fmtSec(wnLeft(o)) : lock ? `🔒 ${K.lv || 1} ур.` : 'свободна'}</small></button>`; });
   h += `</div><div class="pr-state">${state}</div></div><div class="pr-q kt-q">`;
   for (let i = 0; i < WINE_CAP; i++) h += q[i]
     ? `<button onclick="unWine(${i})"><span>${GOODS[q[i]].e}</span><i>✕</i></button>`
@@ -7305,7 +7353,7 @@ function buyUpgrade(key) {
   const spot = key === 'clear' ? (S.up.clear === 1 ? at('mill', 18, 5) : at('dairy', 18, 9)) : key === 'land' ? PLOT_SLOTS[before] : key === 'fert' ? at('fert', 9, 1) : key === 'bench' ? BENCHES[S.up.bench - 1] : upSpot(key);
   const msg = {
     east: ['', '🚜 За рекой открыто! Дядя Миша уже заводит трактор — тапни на поле, чтобы выбрать, что сеять', '🌾 Третья полоса вспахана', '🌻 Четвёртая полоса вспахана'][S.up.east], motor: '⚙️ Трактор с новым мотором ездит быстрее', far: S.up.far === 1 ? '🌾 Дальнее поле вспахано! Выбери семена в «Засеять» и тапни по грядкам за складом' : '🌾 На дальнем поле ещё 6 грядок', winery: S.up.winery === 1 ? '🍷 Винодельня готова! Тапни на неё — заложи виноград в бочки' : '🍷 Винодельня 2 ур.: глинтвейн, и бочки работают быстрее', weave: S.up.weave === 1 ? '🧶 Ткацкая мастерская готова! Тапни на неё — спряди пряжу из шерсти' : `🧶 Ткацкая мастерская ${S.up.weave} ур.: новые вещи`, fold: S.up.fold === 1 ? '🐑 Овчарня готова! Когда шерсть отрастёт — тапни на загон, фермер острижёт овец' : '🐑 В загоне новые овцы', combine: '🌾 Комбайн прицеплен — урожая с полосы больше',
-    grove: ['', '🌸 Сад и цветы открыт! Тапни на лунку — посадишь вишню, а цветы сажай через «Засеять»', '🍐 Ряд груш и новые грядки готовы', '🍑 Ряд персиков и новые грядки готовы'][S.up.grove],
+    grove: ['', '🌸 Сад и цветы открыт! Тапни на лунку — посадишь вишню, а цветы — в «Семенах»', '🍐 Ряд груш и новые грядки готовы', '🍑 Ряд персиков и новые грядки готовы'][S.up.grove],
     station: '🚉 Станция «Солнечная» готова! Завтра утром поезд остановится у перрона',
     tackle: S.up.tackle >= 2 ? '🎣 Мостки стали длиннее, а в руках — спиннинг! Наживка из мяса 🥩 — для щуки и сома' : '🎣 Крепкая удочка готова! В воскресенье выбери наживку: на кукурузу 🌽 клюёт лещ',
     truffle: '🍄 Свиньи учатся искать трюфели! Корми их ночью — днём в загоне будут находки',
@@ -8156,7 +8204,7 @@ const landMq = matchMedia('(orientation: landscape) and (max-height: 540px) and 
 function setLand() {
   $('stage').style.setProperty('--ch', ch + 'px');
   if (LAND === landMq.matches) return;
-  LAND = landMq.matches; document.body.classList.toggle('land', LAND);
+  LAND = landMq.matches; document.body.classList.toggle('land', LAND); requestAnimationFrame(sheetTurn);
   if (LAND) document.querySelector('.hudrow').insertBefore($('shelf'), document.querySelector('.hudrow .hr')); else document.querySelector('.hudrow').after($('shelf'));   // полка товаров — внутри доски
   shelfFade(); if ($('toast').classList.contains('show')) placeToast();
 }
@@ -10728,10 +10776,10 @@ ICON_DRAW['🍚📦'] = K => {   // бункер мельницы: воронк�
   };
   for (const [k, f] of Object.entries(UI)) ICON_DRAW['🔸' + k] = f;
 }
-const UI_PIC = {"@beds":["🔸land"],"@tree":["🔸orchard","🌳"],"@b_coop":["🔸coop"],"@nest":["🔸nests"],"@rooster":["🔸rooster","🐓"],"@yard":["🔸yard"],"@b_barn":["🔸barn"],"@milker":["🔸milker"],"@clover":["🔸clover","🍀"],"@tank":["🔸tank"],"@b_butcher":["🔸butcher"],"@b_feedmill":["🔸feedmill","🏭"],"@cow_grass":["🔸pasture"],"@blossom":["🔸grove"],"@b_store":["🔸store","🏬"],"@b_greenhouse":["🔸greenhouse","🏡"],"@axe":["🔸clear","🪓"],"@b_mill":["🔸mill","🌬️"],"@kettle":["🔸dairy"],"@b_house":["🔸house","🏠"],"@bin":["🔸millBin"],"@vats":["🔸dairyBin"],"@b_dhouse":["🔸dhouse","🏦"],"@churn":["🔸churn"],"@press":["🔸oilpress"],"@stones":["🔸stones"],"@trays":["🔸trays"],"@b_floral":["🔸floral"],"@gift":["🔸giftwrap","🎁"],"@b_hive":["🔸hive","🐝"],"@scarecrow":["🔸far"],"@b_tractor":["🔸east","🚜"],"@b_weave":["🔸weave"],"@fridge":["🔸fridge","🧊"],"@dome":["🔸resto","🍽️"],"@b_kitchen":["🔸kitchen"],"@b_sty":["🔸sty"],"@b_station":["🔸station","🚉"],"@b_winery":["🔸winery"],"@rod":["🔸tackle","🎣"],"@pig_truffle":["🔸truffle"],"@b_fold":["🔸fold"],"@b_press":["🔸press"],"@b_bakery":["🔸bakery","🏤"],"@tulips":["🔸cozy"],"@horn":["🔸ads","📣"],"@fert":["🔸fert"],"@crate":["🔸slots"],"@b_stall":["🔸stall2","🏪"],"@b_season":["🔸seasonstand"],"@sign":["🔸sign","🪧"],"@helper":["🔸helper","👷"],"@breadbasket":["🔸fairbake"],"@fairstall":["🔸fairstall"],"@bench":["🔸bench","🪑"],"@harvest":["🧺"],"@sow":["🌱"],"@team":["👥"],"@up":["⬆️"],"@notebook":["📒"],"@calendar":["📅"],"@coin":["💰"],"@cup":["🏆"],"@battery":["🔋"],"@film":["🎞"],"@loupe":["🔎"],"@help":["📖"],"@save":["💾"],"@gear":["🛠","⚙️"],"@restart":["🔄"],"@lock":["🔒"],"@star":["⭐"],"@tent":["🎪"],"@sun":["☀️"],"@moon":["🌙"],"@rain":["🌧️"],"@snow":["❄️"],"@mail":["✉️"],"@hen":["🐔"],"@cow":["🐄"],"@pig":["🐖"],"@sheep":["🐑"],"@truck":["🚚"],"@menu":["☰"],"@works":["🔸works"],"@b_cheese":["🔸cheesery"],"@news":["🔸news"],"@door":["🔸door"],"@purse":["🔸purse"]};   // картинка → какими значками она бывает в игре
+const UI_PIC = {"@beds":["🔸land"],"@tree":["🔸orchard","🌳"],"@b_coop":["🔸coop"],"@nest":["🔸nests"],"@rooster":["🔸rooster","🐓"],"@yard":["🔸yard"],"@b_barn":["🔸barn"],"@milker":["🔸milker"],"@clover":["🔸clover","🍀"],"@tank":["🔸tank"],"@b_butcher":["🔸butcher"],"@b_feedmill":["🔸feedmill","🏭"],"@cow_grass":["🔸pasture"],"@blossom":["🔸grove"],"@b_store":["🔸store","🏬"],"@b_greenhouse":["🔸greenhouse","🏡"],"@axe":["🔸clear","🪓"],"@b_mill":["🔸mill","🌬️"],"@kettle":["🔸dairy"],"@b_house":["🔸house","🏠"],"@bin":["🔸millBin"],"@vats":["🔸dairyBin"],"@b_dhouse":["🔸dhouse","🏦"],"@churn":["🔸churn"],"@press":["🔸oilpress"],"@stones":["🔸stones"],"@trays":["🔸trays"],"@b_floral":["🔸floral"],"@gift":["🔸giftwrap","🎁"],"@b_hive":["🔸hive","🐝"],"@scarecrow":["🔸far"],"@b_tractor":["🔸east","🚜"],"@b_weave":["🔸weave"],"@fridge":["🔸fridge","🧊"],"@dome":["🔸resto","🍽️"],"@b_kitchen":["🔸kitchen"],"@b_sty":["🔸sty"],"@b_station":["🔸station","🚉"],"@b_winery":["🔸winery"],"@rod":["🔸tackle","🎣"],"@pig_truffle":["🔸truffle"],"@b_fold":["🔸fold"],"@b_press":["🔸press"],"@b_bakery":["🔸bakery","🏤"],"@tulips":["🔸cozy"],"@horn":["🔸ads","📣"],"@fert":["🔸fert"],"@crate":["🔸slots"],"@b_stall":["🔸stall2","🏪"],"@b_season":["🔸seasonstand"],"@sign":["🔸sign","🪧"],"@helper":["🔸helper","👷"],"@breadbasket":["🔸fairbake"],"@fairstall":["🔸fairstall"],"@bench":["🔸bench","🪑"],"@harvest":["🧺"],"@sow":["🌱"],"@team":["👥"],"@up":["⬆️"],"@notebook":["📒"],"@calendar":["📅"],"@coin":["💰"],"@cup":["🏆"],"@battery":["🔋"],"@film":["🎞"],"@loupe":["🔎"],"@help":["📖"],"@save":["💾"],"@gear":["🛠","⚙️"],"@restart":["🔄"],"@lock":["🔒"],"@star":["⭐"],"@tent":["🎪"],"@sun":["☀️"],"@moon":["🌙"],"@rain":["🌧️"],"@snow":["❄️"],"@mail":["✉️"],"@hen":["🐔"],"@cow":["🐄"],"@pig":["🐖"],"@sheep":["🐑"],"@truck":["🚚"],"@menu":["☰"],"@wind":["💨"],"@heat":["🔆"],"@snowman":["⛄"],"@sunny":["🔸sunny"],"@moonstar":["🔸moonstar"],"@works":["🔸works"],"@b_cheese":["🔸cheesery"],"@news":["🔸news"],"@door":["🔸door"],"@purse":["🔸purse"]};   // картинка → какими значками она бывает в игре
 const icText = e => K => { K.c.font = '50px system-ui, sans-serif'; K.c.textAlign = 'center'; K.c.textBaseline = 'middle'; K.c.fillStyle = '#5a3a24'; K.c.fillText(e, 32, 34); };
 for (const k in UPGRADES) { const u = UPGRADES[k]; ICON_DRAW['🔸' + k] = ICON_DRAW[u.ico]; u.ico = '🔸' + k; }
-for (const [k, e] of [['news', '✨'], ['door', '🏠'], ['purse', '💰'], ['works', '🏭'], ['cheesery', '🏦']]) ICON_DRAW['🔸' + k] = ICON_DRAW[e];
+for (const [k, e] of [['news', '✨'], ['door', '🏠'], ['purse', '💰'], ['works', '🏭'], ['cheesery', '🏦'], ['sunny', '☀️'], ['moonstar', '🌙']]) ICON_DRAW['🔸' + k] = ICON_DRAW[e];
 for (const e of Object.values(UI_PIC).flat()) ICON_DRAW[e] ??= icText(e);
 // у каждого цеха своя картинка — в полоске цехов, во вкладках, в заголовке окна и в работах помощников
 const wIco = k => k === 'dairy' ? (S.up.dhouse ? '🔸dhouse' : '🔸cheesery') : '🔸' + k;
@@ -14618,6 +14666,42 @@ function drawFloats() {
     ctx.globalAlpha = 1;
   }
 }
+function fitPhase() {   // дата не помещается (узкий телефон, дни до зимы) — буквы чуть мельче
+  const f = $('phase'); f.style.fontSize = ''; const w = f.clientWidth; if (w > 0 && f.scrollWidth > w) f.style.fontSize = Math.max(.6, w / f.scrollWidth).toFixed(3) + 'em';
+}
+// ——— окошко погоды на доске ———
+const WXS = {   // сезон: значок, цвета холмов, обводка букв, что летит по ветру, небо днём (верх, низ)
+  spring: ['🌸', '#bfe889', '#93d468', '#3d6b24', '#f7a6c4', '#a3dcf3', '#fff0f4'], summer: ['🌻', '#f3cd4c', '#4aa53c', '#1f5418', '#7cc23f', '#3faaf0', '#cdeeff'],
+  autumn: ['🍂', '#e58f3c', '#bd5f2c', '#5f2a10', '#e8702a', '#86c3e2', '#fbe9cf'], winter: ['⛄', '#f4f9ff', '#d9e8f5', '#3b5f86', '#ffffff', '#8ecbee', '#eaf6fd'],
+};
+const WX_SUN = '🔸sunny', WX_MOON = '🔸moonstar';   // часы на небе
+const WX_SKY = [[0, '#ff9f8a', '#ffe0b4'], [.09, '#f7c9b0', '#fff0d2'], [.2], [.68], [.8, '#f5b98a', '#ffe6b6'], [.9, '#ee7f5c', '#ffd08c'], [1, '#7d5f9e', '#f59e74']];
+function wxSkyAt(x, w, night, se = season().id) {
+  let a = '#131c47', b = '#42529a';
+  if (!night) { const i = Math.max(1, WX_SKY.findIndex(q => x <= q[0])), [p, q] = [WX_SKY[i - 1], WX_SKY[i]].map(v => v[1] ? v : [v[0], WXS[se][5], WXS[se][6]]), k = (x - p[0]) / (q[0] - p[0]); a = hexMix(p[1], q[1], k); b = hexMix(p[2], q[2], k);
+    if (w === 'heat') { a = hexMix(a, '#ffb53f', .92); b = hexMix(b, '#fff2ad', .92); } if (w === 'rain') { a = hexMix(a, '#5f7689', .6); b = hexMix(b, '#a9bdc9', .6); } if (w === 'snow') { a = hexMix(a, '#9db9cf', .6); b = hexMix(b, '#e3edf4', .6); } }
+  return `linear-gradient(${a}, ${b})`;
+}
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const WX_FX = {   // всё, что движется, — только сдвигом и прозрачностью: телефон не перерисовывает
+  sun: () => '<div class="w-cl w-dft" style="top:2em;--t:38s;--d:-12s"></div>',
+  wind: () => `<div class="w-cl w-dft" style="top:2.2em;--t:17s;--d:-6s"></div><div class="w-cl w-dft" style="top:3.4em;--t:14s;--d:-12s"></div><svg class="w w-wv" viewBox="0 0 320 100" preserveAspectRatio="none">${[[20, 0], [46, -2.6]].map(([y, d]) => `<path pathLength="300" style="--d:${d}s" d="M-10 ${y}C60 ${y - 14} 110 ${y + 14} 170 ${y}S280 ${y - 12} 335 ${y}"/>`).join('')}</svg>${many(4, i => `<i class="w-lf" style="top:${1.6 + i * 37 % 40 / 10}em;--d:${-i * 1.6}s"></i>`)}`,
+  rain: () => `<div class="w-cl w-bob" style="--c:#8496a6;top:1.5em;left:9em"></div><div class="w-cl w-bob" style="--c:#73869a;top:1em;left:21em;--d:-2s"></div>${many(6, i => `<i class="w-dr" style="left:${i * 11 + 43}%;--d:${-(i * 37 % 100) / 90}s"></i>`)}`,
+  heat: () => `<svg class="w w-wv hz" viewBox="0 0 320 100" preserveAspectRatio="none">${many(4, i => `<path style="--d:${-i * .6}s" d="M${100 + i * 54} 60q8 -9 16 0t16 0t16 0"/>`)}</svg>`,
+  snow: () => `<div class="w-cl w-bob" style="--c:#dfe8f0;top:1.3em;left:10em"></div><div class="w-cl w-bob" style="--c:#cfdbe6;top:1em;left:21em;--d:-2s"></div>${many(8, i => `<i class="w-fl" style="left:${i * 8.2 + 38}%;--t:${3.4 + i % 4 * .7}s;--d:${-(i * 53 % 40) / 10}s"></i>`)}`,
+};
+const wxIcon = (w, night) => night && (w === 'sun' || w === 'heat') ? '<div class="w-sway">🌙</div>' : { sun: '<div class="w-sway">☀️</div>', heat: '<div class="w-halo"></div><div class="w-sway">🔆</div>', wind: '<div class="w-puff">💨</div>',
+  rain: `<div class="w-box">${many(5, i => `<i class="w-dr" style="left:${10 + i * 20}%;--d:${-(i * 37 % 80) / 100}s"></i>`)}</div><div class="top">🌧️</div>`, snow: `<div class="w-box">${many(5, i => `<i class="w-fl" style="left:${6 + i * 19}%;--t:2.4s;--d:${-(i * 53 % 24) / 10}s"></i>`)}</div><div class="top">❄️</div>` }[w];
+let wxSig = '';
+function wxBuild() {   // перестраивается, только когда сменились погода, день или ночь: иначе анимация дёргалась бы
+  const w = weather(), n = !!S.night, c = cal(), se = season().id, sig = [w, n, S.day, timeScale].join(); if (sig === wxSig) return; wxSig = sig;
+  const box = $('sunbox'), [e, g1, g2, tx, lf] = WXS[se], ico = `<span class="ss">${e}</span>`, left = SEASON_LEN - c.sday + 1, st = box.style;
+  box.classList.toggle('dark', n); box.dataset.se = se; st.setProperty('--g1', n ? hexMix(g1, '#1b2a5a', .6) : g1); st.setProperty('--g2', n ? hexMix(g2, '#1b2a5a', .6) : g2); st.setProperty('--tx', tx); st.setProperty('--lf', lf);
+  $('wxBack').innerHTML = n && w !== 'rain' && w !== 'snow' ? `<div class="w-l w-st">${[[38, 14], [47, 42], [58, 20], [66, 46], [73, 12], [84, 40], [93, 18]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${-i * .6}s"></i>`).join('')}</div>` : '';
+  $('wxFx').innerHTML = WX_FX[w](); $('wxIc').innerHTML = wxIcon(w, n);
+  $('sunIcon').innerHTML = !n ? `<div>${WX_SUN}</div>` : w === 'sun' || w === 'heat' ? '' : `<div>${WX_MOON}</div>`; box.querySelector('.w-arc').style.display = n ? 'none' : '';
+  $('phase').innerHTML = `<b>${WD[c.dow]}</b>${ico}<b>${c.sday}</b>${se === 'autumn' && left <= 10 ? `<span class="cd"><span class="ss">⛄</span><b>${left}</b></span>` : ''}${timeScale > 1 ? `<b>×${timeScale}</b>` : ''}`; fitPhase();
+}
 const fmtN = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');   // 12 345 — узкий пробел
 const fmtCoins = n => n < 1e4 ? String(n) : n < 1e5 ? fmtN(n) : n < 1e6 ? (Math.floor(n / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + 'K' : (Math.floor(n / 1e4) / 100).toFixed(2).replace('.', ',') + 'M';
 const fmtShelf = n => n > 999 ? '999+' : String(n);
@@ -14902,14 +14986,9 @@ function drawLighting() {
 }
 
 // ================== ИНТЕРФЕЙС ==================
-const PHASES = [   // [до какой доли дня, подпись, цвет неба]
-  [0.18, 'Утро', 'linear-gradient(#ffd6b8,#bfe6ff)'],
-  [0.45, 'Полдень', 'linear-gradient(#7fc8ff,#d4f0ff)'],
-  [0.72, 'День', 'linear-gradient(#8fd0ff,#e2f4ff)'],
-  [0.9, 'Вечер', 'linear-gradient(#ffb27a,#ffe0b0)'],
-  [1.01, 'Закат', 'linear-gradient(#e0705a,#ffb07a)'],
-];
+const PHASES = [[0.18, 'Утро'], [0.45, 'Полдень'], [0.72, 'День'], [0.9, 'Вечер'], [1.01, 'Закат']];
 let hudSig = '', hudCoins = null;
+addEventListener('resize', () => requestAnimationFrame(fitPhase));   // поворот экрана — дата под новую ширину
 // чего не хватает покупателям в очереди — видно в шапке, даже когда смотришь не на дорогу
 function shortage() {
   if (fairOn() || S.night) return '';
@@ -14929,19 +15008,11 @@ function renderHud() {
   const step = Math.round(frac * 60);   // обновляем плавно, но без мельтешения
   const sig = (S.night ? 'n' : S.started ? 'd' : 'r') + step;
   if (sig === hudSig) return; hudSig = sig;
-  const box = $('sunbox'), icon = $('sunIcon');
-  let label, sky;
-  if (S.night) { label = 'Ночь'; sky = 'linear-gradient(#0d1b3d,#2b3a6b)'; }
-  else if (!S.started) { label = 'Рассвет'; sky = 'linear-gradient(#f7b8a8,#ffe3c4)'; }
-  else { [, label, sky] = PHASES.find(p => frac < p[0]); }
-  box.style.background = sky;
-  box.classList.toggle('dark', S.night);
-  $('phase').textContent = `${season().e} День ${cal().sday} · ${WD[cal().dow]}${weather() !== 'sun' ? ' · ' + wxOf().e : ''}${season().id === 'autumn' ? ` · ❄️ ${SEASON_LEN - cal().sday + 1} дн.` : ''}` + (timeScale > 1 ? ` ⏩${timeScale}` : ''); box.title = `${dayName()} · ${WEEKDAYS[cal().dow]} · ${label}` + (timeScale > 1 ? ` ⏩${timeScale}` : '');
-  if (S.night) { icon.textContent = '🌙'; icon.style.left = '50%'; icon.style.top = '16px'; return; }
-  const a = Math.PI * (1 - frac);
-  icon.textContent = '☀️';
-  icon.style.left = `calc(50% + ${(52 * Math.cos(a)).toFixed(1)}px)`;   // дуга по центру окошка, как в svg
-  icon.style.top = (34 - 24 * Math.sin(a)) + 'px';
+  wxBuild();
+  const box = $('sunbox'), label = S.night ? 'Ночь' : !S.started ? 'Рассвет' : PHASES.find(p => frac < p[0])?.[1] || 'Закат', x = S.night ? .5 : frac, m = $('sunIcon').firstElementChild;
+  box.style.background = wxSkyAt(frac, weather(), S.night);
+  box.title = `${dayName()} · ${WEEKDAYS[cal().dow]} · ${label} · ${wxOf().name}` + (timeScale > 1 ? ` ⏩${timeScale}` : '');
+  if (m) { m.style.left = 2 + 96 * x + '%'; m.style.top = (58 - 176 * x * (1 - x)) / .6 + '%'; }
 }
 
 function renderUI() {
@@ -15390,7 +15461,7 @@ function copyToSlot(n) {   // только в пустую ячейку — чу
 }
 function openHelp() {
   $('sheet').dataset.view = ''; $('sheet').innerHTML = `<h2>📖 Как играть</h2><div style="font-size:14px;line-height:1.5">
-    🌱 Нажми «Засеять», выбери семечко и тапни по грядке — или «Засеять всё». День начинается с первой посадки.<br>
+    🌱 Нажми «Семена», выбери семечко и нажми «Засеять» — фермер засеет всё. Или тапни по одной грядке. День начинается с первой посадки.<br>
     🧺 Собирай урожай, яблоки и яйца — кнопка «Собрать» обходит всё сама.<br>
     🏪 Тапни по лавке — фермер встанет за прилавок и будет продавать всем, на кого хватает товара. Тапни ещё раз (или на товары вверху) — выбери, что продавать, а что копить для заказов и производства.<br>
     🌙 Ночью тапай по значкам на ферме — улучшения, сад, курятник. Кур корми ночью — днём будут яйца.<br>
@@ -15432,7 +15503,7 @@ function feedTiles(only) {
   return `<div class="feedrow${T.length > 2 ? ' many' : ''}"><div class="feedlbl">${only ? 'Корм на завтра' : 'Подготовить'}${legend ? `<small>${legend}</small>` : ''}</div>${T.join('')}</div>`;
 }
 function openNight() {   // ⬆️ Улучшения: только покупки (итоги дня — в календаре, корм — в курятнике и коровнике)
-  let h = `<h2>⬆️ Улучшения</h2><div class="nightline"><span></span><b>У тебя: 💰 ${S.coins}</b></div>`;
+  let h = `<h2>⬆️ Улучшения</h2><div class="sh-coins">💰 ${fmtN(S.coins)}</div>`;
   h += shopTabs();
   $('sheet').dataset.view = 'night'; $('sheet').innerHTML = h;
   $('overlay').classList.add('show');
@@ -16305,7 +16376,8 @@ function placeToast() {   // над кнопками; если открыто м
     if (top === innerHeight && (trayOpen || prodPopOn) && !$('overlay').classList.contains('show')) { t.style.bottom = 'auto'; t.style.top = 'calc(66px + env(safe-area-inset-top))'; return; }   // полоска семян или цехов — подсказка под доской
     t.style.top = 'auto'; t.style.bottom = `calc(${Math.round(innerHeight - top + 12)}px + ${top === innerHeight ? 'env(safe-area-inset-bottom)' : '0px'})`; return;
   }
-  let top = [...$('actions').querySelectorAll('button')].filter(b => b.offsetParent).reduce((m, b) => Math.min(m, b.getBoundingClientRect().top), innerHeight);
+  let top = [...$('actions').querySelectorAll('.arow button, .wide')].filter(b => b.offsetParent).reduce((m, b) => Math.min(m, b.getBoundingClientRect().top), innerHeight);
+  for (const id of ['seedTray', 'prodPop']) if ($(id).offsetParent) top = Math.min(top, $('actions').offsetTop + $(id).offsetTop);   // открыта полоска — над ней (offsetTop — без анимации выезда)
   if ($('tutBar')) top = Math.min(top, $('tutBar').getBoundingClientRect().top);   // в обучении — над плашкой задания
   if ($('overlay').classList.contains('show')) top = Math.min(top, $('sheet').offsetTop);   // offsetTop — без учёта анимации выезда меню
   const bottom = innerHeight - top + 10;
@@ -16319,6 +16391,7 @@ function toast(msg) {
   toastT = setTimeout(() => t.classList.remove('show'), Math.min(7000, Math.max(2500, 1200 + String(msg).length * 60)));
 }
 new MutationObserver(() => { if ($('toast').classList.contains('show')) placeToast(); }).observe($('overlay'), { attributes: true, attributeFilter: ['class'] });   // меню открылось/закрылось — подсказка переезжает
+for (const id of ['seedTray', 'prodPop']) new MutationObserver(() => { if ($('toast').classList.contains('show')) placeToast(); }).observe($(id), { attributes: true, attributeFilter: ['class'] });   // и когда открылась или закрылась полоска
 let sheetTouch = false, sheetScrollT = 0;   // палец на окне или окно ещё едет по инерции — само не перерисовываем (иначе прокрутка обрывается и «дёргается»)
 $('sheet').addEventListener('touchstart', () => { sheetTouch = true; }, { passive: true });
 for (const ev of ['touchend', 'touchcancel']) $('sheet').addEventListener(ev, () => { sheetTouch = false; sheetScrollT = performance.now(); }, { passive: true });
@@ -16335,7 +16408,7 @@ $('sheet').addEventListener('pointerdown', e => { sheetTap = { el: e.target.clos
 const anchorKey = el => { const c = el.classList[0] ? '.' + el.classList[0] : el.tagName.toLowerCase(), all = [...$('sheet').querySelectorAll(c)]; return { c, i: all.indexOf(el) }; };
 function sheetAnchorTake() {
   const sh = $('sheet'), v = sh.dataset.view || ''; sheetAnchor = null;
-  if (!v || v !== sheetPos.v || !$('overlay').classList.contains('show') || !sh.firstElementChild?.classList.contains('sh-head')) return;   // окно ещё не дорисовано — мерить нечего
+  if (!v || v !== sheetPos.v || !$('overlay').classList.contains('show') || !sheetDone()) return;   // окно ещё не дорисовано — мерить нечего
   const box = sh.getBoundingClientRect(), y0 = box.top + (parseFloat(getComputedStyle(sh).getPropertyValue('--shh')) || 0);
   let el = sheetTap && performance.now() - sheetTap.t < 3000 && sheetTap.el?.isConnected ? sheetTap.el : null;
   if (el) { const r = el.getBoundingClientRect(); if (r.bottom < y0 || r.top > box.bottom) el = null; }
@@ -16360,7 +16433,7 @@ new MutationObserver(() => {
 // Шапка любого окна: ручка, заголовок из первого <h2>; пояснение (.fpinfo/.intro сразу под заголовком) — в кнопку ⓘ
 let sheetInfo = '';
 function decorateSheet() {
-  const sh = $('sheet'); if (sh.firstElementChild?.classList.contains('sh-head')) return;
+  const sh = $('sheet'); if (sheetDone()) return;
   const head = document.createElement('div'); head.className = 'sh-head'; head.innerHTML = '<div class="sh-grab"></div><div class="sh-row"></div>';
   const row = head.lastChild, first = sh.firstElementChild;
   const T = $('sheetTitle');
@@ -16374,32 +16447,71 @@ function decorateSheet() {
       sheetInfo = nx.innerHTML; nx.remove();
       const b = document.createElement('button'); b.className = 'sh-info'; b.textContent = 'i'; b.title = 'Подробнее'; b.onclick = () => infoBox(sheetInfo); row.appendChild(b);
     }
+    const cn = sh.querySelector(':scope > .sh-coins'); if (cn) row.appendChild(cn);   // монеты — в шапке, видны и при прокрутке
     if (row.children.length === 1) row.remove();   // без ⓘ строка не нужна — под лентой сразу содержимое
   } else { head.querySelector('.sh-row').remove(); T.classList.remove('show'); T.innerHTML = ''; }
   sh.prepend(head);
+  if (LAND) railSheet(); else sh.style.setProperty('--shh', head.offsetHeight + 'px');
+}
+const sheetDone = () => { const f = $('sheet').firstElementChild; return !!f && (f.classList.contains('sh-head') || f.classList.contains('rail')); };
+// Телефон на боку: окно на весь экран, справа — рейка (название, вкладки, то, что должно быть всегда на виду, ⓘ и ✕), слева — содержимое. Листается само окно, рейка стоит
+const RAIL_KEEP = { stall: '.cgrid', store: '.ws', menu: '.m-card' };   // что ещё живёт на рейке
+const RAIL_LEFT = { cal: '.calnav, .cal', fairpack: '.cgrid' };   // левая половина содержимого: стоит, пока правая листается (у цехов — печи, очередь, «Готово»)
+const RAIL_WORKS = '.oven, .bq, .bshelf, .pr-wrap, .pr-q, .fl-wrap';
+const RAIL_NAV = [['☰', 'Меню', 'openMenu()'], ['📒', 'Тетрадь', 'openGoals()'], ['📅', 'Календарь', 'openCalendar()'], ['🔸purse', 'Экономика', 'openEconomy()'], ['🏆', 'Трофеи', 'openTrophies()'], ['👥', 'Команда', 'openHelpers()']];   // окна из меню: переход прямо с рейки
+const railNav = t => { if (START.on || !/^(Тетрадь|Календарь|Экономика|Трофеи|Команда|Фермер|Внешность|Сохранения|Как играть|Что нового)/.test(t)) return ''; return `<div class="tabs rnav">${RAIL_NAV.filter(n => n[1] === 'Трофеи' ? fairUnlocked() || S.trophies.length : n[1] === 'Команда' ? S.up.helper : true).map(([e, n, f]) => `<button class="${t.startsWith(n) ? 'on' : ''}" title="${n}" onclick="${f}">${e}</button>`).join('')}</div>`; };
+let railOrder = [], railPos = 0;   // railOrder — исходный порядок содержимого, вернуть при повороте
+function railSheet() {
+  const sh = $('sheet'), T = $('sheetTitle'), head = sh.firstElementChild, on = T.classList.contains('show');
+  sh.classList.toggle('railed', on); sh.classList.toggle('plain', !on); sh.style.setProperty('--shh', '0px');
+  const x = document.createElement('button'); x.className = 'sh-x'; x.textContent = '✕'; x.title = 'Закрыть'; x.onclick = () => closeNight(); head.appendChild(x);
+  if (!on) return;
+  const rail = document.createElement('div'), pane = document.createElement('div'), rest = [...sh.childNodes].filter(n => n !== head); rail.className = 'rail'; pane.className = 'pane'; railOrder = rest;
+  const take = el => { if (el) rail.appendChild(el); };
+  rail.innerHTML = `<div class="rl-t">${T.innerHTML}</div>`; const name = T.textContent.replace(/^[^а-яё]+/i, '').trim(); if (name.length > 9) rail.firstChild.classList.add('s');
+  const kids = [...sh.children], view = sh.dataset.view || (sh.querySelector('.m-tiles') ? 'menu' : ''), keep = RAIL_KEEP[view], tabs = kids.find(e => e.classList.contains('tabs')), nav = railNav(name); sh.dataset.rl = view.replace(/:.*/, '') || (/^Экономика/.test(name) ? 'econ' : '');
+  sh.classList.toggle('thin', !tabs && !nav && !(keep && kids.some(e => e.matches(keep))));
+  take(tabs); if (keep) take(kids.find(e => e.matches(keep))); if (nav) rail.insertAdjacentHTML('beforeend', nav);
+  rail.appendChild(head); sh.append(rail, pane); pane.append(...rest.filter(n => n.parentNode === sh));
+  for (const e of pane.querySelectorAll('button')) if (e.textContent.trim() === 'Закрыть') e.classList.add('rl-close');   // есть ✕
+  const left = tabs?.classList.contains('ptabs') ? RAIL_WORKS : RAIL_LEFT[view];
+  if (left) { let L = [...pane.children].filter(e => e.matches(left)); if (view === 'fairpack') L = L.slice(0, 1);
+    if (L.length) { const a = document.createElement('div'), b = document.createElement('div'); a.className = 'lp'; b.className = 'rp'; b.append(...[...pane.childNodes].filter(n => !L.includes(n))); a.append(...L); pane.append(a, b); pane.classList.add('two'); } }
+  if (sh.dataset.rl === 'econ') {   // разделы экономики — в две колонки по очереди
+    const box = document.createElement('div'), c = [document.createElement('div'), document.createElement('div')]; box.className = 'eco2'; box.append(...c); let k = -1;
+    for (const e of [...pane.children]) { if (e.tagName === 'H3') k++; if (k >= 0) c[k % 2].append(e); } pane.append(box); }
+  if (view === 'feedmill') { let g = null; for (const e of [...pane.children]) { if (e.matches('h3')) { g = document.createElement('div'); g.className = 'fg'; e.before(g); } else if (!g || !e.matches('.fmrec, .fmneed, .chain')) { g = null; continue; } g.appendChild(e); } }   // корм каждого вида — своей карточкой
+  railFit(); if (tabs) { tabs.scrollTop = railPos; const b = tabs.querySelector('.on'); if (b && (b.offsetTop < tabs.scrollTop || b.offsetTop + b.offsetHeight > tabs.scrollTop + tabs.clientHeight)) tabs.scrollTop = b.offsetTop - 8; tabs.onscroll = () => { railPos = tabs.scrollTop; }; }
+}
+const railFit = () => { const sh = $('sheet'), w = sh.offsetWidth; sh.style.setProperty('--rh', sh.clientHeight + 'px'); sh.style.setProperty('--z', Math.max(.84, Math.min(1, w / 830)).toFixed(3)); sh.classList.toggle('slim', w < 780); };   // slim — узкое окно (маленький телефон или вырез по бокам): рейка уже, содержимое мельче
+function sheetTurn() {   // повернули телефон с открытым окном: рейка ↔ обычная шапка
+  const sh = $('sheet'), rail = sh.querySelector(':scope > .rail'), head = sh.querySelector('.sh-head'); if (!head) return;
+  if (LAND) { if (!rail) railSheet(); else railFit(); return; }
+  sh.classList.remove('railed', 'plain', 'thin'); delete sh.dataset.rl; head.querySelector('.sh-x')?.remove();
+  if (rail) { const pane = sh.querySelector(':scope > .pane'); pane.querySelectorAll('.rl-close').forEach(e => e.classList.remove('rl-close')); sh.append(head, ...railOrder); railOrder = []; rail.remove(); pane.remove(); }
   sh.style.setProperty('--shh', head.offsetHeight + 'px');
 }
+addEventListener('resize', () => requestAnimationFrame(sheetTurn));
 // закрыть окно свайпом вниз: за шапку — всегда, за любое место — если окно прокручено к самому верху
 // Правило для всех окон и полосок: смахивание вниз включается, только если палец явно пошёл вниз (а не вбок),
 // и не по лентам, которые листаются вбок (портреты помощников, семена) — их можно листать, не боясь закрыть окно
 const hScroller = t => { for (let e = t; e && e !== document.body; e = e.parentElement) { if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; } return false; };
 { const sh = $('sheet'); let y0 = null, x0 = 0, dy = 0, fromHead = false, dir = null;
-  // на боку окно — панель справа: закрывается свайпом вправо (d — путь вдоль закрытия, k — поперёк)
-  const shift = d => { sh.style.transform = LAND ? `translateX(${d}px)` : `translateY(${d}px)`; $('sheetTitle').style.transform = LAND ? `translateX(calc(-50% + ${d}px))` : `translate(-50%, ${d}px)`; };
-  const start = (y, t, x = 0) => { fromHead = !!t.closest?.('.sh-head'); if (!fromHead && ((!LAND && sh.scrollTop > 0) || (LAND && t.closest?.('input, textarea, canvas')) || hScroller(t))) { y0 = null; return; } y0 = y; x0 = x; dy = 0; dir = null; };
-  const move = (y, e, x = x0) => { if (y0 == null) return; dy = LAND ? x - x0 : y - y0; const k = LAND ? y - y0 : x - x0;
+  const shift = d => { sh.style.transform = `translateY(${d}px)`; $('sheetTitle').style.transform = `translate(-50%, ${d}px)`; };
+  const start = (y, t, x = 0) => { fromHead = !!t.closest?.('.sh-head, .rl-t'); if (!fromHead && (sh.scrollTop > 0 || t.closest?.('.rail .tabs') || hScroller(t))) { y0 = null; return; } y0 = y; x0 = x; dy = 0; dir = null; };
+  const move = (y, e, x = x0) => { if (y0 == null) return; dy = y - y0; const k = x - x0;
     if (!dir && Math.hypot(k, dy) > 10) dir = dy > Math.abs(k) * 1.5 ? 'v' : 'h';   // направление решается один раз
     if (dir === 'h') { y0 = null; sh.style.transform = ''; return; }
-    if (dy <= 0 && !fromHead && (!LAND || dir)) { y0 = null; sh.classList.remove('drag'); sh.style.transform = $('sheetTitle').style.transform = ''; return; }
+    if (dy <= 0 && !fromHead) { y0 = null; sh.classList.remove('drag'); sh.style.transform = $('sheetTitle').style.transform = ''; return; }
     if (dir !== 'v') return;
     if (dy > 6) { sh.classList.add('drag'); shift(Math.max(0, dy)); e.cancelable && e.preventDefault(); } };
   const end = () => { if (y0 == null) return; y0 = null; sh.classList.remove('drag');
-    if (dy > 90) { sh.style.transition = 'transform .18s'; sh.style.transform = LAND ? 'translateX(110%)' : 'translateY(110%)'; $('sheetTitle').style.opacity = 0; setTimeout(() => { sh.style.transition = ''; sh.style.transform = ''; $('sheetTitle').style.transform = ''; $('sheetTitle').style.opacity = ''; closeNight(); }, 170); }
+    if (dy > 90) { sh.style.transition = 'transform .18s'; sh.style.transform = 'translateY(110%)'; $('sheetTitle').style.opacity = 0; setTimeout(() => { sh.style.transition = ''; sh.style.transform = ''; $('sheetTitle').style.transform = ''; $('sheetTitle').style.opacity = ''; closeNight(); }, 170); }
     else { sh.style.transition = 'transform .15s'; sh.style.transform = ''; $('sheetTitle').style.transform = ''; setTimeout(() => sh.style.transition = '', 160); } };
   sh.addEventListener('touchstart', e => start(e.touches[0].clientY, e.target, e.touches[0].clientX), { passive: true });
   sh.addEventListener('touchmove', e => move(e.touches[0].clientY, e, e.touches[0].clientX), { passive: false });
   sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
-  sh.addEventListener('mousedown', e => { if (e.target.closest('.sh-head') && !e.target.closest('button')) { start(e.clientY, e.target, e.clientX); const mm = ev => move(ev.clientY, ev, LAND ? ev.clientX : undefined), mu = () => { end(); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); } });
+  sh.addEventListener('mousedown', e => { if (e.target.closest('.sh-head') && !e.target.closest('button')) { start(e.clientY, e.target, e.clientX); const mm = ev => move(ev.clientY, ev), mu = () => { end(); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); } });
 }
 $('toast').onclick = () => { clearTimeout(toastT); $('toast').classList.remove('show'); };
 
@@ -16433,9 +16545,10 @@ function harvestRefresh() {   // созрело новое — добавить 
   const k = tasks.findIndex(q => q.steady), crops = routeThrough(fresh, k > 0 ? tasks[k - 1] : null);
   tasks.splice(k < 0 ? tasks.length : k, 0, ...crops); return true;
 }
-// ---------- Посев: кнопка «Засеять» с текущим семечком и полоска семян над ней ----------
-// Тап по семечку — только выбрать; тап по пустой грядке сажает выбранное (полоска остаётся открытой);
-// «Засеять всё» — фермер идёт сажать, полоска остаётся открытой. Закрыть без посева: снова «Засеять», свайп вниз, тап по карте.
+// ---------- Посев: кнопка «Семена» и узкая лента семян рядом с ней ----------
+// «Семена» открывает ленту, и кнопка становится «Засеять»: ещё один тап — фермер засевает всё выбранным, лента закрывается.
+// Тап по семечку — только выбрать; тап по пустой грядке сажает выбранное (лента остаётся). Закрыть без посева: тап по карте или свайп вниз (телефон прямо).
+// Телефон прямо — лента над кнопками, на боку — столбик рядом с ними.
 let trayOpen = false;
 const sowHelperField = i => { const o = zoneOwner(zoneOf(i)); return o >= 0 && S.helpers[o].replant; };   // там сажает помощник
 const sowHelperGh = () => S.helpers.some(h => h.stations.includes('gh') && h.ghReplant);
@@ -16445,33 +16558,34 @@ const emptyFl = () => S.fl.filter(p => !p.crop).length;
 function renderSeedBtn() {
   const c = CROP[S.sel] || CROP.sunflower, b = $('plantAll');
   b.classList.toggle('open', trayOpen);
-  b.innerHTML = `<span class="chev">${trayOpen ? '▼' : '▲'}</span><span>${c.e}</span>Засеять<span class="pr">${S.truck.seeds > 0 && c.seed ? `🎁${S.truck.seeds}` : c.seed + '💰'}</span>`;
+  const n = trayOpen ? sowRoom() : 0, can = sowCan(n), gift = Math.min(can, S.truck.seeds || 0);
+  b.classList.toggle('none', trayOpen && !can);
+  b.innerHTML = trayOpen ? `<span>${c.e}</span>Засеять${can ? `<span class="pr">${c.seed && gift === can ? `🎁${can}` : (can - (c.seed ? gift : 0)) * c.seed + '💰'}</span>` : ''}` : `<span class="chev">▲</span><span>${c.e}</span>Семена`;   // ценник — сколько стоит засеять всё
   if (trayOpen) renderTray();
 }
-let trayRowKey = '', trayTab = null;   // вкладка лотка: 'field' — поле и теплица, 'fl' — сад
-function setTrayTab(t) { trayTab = t; trayRowKey = ''; const first = t === 'fl' ? FLOWERS.find(f => flSeason(f.id)) : null; if (t === 'fl' ? (!CROP[S.sel].fl || !flSeason(S.sel)) && first : CROP[S.sel].fl) S.sel = t === 'fl' ? first.id : (S.unlocked.includes('wheat') ? 'wheat' : 'sunflower'); renderUI(); }
-function renderTray() {
-  const T = $('seedTray'), c = CROP[S.sel], gh = GH_CROPS.includes(S.sel), fl = !!c.fl;
-  const n = fl ? (flSeason(S.sel) ? emptyFl() : 0) : noSow(S.sel) ? 0 : gh ? emptyGh() : emptyBeds(), can = c.seed ? Math.min(n, Math.floor(S.coins / c.seed)) : n;
-  if (!T.firstChild) { T.innerHTML = `<div class="grab"></div><div class="th"></div><div class="row"></div><button class="all" onclick="sowAll()"></button>`; trayRowKey = ''; }
-  const tab = S.up.grove ? (trayTab || (fl ? 'fl' : 'field')) : 'field';   // в саду — только цветы своего сезона
-  const ids = tab === 'fl' ? [...FLOWERS.filter(f => flSeason(f.id)), ...FLOWERS.filter(f => !flSeason(f.id))].map(f => f.id) /* сначала то, что сейчас сажают */ : [...CROPS.filter(c => !noSow(c.id)), ...CROPS.filter(c => noSow(c.id))].map(c => c.id).filter(id => S.unlocked.includes(id));   /* сначала то, что сейчас сеют */
-  const key = ids.map(id => id + (S.sel === id ? '*' : '') + (S.coins < CROP[id].seed || (CROP[id].fl && !flSeason(id)) || noSow(id) ? '-' : '')).join();
-  if (key !== trayRowKey) {   // семена — только когда поменялись выбор, доступность или список (иначе прокрутка прыгала бы)
-    trayRowKey = key; const row = T.querySelector('.row'), x = row.scrollLeft;
-    row.innerHTML = ids.map(id => { const k = CROP[id]; return `<button class="sd${S.sel === id ? ' sel' : ''}${S.coins < k.seed || (k.fl && !flSeason(id)) || noSow(id) ? ' dis' : ''}" onclick="pickSeed('${id}')"><span class="e">${k.e}</span><span class="c">${noSow(id) && !k.fl ? 'не сезон' : k.seed + '💰'}</span>${GH_CROPS.includes(id) ? '<span class="gh">🏡</span>' : ''}</button>`; }).join('');
-    row.scrollLeft = x;
-  }
-  const th = S.up.grove ? `<button class="tt${tab === 'field' ? ' on' : ''}" onclick="setTrayTab('field')">🌾 Поле <small>🟫 ${isWinter() ? '❄️' : emptyBeds()}${S.gh.length ? ` · 🏡 ${emptyGh()}` : ''}</small></button><button class="tt${tab === 'fl' ? ' on' : ''}" onclick="setTrayTab('fl')">🌸 Сад <small>свободно ${emptyFl()}</small></button>`
-    : `<span class="cnt">🟫 ${isWinter() ? '❄️' : emptyBeds()}</span>${S.gh.length ? `<span class="cnt">🏡 ${emptyGh()}</span>` : ''}`;
-  const all = `🧺 Засеять всё <span class="sub">${c.e} × ${fl ? '🌸' : gh ? '🏡' : '🟫'} ${can}${can < n ? `/${n}` : ''} = ${can * c.seed}💰</span>`;
-  const H = T.querySelector('.th'), A = T.querySelector('.all');
-  if (H.dataset.k !== th) { H.dataset.k = th; H.innerHTML = th; }
-  if (A.dataset.k !== all) { A.dataset.k = all; A.innerHTML = all; }
-  A.disabled = !can;
+const sowRoom = () => { const c = CROP[S.sel]; return c.fl ? (flSeason(S.sel) ? emptyFl() : 0) : noSow(S.sel) ? 0 : GH_CROPS.includes(S.sel) ? emptyGh() : emptyBeds(); };   // сколько свободных мест под выбранное
+const sowCan = n => { const c = CROP[S.sel]; return c.seed ? Math.min(n, Math.floor(S.coins / c.seed) + (S.truck.seeds || 0)) : n; };   // и на сколько хватает монет
+let trayRowKey = '';
+function renderTray() {   // лента: поле и теплица | цветы | всё, что сейчас не сезон
+  const T = $('seedTray'); if (!T.firstChild) { T.innerHTML = '<div class="row"></div>'; trayRowKey = ''; }
+  const field = CROPS.map(c => c.id).filter(id => S.unlocked.includes(id)), fl = S.up.grove ? FLOWERS.map(f => f.id) : [], off = id => CROP[id].fl ? !flSeason(id) : noSow(id);
+  const groups = [field.filter(id => !off(id)), fl.filter(id => !off(id)), [...field, ...fl].filter(off)].filter(g => g.length), dis = id => off(id) || (S.coins < CROP[id].seed && !S.truck.seeds);
+  const key = groups.map(g => g.map(id => id + (S.sel === id ? '*' : '') + (dis(id) ? '-' : '')).join()).join('|');
+  if (key === trayRowKey) return;   // семена — только когда поменялись выбор, доступность или список (иначе прокрутка прыгала бы)
+  trayRowKey = key; const row = T.firstChild, x = row.scrollLeft, y = row.scrollTop;
+  row.innerHTML = groups.map(g => g.map(id => { const k = CROP[id]; return `<button class="sd${S.sel === id ? ' sel' : ''}${k.fl ? ' fl' : ''}${dis(id) ? ' dis' : ''}" onclick="pickSeed('${id}')"><span class="e">${k.e}</span><span class="c${off(id) ? ' ns' : ''}">${off(id) ? 'не сезон' : k.seed + '💰'}</span>${GH_CROPS.includes(id) ? '<span class="gh">🏡</span>' : ''}</button>`; }).join('')).join('<i class="sep"></i>');
+  row.scrollLeft = x; row.scrollTop = y;
 }
+addEventListener('resize', () => requestAnimationFrame(() => { if (trayOpen) trayToSel(); }));   // поворот: лента ↔ столбик
+function trayToSel(r) { const row = $('seedTray').firstChild; r = r || row.querySelector('.sd.sel'); if (r) { row.scrollLeft = r.offsetLeft - row.offsetLeft - row.clientWidth / 2 + r.offsetWidth / 2; row.scrollTop = r.offsetTop - row.offsetTop - row.clientHeight / 2 + r.offsetHeight / 2; } }   // выбранное — посередине
 function openTray() { toggleProdPop(false); trayOpen = true; if (noSow(S.sel)) { const g = isWinter() ? (S.gh.length ? GH_CROPS.find(id => S.unlocked.includes(id) && !noSow(id)) : null) : CROPS.find(c => S.unlocked.includes(c.id) && !noSow(c.id) && !GH_CROPS.includes(c.id))?.id; if (g) S.sel = g; }   // не сезон — сразу то, что сейчас сеют (зимой — теплица)
-  trayTab = S.up.grove && (groveIn(Math.floor(P.x), Math.floor(P.y)) || CROP[S.sel]?.fl) ? 'fl' : 'field'; trayRowKey = ''; $('seedTray').style.transform = ''; $('seedTray').classList.add('show'); if (LAND) placeToast(); renderSeedBtn(); const row = $('seedTray').querySelector('.row'), r = row.querySelector('.sd.sel'); if (r) row.scrollLeft = r.offsetLeft - row.clientWidth / 2 + r.offsetWidth / 2; }
+  trayAt = Infinity; requestAnimationFrame(() => requestAnimationFrame(() => { trayAt = performance.now(); })); trayRowKey = ''; $('seedTray').style.transform = ''; $('seedTray').classList.add('show'); if (LAND) placeToast(); renderSeedBtn();
+  const row = $('seedTray').querySelector('.row'), grove = S.up.grove && !CROP[S.sel].fl && groveIn(Math.floor(P.x), Math.floor(P.y)); trayToSel(grove && row.querySelector('.sd.fl:not(.dis)')); }   // стоим в саду — лента сразу на цветах
+let trayAt = 0;
+function sowTap() {   // второй тап по кнопке: засеять всё
+  if (performance.now() - trayAt < 350) return;   // случайный двойной тап при открытии ничего не сеет; счёт — с кадра, где лента уже видна (телефон может подтормозить)
+  const room = sowRoom(); if (sowAll() || !room) closeTray();   // мало монет — лента остаётся: можно выбрать подешевле
+}
 function closeTray() {
   if (!trayOpen) return; trayOpen = false; renderSeedBtn();
   const T = $('seedTray'); T.style.transition = 'transform .18s ease-in, opacity .18s'; T.style.transform = LAND ? 'translateX(60%)' : 'translateY(110%)'; T.style.opacity = '0';
@@ -16512,10 +16626,10 @@ function sowAll() {   // засеять все пустые грядки выб�
   setTasks(routeThrough(list).slice(0, can));
   return true;
 }
-$('plantAll').onclick = () => trayOpen ? closeTray() : openTray();
+$('plantAll').onclick = () => trayOpen ? sowTap() : openTray();
 for (const [T, close] of [[$('seedTray'), () => closeTray()], [$('prodPop'), () => toggleProdPop(false)]]) { let y0 = null;   // свайп вниз по полоске — закрыть
   let x0 = 0, dir = null;   // dir: 'v' — тянем полоску вниз, 'h' — листаем семена (тогда закрыть нельзя)
-  T.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dir = null; T.style.transition = ''; if (hScroller(e.target)) y0 = null; }, { passive: true });
+  T.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dir = null; T.style.transition = ''; if (T.id === 'seedTray' ? LAND : hScroller(e.target)) y0 = null; }, { passive: true });   // столбик (на боку) листается вверх-вниз, закрывает его тап по ферме; лента семян сама листается вбок (touch-action: pan-x), вниз — закрыть
   T.addEventListener('touchmove', e => {
     if (y0 == null) return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
@@ -16612,6 +16726,13 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-28.325', t: 'Живое небо и удобные окна', items: [
+    ['🌤️', 'Окошко погоды ожило', 'Крупный значок показывает погоду, а солнышко идёт по небу вместе с днём. Летят листья, капает дождь, кружит снег.'],
+    ['🌸', 'Сезон видно с первого взгляда', 'Весной холмы в цветах, летом желтеет пшеница, осенью всё рыжее, зимой лежит снег. Снеговик подскажет, сколько дней осталось до зимы.'],
+    ['🌱', 'Сеять стало проще', 'Нажми «Семена», выбери культуру в полоске рядом с кнопками и нажми ещё раз — фермер засеет поле.'],
+    ['📱', 'Телефон на боку', 'Окна теперь на весь экран: сверху видны монеты и склад, а вкладки и кнопки собраны справа, под большим пальцем.'],
+    ['🔎', 'Кнопки и заголовки', 'Значки на кнопках стали крупнее, а заголовки окон больше не похожи на кнопки.'],
+  ] },
   { v: '2026-12-28.324', t: 'Лавка стала понятнее', items: [
     ['🧺', 'Новый ящик виден сразу', 'Купил ещё одно место на прилавке — и товары, которые можно выставить, сразу становятся цветными.'],
     ['🏪', 'Видно, что фермер в пути', 'Нажми на лавку издалека: вокруг неё замигает рамка, а подсказка скажет, что фермер уже идёт.'],
@@ -18828,8 +18949,8 @@ const LAND = () => innerWidth > innerHeight; zoom = LAND() ? 0.7 : 0.75; userZoo
 addEventListener('resize', () => { if (LAND() && zoom === 0.75) zoom = 0.7; else if (!LAND() && zoom === 0.7) zoom = 0.75; lastDraw = -1e9; });
 cam.x = iso(P.x, P.y).x; cam.y = iso(P.x, P.y).y;
 
-// горизонтальная раскладка — из самой игры (body.land, с версии 297); болванка только прячет подсказки
-{ const st = document.createElement('style'); st.textContent = '.land #toast, .land #bnote { display: none !important; } #shelf .more.full { animation: none; box-shadow: 0 0 0 3px rgba(224,80,43,.35); } #fairBtn .glow { animation: none; opacity: .8; }'; document.head.appendChild(st); }
+// горизонтальная раскладка — из самой игры (body.land, с версии 297); болванка только прячет свою табличку
+{ const st = document.createElement('style'); st.textContent = '.land #bnote { display: none !important; } #shelf .more.full { animation: none; box-shadow: 0 0 0 3px rgba(224,80,43,.35); } #fairBtn .glow { animation: none; opacity: .8; }'; document.head.appendChild(st); }
 // ---- правка дорожек: рисовать / стирать (сохраняется в этом браузере)
 const applyEdit = (x, y, v) => { if (!inG(x, y)) return false; const k = gi(x, y); if (blk[k] && v) return false; if (kind[k] > 2 && kind[k] !== 5) return false; if (kind[k] === 2 || kind[k] === 5) return false; const nk = v ? 1 : 0; if (kind[k] === nk) return false; kind[k] = nk; if (baseKind[k] === nk) delete edits[x + ',' + y]; else edits[x + ',' + y] = nk; return true; };
 let mode = 'walk', last = null, dirty = false;
