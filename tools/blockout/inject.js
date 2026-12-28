@@ -300,12 +300,12 @@ function groundChunk(ix, iy, res) {
   return cv2;
 }
 // картинка в кадр без «лесенки»: телефон сжимает крупную картинку за один шаг и теряет края — берём заранее уменьшенную копию (шаг √2), ближайшую к размеру на экране
-const MIPS = new WeakMap(), MT = Object.assign(document.createElement('canvas'), { width: 6, height: 6 }).getContext('2d', { willReadFrequently: true });
+const MIPS = new WeakMap(), MT = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }).getContext('2d', { willReadFrequently: true }), MTRY = new WeakMap();   // проба копии 32×32: на 6×6 тонкие жерди терялись, копия вечно считалась пустой и карта перерисовывалась без конца
 function mipOf(im, n) {   // n — полушаги: 1 → ×0,71, 2 → ×0,5, 3 → ×0,35 …
   let m = MIPS.get(im); if (!m) MIPS.set(im, m = [im]); if (m[n]) return m[n];
   const from = mipOf(im, n % 2 ? n - 1 : n - 2), W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * 2 ** (-n / 2))); c.height = Math.max(1, Math.round(H * 2 ** (-n / 2)));
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, c.width, c.height);
-  MT.globalCompositeOperation = 'copy'; MT.drawImage(c, 0, 0, 6, 6); if (!MT.getImageData(0, 0, 6, 6).data.some(v => v)) { setTimeout(() => { lastDraw = -1e9; drawSig = NaN; }, 300); return from; }   // браузер ещё не раскодировал картинку — копия вышла пустой: не запоминаем, рисуем исходную
+  MT.globalCompositeOperation = 'copy'; MT.drawImage(c, 0, 0, 32, 32); const tr = MTRY.get(im) || 0; if (tr < 20 && !MT.getImageData(0, 0, 32, 32).data.some(v => v)) { MTRY.set(im, tr + 1); setTimeout(() => { lastDraw = -1e9; drawSig = NaN; }, 300); return from; }   // браузер ещё не раскодировал картинку — копия вышла пустой: не запоминаем, рисуем исходную
   return m[n] = c;
 }
 function dimg(im, ...a) {
@@ -565,7 +565,7 @@ const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
   const paint = t => { if (!im.naturalWidth || !fi.naturalWidth) return false; const w = im.naturalWidth, h = im.naturalHeight; if (c.width !== w + M * 2) { c.width = w + M * 2; c.height = h + M * 2; }
     const cx = M + w * .46, cy = M + h * .62, s = Math.sin; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
     x.translate(cx + 1.6 * s(t * .62), cy + 2.4 * s(t * 1.33) + .9 * s(t * .81 + 1)); x.rotate((1.05 * s(t * 1.02 + .8) + .4 * s(t * 1.71)) * Math.PI / 180); x.drawImage(im, M - cx, M - cy); x.setTransform(1, 0, 0, 1, 0, 0);
-    x.globalAlpha = .6; x.globalCompositeOperation = 'source-atop'; x.drawImage(fi, M, M); x.globalAlpha = .85; x.globalCompositeOperation = 'destination-out'; x.drawImage(fi, M, M); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; return true; };
+    x.globalAlpha = .6; x.globalCompositeOperation = 'source-atop'; x.drawImage(fi, M, M); x.globalAlpha = .85; x.globalCompositeOperation = 'destination-out'; x.drawImage(fi, M, M); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; if (LIVE.on()) LITE.tint(x, c.width, c.height); return true; };
   LIVE.over = (x0, y0, dx, dy, t) => { const W = (im.naturalWidth + M * 2) * g.s, H = (im.naturalHeight + M * 2) * g.s; if (dx === undefined || u0 > x0 + dx || v0 > y0 + dy || u0 + W < x0 || v0 + H < y0 || !paint(t)) { show(false); return; }
     const k = cw / dx, p = `translate(${((u0 - x0) * k).toFixed(2)}px,${((v0 - y0) * k).toFixed(2)}px) scale(${(g.s * k).toFixed(5)})`; if (p !== pos) c.style.transform = pos = p; show(true); };
   return { still: () => { if (!LIVE.on() && paint(0)) ctx.drawImage(c, u0, v0, c.width * g.s, c.height * g.s); } };
@@ -583,7 +583,7 @@ const SMOKE = !TOP && L.smoke && (() => {
     for (const o of T) { const go = !S.night && !START.boot && boxes.includes(o.it) && (/smoke/.test(location.hash) || on[o.n]()), p = go && hole(o); if (!p || p.x + W / 2 < V.x0 || p.x - W / 2 > V.x1 || p.y + 10 < V.y0 || p.y - H > V.y1) { hide(o); continue; }
       if (!o.c) { o.c = document.createElement('canvas'); o.c.width = W * Q; o.c.height = H * Q; o.c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;display:none'; cv.after(o.c); o.g = o.c.getContext('2d'); }
       if (paint || !o.shown) { const g = o.g, t = still ? 3 : now / 1000; g.setTransform(Q, 0, 0, Q, 0, 0); g.clearRect(0, 0, W, H);
-        for (let i = 0; i < N; i++) { const f = (t / 4.6 + i / N) % 1, r = 9 + 25 * Math.sqrt(f), x = W * .4 + 34 * f * f + Math.sin(f * 7 + i * 2.1) * 4 * f, y = H - 10 - (H - 50) * f; g.globalAlpha = Math.min(1, f * 7) * Math.pow(1 - f, .9) * .85; g.save(); g.translate(x, y); g.rotate(i * 1.3 + f * .5); g.drawImage(puff, -r, -r, r * 2, r * 2); g.restore(); } g.globalAlpha = 1; }
+        for (let i = 0; i < N; i++) { const f = (t / 4.6 + i / N) % 1, r = 9 + 25 * Math.sqrt(f), x = W * .4 + 34 * f * f + Math.sin(f * 7 + i * 2.1) * 4 * f, y = H - 10 - (H - 50) * f; g.globalAlpha = Math.min(1, f * 7) * Math.pow(1 - f, .9) * .85; g.save(); g.translate(x, y); g.rotate(i * 1.3 + f * .5); g.drawImage(puff, -r, -r, r * 2, r * 2); g.restore(); } g.globalAlpha = 1; LITE.tint(g, o.c.width, o.c.height); }
       const s = `translate(${((p.x - W * .4 - cam.x) * zoom + cw / 2).toFixed(2)}px,${((p.y - H + 10 - cam.y) * zoom + ch / 2).toFixed(2)}px) scale(${(zoom / Q).toFixed(5)})`; if (s !== o.s) o.c.style.transform = o.s = s; if (!o.shown) { o.shown = true; o.c.style.display = ''; } } } };
 })();
 // крылья мельницы: пока мелет — крутятся своим холстом поверх карты (меняется только его поворот, карту не перерисовываем), стоит или ночь — нарисованы на карте вместе с башней
@@ -595,8 +595,8 @@ const SAILS = !TOP && L.mill && (() => {
   const axis = () => { const [x0, , x1, y1] = R(it), dw = (x1 - x0) * 32 / SP.span, k = dw / 900, q = iso(x1, y1); return { x: q.x - SP.ax * dw + A.at[0] * k, y: q.y - SP.ay * dw * SP.ratio + A.at[1] * k, k }; };
   const show = on => { if (on === live) return; live = on; for (const k in c) c[k].style.display = on ? '' : 'none'; lastDraw = -1e9; drawSig = NaN; };
   const put0 = k => { const e = c[k] ||= document.createElement('canvas'); if (!e.parentNode) { e.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;display:none'; cv.after(e); } return e; };
-  const disc = (k, n) => { const e = put0(k), q = cell(), s = `${q}|${n}`; if (e.src !== s) { e.src = s; e.r = Math.pow(2, -n / 2); const w = Math.ceil(HB.w * e.r), h = Math.ceil(HB.h * e.r), g = e.getContext('2d'); if (e.width !== w || e.height !== h) { e.width = w; e.height = h; } else g.clearRect(0, 0, w, h); g.imageSmoothingQuality = 'high'; g.drawImage(el[k], ...q, 0, 0, HB.w * e.r, HB.h * e.r); } return e; };
-  const paint = (k, n) => { const e = put0(k), im = mipOf(el[k], n); if (e.src !== im) { e.src = im; e.width = im.naturalWidth || im.width; e.height = im.naturalHeight || im.height; e.getContext('2d').drawImage(im, 0, 0); } e.r = e.width / el[k].naturalWidth; return e; };
+  const disc = (k, n) => { const e = put0(k), q = cell(), s = `${q}|${n}|${LITE.css()}`; if (e.src !== s) { e.src = s; e.r = Math.pow(2, -n / 2); const w = Math.ceil(HB.w * e.r), h = Math.ceil(HB.h * e.r), g = e.getContext('2d'); if (e.width !== w || e.height !== h) { e.width = w; e.height = h; } else g.clearRect(0, 0, w, h); g.imageSmoothingQuality = 'high'; g.drawImage(el[k], ...q, 0, 0, HB.w * e.r, HB.h * e.r); LITE.tint(g, e.width, e.height); } return e; };
+  const paint = (k, n) => { const e = put0(k), im = mipOf(el[k], n), l = LITE.css(); if (e.src !== im || e.lit !== l) { e.src = im; e.lit = l; e.width = im.naturalWidth || im.width; e.height = im.naturalHeight || im.height; const g = e.getContext('2d'); g.drawImage(im, 0, 0); LITE.tint(g, e.width, e.height); } e.r = e.width / el[k].naturalWidth; return e; };
   // мука из жёлоба: пока мелет — катится по жёлобу и сыплется в мешок, над мешком лёгкая пыль. Точки — на картинке башни; свой маленький холст поверх карты
   const fl = { x: 540, y: 630, w: 110, h: 135, q: 2, k: 0, t: 0 }, TROUGH = [[551, 646], [566, 643], [612, 692], [612, 707], [595, 708], [592, 698]];
   const flour = (p, now, go) => { const X0 = p.x + (fl.x - A.at[0]) * p.k, Y0 = p.y + (fl.y - A.at[1]) * p.k, V = viewRect(0), W = fl.w * p.k, H = fl.h * p.k;
@@ -609,9 +609,9 @@ const SAILS = !TOP && L.mill && (() => {
       g.save(); g.beginPath(); TROUGH.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.clip();   // комочки катятся по жёлобу
       for (let i = 0; i < 22; i++) { const u = (t * .75 + rnd(i)) % 1, o = (rnd(i + 40) - .5) * 13, x = 558 + 45 * u + o * .75, y = 645 + 60 * u - o * .6; dot(x + 1, y + 1.2, 2.6, '#cbbb98', .75); dot(x, y, 2.3, '#fffdf3', .95); } g.restore();
       for (let i = 0; i < 26; i++) { const u = (t * 1.9 + rnd(i + 80)) % 1, o = (rnd(i + 120) - .5), x = 602 + 5 * u + o * (13 - 5 * u), y = 703 + 40 * u * (.55 + .45 * u); g.globalAlpha = .95 * fl.k; g.strokeStyle = i % 3 ? '#fffef8' : '#dccfb0'; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + .5, y + 4 + 3 * u); g.stroke(); }
-      for (let i = 0; i < 5; i++) { const u = (t * .55 + i / 5) % 1, d = i % 2 ? 1 : -1; dot(605 + d * 15 * u, 744 - 11 * u, 3 + 6 * u, '#fffaf0', .5 * (1 - u) * Math.min(1, u * 6)); } }   // пыль над мешком
+      for (let i = 0; i < 5; i++) { const u = (t * .55 + i / 5) % 1, d = i % 2 ? 1 : -1; dot(605 + d * 15 * u, 744 - 11 * u, 3 + 6 * u, '#fffaf0', .5 * (1 - u) * Math.min(1, u * 6)); } LITE.tint(g, fl.c.width, fl.c.height); }   // пыль над мешком
     const e = `translate(${((X0 - cam.x) * zoom + cw / 2).toFixed(2)}px,${((Y0 - cam.y) * zoom + ch / 2).toFixed(2)}px) scale(${(p.k * zoom / fl.q).toFixed(5)})`; if (e !== fl.s) fl.c.style.transform = fl.s = e; if (!fl.on) { fl.on = true; fl.c.style.display = ''; } };
-  return { state: () => ({ th, v, live, flour: !!fl.on }), axis, still: () => { if (live || !ready()) return; const p = axis(), m = mat();   // на карте, вместе с башней
+  return { on: () => live, state: () => ({ th, v, live, flour: !!fl.on }), axis, still: () => { if (live || !ready()) return; const p = axis(), m = mat();   // на карте, вместе с башней
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.k, p.k); const hub = k => ctx.drawImage(el[k], ...cell(), -HB.at[0], -HB.at[1], HB.w, HB.h); hub('back'); ctx.save(); ctx.transform(...m, 0, 0); dimg(el.sails, -A.sails[0], -A.sails[1]); ctx.restore(); hub('front'); ctx.restore(); },
     draw: () => { const now = performance.now(), dt = Math.min(.1, (now - t0) / 1000); t0 = now; const go = turning(); if (go || fl.on) flour(axis(), now, go); if (!go && !v) { show(false); return; }
       v = S.night || !boxes.includes(it) ? 0 : go ? Math.min(.42, v + dt * .25) : Math.max(0, v - dt * .2); th = (th - v * dt) % (Math.PI * 2); if (!v || !ready()) { show(false); return; }
@@ -679,6 +679,7 @@ function manDraw(im, q, n, c, row = MAN.d) {
   ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(c.x + h * .07, c.y - 1, h * .23, h * .085, 0, 0, 7); ctx.fill();
   ctx.imageSmoothingQuality = 'high'; const f = row > 4 && q.rows !== 8; ctx.save(); ctx.translate(c.x, c.y); if (f) ctx.scale(-1, 1); ctx.drawImage(im, n * q.w, (f ? 8 - row : row) * q.h, q.w, q.h, -q.ax * s, -q.ay * s, q.w * s, q.h * s); ctx.restore();
 }
+/*LIGHT*/
 /*GAME3*/
 draw = (t) => {
   if (START.boot && GAME_GROUND && !TOP && !bootGround()) { START.left++; return; }
@@ -723,15 +724,15 @@ const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(
 // затемнение и пунктир зоны убраны
 /*RIDE*/
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
-motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1 + (S.night ? 5 : 0) + tasks.length * 3.3 + (MAN.sit || 0) * 9.7; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
-// карта стоит — телефон дремлет: кадры идут не 60 раз в секунду, а с частотой воды (15; воды на экране нет — 12). Коснулись экрана, поехал поезд, пошёл фермер — сразу полный ход
+motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1 + LITE.nightK() * 5 + tasks.length * 3.3 + (MAN.sit || 0) * 9.7; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
+// карта стоит — телефон дремлет: кадры идут не 60 раз в секунду, а с частотой воды (15; воды на экране нет — 12; крутятся крылья мельницы — 30). Коснулись экрана, поехал поезд, пошёл фермер — сразу полный ход
 let nap = false; { const raf = window.requestAnimationFrame.bind(window), Q = []; let tm = 0, at = 0; const go = () => { clearTimeout(tm); tm = 0; const q = Q.splice(0); raf(t => { at = performance.now(); for (const f of q) f(t); }); };
-  window.requestAnimationFrame = f => { if (!nap || START.on) return raf(f); Q.push(f); tm ||= setTimeout(go, Math.max(4, at + (LIVE.wet ? 57 : 73) - performance.now())); return 0; };
+  window.requestAnimationFrame = f => { if (!nap || START.on) return raf(f); Q.push(f); tm ||= setTimeout(go, Math.max(4, at + (SAILS && SAILS.on() ? 26 : LIVE.wet ? 57 : 73) - performance.now())); return 0; };
   for (const e of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'resize', 'visibilitychange']) addEventListener(e, () => { nap = false; if (Q.length) go(); }, { capture: true, passive: true }); }
 // ничего не двигается — всю карту заново не рисуем, живёт только слой воды; два раза в секунду — полный кадр (следы тают, всходы растут)
 // карта стоит — весь экран не перерисовываем: вода живёт своим слоем, поезд и грузовик — своим клочком. Полный кадр — когда что-то сдвинулось, выросла грядка (проверка дважды в секунду) или раз в 5 с про запас
 { const full = draw, grown = () => { let s = FEET.length ? performance.now() : gSeas ? gSeas.charCodeAt(0) : 0; for (const c of FC) s = s * 5 % 1e9 + stageOf(c) + 1; return s + gameSig(); }; const acting = () => MAN.sit > 0 && MAN.sit < 1 || helpers.some(h => now0() - (h.sowT || -1e9) < 1600), now0 = () => performance.now(); let asig = NaN, ft = -1e9, ct = 0, gs = NaN, idle = false, busy = 0;
-  draw = t => { const now = performance.now(); if (START.boot && PEND.size) { START.left++; return; }
+  draw = t => { const now = performance.now(); LITE.sky(); if (START.boot && PEND.size) { START.left++; return; }
     let ok = !START.boot && lastDraw > 0 && now - ft < 5000 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !floats.length && !(P.work > 0) && !acting() && (now - ft < 48 || actSig() === asig);
     if (ok && now - ct > 500) { ct = now; ok = grown() === gs; }
     if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; nap = now - busy > 400 && !lively(); LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; freshWorld(); full(t); BKn++; rideSeen(); ft = ct = now; asig = actSig(); gs = grown(); if (START.boot && PEND.size) START.left++; };
