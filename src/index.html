@@ -2049,7 +2049,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-28.321';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-28.322';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -8242,7 +8242,7 @@ cv.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); if (pi
 function tapStall() {
   if (fairOn()) { goFair(); return; }
   if (Math.floor(P.x) === COUNTER.x && Math.floor(P.y) === COUNTER.y && !path.length) { openStall(); return; }   // уже за прилавком — выбрать товары
-  setTasks([{ x: COUNTER.x, y: COUNTER.y }]); toast('🏪 Фермер продаёт выставленное. Тапни лавку ещё раз — выбрать товары');
+  setTasks([{ x: COUNTER.x, y: COUNTER.y }]); toast('🏪 Фермер идёт к лавке. Дойдёт — тапни её ещё раз, чтобы выбрать товары');
 }
 function onTap(sx, sy) {
   const wx = (sx - cw / 2) / zoom + cam.x, wy = (sy - ch / 2) / zoom + cam.y;
@@ -16035,7 +16035,7 @@ function openStall(sel, shop) {
   }
   h += `</div>`;
   const cur = A[slotSel], other = S.up.stall2 ? shopArr(1 - shopSel).slice(0, shopCap(1 - shopSel)) : [];
-  const free = A.slice(0, n).filter(x => !x).length;   // мест нет — невыставленное бледнеет
+  const free = n - A.slice(0, n).filter(Boolean).length;   // мест нет — невыставленное бледнеет; считать от n: после покупки ящика список ещё старой длины
   h += `<div class="cpanel selp"><div class="cptitle">Тапни по товару, чтобы добавить/убрать его из ящика</div><div class="stallg">`;
   for (const id of known) {
     const j = A.slice(0, n).indexOf(id), g = GOODS[id], o = other.includes(id);
@@ -16570,6 +16570,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-28.322', t: 'Лавка стала понятнее', items: [
+    ['🧺', 'Новый ящик виден сразу', 'Купил ещё одно место на прилавке — и товары, которые можно выставить, сразу становятся цветными.'],
+    ['🏪', 'Видно, что фермер в пути', 'Нажми на лавку издалека: вокруг неё замигает рамка, а подсказка скажет, что фермер уже идёт.'],
+    ['👣', 'За прилавком — напрямик', 'Пока у лавки нет крыши, фермер и помощники больше не обходят пустое место позади прилавка.'],
+  ] },
   { v: '2026-12-28.321', t: 'Лес вокруг фермы', items: [
     ['🌳', 'Лес на новых местах', 'Там, где потом будут сад, склад и цеховой двор, теперь шумит лес. Откроешь новую зону — и он уступит ей место.'],
     ['🍎', 'Точная подсказка про сад', 'Нажми на закрытый сад — игра верно скажет, на каком уровне появятся первые яблони.'],

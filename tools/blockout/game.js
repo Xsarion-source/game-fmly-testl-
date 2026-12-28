@@ -166,8 +166,10 @@ function drawPlans() {
   for (const Z of FUTURE) if (!zoneOpen(Z)) { const [x, y] = Z.sign; scaled(x + .5, y + .5, 2, () => drawZoneSign({ Z, x, y })); }
   if (S.picnic === S.day && !S.night) scaled(PICNIC.x + .5, PICNIC.y + .5, HK, drawPicnic);
   drawPicks();
-  if (tasks.length) tasks.forEach((q, i) => { if (i && !q.q || inBooth(big(q.x), big(q.y))) return; const x = big(q.x) * MS, y = big(q.y) * MS, m = i ? .2 : .2 + Math.sin(performance.now() / 160) * .06; if (i) ctx.setLineDash([7, 5]); poly([iso(x + m, y + m), iso(x + 2 - m, y + m), iso(x + 2 - m, y + 2 - m), iso(x + m, y + 2 - m)], null); ctx.strokeStyle = i ? 'rgba(255,255,255,.85)' : '#fff'; ctx.lineWidth = i ? 2.4 : 3; ctx.stroke(); ctx.setLineDash([]); });
+  if (tasks.length) tasks.forEach((q, i) => { if (i && !q.q) return; if (inBooth(big(q.x), big(q.y))) { if (!i) boothRing(); return; } const x = big(q.x) * MS, y = big(q.y) * MS, m = i ? .2 : .2 + Math.sin(performance.now() / 160) * .06; if (i) ctx.setLineDash([7, 5]); poly([iso(x + m, y + m), iso(x + 2 - m, y + m), iso(x + 2 - m, y + 2 - m), iso(x + m, y + 2 - m)], null); ctx.strokeStyle = i ? 'rgba(255,255,255,.85)' : '#fff'; ctx.lineWidth = i ? 2.4 : 3; ctx.stroke(); ctx.setLineDash([]); });
 }
+// фермер идёт к лавке: клетка за прилавком не видна — мигает рамка вокруг всей лавки
+function boothRing() { const m = .3 + Math.sin(performance.now() / 160) * .08, [x0, , x1, y1] = BOOTH.map(v => v * MS), y0 = boothTop() * MS; poly([iso(x0 - m, y0 - m), iso(x1 + m, y0 - m), iso(x1 + m, y1 + m), iso(x0 - m, y1 + m)], null); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.stroke(); }
 // над миром: полоски роста, облачка «готово», значки улучшений, корзинки покупателей, цифры
 const topPt = (n, dz = 0) => {   // точка над крышей блока карты
   const it = itemOf(n), [x0, y0, x1, y1] = R(it), m = iso((x0 + x1) / 2, (y0 + y1) / 2), A = L.sprites && L.sprites[it.n]; if (!on(it)) return { x: m.x, y: m.y - 34 - dz }; if (it.n === 'Лавка') return { x: m.x, y: m.y - 215 - dz };
