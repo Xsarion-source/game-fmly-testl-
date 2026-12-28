@@ -71,10 +71,11 @@ const BOOTH = (b => b && R(b).map(v => v / MS))(L.items.find(i => i.n === 'Ла�
 // ---- мир по сохранению: что построено (on), что занято, какие дорожки уже есть
 const KS = new Uint8Array(kind), BS = new Uint8Array(blk);   // то, что не меняется: дорога, вода, обрыв, лес
 const PK = 'blockout-paths', edits = (() => { if (GAME) return {}; try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch { return {}; } })(), baseKind = new Uint8Array(kind);
+let WLIVE = [];   // деревья окружения, которые сейчас растут
 /*GAME1*/
 function world(all) {
   penFit(all);   // all — всё построено (по нему раз и навсегда выбираются места, где стоят люди)
-  kind.set(KS); blk.set(BS); for (const t of L.wild || []) if (t[3]?.u && !treeGone(t)) { const X = Math.floor(t[1] * MS), Y = Math.floor(t[2] * MS); if (inG(X, Y)) blk[gi(X, Y)] = 1; }   boxes.length = flats.length = smalls.length = gates.length = 0; DECK = PIERA && gStage(PIERA).deck;
+  kind.set(KS); blk.set(BS); if (!all) for (const t of L.wild || []) if (t[3]?.u && !treeGone(t)) { const X = Math.floor(t[1] * MS), Y = Math.floor(t[2] * MS); if (inG(X, Y)) blk[gi(X, Y)] = 1; }   boxes.length = flats.length = smalls.length = gates.length = 0; DECK = PIERA && gStage(PIERA).deck;
   const lay = (x, y) => { if (inG(x, y)) blk[gi(x, y)] = 1; };
   for (const k of L.cells) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && !kind[gi(x, y)] && (all || pathOn(x, y))) kind[gi(x, y)] = 1; }
   baseKind.set(kind); for (const key in edits) { const [x, y] = key.split(',').map(Number); if (inG(x, y)) kind[gi(x, y)] = edits[key]; }
@@ -87,7 +88,9 @@ function world(all) {
     else if (it.t === 'a') { smalls.push(it); const st = it.step || 2; for (let y = y0; y < y1; y += st) for (let x = x0; x < x1; x += st) lay(Math.floor(x + st / 2), Math.floor(y + st / 2)); }
     else { flats.push(it); if (it.t === 'p') for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) lay(x, y); } }   // загон огорожен — сквозь него не ходят
   if (DECK) for (let y = DECK[2] * MS; y < (DECK[2] + 1) * MS; y++) for (let x = DECK[0] * MS; x < (DECK[1] + 1) * MS; x++) blk[gi(x, y)] = 0;   // настил мостков
-  for (const b of L.bridges) for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) blk[gi(x, y)] = 0;
+  for (const b of L.bridges) { const up = all || bridgeOn(b), pass = all || crossOn(b); for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) { const w = wet((x + .5) / MS, (y + .5) / MS) > -.12; blk[gi(x, y)] = w && !pass ? 1 : 0; if (!up) kind[gi(x, y)] = w ? 3 : 0; } }   // моста ещё нет — на его месте вода и трава
+  { const q = L.railArt && items.find(i => i.n === L.railArt.n); if (q) for (let y = Math.floor(R(q)[1]); y < R(q)[3]; y++) for (let x = X0; x < X1; x++) if (inG(x, y)) blk[gi(x, y)] = 1; }   // на рельсы не встать никогда
+  if (!all) WLIVE = (L.wild || []).filter(t => !treeGone(t));
   for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) { let b = 0, kk = 0; for (let dy = 0; dy < MS; dy++) for (let dx = 0; dx < MS; dx++) { const x = (cx + CX0) * MS + dx, y = (cy + CY0) * MS + dy; if (!inG(x, y)) { b = 1; continue; } if (blk[gi(x, y)]) b = 1; const q = kind[gi(x, y)]; if (q === 1 || q === 2 || q === 5) kk = 1; } cbl[cy * CW + cx] = b; ckind[cy * CW + cx] = kk; }
   if (BOOTH) for (let y = BOOTH[1]; y < BOOTH[3]; y++) for (let x = BOOTH[0]; x < BOOTH[2]; x++) cbl[(y - CY0) * CW + x - CX0] = 0;
 }
@@ -522,11 +525,11 @@ function drawFlat(it) {
 // деревья окружения поодиночке: L.wild — [вид, x, y], картинки L.wildArt
 // сезон — текущий в игре или ссылкой #season1…4 (весна, лето, осень, зима); соседние клёны осенью разных расцветок
 const wildOf = () => { if (!L.wild || TOP) return []; const s = ['p', '', 'a', 'w'][(hashN('season', 0) || ['spring', 'summer', 'autumn', 'winter'].indexOf(season().id) + 1) - 1] || ''; let m = 0;
-  return L.wild.filter(t => !treeGone(t)).flatMap(([k, mx, my]) => { const X = mx * MS, Y = my * MS, v = k === 'maple' && s === 'a' ? k + 'a' + ['', 2, 3, 1, 4][m++ % 5] : k + s, a = L.wildArt[v] || L.wildArt[k], box = [X - .5, Y - .5, X + .5, Y + .5, 1];
+  return WLIVE.flatMap(([k, mx, my]) => { const X = mx * MS, Y = my * MS, v = k === 'maple' && s === 'a' ? k + 'a' + ['', 2, 3, 1, 4][m++ % 5] : k + s, a = L.wildArt[v] || L.wildArt[k], box = [X - .5, Y - .5, X + .5, Y + .5, 1];
     return a === L.wildArt[k] ? treeAt(a, X, Y, box) : [...treeAt(L.wildArt[k], X, Y, box).slice(0, 1), ...treeAt(a, X, Y, box)]; }); };
 // мосты дорожек и дороги: нулевой слой — на земле, первый (передние перила) — в общей очереди с людьми
 const bridgeImg = (b, i) => { const A = L.bridgeArt[b[3] - b[1] > MS ? 1 : 0]; if (!A.el) A.el = A.imgs.map(u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }); const im = A.el[i], my = (b[1] + b[3]) / 2, q = iso((riverC(my / MS)[0] + .03) * MS, my), s = MS * 32 / A.cell; if (im.naturalWidth) dimg(im, q.x - A.c[0] * s, q.y - A.c[1] * s, im.naturalWidth * s, im.naturalHeight * s); };
-const railsOf = () => TOP ? [] : L.bridges.map(b => { const A = L.bridgeArt[b[3] - b[1] > MS ? 1 : 0], y = (b[1] + b[3]) / 2 + A.w * MS; return { z: b[0] + b[2] + y, r: [b[0], y - .1, b[2], y], f: () => bridgeImg(b, 1) }; });
+const railsOf = () => TOP ? [] : L.bridges.filter(bridgeOn).map(b => { const A = L.bridgeArt[b[3] - b[1] > MS ? 1 : 0], y = (b[1] + b[3]) / 2 + A.w * MS; return { z: b[0] + b[2] + y, r: [b[0], y - .1, b[2], y], f: () => bridgeImg(b, 1) }; });
 const treeAt = (a, X, Y, box) => [['sh', -1e6], ['img', X + Y]].filter(([k]) => a[k]).map(([k, z]) => { const e = a['_' + k] ||= Object.assign(new Image(), { onload: () => { lastDraw = -1e9; drawSig = NaN; }, src: a[k] }); if (!e.warm) { e.warm = 1; warmUp(e); }
   return { z, r: box, f: () => { if (!e.naturalWidth || k === 'img' && !a.hive && SWAY.tree(e, a, X, Y)) return; const p = iso(X, Y); dimg(e, p.x - a.w * a.ax, p.y - a.w * a.ay, a.w, a.w * e.naturalHeight / e.naturalWidth); } }; });
 function gridOf(it) {
@@ -692,7 +695,7 @@ draw = (t) => {
   ctx.setTransform(1, 0, 0, 1, 0, 0); if (LIVE.on() && GAME_GROUND && !TOP && (PASS || ctx === MAIN_CTX)) { ctx.clearRect(0, 0, cv.width, cv.height); const bg = look().bg; if (LIVE.bg !== bg) cv.parentElement.style.background = LIVE.bg = bg; } else { ctx.fillStyle = look().bg; ctx.fillRect(0, 0, cv.width, cv.height); }   // живая вода видна сквозь холст: фон не закрашиваем
   if (TOP) ctx.setTransform(dpr * zoom * SC / 64, -dpr * zoom * SC / 64, dpr * zoom * SC / 32, dpr * zoom * SC / 32, dpr * (cw / 2 - zoom * cam.x), dpr * (ch / 2 - zoom * cam.y)); else setWorld();
   const lk = look();
-  if (GAME_GROUND && !TOP) { if (!PASS) { LIVE.draw(); SMOKE.draw(); BEES.draw(); SAILS.draw(); } drawPano(); newGround(); for (const b of L.bridges) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
+  if (GAME_GROUND && !TOP) { if (!PASS) { LIVE.draw(); SMOKE.draw(); BEES.draw(); SAILS.draw(); } drawPano(); newGround(); for (const b of L.bridges) if (bridgeOn(b)) { bridgeImg(b, 0); if (!gSeas) bridgeImg(b, 2); } drawFeet(); }
   else {
   ctx.fillStyle = lk.g[0]; ctx.fill(G.g1); ctx.fillStyle = lk.g[1]; ctx.fill(G.g2);
   ctx.fillStyle = '#d9c08a'; ctx.fill(G.p); ctx.fillStyle = '#8f8c86'; ctx.fill(G.r);

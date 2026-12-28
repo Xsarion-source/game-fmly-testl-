@@ -20,19 +20,26 @@ function on(it) {
   return true;
 }
 // дерево на месте стройки растёт, пока участок не расчищен; под построенным домом его нет в любом случае
+// мосты: дорожный стоит всегда, мостик к полю появляется с зоной «За рекой», мостик к вокзалу — со станцией; пока за рекой всё закрыто, перейти нельзя и по дорожному
+const farOpen = () => MAXV || UPG('east') > 0 || UPG('station') > 0, bridgeKey = b => b[3] - b[1] > MS ? '' : b[1] >= 0 ? 'east' : 'station';
+const bridgeOn = b => MAXV || !bridgeKey(b) || UPG(bridgeKey(b)) > 0, crossOn = b => bridgeKey(b) ? bridgeOn(b) : farOpen(), pastRiver = (x, y) => x / MS > riverC(y / MS)[0];
+const ZTREE = { 'За рекой': 'east', 'Ж/Д станция': 'station' };   // лес в закрытой зоне за рекой: уходит, когда зона открыта
 const CLEARZ = { 'Под мельницу': 1, 'Под сыроварню': 2 };
-function treeGone([, x, y, w]) { if (!w?.u) return false; if (MAXV) return true; const c = CLEARZ[w.u], it = c ? null : itemOf(w.u); if (c ? UPG('clear') >= c : it && on(it)) return true; return L.items.some(i => { if (i.t !== 'b' || !on(i)) return false; const r = BG(R(i)); return x > r[0] - .5 && x < r[2] + .5 && y > r[1] - .5 && y < r[3] + .5; }); }
+const lotAt = (x, y) => Object.keys(CLEARZ).find(n => ZN[n] && UPG('clear') < CLEARZ[n] && inR2(ZN[n], x, y));   // нерасчищенный лесок под этой точкой
+function treeGone([, x, y, w]) { if (!w?.u) return false; if (MAXV || pathOn(x * MS, y * MS)) return true; if (ZTREE[w.u]) return UPG(ZTREE[w.u]) > 0; const c = CLEARZ[w.u], it = c ? null : itemOf(w.u); if (c ? UPG('clear') >= c : it && on(it)) return true; return L.items.some(i => { if (i.t !== 'b' || !on(i)) return false; const r = BG(R(i)); return x > r[0] - .5 && x < r[2] + 1 && y > r[1] - .5 && y < r[3] + 1.5; }); }
 // дорожки: от большой дороги по клеткам карты кратчайшим путём к каждому построенному месту; широкие остаются широкими
 const PC = new Set(L.cells.map(k => k.split(',').map(v => Math.floor(v / MS)).join())), nb4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 let PSET = PC; const pathOn = (x, y) => PSET.has(Math.floor(x / MS) + ',' + Math.floor(y / MS));
-const PFROM = (() => {   // обход от дороги: откуда пришли в каждую клетку дорожки
-  const o = new Map(), q = [], ok = (x, y) => PC.has(x + ',' + y) || [2, 5].includes(kind[gi(x * MS, y * MS)]);
+const NARROW = L.bridges.filter(bridgeKey).map(b => ({ b, r: b.map(v => v / MS) })), onNarrow = (x, y) => NARROW.some(({ r }) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3]);   // мостики в клетках карты
+const PFROM = (() => {   // через мостики не ведём: дорожка к постройке своего берега не должна сворачивать за реку; обход от дороги: откуда пришли в каждую клетку дорожки
+  const o = new Map(), q = [], ok = (x, y) => !onNarrow(x, y) && (PC.has(x + ',' + y) || [2, 5].includes(kind[gi(x * MS, y * MS)]));
   for (let x = Math.ceil(X0 / MS); x < X1 / MS; x++) for (let y = Math.floor(dy0 / MS); y < dy1 / MS; y++) { o.set(x + ',' + y, null); q.push([x, y]); }
   for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; for (const [a, b] of nb4) { const k = (x + a) + ',' + (y + b); if (!o.has(k) && inG((x + a) * MS, (y + b) * MS) && ok(x + a, y + b)) { o.set(k, x + ',' + y); q.push([x + a, y + b]); } } } return o; })();
 const nearPath = r => { let b = null, bd = 3.3; for (const k of PC) { const [x, y] = k.split(',').map(Number), dx = Math.max(r[0] - x - 1, x - r[2], 0), dy = Math.max(r[1] - y - 1, y - r[3], 0), d = Math.hypot(dx, dy) + .04 * Math.hypot(x + .5 - (r[0] + r[2]) / 2, y - r[3]); if (d < bd) { bd = d; b = k; } } return b; };
 function findPaths() {
   const s = new Set(), go = k => { while (k && !s.has(k)) { s.add(k); k = PFROM.get(k); } }, all = f => { for (const k of PC) { const [x, y] = k.split(',').map(Number); if (f(x, y)) go(k); } }, inR = r => (x, y) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
   for (const it of items) if (on(it) && !it.n.startsWith('Рельсы')) { const k = nearPath(BG(R(it))); if (k) go(k); }
+  for (const { b, r } of NARROW) if (bridgeOn(b)) { const y = r[1]; for (let x = r[0]; x < r[2]; x++) if (PC.has(x + ',' + y)) s.add(x + ',' + y); go((r[0] - 1) + ',' + y); go(r[2] + ',' + y); }   // мостик — вместе с дорожками с обеих сторон
   if (groveZ()) all(inR(BG(ZN['Сад']))); if (UPG('east')) all((x, y) => x >= 35 && y >= 7 && y < 15);
   for (const k of [...s]) { const [x, y] = k.split(',').map(Number);   // квадрат 2×2 целиком из дорожки, половина его уже есть — берём весь
     for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const q = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => (x + a + u) + ',' + (y + b + v)); if (q.every(c => PC.has(c)) && q.filter(c => s.has(c)).length >= 2) q.forEach(c => s.add(c)); } }
@@ -151,7 +158,7 @@ function drawPicks() {
 }
 function drawPlans() {
   if (MAXV) return;
-  for (const it of planOf()) { const r = R(it), k = planKey(it), [x, y] = mid(r), c = iso(x, y); dash(r, 'rgba(255,255,255,.1)'); ctx.globalAlpha = .55; emoji(PROD[KEYOF[it.n]]?.ico || UPGRADES[KEYOF[it.n]].ico, c.x - 14, c.y - 6, 27); ctx.globalAlpha = .95; emoji('🔒', c.x + 18, c.y - 5, 18); ctx.globalAlpha = 1; void k; }
+  for (const it of planOf()) { const r = R(it), k = planKey(it), [x, y] = mid(r), c = iso(x, y); if (k === 'clear') continue; dash(r, 'rgba(255,255,255,.1)'); ctx.globalAlpha = .55; emoji(PROD[KEYOF[it.n]]?.ico || UPGRADES[KEYOF[it.n]].ico, c.x - 14, c.y - 6, 27); ctx.globalAlpha = .95; emoji('🔒', c.x + 18, c.y - 5, 18); ctx.globalAlpha = 1; }
   for (const it of L.items) if (it.t === 'f' && it.g !== 'bf' && !FC.some(c => c.it === it && own(c)) && (it.g === 'beds' || zoneOpen(zoneItem(it)))) { dash(R(it), 'rgba(255,255,255,.08)'); const c = iso(...mid(R(it))); emoji('🔒', c.x, c.y - 4, 20); }
   if (UPG('orchard') || groveZ()) TREEC.forEach((t, n) => { if (S.trees[n]?.kind) return; const c = iso(t.cx, t.cy); ctx.beginPath(); ctx.ellipse(c.x, c.y, 34, 17, 0, 0, 7); if (treeOpen(n)) { ctx.fillStyle = '#8a5a36'; ctx.fill(); } else { ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = .5; emoji(TREES[slotKind(n)].e, c.x, c.y - 6, 24); ctx.globalAlpha = 1; } });
   if (!zoneOpen(FUTURE[0]) || FUTURE.some(Z => !zoneOpen(Z))) drawZoneRopes();
@@ -218,7 +225,8 @@ function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of 
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
 let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
 function freshWorld() {   // построили или купили — карта пересобирается; земля перепекается, только если изменились дорожки
-  const k = worldKey(); if (k === WK) return; WK = k; penFit(false); if (!MAXV) PSET = findPaths(); world(false); applyYard(); applyPasture(); const p = [...PSET].sort().join(';'); if (p !== PK2) { PK2 = p; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; G.g1 = null; }
+  const k = worldKey(); if (k === WK) return; WK = k; penFit(false); if (!MAXV) PSET = findPaths(); world(false); if (!MAXV) for (const o of [P, ...helpers]) if (o && Number.isFinite(o.x) && !findPath(o.x, o.y, HOME.x, HOME.y)) { o.x = HOME.x + .5; o.y = HOME.y + .5; if (o === P) setTasks([]); else o.path = []; }   // стоял там, откуда теперь не выйти (за рекой, на путях), — возвращается к дому
+  applyYard(); applyPasture(); const p = [...PSET].sort().join(';'); if (p !== PK2) { PK2 = p; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; G.g1 = null; }
 }
 // ====== часть 4 — места, люди, покупатели, поля и машины по правилам игры
 const VEDGE = [-40, 30]; window.VOUT = VEDGE[0]; window.BFK = MS; window.REST_DX = [[2, 0], [-2, 0], [0, 2], [2, 2], [-2, 2], [4, 0]];
@@ -353,7 +361,7 @@ function tapItem(it) {   // тап по блоку карты; false — это 
 const inR2 = (r, x, y, m = 0) => x >= r[0] - m && x < r[2] + m && y >= r[1] - m && y < r[3] + m;
 onTap = (sx, sy) => {
   const u = (sx - cw / 2) / zoom + cam.x, v = (sy - ch / 2) / zoom + cam.y; let [tx, ty] = cellAtScreen(sx, sy), fx = (u / 32 + v / 16) / 2, fy = (v / 16 - u / 32) / 2;
-  const walk = () => { if (DECK && !TOP) { const [a, b] = cellAtScreen(sx, sy + PIERA.lift * zoom), B = gStage(PIERA).box; if (a >= B[0] && a < B[2] && b >= B[1] && b < B[3]) { tx = Math.min(a, DECK[1] * MS); ty = b; } } P.work = 0; const p = findPath(Math.floor(P.x), Math.floor(P.y), tx, ty); if (!p) { const g = !MAXV && !TOP && nearTap(u, v); if (Array.isArray(g)) { tapTree(g[1]); return; } if (g && tapItem(g)) return; toast('Сюда не пройти'); return; } setTasks([{ x: tx, y: ty }]); camFree = true; };   // настил мостков выше земли
+  const walk = () => { if (DECK && !TOP) { const [a, b] = cellAtScreen(sx, sy + PIERA.lift * zoom), B = gStage(PIERA).box; if (a >= B[0] && a < B[2] && b >= B[1] && b < B[3]) { tx = Math.min(a, DECK[1] * MS); ty = b; } } P.work = 0; const p = findPath(Math.floor(P.x), Math.floor(P.y), tx, ty); if (!p) { const g = !MAXV && !TOP && nearTap(u, v); if (Array.isArray(g)) { tapTree(g[1]); return; } if (g && tapItem(g)) return; toast(!farOpen() && pastRiver(fx, fy) ? '🌉 За рекой пока лес — мостик появится вместе с новой зоной' : 'Сюда не пройти'); return; } setTasks([{ x: tx, y: ty }]); camFree = true; };   // настил мостков выше земли
   if (MAXV || TOP) { walk(); return; }
   const c = cellOf(tx, ty); if (trayOpen) { const g = under(u, v); if (!(c && c.k !== 'bf' && own(c)) && !(g?.n || '').startsWith('Теплица')) { closeTray(); return; } }
   if (S.night) for (const b of BADG) if (Math.hypot(u - b.x, v - b.y) < BADGE_R * BK2 + 12) { openUpBadge(b); return; }
@@ -362,7 +370,7 @@ onTap = (sx, sy) => {
   if (trainHere() && fy < R(PLAT)[1] + .5 && u > iso(TR.x - TLEN, RIDE.ty).x - 40 && u < iso(TR.x, RIDE.ty).x + 60 && v > u / 2 + RIDE.ty * 32 - 150 && v < u / 2 + RIDE.ty * 32 + 20) { trainRun.spc && u < iso(TR.x - TLEN + TCARS.at(-1).h * 2, RIDE.ty).x ? openSpecial() : openWagon(); return; }
   const g = under(u, v), tr = treeTap(u, v, g); if (tr >= 0) { tapTree(tr); return; } if (g && tapItem(g)) return; if (inStall(u, v) && tapItem(itemOf('Лавка'))) return;
   if (c) { if (c.k === 'bf') { if (own(c)) { openBigField(); return; } } else if (own(c)) { c.k === 'fl' ? tapFl(c.i) : tapPlot(c.i); return; } else if (c.it.g === 'beds' || zoneOpen(zoneItem(c.it))) { const k = c.k === 'fl' ? 'grove' : c.it.g === 'far' ? 'far' : 'land'; if (S.night && upAvail(k)) openUpgrade(k); else toast(upLocked(k) ? `🔒 ${needTxt(k)}` : '🌾 Здесь ночью можно вспахать новые грядки'); return; } }
-  const pl = planOf().find(i => inR2(R(i), fx, fy)); if (pl) { const k = planKey(pl); if (S.night && !upLocked(k)) openUpgrade(k); else toast(upLocked(k) ? `🔒 ${needTxt(k)}` : k === 'clear' ? '🪓 Здесь ночью можно подготовить место под новое здание' : `${UPGRADES[k].ico} ${UPGRADES[k].name} — построить можно ночью`); return; }
+  const pl = planOf().find(i => inR2(R(i), fx, fy)); if (pl || lotAt(fx, fy) && !PSET.has(big(tx) + ',' + big(ty))) { const k = pl ? planKey(pl) : 'clear'; if (S.night && !upLocked(k)) openUpgrade(k); else toast(upLocked(k) ? `🔒 ${needTxt(k)}` : k === 'clear' ? '🪓 Здесь растёт лесок — ночью его можно расчистить под новое здание' : `${UPGRADES[k].ico} ${UPGRADES[k].name} — построить можно ночью`); return; }
   const Z = FUTURE.find(Z => !zoneOpen(Z) && inR2(Z.rect, fx, fy)); if (Z && !PSET.has(big(tx) + ',' + big(ty))) { if (S.night && !upLocked(Z.key)) openUpgrade(Z.key); else toast(upLocked(Z.key) ? `🔒 ${needTxt(Z.key)}` : '🔒 Новая зона — строится ночью'); return; }
   { const t = UPG('orchard') || groveZ() ? TREEC.findIndex(q => Math.hypot(q.cx - fx, q.cy - fy) < 1.3) : -1; if (t >= 0) { if (S.night && !treeOpen(t) && upAvail(t < 4 || t === 19 ? 'orchard' : 'grove')) openUpgrade(t < 4 || t === 19 ? 'orchard' : 'grove'); else tapTree(t); return; } }
   const f = flats.find(i => (i.t === 'p' || i.t === 'm' || i.t === 's') && !i.n.startsWith('Рельсы') && inR2(R(i), fx, fy)); if (f && tapItem(f)) return;

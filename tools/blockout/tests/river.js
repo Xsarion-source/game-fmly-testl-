@@ -1,0 +1,16 @@
+// за рекой: пока зоны закрыты — ни мостиков, ни дорожек к ним, фермер реку не переходит; на рельсы не встать никогда; открыли зону — мостик, дорожка и проход есть, лес с её места ушёл
+require('./_srv.js')(['закрыто', 'поле', 'станция', 'старое'], async (n, { p, ev, ok, open, again, click }) => {
+  await open(n === 'станция' ? 'lv31' : 'lv12'); const set = (e, s) => ev(`{S.up.east=${e};S.up.station=${s};freshWorld()}`), br = () => ev('L.bridges.filter(bridgeOn).map(bridgeKey).sort().join()');
+  // обход всего, куда можно дойти от дома: за рекой ли, на рельсах ли, за рельсами ли
+  const reach = () => ev(`(()=>{const s=new Set(),q=[[big(HOME.x),big(HOME.y)]];s.add(q[0].join());let far=0,rail=0;const r=BG(R(items.find(i=>i.n===L.railArt.n)));for(let i=0;i<q.length;i++){const[x,y]=q[i];if(x>30&&x+.5>riverC(y+.5)[0]+2)far++;if(y+1>r[1]&&y<r[3])rail++;for(const[a,b]of nb4){const k=(x+a)+','+(y+b);if(!s.has(k)&&cok(x+a,y+b)&&(onDeck(x,y)===onDeck(x+a,y+b)||!b)){s.add(k);q.push([x+a,y+b])}}}return{n:q.length,far,rail}})()`);
+  const cells = () => ev(`[...PSET].filter(k=>{const[x,y]=k.split(',').map(Number);return x>=26&&(y===5||y===-4)||x>=34&&y<16}).join(' ')`), trees = z => ev(`WLIVE.filter(t=>t[3]?.u==='${z}').length`);
+  if (n === 'закрыто') {
+    await set(0, 0); const r = await reach(); ok('мостики стоят: ' + await br(), await br() === ''); ok('дорожки к мостам: ' + await cells(), !await cells()); ok('за реку можно: ' + r.far, !r.far && r.n > 500); ok('на рельсы можно ' + r.rail, !r.rail); ok('дорожка-обрывок: ' + await ev(`[...PSET].filter(k=>{let c=k,i=0;while(PFROM.get(c)&&i++<900)c=PFROM.get(c);return PFROM.get(c)!==null}).join(' ')`), await ev(`[...PSET].every(k=>{let c=k,i=0;while(PFROM.get(c)&&i++<900)c=PFROM.get(c);return PFROM.get(c)===null})`)); ok('леса нет', await trees('За рекой') > 15 && await trees('Ж/Д станция') > 5);
+    await ev(`{closeNight();setTasks([]);P.x=HOME.x;P.y=HOME.y;$('toast').innerText=''}`); await p.addStyleTag({ content: 'body>*:not(canvas):not(:has(canvas)):not(#toast){visibility:hidden!important}' });
+    for (const [x, y] of [[72, 33], [30, -39.5]]) { await click(...await ev(`(c=>[c.x,c.y])(iso(${x},${y}))`)); ok('пошёл в ' + [x, y], !await ev('path.length')); }
+  }
+  if (n === 'поле') { await set(1, 0); const r = await reach(); ok('мостики: ' + await br(), await br() === ',east'); ok('за реку нельзя', r.far > 50); ok('на рельсы можно', !r.rail); ok('нет дорожки', await ev(`['28,5','29,5','34,5'].every(k=>PSET.has(k))&&!PSET.has('34,-4')`)); ok('лес на поле', !await trees('За рекой') && await trees('Ж/Д станция') > 5); }
+  if (n === 'станция') { await set(1, 1); const r = await reach(); ok('мостики: ' + await br(), await br() === ',east,station'); ok('на рельсы можно', !r.rail); ok('нет дорожки', await ev(`['28,-4','34,-4'].every(k=>PSET.has(k))`)); ok('лес на станции', !await trees('Ж/Д станция')); }
+  if (n === 'старое') for (const [w, x, y] of [['за рекой', 80, 10], ['на рельсах', 40, -40], ['за рельсами', 20, -50]]) { await ev(`{S.up.east=0;S.up.station=0;P.x=${x};P.y=${y};save()}`); await again('keep'); const q = await ev('[P.x,P.y,HOME.x,HOME.y]'); ok(w + ' остался ' + q, Math.hypot(q[0] - q[2], q[1] - q[3]) < 3); }
+  return '';
+});
