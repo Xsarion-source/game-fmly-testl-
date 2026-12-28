@@ -55,10 +55,11 @@ const COWP = itemOf('Пастбище'), TROUGH = itemOf('Корыто'); COWP.f
 function cowFit(all) { const PR = L.penRing[COWP.n], [x, y] = COWP.full, Q = PR.now = PR.steps[all || MAXV ? 3 : cl0(UPG('pasture'), 0, 3)], T = Q.water, z = PR.water.size; COWP.fin = [x, y, x + Q.w, y + Q.h]; TROUGH.fin = T ? [x + T[0] - z[0] / 2 - 1, y + T[1] - z[1] / 2 - 1, x + T[0] - z[0] / 2 + 1, y + T[1] - z[1] / 2 + 1] : [...TROUGH.full]; }
 // ====== часть 2 — поля, грядки, сад: что растёт, берётся из сохранения
 const redraw = () => { lastDraw = -1e9; drawSig = NaN; };
-{ const a = PLOT_SLOTS.slice(0, MAX_PLOTS), x = Math.min(...a.map(s => s.x)), y = Math.min(...a.map(s => s.y)), at = (s, X, Y) => { s.x = X * MS + 1; s.y = Y * MS + 1; };   // места игры по номерам → клетки карты: номера и посевы остаются прежними
-  a.forEach(s => at(s, s.x - x, s.y - y - 1)); PLOT_SLOTS.slice(MAX_PLOTS).forEach(s => at(s, s.x - FAR.x0, s.y - FAR.y0 - 15));
+const FIELD_Z = [1, 3, 2, 4];   // в каком порядке открываются участки основного поля (номера «Грядка N» на карте): второй — рядом с первым, поле растёт квадратом, а не полоской
+{ const a = PLOT_SLOTS.slice(0, MAX_PLOTS), at = (s, X, Y) => { s.x = X * MS + 1; s.y = Y * MS + 1; };   // места игры по номерам → клетки карты: номера и посевы остаются прежними
+  a.forEach((s, i) => { const z = FIELD_Z[i / 6 | 0] - 1; at(s, z % 2 * 3 + i % 3, (z >> 1) * 2 + (i % 6 / 3 | 0) - 1); }); PLOT_SLOTS.slice(MAX_PLOTS).forEach(s => at(s, s.x - FAR.x0, s.y - FAR.y0 - 15));
   const F = [1, 2, 3, 4].map(n => BG(R(itemOf('Цветник ' + n)))); FL_SLOTS.forEach((s, i) => { const f = F[Math.floor(i / 6)]; at(s, f[0] + i % 3, f[1] + Math.floor(i % 6 / 3)); });
-  ['Грядка ', 'Дальняя грядка '].forEach((n, k) => [1, 2, 3, 4].forEach(i => { const r = R(itemOf(n + i)); Object.assign(ZONES[k * 4 + i - 1], { x0: r[0], y0: r[1], x1: r[2] - 1, y1: r[3] - 1 }); })); }
+  ['Грядка ', 'Дальняя грядка '].forEach((n, k) => [1, 2, 3, 4].forEach(i => { const r = R(itemOf(n + (k ? i : FIELD_Z[i - 1]))); Object.assign(ZONES[k * 4 + i - 1], { x0: r[0], y0: r[1], x1: r[2] - 1, y1: r[3] - 1 }); })); }
 const big = v => Math.floor(v / MS), sameCell = (s, x, y) => big(s.x) === big(x) && big(s.y) === big(y);
 slotAt = (x, y) => PLOT_SLOTS.findIndex(s => sameCell(s, x, y)); flAt = (x, y) => FL_SLOTS.findIndex(s => sameCell(s, x, y)); snakeOrd = q => { const X = big(q.x), Y = big(q.y) + 15; return Y * 20 + (Y & 1 ? 19 - X : X); };
 const FC = L.items.filter(it => it.t === 'f').flatMap(it => { const [x0, y0, x1, y1] = R(it), cs = it.cs, o = []; for (let y = y0; y < y1; y += cs) for (let x = x0; x < x1; x += cs) o.push({ it, x, y, cs, k: it.g === 'bf' ? 'bf' : it.g === 'fl' ? 'fl' : 'plot', i: it.g === 'bf' ? (x - x0) / cs : it.g === 'fl' ? flAt(x, y) : slotAt(x, y), j: nNum(it) - 1 }); return o; });
@@ -319,13 +320,15 @@ const st0 = stepToward; stepToward = (o, x, y, v, dt) => st0(o, x, y, o === P ? 
 // взмах рукой (P.act): «берёт» и «сеет» — что именно, видно по тому, потрачены ли семена (SOW). Взмах чуть длиннее прежней паузы, поэтому между соседними грядками шаг чуть быстрее: сбор и посев идут с прежней скоростью
 const SOW = { n: 0 }, ACT_T = { take: .3, sow: .36 }, pay0 = paySeed; paySeed = c => { SOW.n++; pay0(c); };
 const picnicking = () => S.picnic === S.day && !S.night && !path.length && !tasks.length && Math.floor(P.x) === PICNIC.x && Math.floor(P.y) === PICNIC.y;
+let brisk = false;   // работает подряд: быстрый шаг до самой последней грядки, а не пока в очереди больше одной
+const sT0 = setTasks; setTasks = (l, k) => { if (!k) brisk = false; sT0(l, k); };
 const up0 = updatePlayer; updatePlayer = dt => {
   if (picnicking()) MAN.sit = MAN.sit > .002 || MAN.d === 1 || MAN.d === 7 ? Math.min(1, (MAN.sit || 0) + dt / 1.25) : .001; else if (MAN.sit > 0) { MAN.sit = Math.max(0, MAN.sit - dt / 1); P.moving = false; return; }   // повернулся к нам, присел, сел на плед; позвали — сперва встаёт
-  const x = P.x, y = P.y, w = P.work, n = SOW.n; gait(); up0(path.length && !MAN.run && !(P.work > 0) ? dt * (tasks.length > 1 ? (tasks[0].sow || tasks[0].crop ? 1.06 : .95) : WALK) : dt); footStep(x, y);   // собирает подряд — шаг быстрый, гуляет — спокойный
+  const x = P.x, y = P.y, w = P.work, n = SOW.n; gait(); if (tasks.length > 1 || autoHarvest || tasks[0]?.sow) brisk = true; else if (!tasks.length && !path.length) brisk = false; up0(path.length && !MAN.run && !(P.work > 0) ? dt * (brisk && tasks.length ? (tasks[0].sow || tasks[0].crop ? 1.06 : .95) : WALK) : dt); footStep(x, y);   // собирает подряд — шаг быстрый, гуляет — спокойный
   if (P.work > 0 && !(w > 0) && inShop() !== P) { P.act = SOW.n > n ? 'sow' : 'take'; P.work = P.workT = ACT_T[P.act]; }
 };
 const uh0 = updateHelper; updateHelper = (h, dt) => { const n = SOW.n; uh0(h, dt); if (SOW.n > n) h.sowT = performance.now(); };
-zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y1 + 1) / MS]; return (zoneIdle.c ??= [])[z] ??= spotAt(z < 4 ? (z % 2 ? 6.5 : -.5) : z % 2 ? 6.5 : -.5, z < 4 ? y - 1 : y - .5, { share: true, grass: 0, x }); };
+zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y1 + 1) / MS]; return (zoneIdle.c ??= [])[z] ??= spotAt((z < 4 ? z > 1 : z % 2) ? 6.5 : -.5, z < 4 ? y - 1 : y - .5, { share: true, grass: 0, x }); };
 // дорога и покупатели: появляются на дороге в стороне от лавки, уходят обратно по ней же
 ROAD = dy0;
 const sp0 = spawnVisitor; spawnVisitor = () => { const had = new Set(visitors); sp0(); for (const v of visitors) if (!had.has(v)) { v.x = v.x < 5 ? VEDGE[0] : VEDGE[1]; v.y = ROAD + .5 + Math.random() * .4; } };

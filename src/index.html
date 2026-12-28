@@ -7,12 +7,12 @@
 <title>Солнечная ферма</title>
 <!-- приложение на экране «Домой» (когда игра открыта как отдельный сайт) -->
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="apple-touch-icon" sizes="120x120" href="apple-touch-icon-120.png?v=2">
-<link rel="apple-touch-icon" sizes="152x152" href="apple-touch-icon-152.png?v=2">
-<link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-167.png?v=2">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180.png?v=2">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="apple-touch-icon" sizes="120x120" href="apple-touch-icon-120.png?v=3">
+<link rel="apple-touch-icon" sizes="152x152" href="apple-touch-icon-152.png?v=3">
+<link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-167.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180.png?v=3">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ферма">
@@ -2097,7 +2097,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-28.328';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-28.330';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -7297,15 +7297,33 @@ function readyJobs() {
   return jobs;
 }
 
-function routeThrough(list, from) {   // жадный обход: каждый раз к ближайшей клетке
-  const out = []; let cx = from ? from.x : Math.floor(P.x), cy = from ? from.y : Math.floor(P.y);
-  const rest = list.slice();
-  while (rest.length) {
-    let bi = 0, bd = 1e9;
-    rest.forEach((t, k) => { const d = Math.abs(t.x - cx) + Math.abs(t.y - cy); if (d < bd) { bd = d; bi = k; } });
-    const t = rest.splice(bi, 1)[0]; out.push(t); cx = t.x; cy = t.y;
-  }
-  return out;
+// маршрут по грядкам: ровной змейкой, без пропусков и возвратов — короткий путь, который начинается от фермера (или от from) и кончается где угодно
+const hopLen = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) * 1.02;   // чуть охотнее вдоль ряда — поэтому ряды проходит целиком
+function routeThrough(list, from) {
+  const st = from || { x: Math.floor(P.x), y: Math.floor(P.y) }, n = list.length;
+  if (n < 2) return list.slice();
+  const near = []; { let c = st; const rest = list.slice(); while (rest.length) { let k = 0; rest.forEach((t, i) => { if (hopLen(c, t) < hopLen(c, rest[k])) k = i; }); c = rest.splice(k, 1)[0]; near.push(c); } }
+  const snake = (u, v, du, dv) => { const rows = [...new Set(list.map(t => t[v]))].sort((a, b) => (a - b) * dv); return rows.flatMap((r, i) => list.filter(t => t[v] === r).sort((a, b) => (a[u] - b[u]) * (i % 2 ? -du : du))); };
+  const len = r => r.reduce((a, t, i) => a + hopLen(i ? r[i - 1] : st, t), 0);
+  const tidy = r => {   // распутываем: разворот куска или перенос одной грядки, пока путь становится короче
+    for (let go = true, lim = 60; go && lim--;) {
+      go = false;
+      for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++) {
+        const a = i ? r[i - 1] : st, d = r[j + 1];
+        if (hopLen(a, r[j]) + (d ? hopLen(r[i], d) : 0) < hopLen(a, r[i]) + (d ? hopLen(r[j], d) : 0) - 1e-6) { r = [...r.slice(0, i), ...r.slice(i, j + 1).reverse(), ...r.slice(j + 1)]; go = true; }
+      }
+      for (let i = 0; i < n; i++) { const q = r.slice(), [t] = q.splice(i, 1), w = slipIn(q, t, st); if (len(w) < len(r) - 1e-6) { r = w; go = true; } }
+    }
+    return r;
+  };
+  let best = null, bl = 1e9;
+  for (const r0 of [snake('x', 'y', 1, 1), snake('x', 'y', -1, 1), snake('x', 'y', 1, -1), snake('x', 'y', -1, -1), near]) { const r = tidy(r0), l = len(r); if (l < bl - 1e-6) { best = r; bl = l; } }
+  return best;
+}
+function slipIn(r, t, st) {   // вставить грядку в готовый маршрут там, где крюк меньше всего
+  let k = 0, bd = 1e9;
+  for (let i = 0; i <= r.length; i++) { const a = i ? r[i - 1] : st, b = r[i], d = hopLen(a, t) + (b ? hopLen(t, b) - hopLen(a, b) : 0); if (d < bd - 1e-6) { bd = d; k = i; } }
+  return [...r.slice(0, k), t, ...r.slice(k)];
 }
 
 function buyUpgrade(key) {
@@ -16500,8 +16518,8 @@ function soonRipe() {
 }
 function harvestRefresh() {   // созрело новое — добавить его перед яйцами и мастерскими
   const fresh = harvestRoute('list').filter(t => !t.steady && !tasks.some(q => q.x === t.x && q.y === t.y)); if (!fresh.length) return false;
-  const k = tasks.findIndex(q => q.steady), crops = routeThrough(fresh, k > 0 ? tasks[k - 1] : null);
-  tasks.splice(k < 0 ? tasks.length : k, 0, ...crops); return true;
+  const k = tasks.findIndex(q => q.steady), at = { x: Math.floor(P.x), y: Math.floor(P.y) }, now = k < 0 ? tasks : tasks.slice(0, k), rest = k < 0 ? [] : tasks.slice(k);
+  tasks = [...(now.length ? fresh.reduce((r, t) => slipIn(r, t, at), now) : routeThrough(fresh)), ...rest]; return true;   // по пути, а не в конец: иначе бегал бы с края на край
 }
 // ---------- Посев: кнопка «Семена» и узкая лента семян рядом с ней ----------
 // «Семена» открывает ленту, и кнопка становится «Засеять»: ещё один тап — фермер засевает всё выбранным, лента закрывается.
@@ -16684,9 +16702,17 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
-  { v: '2026-12-28.328', t: 'Коровы спят', items: [
+  { v: '2026-12-28.330', t: 'Коровы спят', items: [
     ['🌙', 'Тихий час на пастбище', 'Ночью коровы расходятся по местам, ложатся на травку и закрывают глаза.'],
     ['☀️', 'Доброе утро', 'С рассветом они встают и снова идут гулять и щипать траву.'],
+  ] },
+  { v: '2026-12-28.329', t: 'Ровные грядки', items: [
+    ['🌾', 'Поле растёт квадратом', 'Первое расширение теперь открывает участок рядом с первыми грядками, ближе к дорожке. Если он уже куплен — грядки переехали туда вместе с посевами, ничего не пропало.'],
+    ['🧺', 'Урожай по порядку', 'Фермер собирает и сеет ровной змейкой и больше не бегает с одного края поля на другой.'],
+    ['👟', 'Бодро до конца', 'К последней грядке фермер идёт так же быстро, как и к остальным.'],
+  ] },
+  { v: '2026-12-28.328', t: 'Новая иконка', items: [
+    ['🖼️', 'У игры новая иконка', 'Теперь на ней фермер и его корова. Если игра уже стоит на экране «Домой», там может остаться прежняя картинка — играть это не мешает.'],
   ] },
   { v: '2026-12-28.327', t: 'Просторные загоны', items: [
     ['🏡', 'Загоны стали больше', 'Коровам, свиньям, овцам и курам теперь есть где погулять. Коровник и курятник просторнее с самого начала и растут дальше с улучшениями.'],
