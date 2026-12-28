@@ -23,10 +23,11 @@ function on(it) {
 // мосты: дорожный стоит всегда, мостик к полю появляется с зоной «За рекой», мостик к вокзалу — со станцией; пока за рекой всё закрыто, перейти нельзя и по дорожному
 const farOpen = () => MAXV || UPG('east') > 0 || UPG('station') > 0, bridgeKey = b => b[3] - b[1] > MS ? '' : b[1] >= 0 ? 'east' : 'station';
 const bridgeOn = b => MAXV || !bridgeKey(b) || UPG(bridgeKey(b)) > 0, crossOn = b => bridgeKey(b) ? bridgeOn(b) : farOpen(), pastRiver = (x, y) => x / MS > riverC(y / MS)[0];
-const ZTREE = { 'За рекой': 'east', 'Ж/Д станция': 'station' };   // лес в закрытой зоне за рекой: уходит, когда зона открыта
+const ZTREE = ['За рекой', 'Ж/Д станция', 'Сад', 'Склад', 'Цеховой двор'];   // лес в закрытой зоне: уходит, когда зона открыта (или в ней уже что-то построено)
+const zoneFree = n => { const Z = FUTURE.find(F => F.name === n); return !Z || zoneOpen(Z) || items.some(i => (KEYOF[i.n] || GRP[i.g] || i.g === 'far' || i.g === 'fl') && zoneItem(i) === Z && on(i)); };
 const CLEARZ = { 'Под мельницу': 1, 'Под сыроварню': 2 };
 const lotAt = (x, y) => Object.keys(CLEARZ).find(n => ZN[n] && UPG('clear') < CLEARZ[n] && inR2(ZN[n], x, y));   // нерасчищенный лесок под этой точкой
-function treeGone([, x, y, w]) { if (!w?.u) return false; if (MAXV || pathOn(x * MS, y * MS)) return true; if (ZTREE[w.u]) return UPG(ZTREE[w.u]) > 0; const c = CLEARZ[w.u], it = c ? null : itemOf(w.u); if (c ? UPG('clear') >= c : it && on(it)) return true; return L.items.some(i => { if (i.t !== 'b' || !on(i)) return false; const r = BG(R(i)); return x > r[0] - .5 && x < r[2] + 1 && y > r[1] - .5 && y < r[3] + 1.5; }); }
+function treeGone([, x, y, w]) { if (!w?.u) return false; if (MAXV || pathOn(x * MS, y * MS)) return true; if (ZTREE.includes(w.u)) return zoneFree(w.u); const c = CLEARZ[w.u], it = c ? null : itemOf(w.u); if (c ? UPG('clear') >= c : it && on(it)) return true; return L.items.some(i => { if (i.t !== 'b' || !on(i)) return false; const r = BG(R(i)); return x > r[0] - .5 && x < r[2] + 1 && y > r[1] - .5 && y < r[3] + 1.5; }); }
 // дорожки: от большой дороги по клеткам карты кратчайшим путём к каждому построенному месту; широкие остаются широкими
 const PC = new Set(L.cells.map(k => k.split(',').map(v => Math.floor(v / MS)).join())), nb4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 let PSET = PC; const pathOn = (x, y) => PSET.has(Math.floor(x / MS) + ',' + Math.floor(y / MS));
@@ -371,7 +372,8 @@ onTap = (sx, sy) => {
   const g = under(u, v), tr = treeTap(u, v, g); if (tr >= 0) { tapTree(tr); return; } if (g && tapItem(g)) return; if (inStall(u, v) && tapItem(itemOf('Лавка'))) return;
   if (c) { if (c.k === 'bf') { if (own(c)) { openBigField(); return; } } else if (own(c)) { c.k === 'fl' ? tapFl(c.i) : tapPlot(c.i); return; } else if (c.it.g === 'beds' || zoneOpen(zoneItem(c.it))) { const k = c.k === 'fl' ? 'grove' : c.it.g === 'far' ? 'far' : 'land'; if (S.night && upAvail(k)) openUpgrade(k); else toast(upLocked(k) ? `🔒 ${needTxt(k)}` : '🌾 Здесь ночью можно вспахать новые грядки'); return; } }
   const pl = planOf().find(i => inR2(R(i), fx, fy)); if (pl || lotAt(fx, fy) && !PSET.has(big(tx) + ',' + big(ty))) { const k = pl ? planKey(pl) : 'clear'; if (S.night && !upLocked(k)) openUpgrade(k); else toast(upLocked(k) ? `🔒 ${needTxt(k)}` : k === 'clear' ? '🪓 Здесь растёт лесок — ночью его можно расчистить под новое здание' : `${UPGRADES[k].ico} ${UPGRADES[k].name} — построить можно ночью`); return; }
-  const Z = FUTURE.find(Z => !zoneOpen(Z) && inR2(Z.rect, fx, fy)); if (Z && !PSET.has(big(tx) + ',' + big(ty))) { if (S.night && !upLocked(Z.key)) openUpgrade(Z.key); else toast(upLocked(Z.key) ? `🔒 ${needTxt(Z.key)}` : '🔒 Новая зона — строится ночью'); return; }
+  const Z = FUTURE.find(Z => !zoneOpen(Z) && inR2(Z.rect, fx, fy)); if (Z && !PSET.has(big(tx) + ',' + big(ty))) { const k = Z.key === 'grove' ? 'orchard' : Z.key;   // сад открывают первые яблони, они раньше цветников
+    if (S.night && !upLocked(k)) openUpgrade(k); else toast(upLocked(k) ? `🔒 ${needTxt(k)}` : '🔒 Новая зона — строится ночью'); return; }
   { const t = UPG('orchard') || groveZ() ? TREEC.findIndex(q => Math.hypot(q.cx - fx, q.cy - fy) < 1.3) : -1; if (t >= 0) { if (S.night && !treeOpen(t) && upAvail(t < 4 || t === 19 ? 'orchard' : 'grove')) openUpgrade(t < 4 || t === 19 ? 'orchard' : 'grove'); else tapTree(t); return; } }
   const f = flats.find(i => (i.t === 'p' || i.t === 'm' || i.t === 's') && !i.n.startsWith('Рельсы') && inR2(R(i), fx, fy)); if (f && tapItem(f)) return;
   const sm = [...smalls, ...gates].find(i => i.t !== 'a' && inR2(R(i), fx, fy)); if (sm && tapItem(sm)) return;
