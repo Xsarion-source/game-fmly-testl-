@@ -656,9 +656,10 @@ if (!GAME && /girl/.test(location.hash)) S.farmer.girl = true;   // болван
 { const look1 = playerLook, img1 = lookImg, open1 = openLook; playerLook = (...a) => { const k = look1(...a), g = !!k.girl; return { ...k, me: 1, shirt: g ? '#f2a3a8' : '#d54c41', shirtDark: g ? '#d9858c' : '#a93a32', skin: '#fccfae' }; };
   lookImg = (k, kind) => k.me ? L.face[k.girl ? 'girl' : 'boy'][kind] : img1(k, kind);
   openLook = () => { for (const k in L.face) new Image().src = L.face[k].full; open1(); }; applyFarmer(); }   // обе картинки сразу — чтобы при выборе не мигало
+const manPic = k => { const Q = L.man || {}; let im = MAN.im[k]; if (!im && Q[k]) { im = MAN.im[k] = new Image(); im.onload = () => redraw(); im.src = Q[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
+const manWho = () => { const w = S.farmer.girl ? 'girl' : 'boy'; if (manPic(w)) MAN.who = w; return MAN.who && manPic(MAN.who) ? MAN.who : null; };   // мальчик или девочка; пока новая картинка едет — прежний фермер, а если её ещё не было — null
 function man(c) {
-  const Q = L.man || {}, pic = k => { let im = MAN.im[k]; if (!im && Q[k]) { im = MAN.im[k] = new Image(); im.onload = () => redraw(); im.src = Q[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
-  let who = S.farmer.girl ? 'girl' : 'boy', im = pic(who); if (!im && (im = MAN.im[MAN.who]) && im.naturalWidth) who = MAN.who; if (!im || !im.naturalWidth) return false; MAN.who = who;   // пока новая картинка едет — прежний фермер
+  const Q = L.man || {}, pic = manPic, who = manWho(); if (!who) return false; let im = pic(who);
   let q = Q[who]; const r = pic(who + 'run'); if (r && MAN.run && P.moving) { im = r; q = Q[who + 'run']; }
   if (MAN.x !== null) { const u = c.x - MAN.x, v = (c.y - MAN.y) * 2, d = Math.hypot(u, v); if (d > .05 && d < 90) { MAN.ph += d / (q.path * MAN.h); MAN.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; } } MAN.x = c.x; MAN.y = c.y;
   if (MAN.sit > 0) MAN.to = MAN.d > 3 ? 7 : 1;   // на пикнике — лицом к нам
@@ -679,7 +680,7 @@ function seeds(c, d, t) {
 }
 // за прилавком: стоит лицом к покупателям (вниз-влево, сторона 7) в точке c, которую даёт лавка
 function manStand(c, d) {
-  const w = S.farmer.girl ? 'girl' : 'boy', k = MAN.im[w]?.naturalWidth ? w : MAN.who, q = L.man?.[k], im = MAN.im[k]; if (!q || !im || !im.complete || !im.naturalWidth) return false;
+  const k = manWho(); if (!k) return !!L.man; const q = L.man[k], im = MAN.im[k];   // картинка ещё едет — кадр подождёт, старую модель не показываем
   const p = iso(P.x, P.y); MAN.x = p.x; MAN.y = p.y; MAN.d = MAN.to = d; MAN.ph = 0; manDraw(im, q, q.n, c); return true;
 }
 function manDraw(im, q, n, c, row = MAN.d) {
