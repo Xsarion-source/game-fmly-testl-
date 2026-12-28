@@ -755,8 +755,8 @@ const LAND = () => innerWidth > innerHeight; zoom = LAND() ? 0.7 : 0.75; userZoo
 addEventListener('resize', () => { if (LAND() && zoom === 0.75) zoom = 0.7; else if (!LAND() && zoom === 0.7) zoom = 0.75; lastDraw = -1e9; });
 cam.x = iso(P.x, P.y).x; cam.y = iso(P.x, P.y).y;
 
-// горизонтальная раскладка — из самой игры (body.land, с версии 297); болванка только прячет подсказки
-{ const st = document.createElement('style'); st.textContent = '.land #toast, .land #bnote { display: none !important; } #shelf .more.full { animation: none; box-shadow: 0 0 0 3px rgba(224,80,43,.35); } #fairBtn .glow { animation: none; opacity: .8; }'; document.head.appendChild(st); }
+// горизонтальная раскладка — из самой игры (body.land, с версии 297); болванка только прячет свою табличку
+{ const st = document.createElement('style'); st.textContent = '.land #bnote { display: none !important; } #shelf .more.full { animation: none; box-shadow: 0 0 0 3px rgba(224,80,43,.35); } #fairBtn .glow { animation: none; opacity: .8; }'; document.head.appendChild(st); }
 // ---- правка дорожек: рисовать / стирать (сохраняется в этом браузере)
 const applyEdit = (x, y, v) => { if (!inG(x, y)) return false; const k = gi(x, y); if (blk[k] && v) return false; if (kind[k] > 2 && kind[k] !== 5) return false; if (kind[k] === 2 || kind[k] === 5) return false; const nk = v ? 1 : 0; if (kind[k] === nk) return false; kind[k] = nk; if (baseKind[k] === nk) delete edits[x + ',' + y]; else edits[x + ',' + y] = nk; return true; };
 let mode = 'walk', last = null, dirty = false;
