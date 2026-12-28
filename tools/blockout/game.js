@@ -120,7 +120,7 @@ function helperMan(h, pose) {
   const c = iso(h.x, h.y), q = L.man[who], now = performance.now(), act = k => manPic(who + k) && L.man[who + k];
   const m = h.man ||= { x: c.x, y: c.y, d: h.flip ? 7 : 1, to: h.flip ? 7 : 1, t: 0, ph: 0, sit: 0, at: now, go: now };
   const u = c.x - m.x, v = (c.y - m.y) * 2, l = Math.hypot(u, v), dt = Math.min(100, now - m.at) / 1000; m.at = now; m.x = c.x; m.y = c.y; if (l > .05 && l < 90) { m.ph += l / (q.path * MAN.h); m.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; }
-  const busy = h.work > 0 && h.act; if (h.moving || busy || h.target) m.go = now; else if (now - m.go > 700 && m.to > 1 && m.to < 7) m.to = m.to > 3 ? 7 : 1;   // без дела — лицом к нам
+  const busy = h.work > 0 && h.act; if (l > .05 || busy && h.work !== m.w) m.go = now; else if (!h.moving && !busy && !h.target && now - m.go > 700 && m.to > 1 && m.to < 7) m.to = m.to > 3 ? 7 : 1; m.w = h.work;   // без дела — лицом к нам
   if (pose) m.to = m.d > 3 ? 7 : 1; m.sit = pose ? Math.min(1, m.sit + dt / 1.25) : 0;
   if (m.d !== m.to && now - m.t > 45) { m.d = (m.d + ((m.to - m.d + 8) % 8 <= 4 ? 1 : 7)) % 8; m.t = now; }
   if (!START.on && now > 4000) { act('take'); act('sow'); }
