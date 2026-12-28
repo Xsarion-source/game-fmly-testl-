@@ -300,12 +300,12 @@ function groundChunk(ix, iy, res) {
   return cv2;
 }
 // картинка в кадр без «лесенки»: телефон сжимает крупную картинку за один шаг и теряет края — берём заранее уменьшенную копию (шаг √2), ближайшую к размеру на экране
-const MIPS = new WeakMap(), MT = Object.assign(document.createElement('canvas'), { width: 6, height: 6 }).getContext('2d', { willReadFrequently: true });
+const MIPS = new WeakMap(), MT = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }).getContext('2d', { willReadFrequently: true }), MTRY = new WeakMap();   // проба копии 32×32: на 6×6 тонкие жерди терялись, копия вечно считалась пустой и карта перерисовывалась без конца
 function mipOf(im, n) {   // n — полушаги: 1 → ×0,71, 2 → ×0,5, 3 → ×0,35 …
   let m = MIPS.get(im); if (!m) MIPS.set(im, m = [im]); if (m[n]) return m[n];
   const from = mipOf(im, n % 2 ? n - 1 : n - 2), W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * 2 ** (-n / 2))); c.height = Math.max(1, Math.round(H * 2 ** (-n / 2)));
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, c.width, c.height);
-  MT.globalCompositeOperation = 'copy'; MT.drawImage(c, 0, 0, 6, 6); if (!MT.getImageData(0, 0, 6, 6).data.some(v => v)) { setTimeout(() => { lastDraw = -1e9; drawSig = NaN; }, 300); return from; }   // браузер ещё не раскодировал картинку — копия вышла пустой: не запоминаем, рисуем исходную
+  MT.globalCompositeOperation = 'copy'; MT.drawImage(c, 0, 0, 32, 32); const tr = MTRY.get(im) || 0; if (tr < 20 && !MT.getImageData(0, 0, 32, 32).data.some(v => v)) { MTRY.set(im, tr + 1); setTimeout(() => { lastDraw = -1e9; drawSig = NaN; }, 300); return from; }   // браузер ещё не раскодировал картинку — копия вышла пустой: не запоминаем, рисуем исходную
   return m[n] = c;
 }
 function dimg(im, ...a) {
@@ -565,7 +565,7 @@ const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
   const paint = t => { if (!im.naturalWidth || !fi.naturalWidth) return false; const w = im.naturalWidth, h = im.naturalHeight; if (c.width !== w + M * 2) { c.width = w + M * 2; c.height = h + M * 2; }
     const cx = M + w * .46, cy = M + h * .62, s = Math.sin; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
     x.translate(cx + 1.6 * s(t * .62), cy + 2.4 * s(t * 1.33) + .9 * s(t * .81 + 1)); x.rotate((1.05 * s(t * 1.02 + .8) + .4 * s(t * 1.71)) * Math.PI / 180); x.drawImage(im, M - cx, M - cy); x.setTransform(1, 0, 0, 1, 0, 0);
-    x.globalAlpha = .6; x.globalCompositeOperation = 'source-atop'; x.drawImage(fi, M, M); x.globalAlpha = .85; x.globalCompositeOperation = 'destination-out'; x.drawImage(fi, M, M); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; return true; };
+    x.globalAlpha = .6; x.globalCompositeOperation = 'source-atop'; x.drawImage(fi, M, M); x.globalAlpha = .85; x.globalCompositeOperation = 'destination-out'; x.drawImage(fi, M, M); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; if (LIVE.on()) LITE.tint(x, c.width, c.height); return true; };
   LIVE.over = (x0, y0, dx, dy, t) => { const W = (im.naturalWidth + M * 2) * g.s, H = (im.naturalHeight + M * 2) * g.s; if (dx === undefined || u0 > x0 + dx || v0 > y0 + dy || u0 + W < x0 || v0 + H < y0 || !paint(t)) { show(false); return; }
     const k = cw / dx, p = `translate(${((u0 - x0) * k).toFixed(2)}px,${((v0 - y0) * k).toFixed(2)}px) scale(${(g.s * k).toFixed(5)})`; if (p !== pos) c.style.transform = pos = p; show(true); };
   return { still: () => { if (!LIVE.on() && paint(0)) ctx.drawImage(c, u0, v0, c.width * g.s, c.height * g.s); } };
@@ -583,7 +583,7 @@ const SMOKE = !TOP && L.smoke && (() => {
     for (const o of T) { const go = !S.night && !START.boot && boxes.includes(o.it) && (/smoke/.test(location.hash) || on[o.n]()), p = go && hole(o); if (!p || p.x + W / 2 < V.x0 || p.x - W / 2 > V.x1 || p.y + 10 < V.y0 || p.y - H > V.y1) { hide(o); continue; }
       if (!o.c) { o.c = document.createElement('canvas'); o.c.width = W * Q; o.c.height = H * Q; o.c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;display:none'; cv.after(o.c); o.g = o.c.getContext('2d'); }
       if (paint || !o.shown) { const g = o.g, t = still ? 3 : now / 1000; g.setTransform(Q, 0, 0, Q, 0, 0); g.clearRect(0, 0, W, H);
-        for (let i = 0; i < N; i++) { const f = (t / 4.6 + i / N) % 1, r = 9 + 25 * Math.sqrt(f), x = W * .4 + 34 * f * f + Math.sin(f * 7 + i * 2.1) * 4 * f, y = H - 10 - (H - 50) * f; g.globalAlpha = Math.min(1, f * 7) * Math.pow(1 - f, .9) * .85; g.save(); g.translate(x, y); g.rotate(i * 1.3 + f * .5); g.drawImage(puff, -r, -r, r * 2, r * 2); g.restore(); } g.globalAlpha = 1; }
+        for (let i = 0; i < N; i++) { const f = (t / 4.6 + i / N) % 1, r = 9 + 25 * Math.sqrt(f), x = W * .4 + 34 * f * f + Math.sin(f * 7 + i * 2.1) * 4 * f, y = H - 10 - (H - 50) * f; g.globalAlpha = Math.min(1, f * 7) * Math.pow(1 - f, .9) * .85; g.save(); g.translate(x, y); g.rotate(i * 1.3 + f * .5); g.drawImage(puff, -r, -r, r * 2, r * 2); g.restore(); } g.globalAlpha = 1; LITE.tint(g, o.c.width, o.c.height); }
       const s = `translate(${((p.x - W * .4 - cam.x) * zoom + cw / 2).toFixed(2)}px,${((p.y - H + 10 - cam.y) * zoom + ch / 2).toFixed(2)}px) scale(${(zoom / Q).toFixed(5)})`; if (s !== o.s) o.c.style.transform = o.s = s; if (!o.shown) { o.shown = true; o.c.style.display = ''; } } } };
 })();
 // пчёлы у ульев: день, сухо, не зима. Один холст поверх пасеки, как у дыма: по две на улей — одна кружит у летка, другая улетает к цветам и возвращается; 16 раз в секунду, только на экране
@@ -646,6 +646,7 @@ function manDraw(im, q, n, c, row = MAN.d) {
   ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(c.x + h * .07, c.y - 1, h * .23, h * .085, 0, 0, 7); ctx.fill();
   ctx.imageSmoothingQuality = 'high'; const f = row > 4 && q.rows !== 8; ctx.save(); ctx.translate(c.x, c.y); if (f) ctx.scale(-1, 1); ctx.drawImage(im, n * q.w, (f ? 8 - row : row) * q.h, q.w, q.h, -q.ax * s, -q.ay * s, q.w * s, q.h * s); ctx.restore();
 }
+/*LIGHT*/
 /*GAME3*/
 draw = (t) => {
   if (START.boot && GAME_GROUND && !TOP && !bootGround()) { START.left++; return; }
@@ -690,7 +691,7 @@ const fog = () => { if (TOP) return; ctx.save(); setWorld(); const V = viewRect(
 // затемнение и пунктир зоны убраны
 /*RIDE*/
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
-motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1 + (S.night ? 5 : 0) + tasks.length * 3.3 + (MAN.sit || 0) * 9.7; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
+motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1 + LITE.nightK() * 5 + tasks.length * 3.3 + (MAN.sit || 0) * 9.7; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
 // карта стоит — телефон дремлет: кадры идут не 60 раз в секунду, а с частотой воды (15; воды на экране нет — 12). Коснулись экрана, поехал поезд, пошёл фермер — сразу полный ход
 let nap = false; { const raf = window.requestAnimationFrame.bind(window), Q = []; let tm = 0, at = 0; const go = () => { clearTimeout(tm); tm = 0; const q = Q.splice(0); raf(t => { at = performance.now(); for (const f of q) f(t); }); };
   window.requestAnimationFrame = f => { if (!nap || START.on) return raf(f); Q.push(f); tm ||= setTimeout(go, Math.max(4, at + (LIVE.wet ? 57 : 73) - performance.now())); return 0; };
@@ -698,7 +699,7 @@ let nap = false; { const raf = window.requestAnimationFrame.bind(window), Q = []
 // ничего не двигается — всю карту заново не рисуем, живёт только слой воды; два раза в секунду — полный кадр (следы тают, всходы растут)
 // карта стоит — весь экран не перерисовываем: вода живёт своим слоем, поезд и грузовик — своим клочком. Полный кадр — когда что-то сдвинулось, выросла грядка (проверка дважды в секунду) или раз в 5 с про запас
 { const full = draw, grown = () => { let s = FEET.length ? performance.now() : gSeas ? gSeas.charCodeAt(0) : 0; for (const c of FC) s = s * 5 % 1e9 + stageOf(c) + 1; return s + gameSig(); }; const acting = () => MAN.sit > 0 && MAN.sit < 1 || helpers.some(h => now0() - (h.sowT || -1e9) < 1600), now0 = () => performance.now(); let asig = NaN, ft = -1e9, ct = 0, gs = NaN, idle = false, busy = 0;
-  draw = t => { const now = performance.now(); if (START.boot && PEND.size) { START.left++; return; }
+  draw = t => { const now = performance.now(); LITE.sky(); if (START.boot && PEND.size) { START.left++; return; }
     let ok = !START.boot && lastDraw > 0 && now - ft < 5000 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !floats.length && !(P.work > 0) && !acting() && (now - ft < 48 || actSig() === asig);
     if (ok && now - ct > 500) { ct = now; ok = grown() === gs; }
     if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; nap = now - busy > 400 && !lively(); LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; freshWorld(); full(t); BKn++; rideSeen(); ft = ct = now; asig = actSig(); gs = grown(); if (START.boot && PEND.size) START.left++; };

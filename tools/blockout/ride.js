@@ -99,6 +99,6 @@ function ridePart(full, t) {
     if (k === 'truck') { PASS = 'truck'; try { clipTo(bs, () => full(t)); } finally { PASS = ''; } }
     else { railShot(full, t); clipTo(bs, q => { ctx.clearRect(q[0], q[1], q[2] - q[0], q[3] - q[1]); ctx.drawImage(BK, q[0], q[1], q[2] - q[0], q[3] - q[1], q[0], q[1], q[2] - q[0], q[3] - q[1]); setWorld();
       const hit = r => bs.some(e => (r[2] - r[1]) * 32 + 130 > e[0] && (r[0] - r[3]) * 32 - 130 < e[2] && (r[0] + r[1]) * 16 - 420 < e[3] && (r[2] + r[3]) * 16 + 60 > e[1]), T = trainList([]).sort((a, b) => a.z - b.z), S = T.length && T.at(-1).z === 1e6 ? T.pop() : null;
-      T.forEach(e => e.f()); folk(SCN.filter(e => !railBack(e) && hit(e.r)), 'front'); S?.f(); }); }
+      T.forEach(e => e.f()); folk(SCN.filter(e => !railBack(e) && hit(e.r)), 'front'); S?.f(); LITE.part = true; LITE.paint(); LITE.part = false; }); }
     rideOld[k] = b; }
 }
