@@ -11,7 +11,7 @@ unset NODE_OPTIONS; node tools/blockout/build.js && node tools/blockout/core.js 
 Два раза `build.js` — потому что `core.js` объезжает карту и запоминает, какие картинки нужны до старта. Результат — `dist/blockout.html` и `dist/a/`.
 
 ## Проверить
-`bash tools/blockout/tests/run.sh` (≈3 мин). Перед каждой выкладкой. Посмотреть место крупно: `NODE_OPTIONS="-r $PWD/tools/blockout/tests/_pre.js" node tools/blockout/tests/look.js $PWD/dist tests/out имя:x,y,зум` (x, y — в крупных клетках карты). Видео ходьбы — `movie8.js`, вся карта — `whole.js`.
+`bash tools/blockout/tests/run.sh` (≈9 мин). Перед крупной выкладкой; для мелкого фикса — `bash tools/quick.sh <тесты>` (правила — `CLAUDE.md`, «Деплой»). Посмотреть место крупно: `NODE_OPTIONS="-r $PWD/tools/blockout/tests/_pre.js" node tools/blockout/tests/look.js $PWD/dist tests/out имя:x,y,зум` (x, y — в крупных клетках карты). Видео ходьбы — `movie8.js`, вся карта — `whole.js`.
 
 ## Выложить (только по «ставь»)
 1. `get_artifact` (slug `848cad6a-cbcd-4cbe-84d0-d0e80dc81f46`) — версия для `base_version`.

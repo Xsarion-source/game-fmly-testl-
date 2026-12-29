@@ -11,7 +11,7 @@ const { chromium } = require('playwright'), fs = require('fs');
   const res = []; await p.evaluate(() => { try { closeNight(); closeLvl(); } catch {} S.night = false; S.t = DAY_LEN * .3; }); await p.waitForTimeout(1500);
   for (const [from, [x, y]] of [[[6.5, 6.5], [-3, -7]], [[-2.5, -6.5], [-6, 15]], [[-5.5, 15.5], [11, -8]], [[11.5, -8.5], [0, -7]]]) {
     const pt = await p.evaluate(([f, x, y]) => { try { closeNight(); closeLvl(); } catch {} S.night = false; S.t = DAY_LEN * .3; P.x = f[0]; P.y = f[1]; P.path = []; const c0 = iso(x, y); cam.x = c0.x; cam.y = c0.y; zoom = 1; camFree = true; const q = iso(x + .5, y + .5); return { sx: (q.x - cam.x) * zoom + cw / 2, sy: (q.y - cam.y) * zoom + ch / 2 }; }, [from, x, y]);
-    await p.waitForTimeout(200); await p.mouse.click(pt.sx, pt.sy); await p.waitForTimeout(30000);
+    await p.waitForTimeout(200); await p.mouse.click(pt.sx, pt.sy); await p.waitForFunction(([x, y]) => Math.floor(P.x) === x && Math.floor(P.y) === y && !P.path.length, [x, y], { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(500);   // дошёл и стоит — дальше не ждём
     res.push([x, y, await p.evaluate(() => [Math.floor(P.x), Math.floor(P.y)])]);
   }
   const ok = !fence && res.every(([x, y, [px, py]]) => px === x && py === y);
