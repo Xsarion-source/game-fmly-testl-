@@ -384,14 +384,16 @@ const henGo = roam(() => [...hensState, ...chicksState], () => YARD, .9, 6, i =>
 // шаг: клетка карты вдвое крупнее прежней — все, кроме фермера (у него своя скорость), идут во столько же раз быстрее
 // помощники ходят спокойно (HWALK от прежней скорости: быстрее шаг мельтешит), а потерянное в пути время возвращают короче паузой между делами (h.debt) — успевают столько же
 let HWALK = .6; const st0 = stepToward; stepToward = (o, x, y, v, dt) => st0(o, x, y, o === P ? v : v * MS * .85 * (helpers.includes(o) ? HWALK : 1), dt);
-// взмах рукой (P.act): «берёт» и «сеет» — что именно, видно по тому, потрачены ли семена (SOW). Взмах чуть длиннее прежней паузы, поэтому между соседними грядками шаг чуть быстрее: сбор и посев идут с прежней скоростью
+// взмах рукой (P.act): «берёт» и «сеет» — что именно, видно по тому, потрачены ли семена (SOW). Шаг между грядками — BEDPACE
 const SOW = { n: 0 }, ACT_T = { take: .3, sow: .36 }, pay0 = paySeed; paySeed = c => { SOW.n++; pay0(c); };
 const picnicking = () => S.picnic === S.day && !S.night && !path.length && !tasks.length && Math.floor(P.x) === PICNIC.x && Math.floor(P.y) === PICNIC.y;
 let brisk = false;   // работает подряд: быстрый шаг до самой последней грядки, а не пока в очереди больше одной
 const sT0 = setTasks; setTasks = (l, k) => { if (!k) brisk = false; sT0(l, k); };
+// на грядках (поле, теплица, цветники) темп всегда один — средний, сколько бы их ни было в очереди: иначе в дождь, когда зреет больше сразу, фермер заметно ускорялся. К грядкам издалека бежит, а ступил на участок — идёт этим темпом
+const BEDPACE = .77, onBeds = () => { const t = tasks[0]; if (!t || !path.length) return false; const L = [PLOT_SLOTS, GH_SLOTS, FL_SLOTS].find(l => l.some(s => s.x === t.x && s.y === t.y)); return !!L && (!MAN.run || L.some(s => Math.abs(s.x + .5 - P.x) < 1.6 && Math.abs(s.y + .5 - P.y) < 1.6)); };
 const up0 = updatePlayer; updatePlayer = dt => {
   if (picnicking()) MAN.sit = MAN.sit > .002 || MAN.d === 1 || MAN.d === 7 ? Math.min(1, (MAN.sit || 0) + dt / 1.25) : .001; else if (MAN.sit > 0) { MAN.sit = Math.max(0, MAN.sit - dt / 1); P.moving = false; return; }   // повернулся к нам, присел, сел на плед; позвали — сперва встаёт
-  const x = P.x, y = P.y, w = P.work, n = SOW.n; gait(); if (tasks.length > 1 || autoHarvest || tasks[0]?.sow) brisk = true; else if (!tasks.length && !path.length) brisk = false; up0(path.length && !MAN.run && !(P.work > 0) ? dt * (brisk && tasks.length ? (tasks[0].sow || tasks[0].crop ? 1.06 : .95) : WALK) : dt); footStep(x, y);   // собирает подряд — шаг быстрый, гуляет — спокойный
+  const x = P.x, y = P.y, w = P.work, n = SOW.n; gait(); const bed = onBeds(); if (bed) MAN.run = false; if (tasks.length > 1 || autoHarvest || tasks[0]?.sow) brisk = true; else if (!tasks.length && !path.length) brisk = false; up0(path.length && !MAN.run && !(P.work > 0) ? dt * (bed ? BEDPACE : brisk && tasks.length ? .95 : WALK) : dt); footStep(x, y);   // обходит сад и дворы подряд — шаг быстрый, гуляет — спокойный
   if (P.work > 0 && !(w > 0) && inShop() !== P) { P.act = SOW.n > n ? 'sow' : 'take'; P.work = P.workT = ACT_T[P.act]; }
 };
 const uh0 = updateHelper; updateHelper = (h, dt) => { const n = SOW.n, w = h.work, go = h.path.length && !(w > 0), job = h.target && !go && !(w > 0); uh0(h, dt); if (go) h.debt = Math.min(6, (h.debt || 0) + dt * (1 - HWALK)); else if (job && !h.target) { const k = Math.min(h.debt || 0, h.think - .05); if (k > 0) { h.debt -= k; h.think -= k; } } if (SOW.n > n) h.sowT = performance.now(); if (h.work > 0 && !(w > 0)) { h.act = SOW.n > n ? 'sow' : 'take'; h.workT = h.work; } };

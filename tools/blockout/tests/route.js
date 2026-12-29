@@ -11,5 +11,8 @@ require('./_srv.js')(['r12', 'r24'], async (w, T) => {
     const slow = await T.ev(`LOG.rec.filter(q=>q[0]===1&&!q[1]&&!q[2]).length`), far = Math.max(...hop); res.push(`${mode}: лишних клеток ${hop.reduce((a, b) => a + b, 0) - n + 1}, скачок до ${far}`);
     if (mode !== 'зреет') T.ok(`${mode} от ${x},${y}: скачет ${hop.join('')}`, far <= 2 && hop.filter(h => h > 1).length <= 1); T.ok(`${mode}: к последней — медленно (${slow})`, !slow);
   }
+  // темп на грядках один — и к одной грядке, и в длинной очереди (иначе в дождь фермер ускорялся)
+  const pace = await T.ev(`[1,${n}].map(c=>{setTasks([]);P.work=0;P.x=PLOT_SLOTS[0].x+.5;P.y=PLOT_SLOTS[0].y+.5;for(const k in S.inv||{})S.inv[k]=0;S.plots.forEach(p=>{p.crop='wheat';p.prog=1});for(let i=1;i<=c&&i<${n};i++)tapPlot(i);const v=[];for(let k=0;k<3000&&(tasks.length||path.length);k++){const x=P.x,y=P.y;updatePlayer(1/60);const e=Math.hypot(P.x-x,P.y-y)*60;if(e>.5)v.push(e)}return v.sort((a,b)=>a-b)[v.length>>1]||0})`);
+  T.ok('темп на поле разный: ' + pace, pace[0] > 3 && pace[0] < 4 && Math.abs(pace[0] - pace[1]) < .1); res.push('темп ' + pace.map(v => v.toFixed(2)).join(' = '));
   return res.join(' · ');
 });
