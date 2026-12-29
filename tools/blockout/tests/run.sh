@@ -13,7 +13,7 @@ q() { n=$1; shift; echo "$@" | tr ' ' '\n' | xargs -P $n -I{} bash -c 'job {}'; 
 fin() { local F="" t; for t in $(cat $O/.again); do if one $t; then echo "✓ $R (со второго раза)"; else echo "✗ $R"; grep -E '✗|не прошло|\["' $O/$t.txt | head -5 | cut -c1-300; F="$F $t"; fi; done; echo $F > $O/.failed; [ -z "$F" ]; exit; }
 export L=200
 if [ $# -gt 0 ]; then l="$*"; [ "$1" = failed ] && l=$(cat $O/.failed 2>/dev/null); [ -z "$l" ] && { echo "упавших нет"; exit 0; }; q 2 $l; fin; fi
-q 1 lim   # пять экранов сразу — отдельно, рядом с другими не успевает загрузиться
+q 1 lim smooth   # smooth меряет частоту кадров — тоже без соседей; пять экранов сразу — отдельно, рядом с другими не успевает загрузиться
 q 3 err taps walks0 play stages void3 goods layers walks1 brwalk man swalk bakery pinch drag live light manrun lots mangirl sway girl river acts zonewood helper pathlv pen pigs queue cow yard2 cowpart garden cowwind shop guests stallgo boatchk pickup route
 q 2 tutor tutorland lessons lessonsland
 fin

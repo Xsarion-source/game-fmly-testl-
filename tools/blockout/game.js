@@ -292,10 +292,21 @@ function treeTap(u, v, g) {   // какое дерево под пальцем: 
 const BK2 = 1.6; let BADG = [];
 function badges() { if (!S.night) return []; const o = [], done = new Set(); for (const g of BADGE_GROUPS) { g.keys.forEach(k => done.add(k)); const ks = g.keys.filter(upAvail); if (ks.length) o.push({ keys: ks, group: g, ...g.at() }); }
   for (const k in UPGRADES) if (!done.has(k) && upAvail(k)) { const s = upSpot(k); if (s) { const c = iso(s.x, s.y); o.push({ keys: [k], x: c.x, y: c.y - (s.h || 40) }); } } return o; }
+const barFill = (x, y, f, col) => rr(x - 23.4, y + 1.6, 46.8 * f, 5.8, 2.9, col);
+// карта замерла: полоски заполняются прямо на готовой картинке — серединка заливается заново, контур не трогаем.
+// Над полоской облачко, корзинка гостя или метка дела — такую не трогаем: её обновит полный кадр (gameSig, шаг 5%)
+const BWAS = new Map();   // какой полоска нарисована сейчас: не сдвинулась на полточки — не трогаем (иначе край темнеет)
+const barKey = b => Math.round(b[0]) + ',' + Math.round(b[1]);
+function barCover(bs) { const o = bubbles().map(b => [b[0], b[1] - 20, 75, 60]); for (const v of visitors) { const c = iso(v.x, v.y); o.push([c.x, c.y - 70, 90, 115]); } for (const q of tasks) if (q.q) { const c = iso(big(q.x) * MS + 1, big(q.y) * MS + 1); o.push([c.x, c.y - 53, 50, 32]); }
+  return new Set(bs.filter(b => o.some(([x, y, w, h]) => Math.abs(b[0] - x) < w && Math.abs(b[1] - y) < h)).map(barKey)); }
+function barsPart() {
+  if (MAXV || zoom <= .34) return; const V = viewRect(60), bs = bars().filter(b => b[0] > V.x0 && b[0] < V.x1 && b[1] > V.y0 && b[1] < V.y1); if (!bs.length) return; const cov = barCover(bs); setWorld();
+  for (const b of bs) if (!cov.has(barKey(b))) { const [x, y, f, col] = b, k = x + ',' + y; if (Math.abs(f - (BWAS.get(k) ?? 9)) * 46.8 * zoom * dpr < .5) continue; BWAS.set(k, f); rr(x - 24.2, y + .8, 48.4, 7.4, 3.7, INK); barFill(x, y, f, col); }
+}
 function drawAbove(t) {
   if (MAXV) return; const V = viewRect(60), vis = (x, y) => x > V.x0 && x < V.x1 && y > V.y0 && y < V.y1;
   LITE.paint();   // свет времени суток — под полосками и облачками; light.js
-  if (zoom > .34) for (const [x, y, f, col] of bars()) if (vis(x, y)) { rr(x - 25, y, 50, 9, 4.5, INK); rr(x - 23.4, y + 1.6, 46.8 * f, 5.8, 2.9, col); }
+  if (zoom > .34) for (const [x, y, f, col] of bars()) if (vis(x, y)) { rr(x - 25, y, 50, 9, 4.5, INK); barFill(x, y, f, col); if (!PASS && ctx === MAIN_CTX) BWAS.set(x + ',' + y, f); }
   if (zoom > .34) tasks.forEach(q => { if (!q.q) return; const c = iso(big(q.x) * MS + 1, big(q.y) * MS + 1), e = q.crop === 'sapling' ? '🌱' : q.crop ? CROP[q.crop].e : '🧺'; rr(c.x - 19, c.y - 72, 38, 38, 19, 'rgba(255,253,246,.85)'); emoji(e, c.x, c.y - 53, 28); });
   const at = (x, y, k, f) => { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); f({ x: 0, y: -12 }); ctx.restore(); };
   for (const [x, y, s, ok] of bubbles()) if (vis(x, y)) at(x, y, 1.7, c => bub0(c, s, ok));
@@ -305,9 +316,10 @@ function drawAbove(t) {
   for (const f of floats) { const c = iso(f.x, f.y); ctx.globalAlpha = Math.max(0, 1 - f.t / 1.2); drawRich(f.text, c.x, c.y - 84 - f.t * 50, 29, '#ffe066', 'rgba(40,25,10,.85)'); ctx.globalAlpha = 1; }
   void t;
 }
-// что поменялось на карте само (облачка, полоски, ночь) — раз в полсекунды сверяется; кто двигается в кадре — кадр нужен сразу, но не чаще 20 раз в секунду
-const gameSig = () => { if (MAXV) return 0; let h = (S.night ? 7 : 0) + visitors.length * 3 + S.trees.length; const add = v => { for (const c of String(v)) h = (h * 31 + c.charCodeAt(0)) % 1e9; }; for (const b of bubbles()) add(b[2]); for (const b of bars()) h = (h * 7 + Math.floor(b[2] * 20)) % 1e9; for (const v of visitors) add(v.state + v.slot); for (const p of pickupSpots()) add(p.ready ? 1 : 0); add(worldKey()); add(LITE.sig()); return h; };
+// что поменялось на карте само (облачка, полоски, ночь) — раз в полсекунды сверяется; кто двигается в кадре — кадр нужен сразу, но не чаще 30 раз в секунду. Люди (folkSig) — столько, сколько выбрано движком «30 кадров»: они входят в motionSig
+const gameSig = () => { if (MAXV) return 0; let h = (S.night ? 7 : 0) + visitors.length * 3 + S.trees.length; const add = v => { for (const c of String(v)) h = (h * 31 + c.charCodeAt(0)) % 1e9; }; for (const b of bubbles()) add(b[2]); { const bs = bars(), cov = barCover(bs); for (const b of bs) { add(barKey(b)); if (cov.has(barKey(b))) add(Math.floor(b[2] * 20)); } } for (const v of visitors) add(v.state + v.slot); for (const p of pickupSpots()) add(p.ready ? 1 : 0); add(worldKey()); add(LITE.sig()); return h; };
 const movers = () => MAXV ? [] : [...helpers, ...visitors, ...hensState, ...chicksState, ...cowsState, ...pigState, ...pigletState, ...sheepState, ...(S.bf && eastOpen() ? [S.bf.tr] : [])];
+const folkSig = () => { if (MAXV) return 0; const V = viewRect(90); let s = 0, k = 1.3; for (const o of [...helpers, ...visitors]) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7); } return s; };
 function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } for (const v of visitors) if (GST.st.has(v) && gstSeen(v)) { const p = gstPose(v); k += .37; s += (p[0] + p[1] * 13 + p[2] * 78) * k * .01; } return s; }
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
 let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + farmLevel() + ',' + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();

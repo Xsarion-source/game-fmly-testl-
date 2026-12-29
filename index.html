@@ -2129,7 +2129,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-29.341';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-29.342';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -8346,13 +8346,13 @@ function frame(now) {
   updateCam(real); tgTick(dt);
   // Перерисовываем экран каждый кадр, только пока что-то движется (камера, люди, животные, всплывающие цифры).
   // Если сцена стоит (ночь, все на месте) — меняются лишь дым, крылья мельницы и полоски,
-  // им хватает 20 кадров в секунду: телефон не греется, рисуя одну и ту же картинку 60 раз
+  // им хватает 30 кадров в секунду: телефон не греется, рисуя одну и ту же картинку 60 раз
   if (!FG) {   // на рыбалке ферму не рисуем — экран закрыт, телефону легче
   const sig = motionSig();
   const camSig = cam.x * 7.13 + cam.y * 3.31 + zoom * 977, camMove = camSig !== lastCamSig; lastCamSig = camSig;   // камера едет (докатывается после пальца, ступень зума) — плавно, каждый кадр
   const gap = FPS30 && !pointers.size && !camMove ? 31 : 0;   // режим 30 кадров: рисуем через кадр (пока палец на экране — каждый кадр, чтобы карта ехала плавно)
   const trainDue = trainSig !== drawTrainSig && now - lastDraw >= 31;
-  if (now - lastDraw >= gap && (sig !== drawSig || trainDue || pointers.size || now - lastDraw >= 48)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; drawTrainSig = trainSig; }
+  if (now - lastDraw >= gap && (sig !== drawSig || trainDue || pointers.size || now - lastDraw >= 31)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; drawTrainSig = trainSig; }
   renderHud();
   }
 }
@@ -17004,6 +17004,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-29.342', t: 'Гости ходят плавно', items: [
+    ['🚶', 'Без рывков', 'Гости и помощники идут плавно, даже когда фермер стоит на месте.'],
+    ['🌱', 'Полоски растут ровно', 'Полоски над грядками, деревьями и цехами заполняются плавно, а не скачками.'],
+    ['🎞', 'Движок «30 кадров»', 'Теперь он действует и на гостей: выключите его, и они будут ходить ещё плавнее. Телефон при этом греется сильнее.'],
+  ] },
   { v: '2026-12-29.341', t: 'Свинки вернулись в загон', items: [
     ['🐖', 'Больше не убегают', 'Свинки гуляют только внутри своего загона: не выходят за забор и не залезают в кормушку.'],
     ['🌙', 'Спят рядышком', 'На ночь свинки укладываются в ряд у стены свинарника, а поросята — рядом с ними.'],
@@ -19042,10 +19047,21 @@ function treeTap(u, v, g) {   // какое дерево под пальцем: 
 const BK2 = 1.6; let BADG = [];
 function badges() { if (!S.night) return []; const o = [], done = new Set(); for (const g of BADGE_GROUPS) { g.keys.forEach(k => done.add(k)); const ks = g.keys.filter(upAvail); if (ks.length) o.push({ keys: ks, group: g, ...g.at() }); }
   for (const k in UPGRADES) if (!done.has(k) && upAvail(k)) { const s = upSpot(k); if (s) { const c = iso(s.x, s.y); o.push({ keys: [k], x: c.x, y: c.y - (s.h || 40) }); } } return o; }
+const barFill = (x, y, f, col) => rr(x - 23.4, y + 1.6, 46.8 * f, 5.8, 2.9, col);
+// карта замерла: полоски заполняются прямо на готовой картинке — серединка заливается заново, контур не трогаем.
+// Над полоской облачко, корзинка гостя или метка дела — такую не трогаем: её обновит полный кадр (gameSig, шаг 5%)
+const BWAS = new Map();   // какой полоска нарисована сейчас: не сдвинулась на полточки — не трогаем (иначе край темнеет)
+const barKey = b => Math.round(b[0]) + ',' + Math.round(b[1]);
+function barCover(bs) { const o = bubbles().map(b => [b[0], b[1] - 20, 75, 60]); for (const v of visitors) { const c = iso(v.x, v.y); o.push([c.x, c.y - 70, 90, 115]); } for (const q of tasks) if (q.q) { const c = iso(big(q.x) * MS + 1, big(q.y) * MS + 1); o.push([c.x, c.y - 53, 50, 32]); }
+  return new Set(bs.filter(b => o.some(([x, y, w, h]) => Math.abs(b[0] - x) < w && Math.abs(b[1] - y) < h)).map(barKey)); }
+function barsPart() {
+  if (MAXV || zoom <= .34) return; const V = viewRect(60), bs = bars().filter(b => b[0] > V.x0 && b[0] < V.x1 && b[1] > V.y0 && b[1] < V.y1); if (!bs.length) return; const cov = barCover(bs); setWorld();
+  for (const b of bs) if (!cov.has(barKey(b))) { const [x, y, f, col] = b, k = x + ',' + y; if (Math.abs(f - (BWAS.get(k) ?? 9)) * 46.8 * zoom * dpr < .5) continue; BWAS.set(k, f); rr(x - 24.2, y + .8, 48.4, 7.4, 3.7, INK); barFill(x, y, f, col); }
+}
 function drawAbove(t) {
   if (MAXV) return; const V = viewRect(60), vis = (x, y) => x > V.x0 && x < V.x1 && y > V.y0 && y < V.y1;
   LITE.paint();   // свет времени суток — под полосками и облачками; light.js
-  if (zoom > .34) for (const [x, y, f, col] of bars()) if (vis(x, y)) { rr(x - 25, y, 50, 9, 4.5, INK); rr(x - 23.4, y + 1.6, 46.8 * f, 5.8, 2.9, col); }
+  if (zoom > .34) for (const [x, y, f, col] of bars()) if (vis(x, y)) { rr(x - 25, y, 50, 9, 4.5, INK); barFill(x, y, f, col); if (!PASS && ctx === MAIN_CTX) BWAS.set(x + ',' + y, f); }
   if (zoom > .34) tasks.forEach(q => { if (!q.q) return; const c = iso(big(q.x) * MS + 1, big(q.y) * MS + 1), e = q.crop === 'sapling' ? '🌱' : q.crop ? CROP[q.crop].e : '🧺'; rr(c.x - 19, c.y - 72, 38, 38, 19, 'rgba(255,253,246,.85)'); emoji(e, c.x, c.y - 53, 28); });
   const at = (x, y, k, f) => { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); f({ x: 0, y: -12 }); ctx.restore(); };
   for (const [x, y, s, ok] of bubbles()) if (vis(x, y)) at(x, y, 1.7, c => bub0(c, s, ok));
@@ -19055,9 +19071,10 @@ function drawAbove(t) {
   for (const f of floats) { const c = iso(f.x, f.y); ctx.globalAlpha = Math.max(0, 1 - f.t / 1.2); drawRich(f.text, c.x, c.y - 84 - f.t * 50, 29, '#ffe066', 'rgba(40,25,10,.85)'); ctx.globalAlpha = 1; }
   void t;
 }
-// что поменялось на карте само (облачка, полоски, ночь) — раз в полсекунды сверяется; кто двигается в кадре — кадр нужен сразу, но не чаще 20 раз в секунду
-const gameSig = () => { if (MAXV) return 0; let h = (S.night ? 7 : 0) + visitors.length * 3 + S.trees.length; const add = v => { for (const c of String(v)) h = (h * 31 + c.charCodeAt(0)) % 1e9; }; for (const b of bubbles()) add(b[2]); for (const b of bars()) h = (h * 7 + Math.floor(b[2] * 20)) % 1e9; for (const v of visitors) add(v.state + v.slot); for (const p of pickupSpots()) add(p.ready ? 1 : 0); add(worldKey()); add(LITE.sig()); return h; };
+// что поменялось на карте само (облачка, полоски, ночь) — раз в полсекунды сверяется; кто двигается в кадре — кадр нужен сразу, но не чаще 30 раз в секунду. Люди (folkSig) — столько, сколько выбрано движком «30 кадров»: они входят в motionSig
+const gameSig = () => { if (MAXV) return 0; let h = (S.night ? 7 : 0) + visitors.length * 3 + S.trees.length; const add = v => { for (const c of String(v)) h = (h * 31 + c.charCodeAt(0)) % 1e9; }; for (const b of bubbles()) add(b[2]); { const bs = bars(), cov = barCover(bs); for (const b of bs) { add(barKey(b)); if (cov.has(barKey(b))) add(Math.floor(b[2] * 20)); } } for (const v of visitors) add(v.state + v.slot); for (const p of pickupSpots()) add(p.ready ? 1 : 0); add(worldKey()); add(LITE.sig()); return h; };
 const movers = () => MAXV ? [] : [...helpers, ...visitors, ...hensState, ...chicksState, ...cowsState, ...pigState, ...pigletState, ...sheepState, ...(S.bf && eastOpen() ? [S.bf.tr] : [])];
+const folkSig = () => { if (MAXV) return 0; const V = viewRect(90); let s = 0, k = 1.3; for (const o of [...helpers, ...visitors]) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7); } return s; };
 function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } for (const v of visitors) if (GST.st.has(v) && gstSeen(v)) { const p = gstPose(v); k += .37; s += (p[0] + p[1] * 13 + p[2] * 78) * k * .01; } return s; }
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
 let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + farmLevel() + ',' + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
@@ -19213,20 +19230,21 @@ function ridePart(full, t) {
 }
 
 const uc0 = updateCam; updateCam = r => { if (TOP) camFree = true; uc0(r); };
-motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1 + LITE.nightK() * 5 + tasks.length * 3.3 + (MAN.sit || 0) * 9.7; };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
+motionSig = () => { trainSig = TOP ? 0 : rideSig(); return cam.x * 7.13 + cam.y * 3.31 + zoom * 977 + cw + ch * 2.17 + P.x * 1.1 + P.y * 2.1 + LITE.nightK() * 5 + tasks.length * 3.3 + (MAN.sit || 0) * 9.7 + folkSig(); };   // поезд и грузовик — отдельно: они кадр торопят не чаще 30 раз в секунду
 // карта стоит — телефон дремлет: кадры идут не 60 раз в секунду, а с частотой воды (15; воды на экране нет — 12). Коснулись экрана, поехал поезд, пошёл фермер — сразу полный ход
 let nap = false; { const raf = window.requestAnimationFrame.bind(window), Q = []; let tm = 0, at = 0; const go = () => { clearTimeout(tm); tm = 0; const q = Q.splice(0); raf(t => { at = performance.now(); for (const f of q) f(t); }); };
   window.requestAnimationFrame = f => { if (!nap || START.on) return raf(f); Q.push(f); tm ||= setTimeout(go, Math.max(4, at + (LIVE.wet ? 57 : 73) - performance.now())); return 0; };
   for (const e of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'resize', 'visibilitychange']) addEventListener(e, () => { nap = false; if (Q.length) go(); }, { capture: true, passive: true }); }
 // ничего не двигается — всю карту заново не рисуем, живёт только слой воды; два раза в секунду — полный кадр (следы тают, всходы растут)
 // карта стоит — весь экран не перерисовываем: вода живёт своим слоем, поезд и грузовик — своим клочком. Полный кадр — когда что-то сдвинулось, выросла грядка (проверка дважды в секунду) или раз в 5 с про запас
-{ const full = draw, grown = () => { let s = FEET.length ? performance.now() : gSeas ? gSeas.charCodeAt(0) : 0; for (const c of FC) s = s * 5 % 1e9 + stageOf(c) + 1; return s + gameSig(); }; const acting = () => MAN.sit > 0 && MAN.sit < 1 || gstBusy() || helpers.some(h => now0() - (h.sowT || -1e9) < 1600 || h.work > 0 && h.act && h.work !== h.wd && (h.wd = h.work, true) || h.man && now0() - h.man.at < 400 && (h.man.d !== h.man.to || h.man.sit > 0 && h.man.sit < 1 || now0() - h.man.go < 900)), now0 = () => performance.now(); let asig = NaN, ft = -1e9, ct = 0, gs = NaN, idle = false, busy = 0, mt = -1e9;
+{ const full = draw, stages = () => { let s = 0; for (const c of FC) s = s * 5 % 1e9 + stageOf(c) + 1; return s; }, grown = () => (FEET.length ? performance.now() : gSeas ? gSeas.charCodeAt(0) : 0) + stages() + gameSig(); let bt = 0, sg = NaN; const acting = () => MAN.sit > 0 && MAN.sit < 1 || gstBusy() || helpers.some(h => now0() - (h.sowT || -1e9) < 1600 || h.work > 0 && h.act && h.work !== h.wd && (h.wd = h.work, true) || h.man && now0() - h.man.at < 400 && (h.man.d !== h.man.to || h.man.sit > 0 && h.man.sit < 1 || now0() - h.man.go < 900)), now0 = () => performance.now(); let asig = NaN, ft = -1e9, ct = 0, gs = NaN, idle = false, busy = 0, mt = -1e9;
   draw = t => { const now = performance.now(); LITE.sky(); if (START.boot && PEND.size) { START.left++; return; }
-    let calm = !START.boot && lastDraw > 0 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !floats.length && !(P.work > 0) && !acting() && (now - ft < 48 || actSig() === asig), ok = calm && now - ft < 5000, arm = false;
+    let calm = !START.boot && lastDraw > 0 && gDone && (LIVE.on() || gSeas === 'w') && !TOP && motionSig() === drawSig && !pointers.size && !path.length && !floats.length && !(P.work > 0) && !acting() && actSig() === asig, ok = calm && now - ft < 5000, arm = false;
+    if (ok && now - bt > 95) { bt = now; const g = stages(); if (g !== sg) ok = false; else barsPart(); }   // полоски — поверх готовой карты, 10 раз в секунду; у растения сменилась картинка — сразу полный кадр
     if (ok && now - ct > 500) { ct = now; ok = grown() === gs; }
     // в кадре качаются деревья (sway.js): пока кто-то ходит или едет — рисуем их в карте; тихо 0,3 с — один кадр с окошками, и карта снова замирает
     if (SWAY.n) { if (ok && trainSig !== drawTrainSig) ok = calm = false; if (!calm) mt = now; else if (!ok) arm = SWAY.cap; else if (!SWAY.cap) { arm = now - mt > 300; ok = !arm && now - ft < 58; } }
-    if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; cowPart(full, t); nap = now - busy > 400 && !lively() && !SWAY.hot(); LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; freshWorld(); SWAY.begin(arm); full(t); SWAY.end(); BKn++; rideSeen(); ft = ct = now; asig = actSig(); gs = grown(); if (START.boot && PEND.size) START.left++; };
+    if (ok) { idle = true; if (trainSig !== drawTrainSig) { ridePart(full, t); busy = now; } else if (gNext()) busy = now; cowPart(full, t); nap = now - busy > 400 && !lively() && !SWAY.hot(); LIVE.gap = nap ? 40 : 62; return; } idle = nap = false; LIVE.gap = 62; busy = now; freshWorld(); SWAY.begin(arm); full(t); SWAY.end(); BKn++; rideSeen(); ft = ct = now; asig = actSig(); gs = grown(); sg = stages(); if (START.boot && PEND.size) START.left++; };
   const tick = () => { requestAnimationFrame(tick); if (idle && !document.hidden) { setWorld(); SWAY.draw(); LIVE.draw(); SMOKE.draw(); BEES.draw(); SAILS.draw(); } }; tick(); }
 if (MAXV) { try { closeNight(); } catch {} S.night = false; S.t = 40; }
 

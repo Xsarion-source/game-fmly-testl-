@@ -2117,7 +2117,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-29.341';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-29.342';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -8333,13 +8333,13 @@ function frame(now) {
   updateCam(real); tgTick(dt);
   // Перерисовываем экран каждый кадр, только пока что-то движется (камера, люди, животные, всплывающие цифры).
   // Если сцена стоит (ночь, все на месте) — меняются лишь дым, крылья мельницы и полоски,
-  // им хватает 20 кадров в секунду: телефон не греется, рисуя одну и ту же картинку 60 раз
+  // им хватает 30 кадров в секунду: телефон не греется, рисуя одну и ту же картинку 60 раз
   if (!FG) {   // на рыбалке ферму не рисуем — экран закрыт, телефону легче
   const sig = motionSig();
   const camSig = cam.x * 7.13 + cam.y * 3.31 + zoom * 977, camMove = camSig !== lastCamSig; lastCamSig = camSig;   // камера едет (докатывается после пальца, ступень зума) — плавно, каждый кадр
   const gap = FPS30 && !pointers.size && !camMove ? 31 : 0;   // режим 30 кадров: рисуем через кадр (пока палец на экране — каждый кадр, чтобы карта ехала плавно)
   const trainDue = trainSig !== drawTrainSig && now - lastDraw >= 31;
-  if (now - lastDraw >= gap && (sig !== drawSig || trainDue || pointers.size || now - lastDraw >= 48)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; drawTrainSig = trainSig; }
+  if (now - lastDraw >= gap && (sig !== drawSig || trainDue || pointers.size || now - lastDraw >= 31)) { const d0 = performance.now(); draw(now / 1000); perfNote(performance.now() - d0, now); lastDraw = now; drawSig = sig; drawTrainSig = trainSig; }
   renderHud();
   }
 }
@@ -16962,6 +16962,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-29.342', t: 'Гости ходят плавно', items: [
+    ['🚶', 'Без рывков', 'Гости и помощники идут плавно, даже когда фермер стоит на месте.'],
+    ['🌱', 'Полоски растут ровно', 'Полоски над грядками, деревьями и цехами заполняются плавно, а не скачками.'],
+    ['🎞', 'Движок «30 кадров»', 'Теперь он действует и на гостей: выключите его, и они будут ходить ещё плавнее. Телефон при этом греется сильнее.'],
+  ] },
   { v: '2026-12-29.341', t: 'Свинки вернулись в загон', items: [
     ['🐖', 'Больше не убегают', 'Свинки гуляют только внутри своего загона: не выходят за забор и не залезают в кормушку.'],
     ['🌙', 'Спят рядышком', 'На ночь свинки укладываются в ряд у стены свинарника, а поросята — рядом с ними.'],
