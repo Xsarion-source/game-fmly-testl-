@@ -5537,33 +5537,35 @@ function drawStyBubble() {
   drawBubbleAt(lift(STY.x + 1, STY.y + 1, 70), [S.sty.b ? `🥓${S.sty.b}` : '', S.sty.tr ? `🍄${S.sty.tr}` : ''].filter(Boolean).join(' '), true);
 }
 let pigState = [];
+let styBed = i => ({ x: STY.x + .4 + (i % 2) * .8, y: SPEN.y0 + .6 + Math.floor(i / 2) * .6 }), letBed = i => ({ x: STY.x + .2 + (i % 3) * .5, y: SPEN.y0 + 1.5 });   // где спят свиньи и поросята
+let penStep = (pen, c, x, y, v, dt) => stepToward(c, x, y, v, dt);   // шаг по загону; на новой карте — в обход кормушки
 function updatePigs(dt) {
   if (!S.up.sty) { pigState.length = 0; return; }
   while (pigState.length < pigN()) pigState.push({ ...penPick('sty', () => ({ x: SPEN.x0 + .8 + Math.random() * 4.4, y: SPEN.y0 + 1 + Math.random() * 4 })), tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 });
   pigState.length = pigN();
   pigState.forEach((c, i) => {
-    if (S.night) { const p = { x: STY.x + .4 + (i % 2) * .8, y: SPEN.y0 + .6 + Math.floor(i / 2) * .6 }, done = stepToward(c, p.x, p.y, .45, dt); c.moving = !done; c.mud = false; c.phase += dt * 6; return; }   // ночью — у дверей свинарника
+    if (S.night) { const p = styBed(i), done = penStep('sty', c, p.x, p.y, .45, dt); c.moving = !done; c.mud = false; c.phase += dt * 6; return; }   // ночью — у дверей свинарника
     if (c.wait > 0) { c.wait -= dt; c.moving = false; if ((c.gt = (c.gt || 0) - dt) <= 0) { c.graze = !c.graze; c.gt = 3 + Math.random() * 5; } return; }
     if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mud = Math.random() < .3;   // иногда — поваляться в луже
-      const p = mud ? { x: MUD.x + (Math.random() - .5) * 2.4, y: MUD.y + (Math.random() - .5) * 1.5 } : penPick('sty', () => ({ x: cl(c.x + (Math.random() - .5) * 7, SPEN.x0 + .5, SPEN.x1 - .5), y: cl(c.y + (Math.random() - .5) * 4, SPEN.y0 + .6, SPEN.y1 - .5) }), c); c.tx = p.x; c.ty = p.y;
+      const p = mud ? penPick('sty', () => ({ x: MUD.x + (Math.random() - .5) * 2.4, y: MUD.y + (Math.random() - .5) * 1.5 })) : penPick('sty', () => ({ x: cl(c.x + (Math.random() - .5) * 7, SPEN.x0 + .5, SPEN.x1 - .5), y: cl(c.y + (Math.random() - .5) * 4, SPEN.y0 + .6, SPEN.y1 - .5) }), c); c.tx = p.x; c.ty = p.y;
       c.moving = true; c.flip = c.tx < c.x; if (c.mud) c.dirty = 1; c.mud = false; }   // из лужи выходит грязной
-    if (stepToward(c, c.tx, c.ty, .45, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; c.mud = Math.hypot((c.x - MUD.x) / MUD.rx, (c.y - MUD.y) / MUD.ry) < .9; }
+    if (penStep('sty', c, c.tx, c.ty, .45, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; c.mud = Math.hypot((c.x - MUD.x) / MUD.rx, (c.y - MUD.y) / MUD.ry) < .9; }
     c.phase += dt * 9; if (c.dirty) c.dirty = Math.max(0, c.dirty - dt / 90);   // грязь подсыхает и осыпается за полторы минуты
   });
   updatePiglets(dt);
 }
 let pigletState = [];
 function updatePiglets(dt) {   // поросята бегают за мамой-свиньёй, ночью спят у дверей
-  while (pigletState.length < pigletN()) { const m = pigState[pigletState.length % Math.max(1, pigState.length)]; pigletState.push({ x: (m ? m.x : SPEN.x0 + 2) + .5, y: (m ? m.y : SPEN.y0 + 2) + .4, tx: 0, ty: 0, wait: Math.random() * 3, phase: 0, moving: false, flip: false, s: .6, m: pigletState.length }); }
+  while (pigletState.length < pigletN()) { const m = pigState[pigletState.length % Math.max(1, pigState.length)]; pigletState.push({ ...penPick('sty', () => ({ x: Math.max(SPEN.x0 + .4, Math.min(SPEN.x1 - .4, (m ? m.x : SPEN.x0 + 2) + (Math.random() - .5) * 2)), y: Math.max(SPEN.y0 + .6, Math.min(SPEN.y1 - .4, (m ? m.y : SPEN.y0 + 2) + (Math.random() - .3) * 1.6)) })), tx: 0, ty: 0, wait: Math.random() * 3, phase: 0, moving: false, flip: false, s: .6, m: pigletState.length }); }
   pigletState.length = pigletN();
   pigletState.forEach((c, i) => {
-    if (S.night) { const p = { x: STY.x + .2 + (i % 3) * .5, y: SPEN.y0 + 1.5 }, done = stepToward(c, p.x, p.y, .5, dt); c.moving = !done; c.phase += dt * 8; return; }
+    if (S.night) { const p = letBed(i), done = penStep('sty', c, p.x, p.y, .5, dt); c.moving = !done; c.phase += dt * 8; return; }
     const m = pigState[c.m % Math.max(1, pigState.length)];
     if (c.wait > 0) { c.wait -= dt; c.moving = false; return; }
     if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v)), bx = m ? m.x : c.x, by = m ? m.y : c.y;
       const p = penPick('sty', () => ({ x: cl(bx + (Math.random() - .5) * 1.8, SPEN.x0 + .4, SPEN.x1 - .4), y: cl(by + .3 + (Math.random() - .3) * 1.2, SPEN.y0 + .6, SPEN.y1 - .4) }), c); c.tx = p.x; c.ty = p.y;
       c.moving = true; c.flip = c.tx < c.x; }
-    if (stepToward(c, c.tx, c.ty, .6, dt)) { c.moving = false; c.wait = 1.5 + Math.random() * 4; }
+    if (penStep('sty', c, c.tx, c.ty, .6, dt)) { c.moving = false; c.wait = 1.5 + Math.random() * 4; }
     c.phase += dt * 12;
   });
 }
@@ -5600,7 +5602,7 @@ const PEN_PROPS = [   // детали загонов — постройки в d
   { p: 'rack', pen: 'fold', x0: 41.2, y0: 12.55, x1: 42.3, y1: 12.95 }, { p: 'water', pen: 'fold', x0: 40.35, y0: 13.5, x1: 40.7, y1: 14.6 },
   { p: 'log', pen: 'sty', x0: 17.6, y0: -4.75, x1: 19.3, y1: -4.4 }, { p: 'tub', pen: 'sty', x0: 20.15, y0: -7.7, x1: 20.7, y1: -7.15 } ];
 const penFree = (pen, x, y) => !PEN_PROPS.some(r => r.pen === pen && x > r.x0 - .3 && x < r.x1 + .3 && y > r.y0 - .25 && y < r.y1 + .3);
-function penPick(pen, f, c) { for (let k = 0; k < 8; k++) { const p = f(); if (penFree(pen, p.x, p.y) && (!c || [.2, .4, .6, .8].every(t => penFree(pen, c.x + (p.x - c.x) * t, c.y + (p.y - c.y) * t)))) return p; } return { x: c ? c.x : f().x, y: c ? c.y : f().y }; }   // цель прогулки — не внутри детали загона и не сквозь неё; не нашлась — стоим на месте
+function penPick(pen, f, c) { if (c && !penFree(pen, c.x, c.y)) c = null; for (let k = 0; k < (c ? 8 : 40); k++) { const p = f(); if (penFree(pen, p.x, p.y) && (!c || [.2, .4, .6, .8].every(t => penFree(pen, c.x + (p.x - c.x) * t, c.y + (p.y - c.y) * t)))) return p; } return { x: c ? c.x : f().x, y: c ? c.y : f().y }; }   // цель прогулки — не внутри детали загона и не сквозь неё; не нашлась — стоим на месте
 const BARN_G = { kind: 'barnG' };
 function drawBarnGround() {   // трава двора коровника — картинкой, как у загона овец
   if (!cows()) return;
