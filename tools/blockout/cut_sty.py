@@ -12,16 +12,20 @@ save(op('pig_floor'), .7, 'pig_floor')
 P = op('pig_props')
 for x, n in ((582, 'pig_feed0'), (45, 'pig_feed1')): save(P.crop((x, 430, x + 540, 785)), .8, n)   # кормушка: пустая, полная
 save(P.crop((1170, 390, 1900, 765)), .8, 'pig_puddle')
+# забор (29.12, лёгкий: круглые столбики и жерди)
 a = np.asarray(op('pig_fence')).copy(); H, W = a.shape[:2]; yy, xx = np.mgrid[:H, :W]
-V, R, L = np.array([830, 243]), np.array([1840, 746]), np.array([162, 573])   # середины оснований угловых столбов: дальний, правый, левый
-top = np.select([xx < 223, xx < 433, xx < 830, xx < 1443, xx < 1567, xx < 1777], [0, 446 + .49 * (xx - 205), 485, 620, 662, 638 + .494 * (1777 - xx)], 0)   # граница: выше — дальние стороны, ниже — ближние
-front = yy > top
+V, R, L = np.array([824, 247]), np.array([1874, 765]), np.array([125, 590])   # середины оснований угловых столбов: дальний, правый, левый
+A, B = (R - V) / 3, (L - V) / 2; OFF = .16   # секция по фасаду и вбок; центр последнего столба — в 0,16 клетки от стены (в секции 1,5 клетки)
+top = np.interp(np.arange(W), [152, 153, 445, 446, 899, 900, 1550, 1551, 1848, 1849], [0, 470, 615, 560, 560, 700, 700, 793, 646, 0])   # граница: выше — дальние стороны, ниже — ближние
+front = yy > top[xx]; al = a[..., 3]; green = a[..., 1].astype(int) > a[..., 0].astype(int) + 8
 cut = lambda m: np.where(m[..., None], a, 0).astype(np.uint8)
-def shift(o, d): r = np.zeros_like(o); im = Image.new('RGBA', (W, H)); im.paste(Image.fromarray(o), tuple(int(round(v)) for v in d)); return im
-def over(b, t): b = Image.fromarray(b); b.alpha_composite(t); return b
-solid = a[..., 3] > 170; OFF = .16   # центр последнего столба — в 0,16 клетки от стены (столб шириной 0,27)
-tl = V + (L - V) / 3 * OFF; pl = cut(~front & solid & (((xx >= 433) & (xx < 558)) | ((xx < 582) & (xx >= 433) & (yy > 356))))
-save(over(cut(~front & (xx >= 223) & (xx < tl[0])), shift(pl, tl - V - (np.array([496, 408]) - V))), .625, 'pig_left')
-tr = V + (R - V) / 4.5 * (3 + OFF); pr = cut(~front & solid & (((xx >= 1440) & (xx < 1564)) | ((xx > 1412) & (xx < 1564) & (yy > 522))))
-save(over(cut(~front & (xx > tr[0])), shift(pr, tr - np.array([1503, 578]))), .625, 'pig_right')
-save(cut(front), .625, 'pig_front')
+def shift(o, d): im = Image.new('RGBA', (W, H)); im.paste(Image.fromarray(o), tuple(int(round(v)) for v in d)); return im
+def over(b, t): b = Image.fromarray(np.asarray(b)); b.alpha_composite(t); return b
+c = lambda x0, x1, y0, y1: (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1)
+tl = V + B * OFF / 1.5; pl = cut(((al > 112) & c(449, 499, 240, 432)) | (green & c(484, 522, 384, 432)))
+save(over(cut(~front & (xx < tl[0])), shift(pl, tl - (V + B))), .625, 'pig_left')
+# справа: целая секция от второго столба до третьего, сдвинутая на своё место, — в углу её заслоняет ближняя сторона, и при растягивании загона там были бы дыры
+d = A * (1 + OFF / 1.5); sec = np.asarray(shift(cut(c(1151, 1500, 0, 700) & ~front), A)); post = cut((al > 112) & c(1150, 1200, 240, 434)); x0 = 1150 + round(d[0])
+save(over(np.where((xx >= x0 + 24)[..., None], sec, 0).astype(np.uint8), shift(post, d)), .625, 'pig_right'); print('e:', x0 * .625, (x0 + 50) * .625)
+back = c(1551, 1849, 0, H) & (yy < 765 + (1874 - xx) * .493 - 22) & (al <= 112)   # тень дальней стороны под ближними жердями: она уже есть в правом слое
+save(cut(front & ~back), .625, 'pig_front')
