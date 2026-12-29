@@ -2129,7 +2129,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-29.339';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-29.340';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3637,7 +3637,15 @@ function retargetShops() {   // товар переехал в другую ла
   for (const v of visitors) if (v.state !== 'leaving') { const k = shopOf(v.items[0].id); if ((v.shop || 0) !== k && v.items.every(it => onSale(it.id) && shopOf(it.id) === k)) { v.shop = k; v.state = 'coming'; moved = true; } }
   if (moved) retarget();
 }
+// Порядок в очереди — кто раньше подошёл: сперва те, кто уже стоит (как встали; уходящие — в начале списка, в счёт не идут), за ними идущие, кто ближе к лавке. По этому же порядку продают все.
+// Новый массив, а не sort на месте: retarget зовут и посреди обхода visitors
+let QGATE = 10.3;   // проход на ярмарку
+function queueOrder() {
+  const F = fairOn(), dist = v => { const q = (F ? FAIR_QUEUE : v.shop ? QUEUE_SLOTS2 : QUEUE_SLOTS)[0]; return Math.abs(v.y - q.y) + (F && v.y < ROAD + 2 ? Math.abs(v.x - QGATE) + Math.abs(QGATE - q.x) : Math.abs(v.x - q.x)); };
+  visitors = visitors.map(v => [v.state === 'waiting' ? 1 : v.state === 'coming' ? 2 : 0, v.state === 'coming' ? dist(v) : 0, v]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[2]);
+}
 function retarget() {
+  queueOrder();
   const QS = fairOn() ? FAIR_QUEUE : QUEUE_SLOTS;
   const cnt = [0, 0];
   visitors.filter(v => v.state !== 'leaving').forEach(v => {
@@ -4435,7 +4443,7 @@ const tgQueue = () => visitors.some(v => v.state === 'waiting') && visitors.filt
 // в первый день гости приходят парой — чтобы очередь собралась и подсказка пришла вовремя
 function tgPair() {
   const c = visitors.filter(v => v.state !== 'leaving'), a = c[0]; if (c.length !== 1 || a.state !== 'coming' || a.x > 0 && a.x < W || (S.tut.pair || 0) > 2) return;
-  const n = visitors.length; spawnVisitor(); const v = visitors[n]; if (!v) return; S.tut.pair = (S.tut.pair || 0) + 1; v.x = a.x + (a.x > 0 ? .9 : -.9);
+  const had = new Set(visitors); spawnVisitor(); const v = visitors.find(o => !had.has(o)); if (!v) return; S.tut.pair = (S.tut.pair || 0) + 1; v.x = a.x + (a.x > 0 ? .9 : -.9);
 }
 const TG_PAT = { cam: 'stall', hold: 2, next: 1, t: 'Гости <em>не любят ждать</em>', s: 'Они выстраиваются в очередь и ждут товар какое-то время. Чем дольше ждут, тем меньше терпения, а потом уйдут, разозлившись. По ходу игры ты сможешь улучшить ферму и увеличить время ожидания.' };
 const TG_STEPS = [
@@ -7927,8 +7935,8 @@ function updateVisitors(dt) {
         continue;
       }
       if (v.state === 'coming') {
-        if (v.slot >= MAX_QUEUE) { S.stats.missed++; leave(v, 'angry'); toast('😤 Очередь полная, покупатель ушёл'); }   // дошёл — а мест нет
-        else { v.state = 'waiting'; v.flip = !fairOn(); }   // лицом к лавке (на ярмарке — к шатру)
+        if (visitors.filter(o => o.state === 'waiting' && (fairOn() || (o.shop || 0) === (v.shop || 0))).length >= MAX_QUEUE) { S.stats.missed++; leave(v, 'angry'); toast('😤 Очередь полная, покупатель ушёл'); }   // дошёл — а мест нет
+        else { v.state = 'waiting'; v.flip = !fairOn(); retarget(); }   // лицом к лавке (на ярмарке — к шатру); пришёл раньше того, кто ещё идёт, — встаёт перед ним
       }
     }
     if (v.moodT > 0) v.moodT -= dt;
@@ -16994,6 +17002,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-29.340', t: 'Честная очередь', items: [
+    ['🧍', 'Кто первый пришёл, тот и первый', 'Гости у лавки и на ярмарке встают в очередь в том порядке, в каком подошли. Опоздавший больше не проходит вперёд.'],
+  ] },
   { v: '2026-12-29.339', t: 'Значок гостей стал точнее', items: [
     ['🧍', 'Только те, кто уже пришёл', 'Значок гостей появляется, когда покупатель встал у лавки, а не пока он идёт по дороге.'],
     ['🟢', 'Одинаковые полоски', 'Терпение над гостем и на значке теперь всегда одного цвета.'],
@@ -19275,10 +19286,10 @@ const uh0 = updateHelper; updateHelper = (h, dt) => { const n = SOW.n, w = h.wor
 zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y1 + 1) / MS]; return (zoneIdle.c ??= [])[z] ??= spotAt((z < 4 ? z > 1 : z % 2) ? 6.5 : -.5, z < 4 ? y - 1 : y - .5, { share: true, grass: 0, x }); };
 // дорога и покупатели: появляются на дороге в стороне от лавки, уходят обратно по ней же
 ROAD = dy0;
-const sp0 = spawnVisitor; spawnVisitor = () => { const had = new Set(visitors); sp0(); for (const v of visitors) if (!had.has(v)) { v.x = v.x < 5 ? VEDGE[0] : VEDGE[1]; v.y = ROAD + .5 + Math.random() * .4; } };
+const sp0 = spawnVisitor; spawnVisitor = () => { const had = new Set(visitors); sp0(); for (const v of visitors) if (!had.has(v)) { v.x = v.x < 5 ? VEDGE[0] : VEDGE[1]; v.y = ROAD + .5 + Math.random() * .4; } retarget(); };
 const BSIT = -.92;   // где стоят ступни сидящего, от переднего края места лавочки (подогнано по картинке p_bench)
 const GW2 = () => { const r = R(itemOf('арка ярмарки')); return (r[0] + r[2]) / 2; };
-retarget = () => { const F = fairOn(), n = [0, 0]; for (const v of visitors) { if (v.state === 'leaving') continue; const sh = F ? 0 : v.shop || 0, i = n[sh]++; v.slot = i; const Q = F ? FAIR_QUEUE : sh ? QUEUE_SLOTS2 : QUEUE_SLOTS, q = Q[i] || { x: Q[4].x + (sh || F ? -1.5 : 1.5), y: F ? Q[4].y : ROAD + .6 };
+retarget = () => { QGATE = GW2(); queueOrder(); const F = fairOn(), n = [0, 0]; for (const v of visitors) { if (v.state === 'leaving') continue; const sh = F ? 0 : v.shop || 0, i = n[sh]++; v.slot = i; const Q = F ? FAIR_QUEUE : sh ? QUEUE_SLOTS2 : QUEUE_SLOTS, q = Q[i] || { x: Q[4].x + (sh || F ? -1.5 : 1.5), y: F ? Q[4].y : ROAD + .6 };
   v.wps = !F ? [{ x: q.x, y: v.y }, { x: q.x, y: q.y }] : v.y > FAIR_QUEUE[0].y - 1 ? [{ x: q.x, y: q.y }] : [...(v.y < ROAD + 2 ? [{ x: GW2(), y: v.y }] : []), { x: GW2(), y: q.y }, { x: q.x, y: q.y }]; } };
 const lv0 = leave; leave = (v, m) => { const F = fairOn(); lv0(v, m); if (F && v.state === 'leaving') v.wps = [{ x: GW2(), y: v.y }, { x: GW2(), y: ROAD + 1.4 }, { x: VEDGE[0], y: ROAD + 1.4 }]; };
 // лавочка: гость встаёт перед ней спиной и садится; тройка на короткой лавочке не помещается — средний идёт дальше
