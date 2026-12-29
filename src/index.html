@@ -287,7 +287,7 @@
   .tg-say.low .tg-skip { top: auto; bottom: calc(100% + 6px); } .tg-card > .tg-skip { position: static; margin-top: 12px; }
   .tg-pill { position: absolute; left: 0; right: 0; margin: 0 auto; top: calc(var(--sb, 132px) + env(safe-area-inset-top)); width: max-content; max-width: calc(100% - 150px); display: flex; gap: 8px; align-items: center; background: linear-gradient(#fffdf6, #fbeccb); border-radius: 18px; box-shadow: 0 0 0 2px #d9b27c, 0 4px 9px rgba(0,0,0,.3); padding: 7px 12px 7px 6px; box-sizing: border-box; } .tg-pill img { width: 44px; height: 44px; border-radius: 50%; background: #8accee; box-shadow: 0 0 0 2px #fff6e2, 0 0 0 3.5px #c98d4e; margin: 0 2px; } .tg-pill b { display: block; font-size: 14px; line-height: 1.2; color: #7a4a2a; } .tg-pill span { display: block; font-size: 12px; line-height: 1.25; font-weight: 700; color: #957250; } .tg-pill i { font-style: normal; color: #e2543f; }
   @media (orientation: portrait) and (max-height: 720px) { .tg-card { padding-bottom: calc(44px + env(safe-area-inset-bottom)); } .tg-paper { padding: 13px 14px 14px; } .tg-paper h1 { font-size: 22px; margin-bottom: 5px; } .tg-paper p { font-size: 14px; line-height: 1.33; margin-bottom: 6px; } .tg-row { margin: 7px 0; } .tg-row span { font-size: 24px; line-height: 30px; } .tg-go { margin-top: 8px; padding: 11px; font-size: 18px; } .tg-card > .tg-skip { margin-top: 9px; } }
-  body.tgm #shelf, body.tgf #need, body.tgm #need, body.tgm #fairBtn:not(.tgt), body.tgm #truckBtn, body.tgm #goalBtn:not(.tgt), body.tgm #toast, body.tgm #dayBtn { visibility: hidden; } body.tgm .act:not(.tgt) { opacity: .45; }
+  body.tgm #shelf, body.tgf #guestBtn, body.tgm #guestBtn, body.tgm #fairBtn:not(.tgt), body.tgm #truckBtn, body.tgm #goalBtn:not(.tgt), body.tgm #toast, body.tgm #dayBtn { visibility: hidden; } body.tgm .act:not(.tgt) { opacity: .45; }
   .land .tg-say { width: min(370px, 43vw); } .land .tg-say.long { width: min(430px, 51vw); } .tg-say.long .tg-skip { display: none; } .land .tg-card { flex-direction: row; gap: 10px; padding: 8px 60px; } .land .tg-gran { flex: 0 0 auto; width: auto; height: 80vh; margin: 0; } .land .tg-paper { max-width: 560px; padding: 12px 16px; max-height: 94vh; overflow: auto; } .land .tg-paper h1 { font-size: 20px; margin-bottom: 4px; } .land .tg-paper p { font-size: 13px; line-height: 1.3; margin-bottom: 5px; } .land .tg-row { margin: 6px 0; } .land .tg-row span { display: inline; font-size: 18px; } .land .tg-go { margin-top: 8px; padding: 8px; font-size: 17px; } .land .tg-card > .tg-skip { position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: 8px; margin: 0; } .land .tg-pill { top: calc(62px + env(safe-area-inset-top)); }
   .tb-n { flex: none; background: #f0b429; color: #fff; border-radius: 10px; padding: 2px 7px; font-size: 12px; }
   .gl-new { display: flex; gap: 10px; align-items: center; width: 100%; margin: 0 0 10px; padding: 10px 12px; border-radius: 16px; border: 2px solid #f0b429; background: #fff1c9; text-align: left; font: inherit; color: #4a2e18; }
@@ -372,9 +372,14 @@
             font-size: 11px; font-weight: 800; color: #3b2a1a; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   #lvlbar { position: absolute; left: 0; right: 0; bottom: -9px; height: 7px; border-radius: 4px; background: rgba(255,248,231,.95); border: 1.5px solid #c99418; box-sizing: border-box; overflow: hidden; pointer-events: none; }
   #lvlbar i { display: block; height: 100%; width: 0; background: #ffd34d; }
-  #need { display: none; pointer-events: auto; cursor: pointer; width: fit-content; margin-top: 6px; background: #fff1ec; border: 1.5px solid #d9534f; border-radius: 999px;
-          padding: 3px 10px; font-size: 13px; font-weight: 800; color: #8a2a1f; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
-  #need.show { display: block; }
+  /* гости у лавки: голова, сколько их, терпение самого нетерпеливого; «!» — пора подойти, «?» — не хватает товара */
+  #guestBtn { position: absolute; right: 70px; top: calc(var(--sb, 132px) + env(safe-area-inset-top)); width: 50px; height: 50px; padding: 0; box-sizing: border-box; border-radius: 16px; pointer-events: auto; display: none; background: linear-gradient(#fffaf0, #f6e2b0); border: 2px solid #c99a62; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+  #guestBtn.show { display: block; animation: gsPop .35s ease-out; } @keyframes gsPop { from { transform: scale(.4); opacity: 0; } 65% { transform: scale(1.1); opacity: 1; } }
+  #guestBtn .gf { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; } #guestBtn .gf img { position: absolute; width: 42px; left: 2px; top: 3px; }
+  #guestBtn .gn { position: absolute; left: -7px; top: -7px; min-width: 21px; height: 21px; padding: 0 4px; box-sizing: border-box; border-radius: 11px; background: #fffaf0; border: 2px solid #c99a62; font: 900 13px/17px system-ui, sans-serif; color: var(--ink); text-align: center; }
+  #guestBtn .gw { position: absolute; right: -7px; top: -7px; width: 21px; height: 21px; border-radius: 50%; background: #f08a1c; color: #fff; font: 900 15px/21px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; } #guestBtn .gw:empty { display: none; }
+  #guestBtn .gb { position: absolute; left: 3px; right: 3px; bottom: -11px; height: 9px; box-sizing: border-box; border-radius: 5px; background: #8a6a45; border: 1.5px solid #fffaf0; overflow: hidden; } #guestBtn .gb i { display: block; height: 100%; border-radius: 3px; background: #6fbf45; transition: width .3s linear, background .4s; }
+  #guestBtn.warn .gb i { background: #f4a92b; } #guestBtn.bad .gb i, #guestBtn.bad .gw { background: #e0502b; }
   #inv span.off { opacity: .6; background: rgba(235,225,205,.8); box-shadow: inset 0 0 0 1.5px rgba(120,95,60,.5); }
   #inv span { background: rgba(255,248,231,.88); border-radius: 999px; padding: 2px 8px; box-shadow: 0 1px 0 rgba(0,0,0,.15); }
   #seeds { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px;
@@ -849,7 +854,6 @@
   #shelf .more { position: absolute; right: 5px; top: 5px; width: 42px; height: 40px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #fffaf0; border-radius: 12px; border: 2px solid #c99a62; font-size: 30px; line-height: 1; cursor: pointer; }   /* склад стоит на месте: справа и снизу по 5 px */
   #shelf .more { box-shadow: -12px 0 10px 4px rgba(232,204,150,var(--fade, 0)); transition: box-shadow .2s; }   /* дымка у склада: плавно гаснет, когда до конца ленты остаётся меньше ~50 px */
   #shelf .more img.ic { width: 34px; height: 34px; }
-  #need { margin: 8px 10px 0; }
   #fairBtn, #goalBtn, #truckBtn { right: 8px; border-radius: 16px; width: 50px; height: 50px; background: linear-gradient(#fffaf0, #f6e2b0); border: 2px solid #c99a62; }
   #fairBtn, #goalBtn { top: calc(var(--sb, 132px) + env(safe-area-inset-top)); } #goalBtn.low { top: calc(var(--sb, 132px) + 66px + env(safe-area-inset-top)); }   /* --sb — верх столбика кнопок */
   #fairBtn .glow { border-radius: 16px; }
@@ -864,7 +868,7 @@
   .land #coins.pill, .land #menuBtn { height: 36px; line-height: 36px; } .land #menuBtn { width: 36px; }
   .land #shelf { flex: 1; min-width: 0; height: 44px; margin: 0; border-radius: 12px; box-shadow: inset 0 3px 5px rgba(120,80,40,.35); }
   .land #inv { padding-top: 2px; } .land #shelf .more { top: 2px; right: 3px; }
-  .land #need { margin: 10px 0 0 64px; }
+  .land #guestBtn { right: auto; left: calc(72px + var(--sl)); }
   .land #fairBtn, .land #goalBtn, .land #truckBtn { right: auto; left: calc(10px + var(--sl)); }
   .land #actions { left: calc(70px + var(--sl)); right: 0; top: calc(62px + env(safe-area-inset-top)); padding: 0 calc(90px + var(--sr)) 10px 0; justify-content: flex-end; }
   .land #actions .arow { position: absolute; right: calc(8px + var(--sr)); top: 0; bottom: 8px; margin: auto 0; height: max-content; flex-direction: column; gap: 6px !important; padding: 7px; border-radius: 20px; }
@@ -1051,7 +1055,7 @@ if (location.hash !== '#play') {
         <div class="hr"><span class="pill" id="coins">💰 0</span><button class="round" id="menuBtn" title="Меню">☰</button></div>
       </div>
       <div id="shelf"><div id="inv"></div><span class="more" onclick="event.stopPropagation(); openStore()">🏬</span></div>
-      <div id="need" onclick="openStall()"></div>
+      <button id="guestBtn" title="Гости у лавки" onclick="guestCam()"><span class="gf"><img alt="" draggable="false" src="data:image/webp;base64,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"></span><span class="gn"></span><span class="gw"></span><span class="gb"><i></i></span></button>
       <button id="fairBtn" onclick="openFairPack()"></button>
       <button id="goalBtn" onclick="openGoals()"></button>
       <button id="truckBtn" onclick="openTruck()"></button>
@@ -2113,7 +2117,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-29.337';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-29.338';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -15199,19 +15203,35 @@ function drawLighting() {
 const PHASES = [[0.18, 'Утро'], [0.45, 'Полдень'], [0.72, 'День'], [0.9, 'Вечер'], [1.01, 'Закат']];
 let hudSig = '', hudCoins = null;
 addEventListener('resize', () => requestAnimationFrame(fitPhase));   // поворот экрана — дата под новую ширину
-// чего не хватает покупателям в очереди — видно в шапке, даже когда смотришь не на дорогу
+// чего не хватает покупателям в очереди — «?» на значке гостей
 function shortage() {
   if (fairOn() || S.night) return '';
   const need = {};
   for (const v of visitors) if (v.state !== 'leaving') for (const it of v.items) if (onSale(it.id)) need[it.id] = (need[it.id] || 0) + it.n;
   return Object.entries(need).filter(([id, n]) => n > (S.inv[id] || 0)).map(([id, n]) => `${n - (S.inv[id] || 0)}${GOODS[id].e}`).join(' ');
 }
-let hudLvl = '', hudNeed = null;
+// значок гостей рядом с тетрадью. Без продавца — пока есть гости; с продавцом — только если нужна помощь («!» или «?»)
+const GUEST_WARN = .6, GUEST_BAD = .25;   // полоска терпения: жёлтая, красная
+const stallHelper = () => helpers.some(h => (S.helpers[h.id]?.stations || []).includes('stall'));
+const guestFirst = () => visitors.filter(v => v.state !== 'leaving').sort((a, b) => a.pat / a.max - b.pat / b.max)[0];   // самый нетерпеливый
+function renderGuests() {
+  const v = S.night ? null : guestFirst(), b = $('guestBtn');
+  const r = v ? Math.max(0, v.pat / v.max) : 1, sign = !v ? '' : shortage() ? '?' : r <= GUEST_WARN ? '!' : '';
+  const show = !!v && (!!sign || !stallHelper()), sig = show ? queueCount() + sign + Math.round(r * 50) : '';
+  if (sig === hudGuest) return; hudGuest = sig;
+  b.classList.toggle('show', show); if (!show) return;
+  b.classList.toggle('warn', r <= GUEST_WARN && r > GUEST_BAD); b.classList.toggle('bad', r <= GUEST_BAD);
+  b.querySelector('.gn').textContent = queueCount(); b.querySelector('.gw').textContent = sign; b.querySelector('.gb i').style.width = Math.round(r * 50) * 2 + '%';
+}
+function guestCam() {   // тап по значку: камера к очереди, где ждёт самый нетерпеливый; масштаб прежний
+  const v = guestFirst(), c = !fairOn() && v?.shop && S.up.stall2 ? COUNTER2 : sellSpot(), p = iso(c.x + .5, c.y + 1.5);
+  zoomTo = null; camVel = null; camFree = true; camTarget = { x: p.x, y: p.y };
+}
+let hudLvl = '', hudGuest = null;
 function renderHud() {
   const L = farmLevel(), lk = L + ':' + S.xp;
   if (lk !== hudLvl) { hudLvl = lk; $('lvlnum').textContent = L; const a = LVL_XP(L), b = LVL_XP(L + 1); $('lvlbar').firstChild.style.width = Math.min(100, (S.xp - a) / (b - a) * 100) + '%'; }
-  const nd = shortage();
-  if (nd !== hudNeed) { hudNeed = nd; $('need').textContent = nd ? '🛒 Не хватает: ' + nd : ''; $('need').classList.toggle('show', !!nd); }
+  renderGuests();
   if (S.coins !== hudCoins) { hudCoins = S.coins; $('coins').textContent = `💰 ${fmtCoins(S.coins)}`; $('coins').title = fmtN(S.coins) + ' 💰'; }
   // солнце идёт по дуге: восход слева, полдень наверху, закат справа
   const frac = S.night ? 1 : S.started ? Math.min(1, S.t / DAY_LEN) : 0;
@@ -16931,6 +16951,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-29.338', t: 'Гости у лавки всегда на виду', items: [
+    ['🧍', 'Значок гостей', 'Рядом с Тетрадью теперь видно, сколько гостей ждёт у лавки, даже если ты на другом конце фермы. Полоска под ним показывает их терпение.'],
+    ['❗', 'Пора помочь', '«!» — кто-то заждался, «?» — гостю не хватает товара. Если за прилавком стоит помощник, значок появится, только когда ему нужна помощь.'],
+    ['👆', 'Быстро к лавке', 'Нажми на значок — и сразу увидишь очередь.'],
+  ] },
   { v: '2026-12-29.337', t: 'Подсказки стали удобнее', items: [
     ['👵', 'Бабушка ближе к делу', 'Её подсказки теперь появляются рядом с тем местом, куда надо нажать, а стрелка показывает только на то, что нажимается.'],
     ['🧍', 'Про очередь — вовремя', 'О терпении гостей бабушка рассказывает, когда у лавки их уже двое.'],
