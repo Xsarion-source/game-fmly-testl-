@@ -14,6 +14,6 @@ fin() { local F="" t; for t in $(cat $O/.again); do if one $t; then echo "✓ $R
 export L=200
 if [ $# -gt 0 ]; then l="$*"; [ "$1" = failed ] && l=$(cat $O/.failed 2>/dev/null); [ -z "$l" ] && { echo "упавших нет"; exit 0; }; q 2 $l; fin; fi
 q 1 lim smooth   # smooth меряет частоту кадров — тоже без соседей; пять экранов сразу — отдельно, рядом с другими не успевает загрузиться
-q 3 err taps walks0 play stages void3 goods layers walks1 brwalk man swalk bakery pinch drag live light manrun lots mangirl sway girl river acts zonewood helper pathlv pen pigs queue cow yard2 cowpart garden cowwind shop guests stallgo boatchk pickup route
+q 3 err taps walks0 play stages void3 goods layers walks1 brwalk man swalk bakery pinch drag live light manrun lots mangirl sway girl river acts zonewood helper pathlv pen pigs queue cow yard2 cowpart sheep garden cowwind shop guests stallgo boatchk pickup route
 q 2 tutor tutorland lessons lessonsland
 fin
