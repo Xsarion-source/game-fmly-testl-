@@ -29,7 +29,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
     } else ok(await p.locator('.st-b').count() === 0, 'у новичка лишние кнопки');
     const s1 = await p.evaluate(() => JSON.stringify(S)); await p.waitForTimeout(500); ok(await p.evaluate(() => JSON.stringify(S)) === s1, 'ферма в меню изменилась');
     { const r = await p.locator('.st-play').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + 20); await p.waitForTimeout(260); await p.screenshot({ path: OUT + `start_${name}_fade.png` }); await p.waitForTimeout(340); }
-    await p.waitForTimeout(1500); let q = await st(); ok(!q.on, 'не началось'); ok(name === 'night' ? /Календарь/.test(q.title) : save ? !q.sheet : /Письмо/.test(q.title), 'после «Играть»: ' + q.title);
+    await p.waitForTimeout(1500); let q = await st(); ok(!q.on, 'не началось'); ok(name === 'night' ? /Календарь/.test(q.title) : save ? !q.sheet : await p.evaluate(() => /Добро пожаловать/.test(document.getElementById('tg')?.textContent || '')), 'после «Играть»: ' + q.title);
     await p.screenshot({ path: OUT + `start_${name}_game.png` });
     if (name === 'night') await p.evaluate(() => closeNight()); else if (save) {
       ok((await st()).t > a.t, 'день не идёт');

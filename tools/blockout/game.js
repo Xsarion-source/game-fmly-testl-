@@ -63,7 +63,7 @@ function cowFit(all) { const PR = L.penRing[COWP.n], [x, y] = COWP.full, Q = PR.
 const redraw = () => { lastDraw = -1e9; drawSig = NaN; };
 const FIELD_Z = [1, 3, 2, 4];   // в каком порядке открываются участки основного поля (номера «Грядка N» на карте): второй — рядом с первым, поле растёт квадратом, а не полоской
 { const a = PLOT_SLOTS.slice(0, MAX_PLOTS), at = (s, X, Y) => { s.x = X * MS + 1; s.y = Y * MS + 1; };   // места игры по номерам → клетки карты: номера и посевы остаются прежними
-  a.forEach((s, i) => { const z = FIELD_Z[i / 6 | 0] - 1; at(s, z % 2 * 3 + i % 3, (z >> 1) * 2 + (i % 6 / 3 | 0) - 1); }); PLOT_SLOTS.slice(MAX_PLOTS).forEach(s => at(s, s.x - FAR.x0, s.y - FAR.y0 - 15));
+  a.forEach((s, i) => { const z = FIELD_Z[i / 6 | 0] - 1; const f = BG(R(itemOf('Грядка ' + (z + 1)))); at(s, f[0] + i % 3, f[1] + (i % 6 / 3 | 0)); }); PLOT_SLOTS.slice(MAX_PLOTS).forEach(s => at(s, s.x - FAR.x0, s.y - FAR.y0 - 15));
   const F = [1, 2, 3, 4].map(n => BG(R(itemOf('Цветник ' + n)))); FL_SLOTS.forEach((s, i) => { const f = F[Math.floor(i / 6)]; at(s, f[0] + i % 3, f[1] + Math.floor(i % 6 / 3)); });
   ['Грядка ', 'Дальняя грядка '].forEach((n, k) => [1, 2, 3, 4].forEach(i => { const r = R(itemOf(n + (k ? i : FIELD_Z[i - 1]))); Object.assign(ZONES[k * 4 + i - 1], { x0: r[0], y0: r[1], x1: r[2] - 1, y1: r[3] - 1 }); })); }
 const big = v => Math.floor(v / MS), sameCell = (s, x, y) => big(s.x) === big(x) && big(s.y) === big(y);
@@ -326,9 +326,9 @@ const spotOf = (n, dx = 0, o) => { const r = BG(R(itemOf(n))); return spotAt((r[
   const S0 = [[-5.2, 31.2], [-3.3, 31.4], [-1.4, 31.4], [.4, 31.9], [2.2, 32.4]], S1 = [[-7.2, 31.3], [-9.1, 31.5], [-11, 31.5], [-12.9, 32.2], [-14.8, 32.4]]; QUEUE_SLOTS.forEach((q, i) => Object.assign(q, { x: S0[i][0], y: S0[i][1] })); QUEUE_SLOTS2.forEach((q, i) => Object.assign(q, { x: S1[i][0], y: S1[i][1] }));
   Object.assign(STALL2, { x: s[0] * MS, y: s[1] * MS }); Object.assign(SEASON_SPOT, spotOf('Сезонная лавка', 0, { share: true })); }
 { const b1 = R(itemOf('Скамейка 1')), b2 = R(itemOf('Скамейка 2')); [[b1, .454], [b1, .83], [b2, .454], [b2, .64], [b2, .83]].forEach(([b, u], i) => Object.assign(BENCHES[i], { x: b[0] + (b[2] - b[0]) * u - .5, y: b[3] - .75 })); }
-Object.assign(HOME, spotOf('Дом', .3)); Object.assign(REST.idle, HOME); STATIONS.field.idle = spotAt(3.5, 3.6);
+Object.assign(HOME, spotOf('Дом', .3)); Object.assign(REST.idle, HOME); STATIONS.field.idle = spotAt(4.5, 6.4);
 // у этих середина фасада закрыта деревом, забором или товаром у стены — место на видной клетке рядом (проверка — tests/pickup.js)
-const CLEAR = { coop: [4, 8], hive: [9, -14], press: [-19, -4], winery: [23, -12], dairy: [23, 12] }, clearAt = k => { USED.add(CLEAR[k].join()); return cellPt(...CLEAR[k]); };
+const CLEAR = { coop: [4, -3], hive: [9, -14], press: [-19, -4], winery: [23, -12], dairy: [23, 12] }, clearAt = k => { USED.add(CLEAR[k].join()); return cellPt(...CLEAR[k]); };
 for (const [o, n, dx, k] of [[BAKE_SPOT, 'Пекарня', 0, 'bakery'], [COOP_SPOT, 'Курятник', 0, 'coop'], [BARN_SPOT, 'Коровник', 0, 'barn'], [FM_SPOT, 'Кормоцех', 0], [PRESS_SPOT, 'Пресс', 0, 'press'], [FLORAL_SPOT, 'Букеты', 0, 'floral'], [KITCHEN_SPOT, 'Кухня', 0, 'kitchen'], [WINE_SPOT, 'Винодельня', 0, 'winery'], [WEAVE_SPOT, 'Ткацкая', 0, 'weave'], [STY_SPOT, 'Загон свиней', 0, 'pigs'], [FOLD_SPOT, 'Загон овец', 0, 'sheep'], [HIVE_SPOT, 'Ульи', 0, 'hive'], [RESTO_SPOT, 'Веранда', 0]]) {
   const f = CLEAR[k] ? clearAt(k) : k === 'barn' ? spotAt(11, 3.6) : spotOf(n, dx); Object.assign(o, f); if (k) STATIONS[k].idle = { ...f }; }
 { const m = spotOf('Мельница'), d = clearAt('dairy'); Object.defineProperty(PROD.mill, 'spot', { value: m }); Object.defineProperty(PROD.dairy, 'spot', { get: () => d }); STATIONS.mill.idle = { ...m }; STATIONS.dairy.idle = { ...d }; }
@@ -337,7 +337,7 @@ ghAt = (x, y) => GH_SLOTS.findIndex(s => Math.abs(s.x - x) < .001 && s.y === y);
 const TREEC = []; { const it = itemOf('Деревья'), [x0, y0] = R(it), st = it.step; for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) TREEC[treeNo(r, c)] = { cx: x0 + (c + .5) * st, cy: y0 + (r + .5) * st }; TREEC.forEach((t, i) => Object.assign(ORCHARD_SLOTS[i], spotAt(t.cx / MS + .2, t.cy / MS + 1, { grass: 0 }), t)); STATIONS.orchard.idle = spotAt(-20, -6.5); STATIONS.flowers.idle = spotAt(-7.5, -11); }
 orchardAt = (x, y) => ORCHARD_SLOTS.findIndex((s, i) => sameCell(s, x, y) || big(TREEC[i].cx) === big(x) && big(TREEC[i].cy) === big(y));
 Object.assign(MAIL_SPOT, spotOf('Почтовый ящик')); { const t = R(itemOf('Доска почёта')); Object.assign(TROPHY, { x: t[0], y: t[1] }); const m = R(itemOf('Почтовый ящик')); Object.assign(MAIL, { x: m[0], y: m[1] }); }
-{ const w = [[11, 9], [10, 9], [11, 7], [12, 6], [9, 7], [12, 8]]; Object.assign(PICNIC, cellPt(10, 8)); PIC_SPOTS.forEach((q, i) => { q.dx = (w[i][0] - 10) * MS; q.dy = (w[i][1] - 8) * MS; }); }
+{ const w = [[3, 13], [2, 13], [1, 13], [4, 12], [0, 12], [4, 13]]; Object.assign(PICNIC, cellPt(2, 12)); PIC_SPOTS.forEach((q, i) => { q.dx = (w[i][0] - 2) * MS; q.dy = (w[i][1] - 12) * MS; }); }
 // закрытые зоны: рамка с карты, табличка — у дорожки к ней
 { const Z = { 'Склад': [9, -5], 'Цеховой двор': [22, -5], 'Сад': [-13, -5], 'За рекой': [36, 6], 'Ресторан': [-15, 13], 'Ж/Д станция': [37, -4] }; for (let i = FUTURE.length - 1; i >= 0; i--) { const F = FUTURE[i], r = ZN[F.name]; if (!r || !Z[F.name]) { FUTURE.splice(i, 1); continue; } F.rect = r; Object.assign(F, { x0: r[0] - .5, y0: r[1] - .5, x1: r[2] - .5, y1: r[3] - .5, sign: Z[F.name].map(v => v * MS) }); } }
 // ярмарка: палатка фермы — третья; народ, помост и колесо — шаг 6

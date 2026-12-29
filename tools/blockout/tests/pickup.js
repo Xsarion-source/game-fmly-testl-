@@ -9,7 +9,7 @@ require('./_srv.js')(['lv7', 'lv12', 'lv18', 'lv24', 'lv31'], async (n, { p, ev,
     await ev(`{closeNight();closeTray();$('overlay').classList.remove('show');setTasks([]);for(const g in S.inv)S.inv[g]=0;P.x=HOME.x;P.y=HOME.y;${set}}`); ok(k + ': клетки нет на земле', await ev(`pickupSpots().some(q=>q.x===${s}.x&&q.y===${s}.y&&q.ready)`));
     await click(...tap); ok(k + ': не пошёл', await ev('tasks.length>0')); await ev(`(()=>{for(let i=0;i<800&&(tasks.length||path.length);i++)step(.05);for(let i=0;i<30;i++)step(.05)})()`); ok(k + ': не собрано ' + await ev(left), await ev('Object.values(S.inv).some(v=>v>0)')); const h = await ev(`HID(${s})`); ok(k + ': клетка закрыта ' + h, h <= .2); done++; };
   for (const k in K) { const [s, set, left, has] = K[k]; if (!await ev(`!!(${has || 'S.up.' + k})`)) continue; await go(s, set, left, await pt(`iso(${s}.x,${s}.y)`), k); }
-  for (const y of [0, 1, 2]) { await ev(`{S.up.yard=${y};freshWorld()}`); ok('гнёзда не там, вольер ' + y, await ev('COOP_SPOT.x===9&&COOP_SPOT.y===17&&STATIONS.coop.idle.y===17')); await go(...K.coop.slice(0, 3), await pt(`iso(COOP_SPOT.x,COOP_SPOT.y)`), 'coop вольер ' + y); }
+  for (const y of [0, 1, 2]) { await ev(`{S.up.yard=${y};freshWorld()}`); ok('гнёзда не там, вольер ' + y, await ev('COOP_SPOT.x===9&&COOP_SPOT.y===-5&&STATIONS.coop.idle.y===-5')); await go(...K.coop.slice(0, 3), await pt(`iso(COOP_SPOT.x,COOP_SPOT.y)`), 'coop вольер ' + y); }
   await go(...K.coop.slice(0, 3), await pt('(m=>({x:m.x,y:m.y-60}))(iso(...mid(R(itemOf("Курятник")))))'), 'coop по дому');
   return done + ' раз';
 });
