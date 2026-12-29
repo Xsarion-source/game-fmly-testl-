@@ -2117,7 +2117,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-29.342';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-29.343';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -15220,15 +15220,17 @@ function shortage() {
   for (const v of guestsAt()) for (const it of v.items) if (onSale(it.id)) need[it.id] = (need[it.id] || 0) + it.n;
   return Object.entries(need).filter(([id, n]) => n > (S.inv[id] || 0)).map(([id, n]) => `${n - (S.inv[id] || 0)}${GOODS[id].e}`).join(' ');
 }
-// значок гостей рядом с тетрадью. Без продавца — пока есть гости; с продавцом — только если нужна помощь («!» или «?»)
+// значок гостей рядом с тетрадью. Без продавца — пока есть гости; с продавцом (помощник или фермер за прилавком) — только если нужна помощь («!» или «?»)
 const GUEST_WARN = .6, GUEST_BAD = .25, patCol = r => r > GUEST_WARN ? '#57b03e' : r > GUEST_BAD ? '#f4a92b' : '#e0502b';   // полоска терпения: зелёная, жёлтая, красная — одна и та же над гостем и на значке
 const stallHelper = () => helpers.some(h => (S.helpers[h.id]?.stations || []).includes('stall'));
+const atCounter = c => !tasks.length && !path.length && Math.floor(P.x) === c.x && Math.floor(P.y) === c.y;
+const guestServed = v => stallHelper() || atCounter(!fairOn() && v.shop ? COUNTER2 : sellSpot());   // за его прилавком есть кому продавать: помощник или сам фермер
 const guestsAt = () => visitors.filter(v => v.state === 'waiting' || (v.state === 'coming' && v.pat < v.max));   // уже у лавки (или переходит к соседней); кто ещё идёт по дороге — не считается
 const guestFirst = () => guestsAt().sort((a, b) => a.pat / a.max - b.pat / b.max)[0];   // самый нетерпеливый
 function renderGuests() {
   const v = S.night ? null : guestFirst(), b = $('guestBtn');
   const r = v ? Math.max(0, v.pat / v.max) : 1, sign = !v ? '' : shortage() ? '?' : r <= GUEST_WARN ? '!' : '';
-  const show = !!v && (!!sign || !stallHelper()), sig = show ? guestsAt().length + sign + Math.round(r * 50) + patCol(r) : '';
+  const show = !!v && (!!sign || guestsAt().some(v => !guestServed(v))), sig = show ? guestsAt().length + sign + Math.round(r * 50) + patCol(r) : '';
   if (sig === hudGuest) return; hudGuest = sig;
   b.classList.toggle('show', show); if (!show) return;
   b.classList.toggle('warn', r <= GUEST_WARN && r > GUEST_BAD); b.classList.toggle('bad', r <= GUEST_BAD);
@@ -16962,6 +16964,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-29.343', t: 'Сам себе продавец', items: [
+    ['🧑‍🌾', 'Стоишь за прилавком — значок отдыхает', 'Когда твой фермер сам торгует, значок гостей прячется. Он появится, только если кому-то не хватает товара или кто-то заждался.'],
+  ] },
   { v: '2026-12-29.342', t: 'Гости ходят плавно', items: [
     ['🚶', 'Без рывков', 'Гости и помощники идут плавно, даже когда фермер стоит на месте.'],
     ['🌱', 'Полоски растут ровно', 'Полоски над грядками, деревьями и цехами заполняются плавно, а не скачками.'],

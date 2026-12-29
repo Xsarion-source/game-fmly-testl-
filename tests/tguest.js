@@ -28,6 +28,12 @@ const GAME = process.env.GAME || 'file://' + path.resolve(__dirname, '../src/ind
     await set([W(r)]); const c = await p.evaluate(() => { const v = visitors[0], o = rr, seen = []; rr = (...a) => { seen.push(a[5]); }; try { drawBubble(v); } finally { rr = o; } const t = document.createElement('i'); t.style.background = seen[seen.length - 1]; return [t.style.background, document.querySelector('#guestBtn .gb i').style.background]; });
     if (!c[0] || c[0] !== c[1]) errs.push('цвет разный при ' + r + ': ' + c); }
   await set([W(.55)]); await p.evaluate(() => guestCam()); await p.waitForTimeout(3000); await p.screenshot({ path: OUT + 'guest_col.png' });
+  // фермер за прилавком — сам продавец: значок только со знаком; отошёл — снова виден
+  const stand = on => p.evaluate(on => { setTasks([]); path = []; const c = on ? COUNTER : HOME; P.x = c.x + .5; P.y = c.y + .5; }, on);
+  await stand(true); await want('f_calm', [W(.9)], {}, [false]); await want('f_miss', [C(.95)], {}, [true, '1', '?', 'show']);
+  await stand(false); await want('f_away', [W(.9)], {}, [true, '1', '', 'show']);
+  const sold = await stand(true).then(() => set([W(.9)])).then(() => p.evaluate(() => { P.sellT = 0; let seen = 0; for (let i = 0; i < 60; i++) { step(.05); renderHud(); if ($('guestBtn').classList.contains('show')) seen++; } return [seen, visitors[0]?.state || 'ушёл']; }));
+  console.log('фермер продаёт', sold); if (sold[0] || sold[1] === 'waiting') errs.push('фермер за прилавком: ' + sold); await stand(false);
   await set([W(.5), C(.9)]); await p.waitForTimeout(500);
   const where = () => p.evaluate(() => { const v = visitors[0], q = iso(v.x, v.y); return [Math.round((q.x - cam.x) * zoom + innerWidth / 2), Math.round((q.y - cam.y) * zoom + innerHeight / 2), $('overlay').classList.contains('show')]; });
   await p.evaluate(() => { const h = iso(HOME.x, HOME.y); cam.x = h.x; cam.y = h.y; clampCam(); }); const a = await where();
