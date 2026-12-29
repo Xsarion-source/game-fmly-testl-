@@ -2129,7 +2129,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-29.339';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-29.341';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3637,7 +3637,15 @@ function retargetShops() {   // товар переехал в другую ла
   for (const v of visitors) if (v.state !== 'leaving') { const k = shopOf(v.items[0].id); if ((v.shop || 0) !== k && v.items.every(it => onSale(it.id) && shopOf(it.id) === k)) { v.shop = k; v.state = 'coming'; moved = true; } }
   if (moved) retarget();
 }
+// Порядок в очереди — кто раньше подошёл: сперва те, кто уже стоит (как встали; уходящие — в начале списка, в счёт не идут), за ними идущие, кто ближе к лавке. По этому же порядку продают все.
+// Новый массив, а не sort на месте: retarget зовут и посреди обхода visitors
+let QGATE = 10.3;   // проход на ярмарку
+function queueOrder() {
+  const F = fairOn(), dist = v => { const q = (F ? FAIR_QUEUE : v.shop ? QUEUE_SLOTS2 : QUEUE_SLOTS)[0]; return Math.abs(v.y - q.y) + (F && v.y < ROAD + 2 ? Math.abs(v.x - QGATE) + Math.abs(QGATE - q.x) : Math.abs(v.x - q.x)); };
+  visitors = visitors.map(v => [v.state === 'waiting' ? 1 : v.state === 'coming' ? 2 : 0, v.state === 'coming' ? dist(v) : 0, v]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[2]);
+}
 function retarget() {
+  queueOrder();
   const QS = fairOn() ? FAIR_QUEUE : QUEUE_SLOTS;
   const cnt = [0, 0];
   visitors.filter(v => v.state !== 'leaving').forEach(v => {
@@ -4435,7 +4443,7 @@ const tgQueue = () => visitors.some(v => v.state === 'waiting') && visitors.filt
 // в первый день гости приходят парой — чтобы очередь собралась и подсказка пришла вовремя
 function tgPair() {
   const c = visitors.filter(v => v.state !== 'leaving'), a = c[0]; if (c.length !== 1 || a.state !== 'coming' || a.x > 0 && a.x < W || (S.tut.pair || 0) > 2) return;
-  const n = visitors.length; spawnVisitor(); const v = visitors[n]; if (!v) return; S.tut.pair = (S.tut.pair || 0) + 1; v.x = a.x + (a.x > 0 ? .9 : -.9);
+  const had = new Set(visitors); spawnVisitor(); const v = visitors.find(o => !had.has(o)); if (!v) return; S.tut.pair = (S.tut.pair || 0) + 1; v.x = a.x + (a.x > 0 ? .9 : -.9);
 }
 const TG_PAT = { cam: 'stall', hold: 2, next: 1, t: 'Гости <em>не любят ждать</em>', s: 'Они выстраиваются в очередь и ждут товар какое-то время. Чем дольше ждут, тем меньше терпения, а потом уйдут, разозлившись. По ходу игры ты сможешь улучшить ферму и увеличить время ожидания.' };
 const TG_STEPS = [
@@ -5549,33 +5557,35 @@ function drawStyBubble() {
   drawBubbleAt(lift(STY.x + 1, STY.y + 1, 70), [S.sty.b ? `🥓${S.sty.b}` : '', S.sty.tr ? `🍄${S.sty.tr}` : ''].filter(Boolean).join(' '), true);
 }
 let pigState = [];
+let styBed = i => ({ x: STY.x + .4 + (i % 2) * .8, y: SPEN.y0 + .6 + Math.floor(i / 2) * .6 }), letBed = i => ({ x: STY.x + .2 + (i % 3) * .5, y: SPEN.y0 + 1.5 });   // где спят свиньи и поросята
+let penStep = (pen, c, x, y, v, dt) => stepToward(c, x, y, v, dt);   // шаг по загону; на новой карте — в обход кормушки
 function updatePigs(dt) {
   if (!S.up.sty) { pigState.length = 0; return; }
   while (pigState.length < pigN()) pigState.push({ ...penPick('sty', () => ({ x: SPEN.x0 + .8 + Math.random() * 4.4, y: SPEN.y0 + 1 + Math.random() * 4 })), tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 });
   pigState.length = pigN();
   pigState.forEach((c, i) => {
-    if (S.night) { const p = { x: STY.x + .4 + (i % 2) * .8, y: SPEN.y0 + .6 + Math.floor(i / 2) * .6 }, done = stepToward(c, p.x, p.y, .45, dt); c.moving = !done; c.mud = false; c.phase += dt * 6; return; }   // ночью — у дверей свинарника
+    if (S.night) { const p = styBed(i), done = penStep('sty', c, p.x, p.y, .45, dt); c.moving = !done; c.mud = false; c.phase += dt * 6; return; }   // ночью — у дверей свинарника
     if (c.wait > 0) { c.wait -= dt; c.moving = false; if ((c.gt = (c.gt || 0) - dt) <= 0) { c.graze = !c.graze; c.gt = 3 + Math.random() * 5; } return; }
     if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mud = Math.random() < .3;   // иногда — поваляться в луже
-      const p = mud ? { x: MUD.x + (Math.random() - .5) * 2.4, y: MUD.y + (Math.random() - .5) * 1.5 } : penPick('sty', () => ({ x: cl(c.x + (Math.random() - .5) * 7, SPEN.x0 + .5, SPEN.x1 - .5), y: cl(c.y + (Math.random() - .5) * 4, SPEN.y0 + .6, SPEN.y1 - .5) }), c); c.tx = p.x; c.ty = p.y;
+      const p = mud ? penPick('sty', () => ({ x: MUD.x + (Math.random() - .5) * 2.4, y: MUD.y + (Math.random() - .5) * 1.5 })) : penPick('sty', () => ({ x: cl(c.x + (Math.random() - .5) * 7, SPEN.x0 + .5, SPEN.x1 - .5), y: cl(c.y + (Math.random() - .5) * 4, SPEN.y0 + .6, SPEN.y1 - .5) }), c); c.tx = p.x; c.ty = p.y;
       c.moving = true; c.flip = c.tx < c.x; if (c.mud) c.dirty = 1; c.mud = false; }   // из лужи выходит грязной
-    if (stepToward(c, c.tx, c.ty, .45, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; c.mud = Math.hypot((c.x - MUD.x) / MUD.rx, (c.y - MUD.y) / MUD.ry) < .9; }
+    if (penStep('sty', c, c.tx, c.ty, .45, dt)) { c.moving = false; c.wait = 6 + Math.random() * 10; c.mud = Math.hypot((c.x - MUD.x) / MUD.rx, (c.y - MUD.y) / MUD.ry) < .9; }
     c.phase += dt * 9; if (c.dirty) c.dirty = Math.max(0, c.dirty - dt / 90);   // грязь подсыхает и осыпается за полторы минуты
   });
   updatePiglets(dt);
 }
 let pigletState = [];
 function updatePiglets(dt) {   // поросята бегают за мамой-свиньёй, ночью спят у дверей
-  while (pigletState.length < pigletN()) { const m = pigState[pigletState.length % Math.max(1, pigState.length)]; pigletState.push({ x: (m ? m.x : SPEN.x0 + 2) + .5, y: (m ? m.y : SPEN.y0 + 2) + .4, tx: 0, ty: 0, wait: Math.random() * 3, phase: 0, moving: false, flip: false, s: .6, m: pigletState.length }); }
+  while (pigletState.length < pigletN()) { const m = pigState[pigletState.length % Math.max(1, pigState.length)]; pigletState.push({ ...penPick('sty', () => ({ x: Math.max(SPEN.x0 + .4, Math.min(SPEN.x1 - .4, (m ? m.x : SPEN.x0 + 2) + (Math.random() - .5) * 2)), y: Math.max(SPEN.y0 + .6, Math.min(SPEN.y1 - .4, (m ? m.y : SPEN.y0 + 2) + (Math.random() - .3) * 1.6)) })), tx: 0, ty: 0, wait: Math.random() * 3, phase: 0, moving: false, flip: false, s: .6, m: pigletState.length }); }
   pigletState.length = pigletN();
   pigletState.forEach((c, i) => {
-    if (S.night) { const p = { x: STY.x + .2 + (i % 3) * .5, y: SPEN.y0 + 1.5 }, done = stepToward(c, p.x, p.y, .5, dt); c.moving = !done; c.phase += dt * 8; return; }
+    if (S.night) { const p = letBed(i), done = penStep('sty', c, p.x, p.y, .5, dt); c.moving = !done; c.phase += dt * 8; return; }
     const m = pigState[c.m % Math.max(1, pigState.length)];
     if (c.wait > 0) { c.wait -= dt; c.moving = false; return; }
     if (!c.moving) { const cl = (v, a, b) => Math.max(a, Math.min(b, v)), bx = m ? m.x : c.x, by = m ? m.y : c.y;
       const p = penPick('sty', () => ({ x: cl(bx + (Math.random() - .5) * 1.8, SPEN.x0 + .4, SPEN.x1 - .4), y: cl(by + .3 + (Math.random() - .3) * 1.2, SPEN.y0 + .6, SPEN.y1 - .4) }), c); c.tx = p.x; c.ty = p.y;
       c.moving = true; c.flip = c.tx < c.x; }
-    if (stepToward(c, c.tx, c.ty, .6, dt)) { c.moving = false; c.wait = 1.5 + Math.random() * 4; }
+    if (penStep('sty', c, c.tx, c.ty, .6, dt)) { c.moving = false; c.wait = 1.5 + Math.random() * 4; }
     c.phase += dt * 12;
   });
 }
@@ -5612,7 +5622,7 @@ const PEN_PROPS = [   // детали загонов — постройки в d
   { p: 'rack', pen: 'fold', x0: 41.2, y0: 12.55, x1: 42.3, y1: 12.95 }, { p: 'water', pen: 'fold', x0: 40.35, y0: 13.5, x1: 40.7, y1: 14.6 },
   { p: 'log', pen: 'sty', x0: 17.6, y0: -4.75, x1: 19.3, y1: -4.4 }, { p: 'tub', pen: 'sty', x0: 20.15, y0: -7.7, x1: 20.7, y1: -7.15 } ];
 const penFree = (pen, x, y) => !PEN_PROPS.some(r => r.pen === pen && x > r.x0 - .3 && x < r.x1 + .3 && y > r.y0 - .25 && y < r.y1 + .3);
-function penPick(pen, f, c) { for (let k = 0; k < 8; k++) { const p = f(); if (penFree(pen, p.x, p.y) && (!c || [.2, .4, .6, .8].every(t => penFree(pen, c.x + (p.x - c.x) * t, c.y + (p.y - c.y) * t)))) return p; } return { x: c ? c.x : f().x, y: c ? c.y : f().y }; }   // цель прогулки — не внутри детали загона и не сквозь неё; не нашлась — стоим на месте
+function penPick(pen, f, c) { if (c && !penFree(pen, c.x, c.y)) c = null; for (let k = 0; k < (c ? 8 : 40); k++) { const p = f(); if (penFree(pen, p.x, p.y) && (!c || [.2, .4, .6, .8].every(t => penFree(pen, c.x + (p.x - c.x) * t, c.y + (p.y - c.y) * t)))) return p; } return { x: c ? c.x : f().x, y: c ? c.y : f().y }; }   // цель прогулки — не внутри детали загона и не сквозь неё; не нашлась — стоим на месте
 const BARN_G = { kind: 'barnG' };
 function drawBarnGround() {   // трава двора коровника — картинкой, как у загона овец
   if (!cows()) return;
@@ -7927,8 +7937,8 @@ function updateVisitors(dt) {
         continue;
       }
       if (v.state === 'coming') {
-        if (v.slot >= MAX_QUEUE) { S.stats.missed++; leave(v, 'angry'); toast('😤 Очередь полная, покупатель ушёл'); }   // дошёл — а мест нет
-        else { v.state = 'waiting'; v.flip = !fairOn(); }   // лицом к лавке (на ярмарке — к шатру)
+        if (visitors.filter(o => o.state === 'waiting' && (fairOn() || (o.shop || 0) === (v.shop || 0))).length >= MAX_QUEUE) { S.stats.missed++; leave(v, 'angry'); toast('😤 Очередь полная, покупатель ушёл'); }   // дошёл — а мест нет
+        else { v.state = 'waiting'; v.flip = !fairOn(); retarget(); }   // лицом к лавке (на ярмарке — к шатру); пришёл раньше того, кто ещё идёт, — встаёт перед ним
       }
     }
     if (v.moodT > 0) v.moodT -= dt;
@@ -16994,6 +17004,13 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-29.341', t: 'Свинки вернулись в загон', items: [
+    ['🐖', 'Больше не убегают', 'Свинки гуляют только внутри своего загона: не выходят за забор и не залезают в кормушку.'],
+    ['🌙', 'Спят рядышком', 'На ночь свинки укладываются в ряд у стены свинарника, а поросята — рядом с ними.'],
+  ] },
+  { v: '2026-12-29.340', t: 'Честная очередь', items: [
+    ['🧍', 'Кто первый пришёл, тот и первый', 'Гости у лавки и на ярмарке встают в очередь в том порядке, в каком подошли. Опоздавший больше не проходит вперёд.'],
+  ] },
   { v: '2026-12-29.339', t: 'Значок гостей стал точнее', items: [
     ['🧍', 'Только те, кто уже пришёл', 'Значок гостей появляется, когда покупатель встал у лавки, а не пока он идёт по дороге.'],
     ['🟢', 'Одинаковые полоски', 'Терпение над гостем и на значке теперь всегда одного цвета.'],
@@ -19248,9 +19265,17 @@ const cowWall = (x, y) => { const PR = L.penRing[COWP.n], f = COWP.fin; return [
 let BEDS = null; const cowBed = i => { const B = PASTURE; if (!BEDS || BEDS.B !== B || BEDS.p.length < cowsState.length) { const a = [], p = []; for (let y = B.y0; y <= B.y1 + .01; y += .25) for (let x = B.x0; x <= B.x1 + .01; x += .25) if (!cowWall(x, y)) a.push([x, y]); while (p.length < Math.max(1, cowsState.length)) p.push(p.length ? a.reduce((m, q) => { const d = Math.min(...p.map(o => Math.hypot(o[0] - q[0], o[1] - q[1]))); return d > m[2] ? [...q, d] : m; }, [...a[0], -1]).slice(0, 2) : a[0] || [B.x0, B.y0]); BEDS = { B, p }; } return BEDS.p[i]; };
 applyPasture = () => { const r = COWP.fin, B = PASTURE = { x0: r[0] + 1.4, y0: r[1] + 1.4, x1: r[2] - 1.6, y1: r[3] - 1.7 }; for (const c of cowsState) if (c.x > B.x1 || c.y > B.y1 || c.x < B.x0 || c.y < B.y0) { [c.x, c.y] = cowBed(cowsState.indexOf(c)); c.moving = false; }
   Object.assign(BARN_SPOT, cellPt(10, Math.ceil(r[3] / MS))); Object.assign(STATIONS.barn.idle, BARN_SPOT); }; applyYard(); applyPasture(); applyLots = () => {};   // кормят и собирают яйца прямо у гнёзд, где кончается дорожка: вольер растёт в другую сторону, место не меняется
-Object.assign(PEN, { x0: 74.6, y0: 4.6, x1: 82.4, y1: 12.6 }); Object.assign(FOLD, { x: 74, y: 0 }); Object.assign(SPEN, { x0: 21.6, y0: -14.4, x1: 32.4, y1: -9.4 }); Object.assign(STY, { x: 22, y: -19 }); Object.assign(MUD, { x: 26, y: -11.9, rx: 1.8, ry: 1.2 });
+Object.assign(PEN, { x0: 74.6, y0: 4.6, x1: 82.4, y1: 12.6 }); Object.assign(FOLD, { x: 74, y: 0 }); 
+// свинки: загон, лужа, кормушка и ночлег считаются от места загона на карте — переедет он, переедут и они
+const PIGR = R(itemOf('Загон свиней')); Object.assign(SPEN, { x0: PIGR[0] + .6, y0: PIGR[1] + .6, x1: PIGR[2] - .6, y1: PIGR[3] - .4 }); Object.assign(STY, { x: PIGR[0] + 1, y: PIGR[1] - 4 }); Object.assign(MUD, { x: PIGR[0] + 5, y: PIGR[1] + 3.1, rx: 1.8, ry: 1.2 });
+styBed = i => ({ x: PIGR[0] + 1.6 + i * 1.25, y: PIGR[1] + 1.2 }); letBed = i => ({ x: PIGR[0] + 5.2 + i * .9, y: PIGR[1] + 2.1 });   // вдоль стены свинарника, поросята — перед ними
+// напрямик через кормушку нельзя — идём через её свободный угол
+penStep = (pen, c, x, y, v, dt) => { const clear = (a, b, x, y) => { for (let t = 0; t <= 1; t += .04) if (!penFree(pen, a + (x - a) * t, b + (y - b) * t)) return false; return true; };
+  if (!penFree(pen, c.x, c.y) || clear(c.x, c.y, x, y)) return stepToward(c, x, y, v, dt);
+  let q = null, m = 1e9; for (const o of PEN_PROPS) if (o.pen === pen) for (const X of [o.x0 - .35, o.x1 + .35]) for (const Y of [o.y0 - .3, o.y1 + .35]) { const d = Math.hypot(X - c.x, Y - c.y); if (d < .05 || X < SPEN.x0 || X > SPEN.x1 || Y < SPEN.y0 || Y > SPEN.y1 || !clear(c.x, c.y, X, Y)) continue; const w = d + Math.hypot(X - x, Y - y) + (clear(X, Y, x, y) ? 0 : 9); if (w < m) { m = w; q = [X, Y]; } }
+  if (!q) return stepToward(c, x, y, v, dt); stepToward(c, q[0], q[1], v, dt); return false; };
 // ясли и корыто — там, где их картинки (L.penRing): звери их обходят. Первая запись — перёд яслей, к нему овцы подходят поесть; звери крупнее прежних, поэтому с запасом
-PEN_PROPS.splice(0, 9, { p: 'rack', pen: 'fold', x0: 80, y0: 4.6, x1: 81.7, y1: 5.55 }, { p: 'rack', pen: 'fold', x0: 79.7, y0: 3, x1: 84, y1: 5.55 }, { p: 'water', pen: 'fold', x0: 78, y0: 7.4, x1: 80, y1: 8.3 }, { p: 'tub', pen: 'sty', x0: 21.4, y0: -12.6, x1: 24.8, y1: -11.2 });
+PEN_PROPS.splice(0, 9, { p: 'rack', pen: 'fold', x0: 80, y0: 4.6, x1: 81.7, y1: 5.55 }, { p: 'rack', pen: 'fold', x0: 79.7, y0: 3, x1: 84, y1: 5.55 }, { p: 'water', pen: 'fold', x0: 78, y0: 7.4, x1: 80, y1: 8.3 }, { p: 'tub', pen: 'sty', x0: PIGR[0] + .4, y0: PIGR[1] + 2.4, x1: PIGR[0] + 3.8, y1: PIGR[1] + 3.8 });
 penReset(); function penReset() { for (const a of [hensState, chicksState, cowsState, sheepState, pigState, pigletState]) a.length = 0; syncHens(); syncCows(); }
 syncCows = (f => () => { const n = cowsState.length; f(); BEDS = null; for (let i = n; i < cowsState.length; i++) [cowsState[i].x, cowsState[i].y] = cowBed(i); })(syncCows); cowsState.length = 0; syncCows();   // новая корова — на свободное место
 const apart = (h, all, pick) => { if (!cowsState.includes(h)) return pick(); let best = null, far = -99, out = cowWall(h.x, h.y); for (let i = 0; i < 14; i++) { const q = pick(); let d = 9; for (const o of all) if (o !== h) d = Math.min(d, Math.hypot((o.moving ? o.tx : o.x) - q[0], (o.moving ? o.ty : o.y) - q[1])); if (cowWall(...q)) d -= 50; else if (!out) for (let t = 1; t < 10; t++) if (cowWall(h.x + (q[0] - h.x) * t / 10, h.y + (q[1] - h.y) * t / 10)) { d -= 20; break; } if (d > far) { far = d; best = q; } } return best; };
@@ -19275,10 +19300,10 @@ const uh0 = updateHelper; updateHelper = (h, dt) => { const n = SOW.n, w = h.wor
 zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y1 + 1) / MS]; return (zoneIdle.c ??= [])[z] ??= spotAt((z < 4 ? z > 1 : z % 2) ? 6.5 : -.5, z < 4 ? y - 1 : y - .5, { share: true, grass: 0, x }); };
 // дорога и покупатели: появляются на дороге в стороне от лавки, уходят обратно по ней же
 ROAD = dy0;
-const sp0 = spawnVisitor; spawnVisitor = () => { const had = new Set(visitors); sp0(); for (const v of visitors) if (!had.has(v)) { v.x = v.x < 5 ? VEDGE[0] : VEDGE[1]; v.y = ROAD + .5 + Math.random() * .4; } };
+const sp0 = spawnVisitor; spawnVisitor = () => { const had = new Set(visitors); sp0(); for (const v of visitors) if (!had.has(v)) { v.x = v.x < 5 ? VEDGE[0] : VEDGE[1]; v.y = ROAD + .5 + Math.random() * .4; } retarget(); };
 const BSIT = -.92;   // где стоят ступни сидящего, от переднего края места лавочки (подогнано по картинке p_bench)
 const GW2 = () => { const r = R(itemOf('арка ярмарки')); return (r[0] + r[2]) / 2; };
-retarget = () => { const F = fairOn(), n = [0, 0]; for (const v of visitors) { if (v.state === 'leaving') continue; const sh = F ? 0 : v.shop || 0, i = n[sh]++; v.slot = i; const Q = F ? FAIR_QUEUE : sh ? QUEUE_SLOTS2 : QUEUE_SLOTS, q = Q[i] || { x: Q[4].x + (sh || F ? -1.5 : 1.5), y: F ? Q[4].y : ROAD + .6 };
+retarget = () => { QGATE = GW2(); queueOrder(); const F = fairOn(), n = [0, 0]; for (const v of visitors) { if (v.state === 'leaving') continue; const sh = F ? 0 : v.shop || 0, i = n[sh]++; v.slot = i; const Q = F ? FAIR_QUEUE : sh ? QUEUE_SLOTS2 : QUEUE_SLOTS, q = Q[i] || { x: Q[4].x + (sh || F ? -1.5 : 1.5), y: F ? Q[4].y : ROAD + .6 };
   v.wps = !F ? [{ x: q.x, y: v.y }, { x: q.x, y: q.y }] : v.y > FAIR_QUEUE[0].y - 1 ? [{ x: q.x, y: q.y }] : [...(v.y < ROAD + 2 ? [{ x: GW2(), y: v.y }] : []), { x: GW2(), y: q.y }, { x: q.x, y: q.y }]; } };
 const lv0 = leave; leave = (v, m) => { const F = fairOn(); lv0(v, m); if (F && v.state === 'leaving') v.wps = [{ x: GW2(), y: v.y }, { x: GW2(), y: ROAD + 1.4 }, { x: VEDGE[0], y: ROAD + 1.4 }]; };
 // лавочка: гость встаёт перед ней спиной и садится; тройка на короткой лавочке не помещается — средний идёт дальше
