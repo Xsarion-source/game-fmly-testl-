@@ -506,7 +506,7 @@
   .calnav button { width: 40px; height: 34px; padding: 0; border-radius: 10px; font-size: 20px; }
   .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .cal .wd { text-align: center; font-size: 11px; font-weight: 800; color: #7a6650; }
-  .cal .cd .wx { position: absolute; top: 1px; right: 2px; font-size: 13px; line-height: 1; }
+  .cal .cd .wx { position: absolute; top: 1px; right: 2px; font-size: 14px; line-height: 1; }
   .cal .cd { position: relative; min-height: 50px; border-radius: 9px; background: #fffaf0; border: 1.5px solid #ecdcb8; padding: 2px 3px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
   .cal .cd.we { background: #fff3dc; }
   .cal .cd.past { background: #efe6d2; color: #8d7a63; }
@@ -518,12 +518,19 @@
   .cntb { display: inline-block; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; line-height: 20px; margin-left: 4px; vertical-align: 1px; }
   .cd.sel { outline: 3px solid #f4a92b; outline-offset: -1px; }
   .dsum { margin-top: 10px; background: #f6ecd6; border-radius: 16px; padding: 10px 12px; }
-  .dsh { font-weight: 900; font-size: 15px; color: #4a2e18; margin-bottom: 6px; }
-  .dsgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .dsc { background: #fff; border-radius: 12px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
-  .dsc span { font-size: 20px; } .dsc b { font-size: 16px; color: #4a2e18; } .dsc small { font-size: 10.5px; color: #7a6650; }
-  .dstop { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .dstop span { background: #fff; border-radius: 999px; padding: 2px 9px; font-weight: 800; font-size: 13px; color: #4a2e18; }
-  .dsev { font-size: 13px; color: #7a6650; margin-top: 6px; } .dsev a { color: #b0503a; font-weight: 800; }
+  .dsh { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 16px; color: #4a2e18; margin-bottom: 7px; } .dsh small { margin-left: auto; font-size: 13px; font-weight: 700; color: #7a6650; } .dsh img.ic { flex: none; margin: 0; }
+  .dsch { display: inline-flex; align-items: center; gap: 3px; background: #fff; border-radius: 999px; padding: 2px 9px; font-size: 13.5px; font-weight: 800; white-space: nowrap; } .dsh .dsch:first-of-type { margin-left: auto; }
+  .dsgrid { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1.25fr; gap: 5px; }
+  .dsc { min-width: 0; background: #fff; border-radius: 12px; padding: 6px 2px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+  .dsc b { display: flex; align-items: center; gap: 2px; font-size: 15.5px; color: #4a2e18; white-space: nowrap; } .dsc b img.ic { margin: 0; } .dsc small { font-size: 11.5px; color: #7a6650; white-space: nowrap; }
+  .dsc.big { background: #fff3c4; } .dsc.big b { font-size: 19px; color: #2f6b2a; }
+  .dstop { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; } .dstop span { background: #fff; border-radius: 999px; padding: 2px 8px; font-weight: 800; font-size: 13px; color: #4a2e18; }
+  .dsev { font-size: 13px; line-height: 1.3; color: #6b5440; margin-top: 6px; } .dsev a { color: #b0503a; font-weight: 800; }
+  .calgo { position: sticky; bottom: calc(-14px - env(safe-area-inset-bottom)); z-index: 2; display: flex; gap: 8px; margin: 0 -14px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); background: var(--panel); } .calgo .wide { flex: 1 1 0; min-width: 0; padding: 0 6px; height: 46px; font-size: 15px; line-height: 1.1; } .calgo .wide:last-child { flex-grow: 1.35; } .calgo .wide { position: relative; } .calgo .cntb { position: absolute; top: -6px; right: -4px; margin: 0; }
+  /* корм и цеха на завтра — ровной сеткой; много — только картинка и счёт */
+  #calInfo .feedrow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 9px 0 3px; } #calInfo .feedlbl { display: none; }
+  #calInfo .feedt { width: auto; min-width: 0; flex-direction: row; flex-wrap: wrap; column-gap: 4px; padding: 5px 3px; } #calInfo .feedt .fe { font-size: 26px; } #calInfo .feedt b { font-size: 13px; } #calInfo .feedt small { flex-basis: 100%; font-size: 11.5px; opacity: 1; }
+  #calInfo .feedrow.many .feedt { flex-direction: column; flex-wrap: nowrap; } #calInfo .feedrow.many .feedt small { flex-basis: auto; font-size: 11.5px; font-weight: 800; white-space: nowrap; } #calInfo .feedrow.lots .feedt :is(b, .fu) { display: none; } #calInfo .feedrow.many:not(.lots) .feedt b { font-size: 12.5px; } #calInfo .feedrow.many:not(.lots) .feedt small { font-weight: 600; } .feedt .fs { display: none; } #calInfo .lots .feedt .fs { display: inline; }
   .dsnext { border-top: 1.5px dashed #d9c49c; margin-top: 10px; padding-top: 8px; }
   .chain { display: flex; align-items: stretch; gap: 4px; margin: 6px 0 8px; }
   .chain .ch { flex: 1; min-width: 0; background: #fff; border: 2px solid #ead9b5; border-radius: 14px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
@@ -890,9 +897,9 @@
   .land #overlay.show ~ #toast { left: 50%; }
   .land #sheet { width: calc(100% - 16px - var(--sl) - var(--sr)); max-width: none; height: calc(100% - 62px - env(safe-area-inset-top)); margin: 0 calc(8px + var(--sr)) 0 calc(8px + var(--sl)); border: 2.5px solid #b8834d; border-bottom: 0; border-radius: 18px 18px 0 0; }
   .land #sheetTitle { display: none; }
-  .land #sheet.railed { display: grid; grid-template-columns: minmax(0, 1fr) var(--rw, 146px); align-items: start; padding: 0; } .land #sheet > .pane { grid-area: 1 / 1; } .land #sheet > .rail { grid-area: 1 / 2; } .land #sheet.thin { --rw: 120px; } .thin .rl-t .rib { font-size: 14px; gap: 4px; }
+  .land #sheet.railed { display: grid; grid-template-columns: minmax(0, 1fr) var(--rw, 146px); grid-template-rows: 100%; align-items: start; padding: 0; overflow: hidden; } .land #sheet > .pscr { grid-area: 1 / 1; position: relative; height: 100%; min-width: 0; overflow: hidden auto; overscroll-behavior: contain; } .land #sheet > .rail { grid-area: 1 / 2; } .land #sheet.thin { --rw: 120px; } .thin .rl-t .rib { font-size: 14px; gap: 4px; }
   .land .sh-grab { display: none; }
-  .rail { position: sticky; top: 0; z-index: 4; height: var(--rh, 320px); box-sizing: border-box; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; overflow: hidden; background: linear-gradient(90deg, #c4925a, #d9a868); box-shadow: inset 2px 0 0 rgba(122,74,42,.35); }
+  .rail { position: relative; touch-action: none; z-index: 4; height: var(--rh, 320px); box-sizing: border-box; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; overflow: hidden; background: linear-gradient(90deg, #c4925a, #d9a868); box-shadow: inset 2px 0 0 rgba(122,74,42,.35); }
   .rail .rl-t { flex: none; margin: 0; padding: 2px 0 7px; border-bottom: 2px solid rgba(90,52,22,.28); box-shadow: 0 1.5px 0 rgba(255,236,196,.35); } .rl-t .rib { display: flex; align-items: center; justify-content: center; gap: 6px; font: 900 17px/1.12 system-ui, sans-serif; color: #43270f; text-align: center; } .rl-t.s .rib { font-size: 14px; } .rl-t .rib img.ic { width: 26px; height: 26px; margin: 0; flex: none; }
   .rail .tabs { position: static; flex: 1 1 auto; min-height: 0; flex-direction: column; gap: 7px; margin: 0 -8px; padding: 7px 8px 4px; background: none; overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
   .rail .tabs::-webkit-scrollbar { display: none; }
@@ -915,7 +922,15 @@
   .pane .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); } .pane .goal { padding: 8px 10px; } .pane .goal .gt { font-size: 14.5px; line-height: 1.2; }
   [data-rl=menu] .pane { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; } .pane .m-tiles { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); margin: 0; } [data-rl=menu] .pane > div:nth-of-type(2) { grid-area: 2 / 1; } [data-rl=menu] .pane > div:nth-of-type(3) { grid-area: 3 / 1; align-self: start; } [data-rl=menu] .pane > div:nth-of-type(4) { grid-area: 2 / 2; } [data-rl=menu] .pane > div:nth-of-type(5) { grid-area: 3 / 2; } [data-rl=menu] .pane > div:nth-of-type(6) { grid-column: 1 / -1; }
   [data-rl=helpers] .pane:has(> .hy-row) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } [data-rl=helpers] .pane > .hy-row { margin: 0; min-width: 0; } [data-rl=helpers] .pane > :not(.hy-row) { grid-column: 1 / -1; }
-  [data-rl=cal] .pane.two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .pane.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; align-items: start; } .lp { position: sticky; top: 10px; min-width: 0; } .rp { min-width: 0; } .lp > :first-child, .rp > :first-child { margin-top: 0; }
+  /* календарь на боку: недели растянуты на всю высоту, справа итоги, под ними кнопки — всегда на виду */
+  .land #sheet[data-rl=cal] > .pscr { overflow: hidden; } .land #sheet[data-rl=cal] .pane { height: 100%; box-sizing: border-box; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; align-content: stretch; }
+  [data-rl=cal] .lp, [data-rl=cal] .rp { display: flex; flex-direction: column; min-height: 0; } [data-rl=cal] .lp { position: static; } [data-rl=cal] .calnav { flex: none; margin: 0 0 4px; font-size: 18px; font-weight: 900; }
+  [data-rl=cal] .cal { flex: 1; min-height: 0; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(3, minmax(0, 1fr)); gap: 5px; } [data-rl=cal] .cal .wd { font-size: 12.5px; } [data-rl=cal] .cal .cd { min-height: 0; border-radius: 12px; padding: 3px 4px 5px; }
+  [data-rl=cal] .cal .n { font-size: 16px; line-height: 1.1; } [data-rl=cal] .cal .cd .wx { position: static; margin: auto 0; font-size: 24px; } [data-rl=cal] .cal .ev { font-size: 24px; margin: auto 0; } [data-rl=cal] .cal .cd :is(.wx:has(+ .ev), .wx + .ev, .ev.m2) { font-size: 18px; margin: auto 0; } [data-rl=cal] .cal .ev.m2 { display: flex; flex-wrap: wrap; justify-content: center; margin: auto -4px; } [data-rl=cal] .cal .cd .ev img.ic { margin: 0; } [data-rl=cal] .cal .m { font-size: 12.5px; }
+  [data-rl=cal] .dsnext { margin-top: 6px; padding-top: 5px; } [data-rl=cal] .dsh { margin-bottom: 5px; } [data-rl=cal] .dsev { margin-top: 3px; } .land #calInfo .feedrow { margin: 7px 0 3px; } [data-rl=cal] .dsum { flex: 1 1 auto; min-height: 0; margin: 0; padding: 7px 10px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; } [data-rl=cal] .dsum::-webkit-scrollbar { display: none; }
+  [data-rl=cal] .dsc b { font-size: 15px; } [data-rl=cal] .dsc.big b { font-size: 18px; } [data-rl=cal] .dstop { max-height: 25px; overflow: hidden; } .slim[data-rl=cal] .dsc b { font-size: 13.5px; gap: 0; } .slim[data-rl=cal] .dsc.big b { font-size: 16.5px; } .slim[data-rl=cal] .dsc small { font-size: 11px; } .slim[data-rl=cal] .cal { gap: 3px; } .slim[data-rl=cal] .cal .cd { padding: 2px 1px 4px; } .slim[data-rl=cal] .cal .n { padding-left: 3px; } .slim[data-rl=cal] .cal .m { font-size: 11.5px; } .slim[data-rl=cal] .calgo { gap: 6px; } .slim[data-rl=cal] .calgo .wide { font-size: 14px; padding: 0 3px; white-space: nowrap; } .slim[data-rl=cal] .calgo .wide:last-child { flex-grow: 1.2; } .slim[data-rl=cal] .calgo img.ic { margin: 0; }
+  [data-rl=cal] .calgo { position: static; flex: none; margin: 0; padding: 8px 0 3px; }
+  .pane.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; align-items: start; } .lp { position: sticky; top: 10px; min-width: 0; } .rp { min-width: 0; } .lp > :first-child, .rp > :first-child { margin-top: 0; }
   .lp :is(.ov-row, .bq, .pr-row, .cgrid) > *, .lp .dh-plan > * { min-width: 0; } .lp .crate { aspect-ratio: 1.05; width: 100%; box-sizing: border-box; } .lp .ov-cell { box-sizing: border-box; } .lp .bq > * { flex: 1 1 0; } .rp .rc-ing { flex-wrap: wrap; row-gap: 0; }
   .lp .bsh-items { min-width: 90px; } .lp .bsh-items:has(> :nth-child(3)) { flex: 1 0 100%; order: 2; }
   .lp .pr-q { overflow: hidden; } .lp .pr-q > * { flex: 1 1 0; min-width: 0; }
@@ -2117,7 +2132,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-30.349';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-30.350';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -15725,21 +15740,21 @@ function feedTiles(only) {
   const T = [];
   const tile = (ico, name, fed, all, can, fn, auto) => {
     const done = fed >= all, cls = done ? 'ok' : can ? 'go' : 'no';
-    T.push(`<button class="feedt ${cls}" onclick="${fn}; refreshSheet()"><span class="fe">${ico}</span><b>${done ? 'Накормлены' : can ? 'Покормить' : 'Мало корма'}</b><small>${done ? '✔ ' : ''}${fed}/${all} ${name}</small>${auto ? `<i class="fa">${auto}</i>` : ''}</button>`);
+    T.push(`<button class="feedt ${cls}" onclick="${fn}; refreshSheet()"><span class="fe">${ico}</span><b>${done ? 'Накормлены' : can ? 'Покормить' : 'Мало корма'}</b><small>${done ? '✔ ' : ''}${fed}/${all}<span class="fu"> ${name}</span></small>${auto ? `<i class="fa">${auto}</i>` : ''}</button>`);
   };
   const helperFeeds = st => S.helpers.some(c => c.feed && c.stations.includes(st));
   if (hens() && only !== 'cow') tile('🐔', 'кур', fedTomorrow(), hens(), henFoodOk(), 'feedHens()', helperFeeds('coop') ? '👷' : '');
   if (cows() && only !== 'hen') tile('🐄', 'коров', cowsFedTomorrow(), cows(), cowFoodOk(), 'feedCows()', helperFeeds('barn') ? '👷' : '');
   if (pigN() && !only) tile('🐖', 'свиней', pigsFedTomorrow(), pigN(), pigFoodOk(), 'feedPigs()', helperFeeds('pigs') ? '👷' : '');
   if (!only && S.up.feedmill && (hens() || cows() || pigN())) { const q = S.fm.hen.q + S.fm.cow.q + S.fm.pig.q, can = (hens() && S.fm.hen.q < FM_CAP && fmHave('hen')) || (cows() && S.fm.cow.q < FM_CAP && fmHave('cow')) || (pigN() && S.fm.pig.q < FM_CAP && fmHave('pig'));
-    T.push(`<button class="feedt ${q && !can ? 'ok' : can ? 'go' : 'no'}" onclick="fmLoadAll() ? toast('🏭 Кормоцех засыпан — днём будут мешки корма') : toast('🏭 Не хватает 🌾/🌻 или очередь полная'); refreshSheet()"><span class="fe">🏭</span><b>${can ? 'Засыпать' : q ? 'Засыпано' : 'Нет 🌾/🌻'}</b><small>мешков ${hens() ? '🐔' + S.fm.hen.out : ''} ${cows() ? '🐄' + S.fm.cow.out : ''}</small></button>`); }
+    T.push(`<button class="feedt ${q && !can ? 'ok' : can ? 'go' : 'no'}" onclick="fmLoadAll() ? toast('🏭 Кормоцех засыпан — днём будут мешки корма') : toast('🏭 Не хватает 🌾/🌻 или очередь полная'); refreshSheet()"><span class="fe">🏭</span><b>${can ? 'Засыпать' : q ? 'Засыпано' : 'Нет 🌾/🌻'}</b><small><span class="fu">мешков ${hens() ? '🐔' + S.fm.hen.out : ''} ${cows() ? '🐄' + S.fm.cow.out : ''}</span><span class="fs">${(hens() ? S.fm.hen.out : 0) + (cows() ? S.fm.cow.out : 0)}</span></small></button>`); }
   if (!only) for (const k in PROD) if (S.up[k] && !PROD[k].multi) {   // цеха: засыпать на завтра (котлы Молочного дома ночью не заряжают)
     const P = PROD[k], st = S.prod[k], full = !P.multi && prodFull(k), can = P.multi || (!full && !st.off && prodHave(k) >= prodNeed(k)) || (k === 'mill' && millSideLoadable()), helped = S.helpers.some(c => c.stations.includes(k));
-    T.push(`<button class="feedt ${full ? 'ok' : can ? 'go' : 'no'}" onclick="${P.multi ? 'openDairy()' : `prodAct('${k}'); refreshSheet()`}"><span class="fe">${P.ico}</span><b>${P.multi ? 'Котлы' : full ? 'Засыпано' : can ? 'Засыпать' : `Нет ${GOODS[P.in].e}`}</b><small>${full ? '✔ ' : ''}${P.multi ? `в очереди ${prodQ(k)}` : `${prodQ(k)}/${prodCap(k)} ${GOODS[P.out].e}`}</small>${helped ? '<i class="fa">👷</i>' : ''}</button>`);
+    T.push(`<button class="feedt ${full ? 'ok' : can ? 'go' : 'no'}" onclick="${P.multi ? 'openDairy()' : `prodAct('${k}'); refreshSheet()`}"><span class="fe">${P.ico}</span><b>${P.multi ? 'Котлы' : full ? 'Засыпано' : can ? 'Засыпать' : `Нет ${GOODS[P.in].e}`}</b><small>${full ? '✔ ' : ''}${P.multi ? `в очереди ${prodQ(k)}` : `${prodQ(k)}/${prodCap(k)}<span class="fu"> ${GOODS[P.out].e}</span>`}</small>${helped ? '<i class="fa">👷</i>' : ''}</button>`);
   }
   if (!T.length) return '';
   const legend = [helperFeeds('coop') || (cows() && helperFeeds('barn')) ? '👷 кормит помощник' : '', only && S.up.feedmill ? `${FM[only].bag} в кормоцехе ${fmBags(only)} мешков` : ''].filter(Boolean).join(' · ');
-  return `<div class="feedrow${T.length > 2 ? ' many' : ''}"><div class="feedlbl">${only ? 'Корм на завтра' : 'Подготовить'}${legend ? `<small>${legend}</small>` : ''}</div>${T.join('')}</div>`;
+  return `<div class="feedrow${T.length > 2 ? ' many' : ''}${T.length > 3 ? ' lots' : ''}"><div class="feedlbl">${only ? 'Корм на завтра' : 'Подготовить'}${legend ? `<small>${legend}</small>` : ''}</div>${T.join('')}</div>`;
 }
 function openNight() {   // ⬆️ Улучшения: только покупки (итоги дня — в календаре, корм — в курятнике и коровнике)
   let h = `<h2>⬆️ Улучшения</h2><div class="sh-coins">💰 ${fmtN(S.coins)}</div>`;
@@ -16326,37 +16341,38 @@ function openCalendar(si, sel) {
   for (let d = first; d < first + SEASON_LEN; d++) {
     const past = d < S.day, today = d === S.day, ev = dayEvents(d), x = hist[d];
     const earned = today ? S.stats.earned || 0 : x ? x.e : null;
-    h += `<div class="cd ${past ? 'past' : ''} ${today ? 'today' : ''} ${cal(d).dow >= 5 ? 'we' : ''}${d === calSel ? ' sel' : ''}" data-d="${d}" onclick="calDay(${d})"><span class="n">${cal(d).sday}</span>${d >= S.day && d < S.day + 8 && weather(d) !== 'sun' ? `<span class="wx">${wxOf(d).e}</span>` : ''}${ev.length ? `<span class="ev">${ev.map(e => e[0]).join('')}</span>` : ''}${earned != null && (past || today) ? `<span class="m">${earned ? '+' + (earned >= 10000 ? Math.round(earned / 1000) + 'k' : earned) : '—'}</span>` : ''}</div>`;
+    h += `<div class="cd ${past ? 'past' : ''} ${today ? 'today' : ''} ${cal(d).dow >= 5 ? 'we' : ''}${d === calSel ? ' sel' : ''}" data-d="${d}" onclick="calDay(${d})"><span class="n">${cal(d).sday}</span>${d >= S.day && d < S.day + 8 && weather(d) !== 'sun' ? `<span class="wx">${wxOf(d).e}</span>` : ''}${ev.length ? `<span class="ev${ev.length > 1 ? ' m2' : ''}">${ev.map(e => e[0]).join('')}</span>` : ''}${earned != null && (past || today) ? `<span class="m">${earned ? '+' + (earned >= 10000 ? Math.round(earned / 1000) + 'k' : earned) : '—'}</span>` : ''}</div>`;
   }
-  h += `</div><div id="calInfo" class="dsum">${calInfo()}</div>`;
+  h += `</div><div id="calInfo" class="dsum" data-d="${calSel}">${calInfo()}</div>`;
   if (S.night) {
-    const n = upCount(), nx = cal(S.day + 1).sday === 1;
-    h += `<div class="row" style="margin-top:10px"><button class="wide alt" onclick="openNight()">⬆️ Улучшения${n ? ` <span class="cntb">${n}</span>` : ''}</button>
-      <button class="wide season-${season(S.day + 1).id}" onclick="morning()">${nx ? `${season(S.day + 1).e} Встретить ${SEASON_ACC[season(S.day + 1).id]}` : `${season(S.day + 1).e} Начать день ${cal(S.day + 1).sday}`}</button></div>`;
+    const n = upCount(), nx = cal(S.day + 1).sday === 1, ns = season(S.day + 1);
+    h += `<div class="calgo"><button class="wide alt" onclick="openNight()">⬆️ Улучшения${n ? ` <span class="cntb">${n}</span>` : ''}</button>
+      <button class="wide season-${ns.id}" onclick="morning()">${ns.e} ${nx ? `Встретить ${SEASON_ACC[ns.id]}` : `Начать день ${cal(S.day + 1).sday}`}</button></div>`;
   } else h += `<button class="wide" style="width:100%;margin-top:8px" onclick="closeNight()">Закрыть</button>`;
-  $('sheet').dataset.view = 'cal'; $('sheet').innerHTML = h; $('overlay').classList.add('show');
+  const old = $('calInfo'), top = !fresh && old && +old.dataset.d === calSel ? old.scrollTop : 0;
+  $('sheet').dataset.view = 'cal'; $('sheet').innerHTML = h; $('overlay').classList.add('show'); if (top) { decorateSheet(); $('calInfo').scrollTop = top; }
 }
 function calDay(d) {
-  calSel = d; $('calInfo').innerHTML = calInfo();
+  calSel = d; $('calInfo').innerHTML = calInfo(); $('calInfo').dataset.d = d; $('calInfo').scrollTop = 0;
   document.querySelectorAll('#sheet .cd').forEach(e => e.classList.toggle('sel', +e.dataset.d === d));
 }
 // итоги выбранного дня; у сегодняшнего ночью — ещё и «завтра»: прогноз, ящики к ярмарке, корм
 function calInfo() {
   const d = calSel, today = d === S.day, x = today ? null : (S.hist || []).find(h => h.d === d), c = cal(d), ev = dayEvents(d);
-  let h = `<div class="dsh">${today ? (S.night ? '🌙 Итоги дня' : '☀️ Сегодня') : '📅'} · ${WEEKDAYS[c.dow]}, день ${c.sday}</div>`;
+  let h = `<div class="dsh">${today ? (S.night ? '🌙 Итоги дня' : '☀️ Сегодня') : `📅 День ${c.sday}`}<small>${WEEKDAYS[c.dow]}${today ? `, ${c.sday}` : ''}</small></div>`;
   const evs = ev.length ? `<div class="dsev">${ev.map(e => e.join(' ')).join(' · ')}</div>` : '';
   const wxl = d >= S.day && d < S.day + 8 ? `<div class="dsev">${wxOf(d).e} <b>${wxOf(d).name}</b> — ${wxOf(d).text}</div>` : '';   // прогноз — на неделю вперёд
   if (!today && !x) return h + `<div class="dsev">${d < S.day ? 'Нет записей' : d === S.day + 1 ? 'Завтра' : `Через ${d - S.day} дн.`}</div>` + wxl + evs;
   const st = today ? { e: S.stats.earned || 0, s: spentSum(S.stats), sv: S.stats.served || 0, m: S.stats.missed || 0, so: S.stats.sold || {}, xp: S.stats.xp || 0 } : x;
-  const cell = (ico, v, l) => `<div class="dsc"><span>${ico}</span><b>${v}</b><small>${l}</small></div>`;
-  h += `<div class="dsgrid">${cell('💰', '+' + st.e, 'заработано')}${cell('🙂', st.sv ?? '?', 'покупателей')}${cell('😠', st.m ?? '?', 'ушли')}${cell('⭐', st.xp != null ? '+' + st.xp : '?', 'опыт')}</div>`;
+  const kn = n => n >= 10000 ? String(Math.round(n / 100) / 10).replace('.', ',') + 'k' : fmtN(n);   // 21,3k — чтобы влезло
+  const cell = (ico, v, l) => `<div class="dsc"><b>${ico}${v}</b><small>${l}</small></div>`;
+  h += `<div class="dsgrid"><div class="dsc big"><b>💰+${kn(st.e)}</b><small>${st.s ? `потрачено ${kn(st.s)}` : 'заработано'}</small></div>${cell('🙂', st.sv ?? '?', 'купили')}${cell('😠', st.m ?? '?', 'ушли')}${cell('⭐', st.xp != null ? '+' + kn(st.xp) : '?', 'опыт')}</div>`;
   const top = Object.entries(st.so || {}).filter(([g, m]) => m > 0 && (GOODS[g] || g === 'order' || g === 'resto')).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  if (top.length) h += `<div class="dstop">${top.map(([g, m]) => `<span>${g === 'order' ? '📬' : g === 'resto' ? '🍽️' : GOODS[g].e} ${m}💰</span>`).join('')}</div>`;
-  if (st.s) h += `<div class="dsev">Потрачено ${st.s}💰</div>`;
+  if (top.length) h += `<div class="dstop">${top.map(([g, m]) => `<span>${g === 'order' ? '📬' : g === 'resto' ? '🍽️' : GOODS[g].e} ${kn(m)}</span>`).join('')}</div>`;
   h += (today && !S.night ? wxl : '') + evs;
   if (today && S.night) {   // завтра
     const n = S.day + 1;
-    h += `<div class="dsnext"><div class="dsh">Завтра</div><div class="dsev" style="margin-top:0">${wxOf(n).e} <b>${wxOf(n).name}</b> — ${wxOf(n).text}</div><div class="dsev">${isRest(n) ? '💤 Воскресенье — лавка закрыта' : `🙂 ~${visitorsPerDay(n)} покупателей`}${isFair(n) ? ` · 🎪 ярмарка · 📦 ${cratesUsed()}/${allCrates()} — <a href="#" onclick="event.preventDefault();openFairPack()">собрать</a>` : ''}</div>${isFair(n) ? `<div class="dsev">${contestReminder()}</div>` : ''}${feedTiles()}</div>`;
+    h += `<div class="dsnext"><div class="dsh">Завтра<span class="dsch">${wxOf(n).e} ${wxOf(n).name}</span><span class="dsch">${isRest(n) ? '💤 Выходной' : `🙂 ~${visitorsPerDay(n)}`}</span></div>${weather(n) !== 'sun' ? `<div class="dsev">${wxOf(n).e} ${wxOf(n).text[0].toUpperCase() + wxOf(n).text.slice(1)}</div>` : ''}${isFair(n) ? `<div class="dsev">🎪 Ярмарка · 📦 ${cratesUsed()}/${allCrates()} — <a href="#" onclick="event.preventDefault();openFairPack()">собрать</a></div><div class="dsev">${contestReminder().replace(' Завтра к', ' К')}</div>` : ''}${feedTiles()}</div>`;
     if (EMBED && CLOUD.state !== 'ok' && CLOUD.state !== 'wait' && S.day >= 2 && (S.codeDay || 0) < S.day)   // облака нет — Safari может стереть ферму
       h += `<div class="summary" style="background:#fff1d6;border:1.5px solid #f0c24a;margin-top:8px">⚠️ Ферма хранится только в этом браузере — Safari может её стереть. <a href="#" onclick="event.preventDefault();exportCode()" style="color:#b0503a;font-weight:800">Сохрани код фермы</a> или играй в <a href="${APP_URL}" target="_blank" rel="noopener" style="color:#2f6b2a;font-weight:800">приложении</a>, где ферма сохраняется сама.</div>`;
   }
@@ -16633,10 +16649,15 @@ for (const id of ['seedTray', 'prodPop']) new MutationObserver(() => { if ($('to
 let sheetTouch = false, sheetScrollT = 0;   // палец на окне или окно ещё едет по инерции — само не перерисовываем (иначе прокрутка обрывается и «дёргается»)
 $('sheet').addEventListener('touchstart', () => { sheetTouch = true; }, { passive: true });
 for (const ev of ['touchend', 'touchcancel']) $('sheet').addEventListener(ev, () => { sheetTouch = false; sheetScrollT = performance.now(); }, { passive: true });
-$('sheet').addEventListener('scroll', () => { sheetScrollT = performance.now(); }, { passive: true });
+$('sheet').addEventListener('scroll', () => { sheetScrollT = performance.now(); }, { passive: true, capture: true });
+// на боку листается только содержимое (.pscr), рейка стоит: sheet.scrollTop везде в коде — это прокрутка содержимого
+{ const sh = $('sheet'), d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'), pane = () => sh.querySelector(':scope > .pscr');
+  Object.defineProperty(sh, 'scrollTop', {
+    get() { const p = pane(); return p ? p.scrollTop : sh.classList.contains('railed') ? sheetPos.top : d.get.call(this); },
+    set(v) { const p = pane(); if (p) p.scrollTop = v; else if (sh.classList.contains('railed')) sheetPos.top = v; else d.set.call(this, v); } }); }   // содержимое ещё не разложено — место запомним, вернёт наблюдатель ниже
 const sheetBusy = () => sheetTouch || performance.now() - sheetScrollT < 900;
 let sheetPos = { v: '', top: 0 };   // окно перерисовалось (цифры, таймеры, покупка) — остаёмся на том же месте; новое окно — сверху
-$('sheet').addEventListener('scroll', () => { sheetPos = { v: $('sheet').dataset.view || '', top: $('sheet').scrollTop }; }, { passive: true });
+$('sheet').addEventListener('scroll', () => { sheetPos = { v: $('sheet').dataset.view || '', top: $('sheet').scrollTop }; }, { passive: true, capture: true });
 new MutationObserver(() => { if (!$('overlay').classList.contains('show')) sheetPos = { v: '', top: 0 }; }).observe($('overlay'), { attributes: true, attributeFilter: ['class'] });
 // якорь: при перерисовке того же окна то, на что смотришь (или кнопка, которую нажал), остаётся на том же месте экрана,
 // даже если выше что-то выросло или исчезло (появилось «Готово», удлинилась очередь)
@@ -16710,7 +16731,7 @@ function railSheet() {
   const kids = [...sh.children], view = sh.dataset.view || (sh.querySelector('.m-tiles') ? 'menu' : ''), keep = RAIL_KEEP[view], tabs = kids.find(e => e.classList.contains('tabs')), nav = railNav(name); sh.dataset.rl = view.replace(/:.*/, '') || (/^Экономика/.test(name) ? 'econ' : '');
   sh.classList.toggle('thin', !tabs && !nav && !(keep && kids.some(e => e.matches(keep))));
   take(tabs); if (keep) take(kids.find(e => e.matches(keep))); if (nav) rail.insertAdjacentHTML('beforeend', nav);
-  rail.appendChild(head); sh.append(rail, pane); pane.append(...rest.filter(n => n.parentNode === sh));
+  const scr = document.createElement('div'); scr.className = 'pscr'; scr.appendChild(pane); rail.appendChild(head); sh.append(rail, scr); pane.append(...rest.filter(n => n.parentNode === sh));
   for (const e of pane.querySelectorAll('button')) if (e.textContent.trim() === 'Закрыть') e.classList.add('rl-close');   // есть ✕
   const left = tabs?.classList.contains('ptabs') ? RAIL_WORKS : RAIL_LEFT[view];
   if (left) { let L = [...pane.children].filter(e => e.matches(left)); if (view === 'fairpack') L = L.slice(0, 1);
@@ -16726,17 +16747,18 @@ function sheetTurn() {   // повернули телефон с открыты�
   const sh = $('sheet'), rail = sh.querySelector(':scope > .rail'), head = sh.querySelector('.sh-head'); if (!head) return;
   if (LAND) { if (!rail) railSheet(); else railFit(); return; }
   sh.classList.remove('railed', 'plain', 'thin'); delete sh.dataset.rl; head.querySelector('.sh-x')?.remove();
-  if (rail) { const pane = sh.querySelector(':scope > .pane'); pane.querySelectorAll('.rl-close').forEach(e => e.classList.remove('rl-close')); sh.append(head, ...railOrder); railOrder = []; rail.remove(); pane.remove(); }
+  if (rail) { const pane = sh.querySelector('.pane'); pane.querySelectorAll('.rl-close').forEach(e => e.classList.remove('rl-close')); sh.append(head, ...railOrder); railOrder = []; rail.remove(); pane.parentNode.remove(); }
   sh.style.setProperty('--shh', head.offsetHeight + 'px');
 }
 addEventListener('resize', () => requestAnimationFrame(sheetTurn));
 // закрыть окно свайпом вниз: за шапку — всегда, за любое место — если окно прокручено к самому верху
 // Правило для всех окон и полосок: смахивание вниз включается, только если палец явно пошёл вниз (а не вбок),
 // и не по лентам, которые листаются вбок (портреты помощников, семена) — их можно листать, не боясь закрыть окно
+const vScrolled = t => { for (let e = t; e && e.id !== 'sheet'; e = e.parentElement) if (e.scrollTop > 0) return true; return false; };   // внутренний список прокручен — тянут его, а не окно
 const hScroller = t => { for (let e = t; e && e !== document.body; e = e.parentElement) { if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; } return false; };
 { const sh = $('sheet'); let y0 = null, x0 = 0, dy = 0, fromHead = false, dir = null;
   const shift = d => { sh.style.transform = `translateY(${d}px)`; $('sheetTitle').style.transform = `translate(-50%, ${d}px)`; };
-  const start = (y, t, x = 0) => { fromHead = !!t.closest?.('.sh-head, .rl-t'); if (!fromHead && (sh.scrollTop > 0 || t.closest?.('.rail .tabs') || hScroller(t))) { y0 = null; return; } y0 = y; x0 = x; dy = 0; dir = null; };
+  const start = (y, t, x = 0) => { fromHead = !!t.closest?.('.sh-head, .rl-t'); if (!fromHead && (sh.scrollTop > 0 || t.closest?.('.rail') || vScrolled(t) || hScroller(t))) { y0 = null; return; } y0 = y; x0 = x; dy = 0; dir = null; };
   const move = (y, e, x = x0) => { if (y0 == null) return; dy = y - y0; const k = x - x0;
     if (!dir && Math.hypot(k, dy) > 10) dir = dy > Math.abs(k) * 1.5 ? 'v' : 'h';   // направление решается один раз
     if (dir === 'h') { y0 = null; sh.style.transform = ''; return; }
@@ -16964,6 +16986,12 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-30.350', t: 'Новый календарь', items: [
+    ['📅', 'Календарь крупнее', 'На телефоне боком недели занимают всё окно: погода, праздники и заработок видны сразу.'],
+    ['🌙', 'Понятные итоги дня', 'Главное — крупно: сколько заработано, сколько гостей купили и ушли. Ниже — самые доходные товары и что ждёт завтра.'],
+    ['🐔', 'Всё под рукой', 'Корм и цеха стоят ровным рядом, а «Улучшения» и «Начать день» всегда на виду.'],
+    ['📱', 'Меню справа стоит на месте', 'Во всех окнах листается только содержимое, а кнопки справа не уезжают.'],
+  ] },
   { v: '2026-12-30.349', t: 'Новые куры и гнёзда', items: [
     ['🐔', 'Куры как живые', 'Ходят по дворику, клюют зёрнышки и оглядываются. А у дальнего забора теперь три гнезда — куры садятся в них отдохнуть.'],
     ['🐓', 'Петух', 'Рыжий, с пышным зелёным хвостом. Вытягивается, хлопает крыльями и кукарекает!'],
