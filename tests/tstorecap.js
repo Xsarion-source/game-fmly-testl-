@@ -1,44 +1,48 @@
-// 📦 склад с пределом: старая ферма при загрузке — уровень склада по ⭐ и срезка лишнего; полоска на 🏬; окно: расширение и скупщик настоящими нажатиями
+// 📦 предел с первого дня: новая ферма — кладовая на 200, расширения, амбар; старые сохранения — мест не меньше прежнего и ничего не пропадает; окно одно, с ценами и скупщиком
 const GAME = 'file://' + require('path').resolve(__dirname, '../src/index.html') + '#play', OUT = require('path').resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  const save = JSON.parse(fs.readFileSync(__dirname + '/fixtures/stages/lv12.json', 'utf8')); save.tut = { done: 1 }; save.started = true;
-  await p.goto(GAME); await p.evaluate(s => { noSave = true; localStorage.setItem('farm-save-v1', s); }, JSON.stringify(save)); await p.reload(); await p.waitForTimeout(1500);
-  const r = await p.evaluate(() => ({ L: farmLevel(), lvl: S.store.lvl, cap: storeCap(), used: storeUsed(), cut: S.store.cut, sun: S.inv.sunflower, egg: S.inv.egg, open: S.store.open, feedDays: Math.floor(feedStock() / feedNeedDay()) }));
-  console.log('загрузка', JSON.stringify(r));
-  if (!r.open || r.used > r.cap || !r.cut) errs.push('trim');
-  if (r.lvl !== 3) errs.push('lvl ' + r.lvl);   // ⭐12: уровни 1–3 (нужны ⭐6, 8, 10) — бесплатно, 4-й — с ⭐13
-  // перезагрузка не режет второй раз
-  await p.reload(); await p.waitForTimeout(1200);
-  const r2 = await p.evaluate(() => ({ used: storeUsed(), cut: S.store.cut }));
-  if (r2.used !== r.used) errs.push('second trim'); 
-  // полоска на кнопке склада
-  const sf = await p.evaluate(() => !!document.querySelector('#shelf .more .sf i'));
-  if (!sf) errs.push('badge');
-  await p.evaluate(() => { closeNight?.(); });
-  await p.waitForTimeout(300);
+  const is = (n, a, w) => { const ok = JSON.stringify(a) === JSON.stringify(w); console.log(ok ? '✓' : '✗', n, JSON.stringify(a)); if (!ok) errs.push(n); };
+  await p.goto(GAME); await p.waitForTimeout(1200);
+  is('новая ферма', await p.evaluate(() => [S.store.lvl, storeCap(), S.store.v]), [0, 200, 2]);
+  const base = JSON.parse(fs.readFileSync(__dirname + '/fixtures/stages/lv12.json', 'utf8')); base.tut = { done: 1 }; base.started = true;
+  const load = async f => { const o = JSON.parse(JSON.stringify(base)); f(o); await p.evaluate(s => { noSave = true; localStorage.setItem('farm-save-v1', s); }, JSON.stringify(o)); await p.reload(); await p.waitForTimeout(1500); return p.evaluate(() => [S.store.lvl, storeCap(), S.inv.wheat]); };
+  const LX = L => Math.round(120 * Math.pow(L - 1, 2.4)) + 5;
+  // старые сохранения (без v): прежний предел тот же, лишнее цело
+  is('старая, было 400', await load(o => { o.xp = LX(6); o.store = { lvl: 0, open: true }; o.up.store = 0; o.inv = { wheat: 1500 }; }), [1, 400, 1500]);
+  is('старая, было 1100 без амбара', await load(o => { o.store = { lvl: 3, open: true }; o.up.store = 0; o.inv = { wheat: 10 }; }), [4, 1100, 10]);
+  is('старая с амбаром, было 400', await load(o => { o.store = { lvl: 0, open: true }; o.up.store = 1; o.inv = { wheat: 10 }; }), [3, 800, 10]);
+  is('⭐4, предела не было, накоплено 550', await load(o => { o.xp = LX(4); o.store = { lvl: 0, open: false }; o.up.store = 0; o.inv = { wheat: 550 }; }), [2, 600, 550]);
+  is('⭐5, предела не было, накоплено 3000', await load(o => { o.xp = LX(5); o.store = { lvl: 0, open: false }; o.up.store = 0; o.inv = { wheat: 3000 }; }), [2, 600, 3000]);
+  is('утро ничего не отнимает', await p.evaluate(() => { truckMorning(); return S.inv.wheat; }), 3000);
+  // кладовая → амбар настоящими нажатиями
+  await load(o => { o.store = { lvl: 1, v: 2 }; o.up.store = 0; o.coins = 1e5; });
+  await p.evaluate(() => closeNight?.()); await p.waitForTimeout(300);
+  is('полоска на кнопке', await p.evaluate(() => !!document.querySelector('#shelf .more .sf i')), true);
   await p.locator('#shelf .more').click(); await p.waitForTimeout(400);
+  const title = () => p.evaluate(() => ([...document.querySelectorAll('h2, .sh-t, #overlay *')].map(e => e.textContent.trim()).find(t => /^\P{L}*(Кладовая|Склад)$/u.test(t)) || '').replace(/[^А-Яа-я]/g, ''));
+  is('окно', await title(), 'Кладовая');
+  const paid = () => p.evaluate(() => [S.coins, S.stats.spent?.up || 0]), c0 = await paid();
+  await p.locator('.sk-top .sk-up').click(); await p.waitForTimeout(300); const c1 = await paid(); console.log('монеты', c0, c1);
+  is('расширили', [await p.evaluate(() => S.store.lvl), c1[1] - c0[1]], [2, 600]);
+  is('без амбара дальше нельзя', await p.evaluate(() => buyStore()), false);
+  await p.locator('.sk-top .sk-up').click(); await p.waitForTimeout(300);
+  is('амбар', await p.evaluate(() => [S.store.lvl, S.up.store, storeCap()]), [3, 1, 800]);
+  await p.evaluate(() => openStore()); is('окно', await title(), 'Склад');
   await p.screenshot({ path: OUT + 'storecap_fav.png' });
+  is('старая большая кладовая: амбар прибавляет', await p.evaluate(() => { S.up.store = 0; S.store.lvl = 4; S.coins = 1e5; buyUpgrade('store'); return S.store.lvl; }), 5);
   // скупщик
-  await p.locator('.stc-tabs button', { hasText: 'Скупщик' }).click(); await p.waitForTimeout(300);
-  const t = p.locator('.stw-t[onclick*="\'sunflower\'"]'); await t.scrollIntoViewIfNeeded(); await t.click(); await p.waitForTimeout(300);
-  await p.evaluate(() => $('sheet').scrollTop = 0); await p.waitForTimeout(200);
-  await p.screenshot({ path: OUT + 'storecap_buy.png' });
-  const before = await p.evaluate(() => ({ c: S.coins, n: S.inv.sunflower, u: storeUsed() }));
-  await p.locator('.byp-b button').first().click(); await p.waitForTimeout(300);
-  const after = await p.evaluate(() => ({ c: S.coins, n: S.inv.sunflower, u: storeUsed() }));
-  console.log('скупщик', JSON.stringify(before), '→', JSON.stringify(after));
-  if (after.n !== before.n - 10 || after.u !== before.u - 10) errs.push('sell');
-  // расширение
-  await p.evaluate(() => { S.coins = 1e5; S.store.lvl = 2; stwSetMode('fav'); });
-  const up = p.locator('.stc-up'); await up.click(); await p.waitForTimeout(300);
-  const lv = await p.evaluate(() => S.store.lvl); if (lv !== 3) errs.push('buy ' + lv);
-  // полный склад: урожай остаётся на грядке
-  const full = await p.evaluate(() => { S.inv.sunflower = (S.inv.sunflower || 0) + storeFree(); const i = S.plots.findIndex(x => x.crop); if (i < 0) return 'no plot'; S.plots[i].prog = 1; const c = S.plots[i].crop; plotAct(i, 'harvest'); return { left: S.plots[i].crop === c, used: storeUsed(), cap: storeCap() }; });
-  console.log('полный', JSON.stringify(full)); if (!full.left) errs.push('full harvest');
-  await p.evaluate(() => renderUI()); await p.waitForTimeout(200);
-  await p.evaluate(() => $('overlay').classList.remove('show')); await p.waitForTimeout(300);
-  await p.screenshot({ path: OUT + 'storecap_full.png', clip: { x: 0, y: 0, width: 390, height: 200 } });
+  await p.evaluate(() => openStore());
+  const t = p.locator('.sk-t', { hasText: 'Подсолнух' }); await t.scrollIntoViewIfNeeded(); await t.click(); await p.waitForTimeout(300);
+  is('плитка видна над карточкой', await p.evaluate(() => document.querySelector('.sk-t.pick').getBoundingClientRect().bottom <= document.querySelector('.sk-d').getBoundingClientRect().top), true);
+  await p.locator('.sk-d .sk-fav').click(); await p.waitForTimeout(200); is('на полке', await p.evaluate(() => S.shelfFav.includes('sunflower')), true);
+  const st = () => p.evaluate(() => [S.inv.sunflower, storeUsed()]); const b0 = await st();
+  await p.locator('.sk-b button').first().click(); await p.waitForTimeout(300);
+  is('скупщик', await st(), [b0[0] - 10, b0[1] - 10]);
+  // предупреждение один раз и полный склад: урожай остаётся на грядке
+  is('подсказка', await p.evaluate(() => { const L = []; const t0 = toast; toast = m => L.push(m); S.store.warned = 0; const k = Math.floor(storeCap() * .9) - storeUsed(); gain('sunflower', k); gain('sunflower', 1); toast = t0; return L.filter(m => /почти/.test(m)).length; }), 1);
+  is('полный: остался на грядке', await p.evaluate(() => { S.inv.sunflower += storeFree(); const x = S.plots[0]; x.crop = 'wheat'; x.prog = 1; const w = S.inv.wheat; plotAct(0, 'harvest'); return [x.crop, S.inv.wheat === w]; }), ['wheat', true]);
+  is('в экономике склада нет', await p.evaluate(() => { openEconomy(); return document.querySelectorAll('.ectabs button').length; }), 3);
   await b.close(); console.log(errs);
 })();

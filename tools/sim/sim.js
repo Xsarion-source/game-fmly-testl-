@@ -27,14 +27,14 @@ const file = process.argv[2] || require('path').resolve(__dirname, '../../src/in
         // новые культуры
         for (const c of CROPS) if (!S.unlocked.includes(c.id) && S.coins >= (c.unlockCost || 0) * 1.5) unlockCrop(c.id);
         if (typeof restoOn === 'function' && restoOn() && S.resto.off && S.coins > RESTO.wage[S.up.resto] * 4) S.resto.off = 0;   // ресторан закрылся без денег — открываем снова
+        // 📦 склад: сначала он, когда заполнен больше чем на 60 %
+        if (typeof storeOn === 'function') { for (let k = 0; k < 3 && storeOn() && !storeMaxed() && farmLevel() >= storeNextLvl() && storeFill() > .6 && S.coins - STORE.cost(S.store.lvl + 1) >= 50; k++) { buyStore(); bot.storeLvl = S.store.lvl; } }
         // улучшения: самые дешёвые из доступных, пока хватает (оставляем запас на семена)
         for (let k = 0; k < 40; k++) {
           const c = Object.keys(UPGRADES).filter(key => !upLocked(key) && S.up[key] < UPGRADES[key].max).map(key => [key, UPGRADES[key].cost(S.up[key])]).filter(([, c]) => S.coins - c >= 50 + (typeof restoOn === 'function' && restoOn() ? RESTO.wage[S.up.resto] * RESTO.starW[S.resto.st || 0] * 2 : 0)).sort((a, b) => a[1] - b[1])[0];
           if (!c) break;
           buyUpgrade(c[0]); const key = c[0] + ':' + S.up[c[0]]; bot.firstUp[key] ??= S.day;
         }
-        // 📦 склад: расширяем, когда заполнен больше чем на 60 %
-        if (typeof storeOn === 'function') { storeOpen(); for (let k = 0; k < 3 && storeOn() && !storeMaxed() && farmLevel() >= storeNextLvl() && storeFill() > .6 && S.coins - STORE.cost(S.store.lvl + 1) >= 50; k++) { buyStore(); bot.storeLvl = S.store.lvl; } }
         // 🍽️ ресторан: звёзды — когда условия выполнены и есть запас; банкет — как только заказ собран (меню грузит помощник «Ресторан»)
         if (typeof restoStarBuy === 'function' && restoOn()) { const z = restoStarNext(); if (z && restoStarOk() && S.coins - z.cost >= 20000 && restoStarBuy(true)) bot.firstUp['star:' + S.resto.st] ??= S.day; }
         if (typeof syncHelpers === 'function') syncHelpers();
