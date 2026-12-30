@@ -14,17 +14,17 @@ const LITE = (() => {
       for (const [x, y, r = W, a] of A.stages ? p[s] || [] : p) add(q.x - G.ax * dw + x * k, q.y - G.ay * dh + y * k, r * k, a); }
     { const it = boxes.find(b => ST && b.n === ST.n); if (it) { const [, , x1, y1] = R(it), K = ST.K, C = iso(x1, y1 - .15), s = stgN('stall', 6), X = v => C.x + (v - ST.base[0] - 62) * K, Y = v => C.y + (v - ST.base[1] + 31) * K; add(X(480), Y(700), 420 * K, .75); if (s === 6) add(X(776), Y(566), 170 * K); } }
     for (const it of gates) { const A = L.gateArt[it.n], ad = it.n === 'Рекламный щит'; if (!ad && it.n !== 'Фонарь' || ad && stgN(A.key, A.stages.length) < 4) continue; const S1 = gStage(A), [x, y] = S1.at || A.at, e = A.e ?? .45, q = iso(x + e, y + e), X = q.x - S1.a[0] * S1.s, Y = q.y + (ad ? 164 : 117) * S1.s - S1.a[1] * S1.s; add(X + 27 * S1.s, Y, ad ? 70 : 90); if (!ad) add(X + 40 * S1.s, Y + 250 * S1.s, 170, .55); }
-    { const p = iso(P.x, P.y); add(p.x, p.y - 50, 130, .6); } return o; };
+    return o; };
   const blob = (r, gr, b) => { const q = document.createElement('canvas'), n = q.width = q.height = 64, x = q.getContext('2d'), d = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [t, a] of [[0, 1], [.25, .8], [.55, .3], [.8, .07], [1, 0]]) d.addColorStop(t, `rgba(${r},${gr},${b},${a})`); x.fillStyle = d; x.fillRect(0, 0, n, n); return q; }, HOLE = blob(0, 0, 0), WARM = blob(255, 176, 74), SUN = blob(255, 190, 84);
   // ночь и рассвет приходят плавно, за NT мс
   const NT = 1600; let nt = null, from = 0, at = -1e9; const nightK = () => { const to = S.night ? 1 : 0; if (nt === null || START.boot) { nt = from = to; at = -1e9; } if (nt !== to) { from = k0; nt = to; at = performance.now(); } return k0 = from + (nt - from) * sm(0, NT, performance.now() - at); }; let k0 = 0;
   const wx = () => S.night || MAXV ? 'sun' : weather();
   // слои света по порядку: [цвет, сила]
-  const layers = () => { if (MAXV) return []; const f = S.started ? Math.min(1, S.t / DAY_LEN) : 0, n = nightK(), d = 1 - n, w = weather(), win = season().id === 'winter' ? .7 : 1, dusk = sm(.82, 1, f);
-    return [[[255, 150, 128], .2 * (1 - sm(.03, .22, f)) * win * d], [[92, 104, 176], .1 * (1 - sm(0, .12, f)) * d], [[255, 138, 36], .24 * sm(.56, .84, f) * (1 - .2 * dusk) * win * d], [[62, 30, 92], .33 * dusk * d],
+  const layers = () => { if (MAXV) return []; const f = S.started ? Math.min(1, S.t / DAY_LEN) : 0, n = nightK(), d = 1 - n, w = weather(), win = season().id === 'winter' ? .7 : 1, dusk = sm(.7, .98, f);
+    return [[[255, 222, 160], .1 * (1 - sm(.03, .22, f)) * win * d], [[70, 104, 160], .13 * (1 - sm(0, .14, f)) * d], [[255, 184, 92], .12 * sm(.6, .84, f) * (1 - .6 * dusk) * win * d], [[24, 34, 86], .47 * dusk * d],
       [[58, 78, 112], (w === 'rain' ? .2 : w === 'snow' ? .1 : w === 'wind' && win < 1 ? .1 : 0) * d], [[16, 24, 78], .56 * n]]; };
   const mix = () => { let r = 0, gr = 0, b = 0, a = 0; for (const [[x, y, z], k] of layers()) { r = r * (1 - k) + x * k; gr = gr * (1 - k) + y * k; b = b * (1 - k) + z * k; a = a * (1 - k) + k; } return a < .008 ? null : [r / a, gr / a, b / a, a].map((v, i) => i < 3 ? Math.round(v) : +v.toFixed(2)); };
-  const lampK = () => { if (MAXV) return 0; const n = nightK(), f = S.started ? Math.min(1, S.t / DAY_LEN) : 0; return Math.max(n, .8 * sm(.8, .95, f) * (1 - n)); };   // первые огни — в сумерках
+  const lampK = () => { if (MAXV) return 0; const n = nightK(), f = S.started ? Math.min(1, S.t / DAY_LEN) : 0; return Math.max(n, .9 * sm(.74, .92, f) * (1 - n)); };   // первые огни — в сумерках
   let cur = null, css = '', key = '';
   const o = { nightK, sig: () => { const m = mix(); return m ? m.join() : ''; },
     // весь слой на экран; считаем его только в полном кадре: клочок вокруг поезда или грузовика берёт готовый, иначе на границе был бы виден другой оттенок
@@ -33,7 +33,11 @@ const LITE = (() => {
           if (hot) { const r = Math.max(w, h); g.globalAlpha = .34; g.drawImage(SUN, w * .85 - r, -h * .1 - r, r * 2, r * 2); }
           if (lk > .02) { const T = camT(), m = dpr * zoom / LQ, all = glows().map(([x, y, r, a]) => [T.x / LQ + x * m, T.y / LQ + y * m, r * m * 1.5, a]).filter(([x, y, r]) => x > -r && y > -r && x < w + r && y < h + r);
             g.globalCompositeOperation = 'destination-out'; for (const [x, y, r, a] of all) { g.globalAlpha = .8 * lk * a; g.drawImage(HOLE, x - r, y - r, r * 2, r * 2); }
-            g.globalCompositeOperation = 'source-over'; for (const [x, y, r, a] of all) { g.globalAlpha = .62 * lk * a; g.drawImage(WARM, x - r, y - r, r * 2, r * 2); } } } }
+            g.globalCompositeOperation = 'source-over'; for (const [x, y, r, a] of all) { g.globalAlpha = .62 * lk * a; g.drawImage(WARM, x - r, y - r, r * 2, r * 2); }
+            // огонёк фермера: тёплое пятно лежит на земле у ног, а сам фермер — в просвете: ни ночь, ни свет его не закрывают
+            const F = iso(P.x, P.y), fx = T.x / LQ + F.x * m, fy = T.y / LQ + F.y * m, spot = (im, a, dy, rx, ry) => { g.globalAlpha = a * lk; g.drawImage(im, fx - rx * m, fy + (dy - ry) * m, rx * 2 * m, ry * 2 * m); };
+            g.globalCompositeOperation = 'destination-out'; spot(HOLE, .6, 0, 190, 100); g.globalCompositeOperation = 'source-over'; spot(WARM, .3, 0, 170, 85);
+            g.globalCompositeOperation = 'destination-out'; spot(HOLE, .85, -56, 62, 105); g.globalCompositeOperation = 'source-over'; } } }
       if (!o.on) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, 0, c.width * LQ, c.height * LQ); ctx.restore(); },
     // лодка и дым живут своими холстами поверх карты — тот же оттенок по их рисунку
     css: () => css,   // чем подкрашивать: сменился — свой холст перерисовать
