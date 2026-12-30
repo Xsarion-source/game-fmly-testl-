@@ -1,6 +1,7 @@
 // «Болванка»: одно состояние игры, все здания построены; мир — блоки по docs/map/layout.js. Подмена после основного скрипта.
 (() => {
 const L = /*LAYOUT*/{};
+FISH_ART = { ...L.fish, water: L.ground.water };   // картинки экрана рыбалки
 const MAXV = !GAME && /max/.test(location.hash); if (MAXV) noSave = true;   // #max — витрина: всё построено, последние стадии, ничего не сохраняется; без неё — игра по настоящему сохранению
 const UPG = k => (S.up[k] || 0);
 const PEND = new Set(), Image = function () { const im = new window.Image(); PEND.add(im); for (const e of ['load', 'error']) im.addEventListener(e, () => PEND.delete(im)); return im; };   // картинки в пути: загрузочный экран ждёт, пока придут все, что в кадре
