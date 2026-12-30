@@ -162,15 +162,15 @@ const beast = (a, kind, extra, w, h, ax, ay, fn) => { const key = kind + animKey
 const COW = { u: 130, st: new WeakMap(), im: {} };   // u — сколько точек мира в единице модели (длина коровы ≈ .95)
 const cowPic = k => { let im = COW.im[k]; if (!im && L.cow) { im = COW.im[k] = new Image(); im.onload = () => redraw(); im.src = L.cow[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
 // овца (tools/meshy/sheep) — теми же кадрами и тем же кодом; листы s<стадия>_<движение>: 0 — только постригли (тёмная), 1, 2 — отрастает, 3 — пора стричь (белая, пышная). Держим только стадии, что сейчас в загоне, и следующую: все сразу — много памяти
-const SHEEP = { u: 92, step: .197, w: new WeakMap() }, isSheep = c => c.wool != null, cowU = c => birdK(c) ? BIRD.u[birdK(c)] : isSheep(c) ? SHEEP.u : COW.u, KIN4 = ['walk', 'look', 'graze', 'lie'];
+const SHEEP = { u: 92, step: .197, w: new WeakMap() }, isSheep = c => c.wool != null, cowU = c => isPig(c) ? pigU(c) : birdK(c) ? BIRD.u[birdK(c)] : isSheep(c) ? SHEEP.u : COW.u, KIN4 = ['walk', 'look', 'graze', 'lie'];
 const woolOf = c => c.wool < .15 ? 0 : c.wool < .5 ? 1 : c.wool < 1 ? 2 : 3, sheepSet = w => KIN4.map(k => cowPic('s' + w + '_' + k)).every(Boolean);
 const sheepW = c => { const w = woolOf(c), o = SHEEP.w.get(c); if (o !== w && sheepSet(w)) { SHEEP.w.set(c, w); return w; } return o; };   // новая стадия — когда её листы доехали, до тех пор прежняя
 function sheepTidy() { const on = new Set(); for (const c of sheepState) { const w = woolOf(c), o = SHEEP.w.get(c); on.add(w); on.add((w + 1) % 4); if (o != null) on.add(o); } if (sheepState.length) for (const w of on) sheepSet(w); for (const k in COW.im) if (k[0] === 's' && k[2] === '_' && !on.has(+k[1])) { COW.im[k].onload = null; COW.im[k].src = ''; delete COW.im[k]; } }
-const sheepReady4 = c => sheepW(c) != null, kine = () => [...(cowsState.length && cowReady() ? cowsState : []), ...sheepState.filter(sheepReady4), ...flock().filter(birdReady)];
+const sheepReady4 = c => sheepW(c) != null, kine = () => [...(cowsState.length && cowReady() ? cowsState : []), ...sheepState.filter(sheepReady4), ...flock().filter(birdReady), ...(pigReady() ? [...pigState, ...pigletState] : [])];
 const cowReady = () => ['walk', 'look', 'graze', 'lie'].map(cowPic).every(Boolean);
 const COWT = 100, cowNow = () => COW.time ?? performance.now();   // COW.time — остановить (проверки)
 function cowPose(c) {   // [лист, кадр, сторона]
-  if (birdK(c)) return birdPose(c);
+  if (birdK(c)) return birdPose(c); if (isPig(c)) return pigPose(c);
   const now = cowNow(), T = Math.floor(now / COWT), w = COW.st.get(c); if (w && !c.moving && w.tick === T) return w.pose; const q = cowNext(c, now, T), m = COW.st.get(c); if (isSheep(c)) q[0] = 's' + sheepW(c) + '_' + q[0]; m.tick = T; return m.pose = q;
 }
 function cowIdle(m, T) {   // m.q: что делает — b дышит, t хвост, l и r голову вбок; n — сколько тиков по 0,1 с
@@ -207,6 +207,26 @@ function cowPart(full, t) {   // карта замерла: перерисова
   for (const c of kine()) { const p = iso(c.x, c.y); if (p.x < V.x0 || p.x > V.x1 || p.y < V.y0 || p.y > V.y1) continue; const m = COW.st.get(c), old = m && m.pose, q = cowPose(c); if (!old || m.seen === q.join('')) continue;
     const u = cowU(c); bs.push([p.x - u * .74, p.y - u * .9, p.x + u * .74, p.y + u * .42]); }
   if (!bs.length) return; COW.parts = (COW.parts || 0) + 1; PASS = 'truck'; try { clipTo(bs, (q, all) => { SWAY.part = all; full(t); }); } finally { PASS = ''; SWAY.part = null; } SWAY.fresh();
+}
+// свиньи и поросята картинкой (tools/meshy/pig): идут — 8 сторон; оглядываются, ложатся и спят, едят из кормушки (20) — четыре по диагонали; катаются в луже (24) — мордой к нам, две. Грязь — отдельные листы m_ того же кроя: рисуются поверх с силой c.dirty и постепенно пропадают
+// c: act — зачем пришла: 'mud' или 'eat', at — сколько секунд уже там, for — сколько пробудет, ly — насколько легла (0…1), dn — насколько опустила голову
+const PIG = { u: 88, let: 48, fade: 90, keep: .33 }, isPig = c => pigState.includes(c) || pigletState.includes(c), pigU = c => c.s ? PIG.let : PIG.u;   // fade — за сколько секунд сходит грязь, keep — первую треть держится целиком
+const PIGK = ['walk', 'look', 'lie', 'graze', 'mud', 'm_walk', 'm_look', 'm_lie', 'm_graze', 'm_mud'], pigReady = () => pigState.length > 0 && PIGK.map(k => cowPic('pig_' + k)).every(Boolean), pigMud = c => Math.round(Math.min(1, (c.dirty || 0) / (1 - PIG.keep)) * 20) / 20;
+function pigPose(c) {
+  const now = cowNow(), T = Math.floor(now / COWT), p = iso(c.x, c.y); let m = COW.st.get(c); if (m && !c.moving && m.tick === T) return m.pose; if (!m) COW.st.set(c, m = { x: p.x, y: p.y, d: c.flip ? 7 : 1, to: c.flip ? 7 : 1, t: 0, ph: 0, at: now, o: Math.floor(Math.random() * 40) });
+  const u = p.x - m.x, v = (p.y - m.y) * 2, l = Math.hypot(u, v); if (l > 90) { m.x = p.x; m.y = p.y; } else if (l > .4) { m.ph += l / (.26 * pigU(c)); m.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; m.x = p.x; m.y = p.y; }
+  if (c.act && !c.moving) { if (c.face != null) m.to = c.face; } else if (!c.moving && !(m.to & 1)) m.to = (m.to + (m.o & 1 ? 1 : 7)) % 8;
+  if (m.d !== m.to && now - m.t > 110) { m.d = (m.d + ((m.to - m.d + 8) % 8 <= 4 ? 1 : 7)) % 8; m.t = now; } m.at = now; m.tick = T;
+  const d = m.d & 1 ? m.d : m.to & 1 ? m.to : (m.d + 1) % 8, g = '|' + pigMud(c), n = Math.floor((c.at || 0) * 10 + .01); let q;
+  if (c.moving) q = ['walk', Math.floor((m.ph % 1) * 12), m.d]; else if (c.ly > 0) q = c.ly >= 1 && c.act === 'mud' ? ['mud', Math.floor(n / 1.5) % 24, d === 7 ? 7 : 1] : ['lie', c.ly >= 1 && S.night ? 9 : Math.min(8, Math.floor(c.ly * 9)), d];
+  else if (c.dn > 0) q = ['graze', c.dn < 1 ? Math.floor(c.dn * 10) : 10 + (T >> 1) % 10, d]; else q = ['look', S.night || c.act ? 0 : cowIdle(m, T), d];
+  if (q[0] !== 'look') m.q = null; q[0] = 'pig_' + q[0]; m.g = g; return m.pose = [...q, g];
+}
+function drawPigPic(c) {
+  const u = pigU(c), [k, n, d, g] = cowPose(c), q = L.cow[k], s = u / q.u, p = iso(c.x, c.y), a = d * Math.PI / 4, w = .34, dirt = +g.slice(1); COW.st.get(c).seen = [k, n, d, g].join('');
+  ctx.save(); ctx.translate(p.x + 3 - Math.sin(a) * u * .03, p.y - Math.cos(a) * u * .015); ctx.scale(1, .5); ctx.rotate(Math.atan2(Math.cos(a), Math.sin(a))); ctx.fillStyle = c.act === 'mud' && !c.moving ? 'rgba(46,26,14,.4)' : 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(0, 0, u * w, u * .19, 0, 0, 7); ctx.fill(); ctx.restore();
+  const r = q.dirs === 8 ? d : q.dirs === 4 ? d >> 1 : d === 7 ? 1 : 0, put = im => ctx.drawImage(im, n % q.c * q.w, (r * q.rows + Math.floor(n / q.c)) * q.h, q.w, q.h, p.x - q.ax * s, p.y - q.ay * s, q.w * s, q.h * s);
+  ctx.imageSmoothingQuality = 'high'; put(COW.im[k]); const m = dirt > 0 && COW.im['pig_m_' + k.slice(4)]; if (m) { ctx.save(); ctx.globalAlpha *= dirt; put(m); ctx.restore(); }
 }
 // куры, петух, цыплята картинкой (tools/meshy/birds): идут — 8 сторон, остальное — четыре по диагонали: оглядываются (40), клюют (20), садятся (9) и спят (10-й), петух кукарекает (30), курица сидит в гнезде (40, две стороны). Клочки — вместе с коровами (cowPart)
 // h: k — кто, act — 'peck' или 'crow' и at — сколько секунд уже длится, ly — насколько сел (0…1), nest — номер гнезда, в котором сидит
@@ -245,8 +265,9 @@ function actors() {   // все, кто ходит: { x, y, f }
   birdSort(); if (hensState.length) NESTS().forEach((q, i) => { const h = hensState.find(h => h.nest === i && birdReady(h)); o.push({ x: q.x, y: q.y, o: h || q, f: () => drawNest(q, h) }); });
   for (const h of flock()) if (birdReady(h)) { if (h.nest == null) o.push({ x: h.x, y: h.y, o: h, f: () => drawBird(h) }); } else o.push(birdK(h) === 'chick' ? beast(h, 'c', '', 20, 18, 10, 14, q => drawChick(q, 0)) : beast(h, 'h', '0|' + (h.rooster ? 1 : 0), 34, 36, 17, 29, q => drawHen(q, 0)));
   for (const c of cowsState) o.push(cowReady() ? { x: c.x, y: c.y, o: c, f: () => drawCowPic(c) } : beast(c, 'w', c.graze ? 'g' : '', 64, 56, 32, 45, q => drawCow(q, 0)));
+  if (pigReady()) for (const c of [...pigState, ...pigletState]) o.push({ x: c.x, y: c.y, o: c, f: () => drawPigPic(c) }); else {
   for (const c of pigState) { const d = Math.ceil((c.dirty || 0) * 3); o.push(beast(c, 'p', (c.graze ? 'g' : '') + (c.mud ? 'm' : '') + d, 48, 44, 24, 34, q => drawPig({ ...q, dirty: d / 3 }, 0))); }
-  for (const c of pigletState) o.push(beast(c, 'l', '', 48, 44, 24, 34, q => drawPig(q, 0)));
+  for (const c of pigletState) o.push(beast(c, 'l', '', 48, 44, 24, 34, q => drawPig(q, 0))); }
   for (const c of sheepState) o.push(sheepReady4(c) ? { x: c.x, y: c.y, o: c, f: () => drawCowPic(c) } : beast(c, 's', (c.graze ? 'g' : '') + woolOf(c), 48, 46, 24, 36, q => drawSheep({ ...q, wool: [0, .35, .7, 1][woolOf(c)] }, 0)));
   if (eastOpen() && S.bf && !tracHome()) { const T = S.bf.tr; o.push({ x: T.x, y: T.y, o: T, f: () => scaled(T.x, T.y, AK, () => drawTractor(T.x, T.y, T.t || 0, T.dir || 0)) }); }
   if (matveyHere()) o.push({ x: MATVEY.x, y: MATVEY.y, o: MATVEY, f: () => scaled(MATVEY.x, MATVEY.y, HK, drawMatvey), up: 0 });
@@ -410,6 +431,30 @@ Object.assign(PEN, { x0: 74.6, y0: 4.6, x1: 82.4, y1: 12.6 }); Object.assign(FOL
 // свинки: загон, лужа, кормушка и ночлег считаются от места загона на карте — переедет он, переедут и они
 const PIGR = R(itemOf('Загон свиней')); Object.assign(SPEN, { x0: PIGR[0] + .6, y0: PIGR[1] + .6, x1: PIGR[2] - .6, y1: PIGR[3] - .4 }); Object.assign(STY, { x: PIGR[0] + 1, y: PIGR[1] - 4 }); Object.assign(MUD, { x: PIGR[0] + 5, y: PIGR[1] + 3.1, rx: 1.8, ry: 1.2 });
 styBed = i => ({ x: PIGR[0] + 1.6 + i * 1.25, y: PIGR[1] + 1.2 }); letBed = i => ({ x: PIGR[0] + 5.2 + i * .9, y: PIGR[1] + 2.1 });   // вдоль стены свинарника, поросята — перед ними
+// свинья сама заходит в лужу, ложится, катается, встаёт и выходит грязной; к кормушке подходит, опускает голову, ест и отходит. В луже до двух свиней, у кормушки тоже
+const pigSpots = act => { if (act === 'mud') return [[MUD.x - .95, MUD.y + .35, 7], [MUD.x + .95, MUD.y - .35, 1]]; const t = PEN_PROPS.find(o => o.pen === 'sty'); return [[t.x0 - .75, (t.y0 + t.y1) / 2, 1], [t.x0 + 1, t.y1 + .8, 3], [t.x1 - .9, t.y1 + .8, 3]]; };   // x, y, куда мордой
+const pigPlace = (c, act) => { const P = pigSpots(act), busy = pigState.filter(o => o !== c && o.act === act); if (busy.length > 1) return null; const i = P.findIndex((q, i) => !busy.some(o => o.pl === i)); if (i < 0) return null; c.pl = i; c.face = P[i][2]; return { x: P[i][0], y: P[i][1] }; };
+const pigSeen = c => { const m = COW.st.get(c); return m && cowNow() - m.at < 1500; };
+function pigRest(c, bed, v, dt) {   // ночь: сперва встать, потом дойти до своего места и лечь
+  if (c.act && c.ly > 0) { pigWake(c, dt); return; } if (c.dn > 0) { c.dn = pigSeen(c) ? Math.max(0, c.dn - dt / 1.2) : 0; return; } c.act = null; c.mud = false; const done = penStep('sty', c, bed.x, bed.y, v, dt); c.moving = !done; if (!done) { c.ly = 0; return; } const m = COW.st.get(c);
+  if (!pigSeen(c)) { c.ly = 1; if (m) m.d = m.to; return; } if (!(c.ly > 0) && (m.to === 3 || m.to === 5)) m.to = m.to === 3 ? 1 : 7; if (m.d === m.to) c.ly = Math.min(1, (c.ly || 0) + dt / 1.3); }
+const pigWake = (c, dt) => { if (!(c.ly > 0)) return false; c.moving = false; c.ly = pigSeen(c) ? Math.max(0, c.ly - dt / .9) : 0; return c.ly > 0; };
+updatePigs = (old => dt => {
+  if (!S.up.sty) { pigState.length = pigletState.length = 0; return; }
+  const was = pigState.length; if (was !== pigN()) { old(0); } const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  pigState.forEach((c, i) => {
+    if (c.dirty) c.dirty = Math.max(0, c.dirty - dt / PIG.fade); if (S.night) { pigRest(c, styBed(i), .45, dt); c.phase += dt * 6; return; } if (!c.act && pigWake(c, dt)) return;
+    if (c.act && !c.moving) {   // на месте: повернуться, лечь или опустить голову, побыть, встать
+      const m = COW.st.get(c), up = c.at >= c.for, k = c.act === 'mud' ? 'ly' : 'dn'; if (pigSeen(c) && !(c[k] > 0) && !up && m.d !== c.face) return;
+      c[k] = Math.max(0, Math.min(1, (c[k] || 0) + dt / (up ? -1.1 : 1.3))); if (up) { if (!c[k]) { c.act = null; c.mud = false; c.wait = .6; } return; }
+      if (k === 'ly' && c.ly > .5) { c.mud = true; c.dirty = Math.min(1, Math.max(c.dirty || 0, (c.ly - .5) * 2)); } if (c[k] >= 1) c.at += dt; return; }
+    if (c.wait > 0) { c.wait -= dt; c.moving = false; return; }
+    if (!c.moving) { const r = Math.random(), act = r < .3 && c.last !== 'mud' ? 'mud' : r < .62 && c.last !== 'eat' && pigsFedToday() ? 'eat' : null; let p = act && pigPlace(c, act); c.act = p ? act : null; c.last = c.act; c.at = 0; if (p) c.for = act === 'eat' ? 7 + Math.random() * 6 : 7.2 + Math.floor(Math.random() * 3) * 3.6;
+      if (!p) { let far = -1; for (let k = 0; k < 20; k++) { const q = penPick('sty', () => ({ x: cl(c.x + (Math.random() - .5) * 7, SPEN.x0 + .7, SPEN.x1 - .7), y: cl(c.y + (Math.random() - .5) * 5, SPEN.y0 + .8, SPEN.y1 - .6) }), c), d = Math.min(3, ...pigState.filter(o => o !== c).map(o => Math.hypot((o.moving ? o.tx : o.x) - q.x, (o.moving ? o.ty : o.y) - q.y))) + (Math.hypot(q.x - c.x, q.y - c.y) > 1 ? 1 : 0) - (((q.x - MUD.x) / MUD.rx) ** 2 + ((q.y - MUD.y) / MUD.ry) ** 2 < 1 ? 2 : 0); if (d > far) { far = d; p = q; } } p ??= { x: c.x, y: c.y }; }
+      c.tx = p.x; c.ty = p.y; c.moving = true; c.flip = c.tx < c.x; }
+    if (penStep('sty', c, c.tx, c.ty, .45, dt)) { c.moving = false; c.wait = c.act ? 0 : 7 + Math.random() * 10; } c.phase += dt * 9; });
+  pigletState.length = Math.min(pigletState.length, pigletN()); if (S.night) { if (pigletState.length < pigletN()) updatePiglets(0); pigletState.forEach((c, i) => pigRest(c, letBed(i), .5, dt)); } else { const up = pigletState.filter(c => pigWake(c, dt)); for (const c of up) c.wait = Math.max(c.wait || 0, dt * 2); updatePiglets(dt); }
+})(updatePigs);
 // напрямик через кормушку нельзя — идём через её свободный угол
 penStep = (pen, c, x, y, v, dt) => { const clear = (a, b, x, y) => { for (let t = 0; t <= 1; t += .04) if (!penFree(pen, a + (x - a) * t, b + (y - b) * t)) return false; return true; };
   if (!penFree(pen, c.x, c.y) || clear(c.x, c.y, x, y)) return stepToward(c, x, y, v, dt);

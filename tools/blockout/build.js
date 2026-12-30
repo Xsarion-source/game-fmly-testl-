@@ -87,6 +87,7 @@ L.man = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(_
 L.bag = PROP('bag');   // мешочек с семенами в руке помощника; у фермера он уже в кадрах
 L.cow = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'cow.json')))).map(([k, v]) => [k, { ...v, ...PROP('cow_' + k) }]));   // корова: шаг, оглядывается, щиплет траву (tools/meshy/cow)
 for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'sheep.json'))))) L.cow[k] = { ...v, ...PROP('sheep_' + k) };   // овца: s<стадия шерсти>_<движение> (tools/meshy/sheep)
+for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'pig.json'))))) L.cow['pig_' + k] = { ...v, ...PROP('pig_' + k) };   // свинья, m_ — слой грязи того же кроя (tools/meshy/pig)
 for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'birds.json'))))) L.cow[k] = { ...v, ...PROP(k) };   // курица, петух, цыплёнок и гнездо (tools/meshy/birds)
 L.face = Object.fromEntries(['boy', 'girl', 'vanya'].map(k => [k, { head: b64(`p_face_${k}.webp`), full: b64(`p_body_${k}.webp`) }]));   // портреты для окон (cut_face.py)
 // лавка (cut_stall.py): 6 стадий в общих координатах 1000×1000, полки — углы «передний левый, передний правый, задний правый» верхней и нижней полки; лотки, товар, продавца и надпись ставит inject.js
