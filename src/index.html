@@ -2132,7 +2132,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-30.352';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-30.353';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -4320,7 +4320,7 @@ const fmYield = a => FM[a].out * (a === 'cow' ? 1 + .5 * (S.up.clover || 0) : 1)
 const fmIn = (a, n = 1) => Object.entries(FM[a].in).map(([g, k]) => `${k * n} ${GOODS[g].e}`).join(' + ');
 const fmHave = (a, byHelper) => Math.min(...Object.entries(FM[a].in).map(([g, k]) => Math.floor(Math.max(0, (S.inv[g] || 0) - (byHelper && g === 'wheat' ? keepOf('wheat') : 0)) / k)));   // сколько порций хватит со склада
 const fmWant = a => fmAnimals(a) > 0 && S.fm[a].q < FM_CAP && fmHave(a, true) > 0 && Math.ceil((fmAnimals(a) * 2 - S.fm[a].out) / fmYield(a)) - S.fm[a].q > 0;   // помощнику есть что засыпать
-const fmDay = a => Math.max(1, Math.ceil(Math.max(2, fmAnimals(a)) / fmYield(a)));   // порций на день корма
+const fmDay = a => Math.max(1, Math.ceil(fmAnimals(a) / fmYield(a)));   // порций на день корма
 function fmLoad(a, byHelper, days = 1) {   // засыпать урожай на линию: по умолчанию — корма на день
   const st = S.fm[a], F = FM[a];
   let n = Math.min(FM_CAP - st.q, fmHave(a, byHelper), fmDay(a) * days);
@@ -4335,7 +4335,7 @@ function fmLoadTap(a) {
   if (S.fm[a].q >= FM_CAP) { toast('🏭 Очередь полная'); return; }
   const n = fmLoad(a);
   if (!n) { toast(`🏭 Нужно ${fmIn(a)} на одну порцию`); return; }
-  toast(`🏭 Засыпано ${fmIn(a, n)} → будет ${Math.floor(n * fmYield(a))} мешков: ${FM[a].name.toLowerCase()}`);
+  toast(`🏭 Засыпано ${fmIn(a, n)} → будет ${Math.floor(n * fmYield(a))} ${fmBagW(Math.floor(n * fmYield(a)))}: ${FM[a].name.toLowerCase()}`);
   if (!S.night) beginClock();
   save(); renderUI(); refreshSheet();
 }
@@ -16986,6 +16986,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-30.353', t: 'Корма ровно на день', items: [
+    ['🏭', 'Без лишнего мешка', 'Если корова одна, кормоцех за одно нажатие засыпает одну порцию корма, а не две. Урожай целее!'],
+  ] },
   { v: '2026-12-30.352', t: 'Уютнее в гнезде', items: [
     ['🪺', 'Курица сидит плотно', 'Устраивается в гнезде поглубже и чуть распушается — пустого места под ней больше нет.'],
     ['✏️', 'Контур не мигает', 'Линия на голове больше не пропадает, когда курица сидит и смотрит по сторонам. И у цыплят тоже.'],
