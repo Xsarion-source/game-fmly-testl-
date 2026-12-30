@@ -3,7 +3,7 @@ const GAME = 'file://' + require('path').resolve(__dirname, '../src/index.html')
 const { chromium } = require('playwright'); const fs = require('fs');
 const run = async (b, w, h, lv, errs) => {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(), tag = w + 'x' + h; p.on('pageerror', e => errs.push(tag + ' ' + e.message));
-  const s = JSON.parse(fs.readFileSync(__dirname + `/fixtures/stages/lv${lv}.json`, 'utf8')); s.tut = { done: 1 }; s.started = true;
+  const s = JSON.parse(fs.readFileSync(__dirname + `/fixtures/stages/lv${lv}.json`, 'utf8')); s.tut = { done: 1 }; s.started = true; for (const g of s.goals?.list || []) if (/^big/.test(g.kind)) g.done = true;   // иначе главная цель засчитается по ходу и поверх окна всплывёт «Новый уровень»
   await p.goto(GAME); await p.evaluate(s => { noSave = true; localStorage.setItem('farm-save-v1', s); }, JSON.stringify(s)); await p.reload(); await p.waitForTimeout(1200);
   const box = id => p.evaluate(id => { const r = document.querySelector(id).getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom }; }, id);
   const inside = async (what) => { const bad = await p.evaluate(() => [...document.querySelectorAll('.arow .act, #fairBtn, #goalBtn, #truckBtn, #menuBtn, #coins, #shelf, #sunbox, #dayBtn, #restBtn, #seedTray, #prodPop, #tg .tg-bub, #tg .tg-skip')].filter(e => e.offsetParent).filter(e => { const r = e.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).map(e => e.id)); if (bad.length) errs.push(`${tag} ${what}: за экраном ${bad}`); };
