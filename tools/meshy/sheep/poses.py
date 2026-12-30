@@ -14,14 +14,15 @@ def walk(t,A=.17,duty=.62):
     P['023']=[0,0,7*sin(4*pi*t+1)]; P['025']=[0,0,-7*sin(4*pi*t+1)]; P['020']=[0,14*sin(2*pi*t),0]; return P
 def head(P,down,yaw=0,cry=0,roll=0):   # down 0…1 — к траве
     P['002']=[62*down,yaw*.35,0,0,-.12*down,.12*down]; P['001']=[-16*down+cry,yaw*.65,roll,0,-.05*down,0]
-def graze(i):
-    P={}; d=ss((i+1)/6); c=0 if i<6 else (i-6)/10
-    head(P,d,cry=0 if i<6 else 3*sin(4*pi*c),yaw=0 if i<6 else 4*sin(2*pi*c)); P['023']=[0,0,18*d]; P['025']=[0,0,-18*d]
-    if 9<=i<=11: P['023']=[0,0,18-[16,26,10][i-9]]
-    P['020']=[0,0 if i<6 else 16*sin(4*pi*c),0]; return P
-def look(i):
-    t=i/40; Y=lambda a,b:ss((t-a)/(b-a)); yaw=34*(Y(.05,.17)-Y(.36,.48))-30*(Y(.55,.67)-Y(.84,.96)); P={}; head(P,0,yaw,cry=-3*abs(yaw)/34+1.5*sin(2*pi*t),roll=yaw*.12)
-    fl=lambda c:22*max(0,1-abs(i-c)/2.2); P['023']=[0,0,-fl(12)-fl(16)+4*sin(2*pi*t)]; P['025']=[0,0,fl(30)+fl(33)-4*sin(2*pi*t)]; P['020']=[0,sum(20*sin(2*pi*(i-a)/4)*max(0,1-abs(i-a-4)/4.5) for a in(2,21)),0]; return P
+def graze(i):   # 0–9 опускает голову, 10–19 жуёт (по кругу)
+    P={}; d=ss((i+1)/11) if i<10 else 1; c=0 if i<10 else (i-10)/10; w=0 if i<10 else 1
+    head(P,d,cry=w*2.2*(cos(2*pi*c)-1)); P['023']=[0,0,18*d]; P['025']=[0,0,-18*d]; P['020']=[0,w*9*sin(2*pi*c),0]; return P
+def look(i):   # 0–11 дышит (по кругу), 12–23 взмах хвостом и ухом, 24–31 и 32–39 голову в одну и в другую сторону
+    P={}; e=0; ta=0; yaw=0; br=0
+    if i<12: br=sin(2*pi*i/12)
+    elif i<24: j=i-12; w=ss(j/2)*ss((11-j)/3); ta=22*sin(2*pi*j/4)*w; e=20*max(0,1-abs(j-4)/2.4)
+    else: yaw=(28 if i<32 else -28)*ss((i%8+1)/8)
+    head(P,0,yaw,cry=-3*abs(yaw)/28+.9*br,roll=yaw*.12); P['023']=[0,0,-e+2*br]; P['025']=[0,0,e*.4-2*br]; P['020']=[0,ta,0]; return P
 FY,FX,FZ,HY,HX,HZ=10,.02,-.05,30,.0,.0
 import os; WOOL=float(os.environ.get('WOOL','1'))   # стриженая ложится ниже: шерсти под брюхом нет
 def lie(k,side=1):

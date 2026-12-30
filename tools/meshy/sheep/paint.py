@@ -23,8 +23,19 @@ if K<1:   # гладкое тело без комков, поджатое вну
     t_=part==4; Vs[t_]=(V2[t_]-[0,1.12,-1.02])*[.55,.62,.62]+[0,1.08,-.80]
     q=part==2; Vs[q]=V2[q]-np.c_[np.sign(V[q,0])*.12,0*V[q,0],np.where(V[q,2]<0,-.09,0)]
     V2=Vs+(V2-Vs)*K
+# крупные завитки, как на рисунке: выпуклые «облачка» на гладком теле; PF — сколько их видно по стадиям
+PF=float(np.interp(K,[0,.2,.52,1],[0,.25,.62,1])); PR=.40; PH=.125; wl=np.isin(part,(0,)); mw=diags(1/np.maximum(np.asarray((A@diags(wl*1.)).sum(1)).ravel(),1))@(A@diags(wl*1.))
+if K==1 or PF>0:
+    S_=V2.copy(); in_=wl&~((A@(~wl*1.))>0)
+    if K==1:
+        for _ in range(90): S_[in_]=(mw@S_)[in_]
+    ns=normals(S_); ns=smooth(ns,40); ns/=np.maximum(np.linalg.norm(ns,axis=1,keepdims=True),1e-9); rg=np.random.RandomState(7); cd=np.where(wl)[0]; C_=[]; CI=[]; best=np.full(len(cd),9.); i=int(np.argmin(np.abs(S_[cd,0])-S_[cd,1]))
+    while best.max()>PR*.78 and len(C_)<400: C_.append(S_[cd[i]]); CI.append(cd[i]); best=np.minimum(best,np.linalg.norm(S_[cd]-C_[-1],axis=1)); i=int(best.argmax())
+    D_=np.linalg.norm(S_[:,None]-np.array(C_)[None],axis=2).min(1); r_=PR*.56; pf=np.sqrt(np.clip(1-(D_/r_)**2,0,1)); eg=(~wl)*1.
+    for _ in range(14): eg=np.maximum(eg,(M@eg)*1.0)
+    V2=S_+ns*(PH*PF*(pf-.35)*wl*np.clip(1-eg*1.3,0,1))[:,None]; print('завитков',len(C_))
 nr=normals(V2); big=normals(smooth(V2,260)); mid=normals(smooth(V2,12))
-k=np.where(np.isin(part,(0,4)),.26,.9)[:,None]; n=big*(1-k)+mid*k; n/=np.linalg.norm(n,axis=1,keepdims=True)
+k=np.where(np.isin(part,(0,4)),.30,.9)[:,None]; n=big*(1-k)+mid*k; n/=np.linalg.norm(n,axis=1,keepdims=True)
 # веса
 x,y,z=V.T; ax=np.abs(x); b={q:i for i,q in enumerate(names)}; Bn=lambda q:b['Bone_'+q]; WW=np.zeros((nv,len(names)))
 s=(z-.2)*.74+(y-1.6)*.67; h=ss(-.08,.17,s); h[np.isin(part,(1,3))]=1; nk=ss(-.5,.0,s)*ss(.45,.95,y)*(1-h)
@@ -77,23 +88,29 @@ E0=np.array([.292,1.275]); e_=f&(z>.8)&(np.hypot(ax-E0[0],y-E0[1])<.02); ez=z[e_
 # завитки шерсти: дуги — по бокам, на груди и на крупе
 def curl(cu,cv,u,v,on,r=.085,a0=-150,a1=-35,w=.0145,fl=1):
     U=(u-cu)*fl; t=np.degrees(np.arctan2(v-cv,U)); tc=np.radians(np.clip(t,a0,a1)); tc=np.where((t>90)&(a0<-90),np.radians(a0),tc); return on&(np.hypot(U-r*np.cos(tc),v-cv-r*.8*np.sin(tc))<w)
-W_=(l==0)&(K>.6); k=np.zeros(len(p),bool); sd=np.abs(q[:,0])>.45
-for cz,cy,fl in((-.78,.86,1),(-.55,.66,1),(.38,.70,-1),(.62,.92,-1),(-.05,1.22,1),(-.62,1.30,1)): k|=curl(cz,cy,z,y,W_&sd,fl=fl)
-for cx,cy in((.40,.62),(.62,.80)): k|=curl(cx,cy,ax,y,W_&(q[:,2]>.35)&(z>.5),fl=1)
-for cx,cy in((.42,.70),(.58,.98)): k|=curl(cx,cy,ax,y,W_&(q[:,2]<-.35)&(z<-.5),fl=1)
+k=np.zeros(len(p),bool)   # завиток — дуга по краю «облачка», нарисована на самой шерсти: движется вместе с ней и не мигает
+if K>.4:
+    cc=np.array(CI); nc=nr[cc]; rg=np.random.RandomState(3); us=[]
+    for i in rg.permutation(len(cc)):
+        q=V2[cc[i]]
+        if not(q[1]>1.15 and -.35<q[2]<.42 or q[1]>1.2 and q[2]>.72) and all(np.linalg.norm(q-V2[cc[o]])>.47 for o in us): us.append(i)
+    lw=l==0; iw=np.where(lw)[0]
+    for i in us:
+        o=V2[cc[i]]; m_=nc[i]; up=np.array([0,1.,0])+(np.array([rg.choice([-.6,.6]),0,-.5]) if m_[1]>.75 else rg.normal(0,.22,3)); up-=m_*(up@m_); up/=np.linalg.norm(up)
+        v_=p[iw]-o; v_=v_-(v_@m_)[:,None]*m_; h_=np.linalg.norm(p[iw]-o,axis=1); r_=np.linalg.norm(v_,axis=1); co=(v_@up)/np.maximum(r_,1e-6); hw=.0115*ss(.22,.62,co); k[iw[(np.abs(r_-.18)<hw)&(h_<.27)]]=1
 c[k]=9
 if K<.2:   # стриженая: кожа и короткий ёжик — чёрточки по бокам, груди, спине
-    c[(c==9)|(l==0)|(l==4)]=10; rg=np.random.RandomState(4); C0=[]
+    c[c==9]=0; rg=np.random.RandomState(4); C0=[]
     for _ in range(4000):
         i=rg.randint(len(p))
         if l[i]==0 and .5<y[i]<1.45 and z[i]<.75 and all(np.linalg.norm(p[i]-o)>.27 for o in C0): C0.append(p[i])
-    for o in C0: v_=p-o; c[(l==0)&(np.abs(v_[:,1]+.35*v_[:,2])<.011)&(np.linalg.norm(v_,axis=1)<.042)]=11
+    for o in C0: v_=p-o; c[(l==0)&(np.abs(v_[:,1]+.35*v_[:,2])<.011)&(np.linalg.norm(v_,axis=1)<.05)]=11
 import sys
 pad=lambda a:(lambda i:a[tuple(i)])(nd.distance_transform_edt(~ok,return_distances=False,return_indices=True))
 for sh in(0,1):
     d=c.copy(); ex,ey=.292,1.275
     if sh: t=du/.088; d[f&(z>.8)&(np.abs(t)<1)&(np.abs(y-(ey-.03+.035*t*t))<.019)]=6
     else: d[f&(z>.8)&((du/.055)**2+((y-ey)/.076)**2<1)]=6
-    im=np.zeros((T,T),int); im[ok]=d; im=pad(im); li=np.zeros((T,T),int); li[ok]=np.where(l==4,4,l); li=pad(li); s_='_s' if sh else ''
+    im=np.zeros((T,T),int); im[ok]=d; im=pad(im); li=im; s_='_s' if sh else ''
     Image.fromarray(PAL[im].astype('uint8')).save(f'color{s_}.png'); Image.fromarray((li*18).astype('uint8')).convert('RGB').save(f'id{s_}.png')
 print(np.bincount(c))

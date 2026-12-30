@@ -182,15 +182,13 @@ function cowNext(c, now, T) {
   const u = p.x - m.x, v = (p.y - m.y) * 2, l = Math.hypot(u, v); if (l > 90) { m.x = p.x; m.y = p.y; } else if (l > .4) { m.ph += l / (isSheep(c) ? SHEEP.step * SHEEP.u : .47 * COW.u); m.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; m.x = p.x; m.y = p.y; }
   if (!c.moving && !(m.to & 1)) m.to = (m.to + (m.o & 1 ? 1 : 7)) % 8;   // остановилась — встаёт вполоборота
   if (m.d !== m.to && now - m.t > 110) { m.d = (m.d + ((m.to - m.d + 8) % 8 <= 4 ? 1 : 7)) % 8; m.t = now; }
-  const eat = c.graze && !c.moving && !S.night && !(c.ly > 0), dt = Math.min(200, now - m.at); m.at = now; m.dn = Math.max(0, Math.min(1, m.dn + dt / (isSheep(c) ? eat ? 800 : 500 : 1400) * (eat ? 1 : -1)));   // dn — насколько опущена голова
+  const eat = c.graze && !c.moving && !S.night && !(c.ly > 0), dt = Math.min(200, now - m.at); m.at = now; m.dn = Math.max(0, Math.min(1, m.dn + dt / 1400 * (eat ? 1 : -1)));   // dn — насколько опущена голова
   const d = m.d & 1 ? m.d : m.to & 1 ? m.to : (m.d + 1) % 8;
-  if (!isSheep(c)) {   // корова спокойная (кадры — tools/meshy/cow/sprites.py): опускает голову 1,4 с, жуёт 2 с на круг; стоя дышит, изредка машет хвостом или плавно поворачивает голову
-    if (m.dn >= 1) { m.q = null; m.gz ??= T; return ['graze', 10 + ((T - m.gz) >> 1) % 10, d]; } m.gz = null; if (m.dn > 0) { m.q = null; return ['graze', Math.min(9, Math.floor(m.dn * 10)), d]; }
-    if (!c.moving && !S.night && !(c.ly > 0)) return ['look', cowIdle(m, T), d]; m.q = null;
-  }
-  if (m.dn >= 1) return ['graze', 6 + (T + m.o) % 10, d]; if (m.dn > 0) return ['graze', Math.min(5, Math.floor(m.dn * 6)), d];
+  // коровы и овцы спокойные (кадры — tools/meshy/cow/sprites.py, sheep/poses.py): опускают голову 1,4 с, жуют 2 с на круг; стоя дышат, изредка машут хвостом или плавно поворачивают голову
+  if (m.dn >= 1) { m.q = null; m.gz ??= T; return ['graze', 10 + ((T - m.gz) >> 1) % 10, d]; } m.gz = null; if (m.dn > 0) { m.q = null; return ['graze', Math.min(9, Math.floor(m.dn * 10)), d]; }
+  if (!c.moving && !S.night && !(c.ly > 0)) return ['look', cowIdle(m, T), d]; m.q = null;
   if (c.ly > 0 && !c.moving) return ['lie', c.ly >= 1 ? 9 : Math.floor(c.ly * 9), d];   // ночь: 9 кадров ложится, последний — спит, глаза закрыты
-  return c.moving ? ['walk', Math.floor((m.ph % 1) * 12), m.d] : ['look', S.night ? 0 : (T + m.o) % 40, d];
+  return c.moving ? ['walk', Math.floor((m.ph % 1) * 12), m.d] : ['look', 0, d];
 }
 // ночью на своём месте корова ложится (c.ly: 0 — стоит, 1 — спит), утром сперва встаёт. Две из трёх поворачиваются мордой к нам. Кого не видно на экране — сразу в нужной позе
 function cowSleep(dt) {
@@ -459,7 +457,7 @@ updateHens = dt => {
     if (h.ly > 0) { birdUp(h, dt); return; } if (h.moving) { if (birdGo(h, .62, dt)) h.wait = 2 + Math.random() * 5; return; }
     h.wait -= dt; if (d > 1.7 || h.wait <= 0 && !h.act) { [h.tx, h.ty] = m.nest != null || m.go != null ? inYard(m.x + 1.2 + Math.random() * .4, m.y + (Math.random() - .5) * 1.2) : beside(h, m, .8 + Math.random() * .3); h.moving = true; return; } birdIdle(h, dt); });
 };
-const sheepGo = roam(() => S.night ? sheepState : sheepState.filter(c => !(c.ly > 0)), () => FOLDB, .36, 9, foldBed);
+const sheepGo = roam(() => S.night ? sheepState : sheepState.filter(c => !(c.ly > 0)), () => FOLDB, .36, 9, foldBed, 9);
 updateSheep = dt => { if (!S.up.fold) { sheepState.length = 0; return; } syncSheep(); if (!S.night && S.started && !START.on) S.fold.w.forEach((w, i) => { S.fold.w[i] = Math.min(1, w + dt / WOOL_T); });
   while (sheepState.length < sheepN()) { const [x, y] = foldBed(sheepState.length); sheepState.push({ x, y, tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 }); } sheepState.length = sheepN();
   sheepState.forEach((c, i) => { c.wool = S.fold.w[i]; if (!S.night && !c.moving && foldWall(c.x, c.y)) c.wait = 0; }); sheepGo(dt); for (const c of sheepState) if (c.eat && !c.moving && !S.night) { c.graze = true; if (c.wait > 0) c.pt = 9; } if ((SHEEP.n = (SHEEP.n || 0) + dt) > 1 || !SHEEP.on) { SHEEP.n = 0; SHEEP.on = 1; sheepTidy(); } };
