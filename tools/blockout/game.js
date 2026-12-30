@@ -162,14 +162,15 @@ const beast = (a, kind, extra, w, h, ax, ay, fn) => { const key = kind + animKey
 const COW = { u: 130, st: new WeakMap(), im: {} };   // u — сколько точек мира в единице модели (длина коровы ≈ .95)
 const cowPic = k => { let im = COW.im[k]; if (!im && L.cow) { im = COW.im[k] = new Image(); im.onload = () => redraw(); im.src = L.cow[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
 // овца (tools/meshy/sheep) — теми же кадрами и тем же кодом; листы s<стадия>_<движение>: 0 — только постригли (тёмная), 1, 2 — отрастает, 3 — пора стричь (белая, пышная). Держим только стадии, что сейчас в загоне, и следующую: все сразу — много памяти
-const SHEEP = { u: 92, step: .197, w: new WeakMap() }, isSheep = c => c.wool != null, cowU = c => isSheep(c) ? SHEEP.u : COW.u, KIN4 = ['walk', 'look', 'graze', 'lie'];
+const SHEEP = { u: 92, step: .197, w: new WeakMap() }, isSheep = c => c.wool != null, cowU = c => birdK(c) ? BIRD.u[birdK(c)] : isSheep(c) ? SHEEP.u : COW.u, KIN4 = ['walk', 'look', 'graze', 'lie'];
 const woolOf = c => c.wool < .15 ? 0 : c.wool < .5 ? 1 : c.wool < 1 ? 2 : 3, sheepSet = w => KIN4.map(k => cowPic('s' + w + '_' + k)).every(Boolean);
 const sheepW = c => { const w = woolOf(c), o = SHEEP.w.get(c); if (o !== w && sheepSet(w)) { SHEEP.w.set(c, w); return w; } return o; };   // новая стадия — когда её листы доехали, до тех пор прежняя
 function sheepTidy() { const on = new Set(); for (const c of sheepState) { const w = woolOf(c), o = SHEEP.w.get(c); on.add(w); on.add((w + 1) % 4); if (o != null) on.add(o); } if (sheepState.length) for (const w of on) sheepSet(w); for (const k in COW.im) if (k[0] === 's' && k[2] === '_' && !on.has(+k[1])) { COW.im[k].onload = null; COW.im[k].src = ''; delete COW.im[k]; } }
-const sheepReady4 = c => sheepW(c) != null, kine = () => [...(cowsState.length && cowReady() ? cowsState : []), ...sheepState.filter(sheepReady4)];
+const sheepReady4 = c => sheepW(c) != null, kine = () => [...(cowsState.length && cowReady() ? cowsState : []), ...sheepState.filter(sheepReady4), ...flock().filter(birdReady)];
 const cowReady = () => ['walk', 'look', 'graze', 'lie'].map(cowPic).every(Boolean);
 const COWT = 100, cowNow = () => COW.time ?? performance.now();   // COW.time — остановить (проверки)
 function cowPose(c) {   // [лист, кадр, сторона]
+  if (birdK(c)) return birdPose(c);
   const now = cowNow(), T = Math.floor(now / COWT), w = COW.st.get(c); if (w && !c.moving && w.tick === T) return w.pose; const q = cowNext(c, now, T), m = COW.st.get(c); if (isSheep(c)) q[0] = 's' + sheepW(c) + '_' + q[0]; m.tick = T; return m.pose = q;
 }
 function cowNext(c, now, T) {
@@ -196,10 +197,36 @@ function drawCowPic(c) {
   ctx.imageSmoothingQuality = 'high'; ctx.drawImage(COW.im[k], n % q.c * q.w, ((q.four ? d >> 1 : d) * q.rows + Math.floor(n / q.c)) * q.h, q.w, q.h, p.x - q.ax * s, p.y - q.ay * s, q.w * s, q.h * s);
 }
 function cowPart(full, t) {   // карта замерла: перерисовать только коров, у которых сменился кадр
-  if (MAXV || START.on || !cowsState.length && !sheepState.length) return; const T = Math.floor(cowNow() / COWT); if (COW.tick === T) return; COW.tick = T; const V = viewRect(80), bs = [];
+  if (MAXV || START.on || !kine().length) return; const T = Math.floor(cowNow() / COWT); if (COW.tick === T) return; COW.tick = T; const V = viewRect(80), bs = [];
   for (const c of kine()) { const p = iso(c.x, c.y); if (p.x < V.x0 || p.x > V.x1 || p.y < V.y0 || p.y > V.y1) continue; const m = COW.st.get(c), old = m && m.pose, q = cowPose(c); if (!old || m.seen === q.join('')) continue;
     const u = cowU(c); bs.push([p.x - u * .74, p.y - u * .9, p.x + u * .74, p.y + u * .42]); }
   if (!bs.length) return; COW.parts = (COW.parts || 0) + 1; PASS = 'truck'; try { clipTo(bs, (q, all) => { SWAY.part = all; full(t); }); } finally { PASS = ''; SWAY.part = null; } SWAY.fresh();
+}
+// куры, петух, цыплята картинкой (tools/meshy/birds): идут — 8 сторон, остальное — четыре по диагонали: оглядываются (40), клюют (20), садятся (9) и спят (10-й), петух кукарекает (30), курица сидит в гнезде (40, две стороны). Клочки — вместе с коровами (cowPart)
+// h: k — кто, act — 'peck' или 'crow' и at — сколько секунд уже длится, ly — насколько сел (0…1), nest — номер гнезда, в котором сидит
+const BIRD = { u: { hen: 62, rooster: 66, chick: 31 }, cyc: { hen: .29, rooster: .29, chick: .44 }, kind: new WeakMap() };   // u — точек мира в единице модели, cyc — сколько единиц проходит за два шага
+const birdK = h => BIRD.kind.get(h), flock = () => [...hensState, ...chicksState], BKEYS = { hen: ['walk', 'look', 'peck', 'lie', 'nest'], rooster: ['walk', 'look', 'peck', 'crow', 'lie'], chick: ['run', 'look', 'peck', 'lie'] };
+const birdReady = h => { const k = birdK(h); return !!k && BKEYS[k].map(q => cowPic(k + '_' + q)).every(Boolean); };
+const birdSort = () => { for (const h of hensState) { const k = h.rooster ? 'rooster' : 'hen'; if (birdK(h) !== k) { BIRD.kind.set(h, k); h.nest = h.go = h.act = null; } } for (const h of chicksState) if (!birdK(h)) BIRD.kind.set(h, 'chick'); };
+const NESTS = () => [0, 1, 2].map(i => ({ x: HENP.fin[0] + 1.05, y: HENP.fin[1] + 2.3 + i * 1.45, d: i === 1 ? 7 : 1 }));   // три гнезда вдоль дальнего забора — помещаются и в самом маленьком дворике
+function birdPose(h) {
+  const now = cowNow(), T = Math.floor(now / COWT), k = birdK(h), p = iso(h.x, h.y); let m = COW.st.get(h); if (m && !h.moving && m.tick === T) return m.pose; if (!m) COW.st.set(h, m = { x: p.x, y: p.y, d: h.flip ? 7 : 1, to: h.flip ? 7 : 1, t: 0, ph: 0, at: now, o: Math.floor(Math.random() * 40) });
+  const u = p.x - m.x, v = (p.y - m.y) * 2, l = Math.hypot(u, v); if (l > 90) { m.x = p.x; m.y = p.y; } else if (l > .4) { m.ph += l / (BIRD.cyc[k] * BIRD.u[k]); m.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; m.x = p.x; m.y = p.y; }
+  if (h.nest != null) m.to = NESTS()[h.nest].d; else if (!h.moving && !(m.to & 1)) m.to = (m.to + (m.o & 1 ? 1 : 7)) % 8;
+  if (m.d !== m.to && now - m.t > (k === 'chick' ? 50 : 80)) { m.d = (m.d + ((m.to - m.d + 8) % 8 <= 4 ? 1 : 7)) % 8; m.t = now; }
+  const d = m.d & 1 ? m.d : m.to & 1 ? m.to : (m.d + 1) % 8, a = Math.floor((h.at || 0) * 10 + .01); m.at = now; m.tick = T;
+  return m.pose = h.moving ? k === 'chick' ? [k + '_run', Math.floor((m.ph % 1) * 12), m.d] : [k + '_walk', Math.floor((m.ph % 1) * 16), m.d]
+    : h.ly > 0 ? h.ly < 1 ? [k + '_lie', Math.min(8, Math.floor(h.ly * 9)), d] : h.nest != null && !S.night ? ['hen_nest', (T + m.o) % 40, NESTS()[h.nest].d] : [k + '_lie', S.night ? 9 : 8, d]
+    : h.act === 'peck' ? [k + '_peck', a % 20, d] : h.act === 'crow' ? ['rooster_crow', Math.min(29, a), d] : [k + '_look', S.night ? 0 : (T + m.o) % 40, d];
+}
+function drawBird(h) {
+  const u = cowU(h), [k, n, d] = birdPose(h), q = L.cow[k], s = u / q.u, p = iso(h.x, h.y), a = d * Math.PI / 4, up = h.nest != null ? u * .04 : 0; COW.st.get(h).seen = k + n + d;
+  if (!up) { ctx.save(); ctx.translate(p.x + 2 - Math.sin(a) * u * .02, p.y - Math.cos(a) * u * .01); ctx.scale(1, .5); ctx.rotate(Math.atan2(Math.cos(a), Math.sin(a))); ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(0, 0, u * .27, u * .16, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  const r = q.dirs === 8 ? d : q.dirs === 4 ? d >> 1 : d === 7 ? 1 : 0; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(COW.im[k], n % q.c * q.w, (r * q.rows + Math.floor(n / q.c)) * q.h, q.w, q.h, p.x - q.ax * s, p.y - up - q.ay * s, q.w * s, q.h * s);
+}
+function drawNest(o, h) {   // задняя половина, курица, передняя
+  const im = cowPic('nest'); if (!im) { if (h) drawBird(h); return; } const q = L.cow.nest, s = BIRD.u.hen / q.u, p = iso(o.x, o.y), half = i => ctx.drawImage(im, i * q.w, 0, q.w, q.h, p.x - q.ax * s, p.y - q.ay * s, q.w * s, q.h * s);
+  half(0); if (h) { drawBird(h); half(1); }
 }
 const BFRONT = () => R(itemOf('Скамейка 1'))[3] + .1;
 const onBench = v => v.state === 'leaving' && v.y < BFRONT() && v.y > BFRONT() - 1.4 && ['Скамейка 1', 'Скамейка 2'].some(n => { const r = R(itemOf(n)); return v.x > r[0] && v.x < r[2] + .3; });   // сидит — всегда поверх лавочки
@@ -208,8 +235,8 @@ function actors() {   // все, кто ходит: { x, y, f }
   const o = [], sh = inShop(); if (sh !== P) o.push({ x: P.x, y: P.y, o: P, f: drawMe });
   for (const h of helpers) if (h !== sh && !indoors(h)) o.push({ x: h.x, y: h.y, o: h, f: () => drawHelper(h) });
   for (const v of visitors) if (!v.bench || v.sitting || v.x > VEDGE[0]) o.push({ x: v.x, y: onBench(v) ? BFRONT() : v.y, o: v, f: () => drawVisitor(v) });
-  for (const h of hensState) o.push(beast(h, 'h', (h.peck ? 1 : 0) + '|' + (h.rooster ? 1 : 0), 34, 36, 17, 29, q => drawHen(q, 0)));
-  for (const h of chicksState) o.push(beast(h, 'c', '', 20, 18, 10, 14, q => drawChick(q, 0)));
+  birdSort(); if (hensState.length) NESTS().forEach((q, i) => { const h = hensState.find(h => h.nest === i && birdReady(h)); o.push({ x: q.x, y: q.y, o: h || q, f: () => drawNest(q, h) }); });
+  for (const h of flock()) if (birdReady(h)) { if (h.nest == null) o.push({ x: h.x, y: h.y, o: h, f: () => drawBird(h) }); } else o.push(birdK(h) === 'chick' ? beast(h, 'c', '', 20, 18, 10, 14, q => drawChick(q, 0)) : beast(h, 'h', '0|' + (h.rooster ? 1 : 0), 34, 36, 17, 29, q => drawHen(q, 0)));
   for (const c of cowsState) o.push(cowReady() ? { x: c.x, y: c.y, o: c, f: () => drawCowPic(c) } : beast(c, 'w', c.graze ? 'g' : '', 64, 56, 32, 45, q => drawCow(q, 0)));
   for (const c of pigState) { const d = Math.ceil((c.dirty || 0) * 3); o.push(beast(c, 'p', (c.graze ? 'g' : '') + (c.mud ? 'm' : '') + d, 48, 44, 24, 34, q => drawPig({ ...q, dirty: d / 3 }, 0))); }
   for (const c of pigletState) o.push(beast(c, 'l', '', 48, 44, 24, 34, q => drawPig(q, 0)));
@@ -327,7 +354,7 @@ function drawAbove(t) {
 const gameSig = () => { if (MAXV) return 0; let h = (S.night ? 7 : 0) + visitors.length * 3 + S.trees.length; const add = v => { for (const c of String(v)) h = (h * 31 + c.charCodeAt(0)) % 1e9; }; for (const b of bubbles()) add(b[2]); { const bs = bars(), cov = barCover(bs); for (const b of bs) { add(barKey(b)); if (cov.has(barKey(b))) add(Math.floor(b[2] * 20)); } } for (const v of visitors) add(v.state + v.slot); for (const p of pickupSpots()) add(p.ready ? 1 : 0); add(worldKey()); add(LITE.sig()); return h; };
 const movers = () => MAXV ? [] : [...helpers, ...visitors, ...hensState, ...chicksState, ...cowsState, ...pigState, ...pigletState, ...sheepState, ...(S.bf && eastOpen() ? [S.bf.tr] : [])];
 const folkSig = () => { if (MAXV) return 0; const V = viewRect(90); let s = 0, k = 1.3; for (const o of [...helpers, ...visitors]) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7); } return s; };
-function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } for (const v of visitors) if (GST.st.has(v) && gstSeen(v)) { const p = gstPose(v); k += .37; s += (p[0] + p[1] * 13 + p[2] * 78) * k * .01; } return s; }
+function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.nest != null ? k * .53 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } for (const v of visitors) if (GST.st.has(v) && gstSeen(v)) { const p = gstPose(v); k += .37; s += (p[0] + p[1] * 13 + p[2] * 78) * k * .01; } return s; }
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
 let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + farmLevel() + ',' + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
 function freshWorld() {   // построили или купили — карта пересобирается; земля перепекается, только если изменились дорожки
@@ -388,13 +415,41 @@ syncCows = (f => () => { const n = cowsState.length; f(); BEDS = null; for (let 
 // овцы: ясли и воду обходят; иногда идут к яслям, если там никого
 const FOLDB = { x0: 75.1, y0: 5.1, x1: 81.4, y1: 11.3 }, foldWall = (x, y) => PEN_PROPS.some(r => r.pen === 'fold' && x > r.x0 - .85 && x < r.x1 + .85 && y > r.y0 - .7 && y < r.y1 + .85);
 let FBED = null; const foldBed = i => { if (!FBED || FBED.length < sheepState.length) FBED = farSpots(FOLDB, 6, foldWall); return FBED[i]; };
-const apart = (h, all, pick) => { const wall = cowsState.includes(h) ? cowWall : sheepState.includes(h) ? foldWall : null; if (!wall) return pick();
+const nestWall = (x, y) => NESTS().some(q => Math.abs(x - q.x) < 1 && Math.abs(y - q.y) < .85);
+const apart = (h, all, pick) => { const wall = birdK(h) ? nestWall : cowsState.includes(h) ? cowWall : sheepState.includes(h) ? foldWall : null; if (!wall) return pick();
   if (wall === foldWall) { const r = PEN_PROPS[0], x = r.x0 + .6, y = r.y1 + .95; h.eat = Math.random() < .22 && !all.some(o => o !== h && Math.hypot((o.moving ? o.tx : o.x) - x, (o.moving ? o.ty : o.y) - y) < 2) && [.2, .4, .6, .8].every(t => !foldWall(h.x + (x - h.x) * t, h.y + (y - h.y) * t)); if (h.eat) return [x, y]; }
   let best = null, far = -99, out = wall(h.x, h.y); for (let i = 0; i < 14; i++) { const q = pick(); let d = 9; for (const o of all) if (o !== h) d = Math.min(d, Math.hypot((o.moving ? o.tx : o.x) - q[0], (o.moving ? o.ty : o.y) - q[1])); if (wall(...q)) d -= 50; else if (!out) for (let t = 1; t < 10; t++) if (wall(h.x + (q[0] - h.x) * t / 10, h.y + (q[1] - h.y) * t / 10)) { d -= 20; break; } if (d > far) { far = d; best = q; } } return best; };
 const roam = (list, B, v, gap, night) => dt => list().forEach((h, i) => { if (S.night) { const p = night(i), d = stepToward(h, p[0], p[1], v, dt); h.moving = !d; h.phase += dt * 8; return; }
   if (h.wait > 0) { h.wait -= dt; h.moving = false; if ((h.pt = (h.pt || 0) - dt) <= 0) { const q = Math.random() < .5; h.peck = q; h.graze = q; h.pt = v > .6 && q ? .5 : 3 + Math.random() * 5; } return; }
   const b = B(); if (!h.moving) { [h.tx, h.ty] = apart(h, list(), () => [cl0(h.x + (Math.random() - .5) * 5, b.x0, b.x1), cl0(h.y + (Math.random() - .5) * 4, b.y0, b.y1)]); h.moving = true; } if (stepToward(h, h.tx, h.ty, v, dt)) { h.moving = false; h.wait = gap + Math.random() * 12; } h.phase += dt * (v > .6 ? 14 : 7); });
-const henGo = roam(() => [...hensState, ...chicksState], () => YARD, .9, 6, i => { const n = Math.floor((YARD.x1 - YARD.x0) / .95); return [YARD.x0 + .4 + i % n * .95, YARD.y0 + Math.floor(i / n) * .9]; }), cowGo = roam(() => S.night ? cowsState : cowsState.filter(c => !(c.ly > 0)), () => PASTURE, .45, 12, cowBed); updateHens = dt => { if ([...hensState, ...chicksState].some(h => h.x > YARD.x1 + .1 || h.y > YARD.y1 + .1 || h.x < YARD.x0 - .1 || h.y < YARD.y0 - .1)) applyYard(); henGo(dt); }; updateCows = dt => { if (cowsState.some(c => c.x > PASTURE.x1 + .1 || c.y > PASTURE.y1 + .1 || c.x < PASTURE.x0 - .1 || c.y < PASTURE.y0 - .1)) applyPasture(); if (!S.night) for (const c of cowsState) if (!c.moving && c.wait > 0 && cowWall(c.x, c.y)) c.wait = 0; cowGo(dt); cowSleep(dt); };
+const cowGo = roam(() => S.night ? cowsState : cowsState.filter(c => !(c.ly > 0)), () => PASTURE, .45, 12, cowBed); updateCows = dt => { if (cowsState.some(c => c.x > PASTURE.x1 + .1 || c.y > PASTURE.y1 + .1 || c.x < PASTURE.x0 - .1 || c.y < PASTURE.y0 - .1)) applyPasture(); if (!S.night) for (const c of cowsState) if (!c.moving && c.wait > 0 && cowWall(c.x, c.y)) c.wait = 0; cowGo(dt); cowSleep(dt); };
+// куры бродят, клюют, садятся в гнёзда; у каждого цыплёнка своя курица: клюёт рядом, а отойдёт она — бежит следом. Ночью три курицы спят в гнёздах, остальные — по дворику, цыплята у мам
+const yardIn = () => ({ x0: YARD.x0, y0: YARD.y0, x1: YARD.x1 - 1, y1: YARD.y1 - .9 });   // не вплотную к ближнему забору — за ним кур не видно
+let HBED = null; const henBed = i => { if (!HBED || HBED.Y !== YARD || HBED.p.length < hensState.length) HBED = { Y: YARD, p: farSpots(yardIn(), hensState.length, nestWall) }; return HBED.p[i]; };
+const inYard = (x, y) => { const B = yardIn(); return [cl0(x, B.x0, B.x1), cl0(y, B.y0, B.y1)]; }, roomy = (me, qs) => qs.map(q => [q, nestWall(...q) ? -9 : Math.min(1.2, ...flock().filter(o => o !== me).map(o => Math.hypot((o.moving ? o.tx : o.x) - q[0], (o.moving ? o.ty : o.y) - q[1])))]).reduce((a, b) => b[1] > a[1] ? b : a)[0];   // из мест — самое свободное, не в гнезде
+const beside = (h, m, r) => roomy(h, Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.283 + Math.random() * .3; return inYard(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r); }).filter(q => Math.hypot(q[0] - m.x, q[1] - m.y) > r * .6).concat([inYard(m.x + r, m.y)]));
+const seenBird = h => { const m = COW.st.get(h); return m && cowNow() - m.at < 1500; };
+const birdSit = (h, dt) => { h.ly = seenBird(h) ? Math.min(1, (h.ly || 0) + dt / .9) : 1; }, birdUp = (h, dt) => { h.moving = false; h.ly = seenBird(h) ? Math.max(0, h.ly - dt / .7) : 0; if (!h.ly && h.nest != null) { h.nest = null; const q = NESTS().find(q => Math.hypot(q.x - h.x, q.y - h.y) < .3) || h; [h.tx, h.ty] = roomy(h, [0, -.4, .4, -.8, .8].flatMap(b => [1.1, 1.6].map(a => inYard(q.x + a, q.y + b)))); h.moving = true; } };
+const birdIdle = (h, dt, crow) => { h.moving = false; if (h.act) { h.at += dt; if (h.at >= (h.act === 'crow' ? 3 : 2)) { h.act = null; h.pt = .5 + Math.random() * 4; } } else if ((h.pt = (h.pt || 0) - dt) <= 0) { h.at = 0; h.act = crow && Math.random() < .3 ? 'crow' : Math.random() < .75 ? 'peck' : null; if (!h.act) h.pt = 2 + Math.random() * 3; } };
+const birdGo = (h, v, dt) => { h.act = null; h.moving = !stepToward(h, h.tx, h.ty, v, dt); h.phase += dt * 10; return !h.moving; };
+updateHens = dt => {
+  birdSort(); if (flock().some(h => h.x > YARD.x1 + .1 || h.y > YARD.y1 + .1 || h.x < YARD.x0 - .1 || h.y < YARD.y0 - .1)) applyYard(); const N = NESTS(), hs = hensState.filter(h => !h.rooster);
+  hensState.forEach((h, i) => {
+    if (S.night) { h.act = null; h.go = null; const n = h.rooster ? -1 : hs.indexOf(h), q = n >= 0 && n < 3 ? [N[n].x, N[n].y] : henBed(i); if (h.nest != null && h.nest !== n) { birdUp(h, dt); return; } if (!h.moving && Math.hypot(h.x - q[0], h.y - q[1]) < .05) { if (n >= 0 && n < 3) h.nest = n; birdSit(h, dt); return; }
+      if (h.ly > 0) { birdUp(h, dt); return; } h.nest = null; [h.tx, h.ty] = q; h.moving = true; birdGo(h, .5, dt); return; }
+    if (h.nest != null) { if ((h.sit = (h.sit || 0) - dt) > 0) { birdSit(h, dt); return; } birdUp(h, dt); return; }
+    if (h.ly > 0) { birdUp(h, dt); return; }
+    if (h.go != null) { if (h.moving && !birdGo(h, .36, dt)) return; h.nest = h.go; h.go = null; h.moving = false; h.sit = 14 + Math.random() * 20; h.wait = 0; return; }
+    if (h.wait > 0) { h.wait -= dt; birdIdle(h, dt, h.rooster); return; }
+    if (!h.moving) { if (h.act) { birdIdle(h, dt); return; } const free = h.rooster ? [] : [0, 1, 2].filter(i => !hensState.some(o => o !== h && (o.nest === i || o.go === i)));
+      if (free.length && hensState.filter(o => o.nest != null || o.go != null).length < Math.max(1, Math.min(3, hs.length >> 1)) && Math.random() < .3) { h.go = free[Math.floor(Math.random() * free.length)]; h.tx = N[h.go].x; h.ty = N[h.go].y; }
+      else [h.tx, h.ty] = apart(h, hensState, () => inYard(h.x + (Math.random() - .5) * 5, h.y + (Math.random() - .5) * 4)); h.moving = true; return; }
+    if (birdGo(h, .36, dt)) h.wait = 5 + Math.random() * 10; });
+  chicksState.forEach((h, i) => { const m = hs[i % hs.length]; if (!m) return; const d = Math.hypot(h.x - m.x, h.y - m.y);
+    if (S.night) { if (m.moving || !(m.ly > 0)) { h.ly = 0; if (d > 1.3 && !h.moving) { [h.tx, h.ty] = beside(h, m, .8); h.moving = true; } if (h.moving) birdGo(h, .62, dt); return; } if (h.moving) { birdGo(h, .62, dt); return; } if (!(h.ly > 0) && (d > 1.5 || nestWall(h.x, h.y))) { [h.tx, h.ty] = m.nest != null ? [m.x + 1.1, m.y + (i % 3 - 1) * .4] : beside(h, m, .75); if (Math.hypot(h.tx - h.x, h.ty - h.y) > .1) { h.moving = true; return; } } h.act = null; birdSit(h, dt); return; }
+    if (h.ly > 0) { birdUp(h, dt); return; } if (h.moving) { if (birdGo(h, .62, dt)) h.wait = 2 + Math.random() * 5; return; }
+    h.wait -= dt; if (d > 1.7 || h.wait <= 0 && !h.act) { [h.tx, h.ty] = m.nest != null || m.go != null ? inYard(m.x + 1.2 + Math.random() * .4, m.y + (Math.random() - .5) * 1.2) : beside(h, m, .8 + Math.random() * .3); h.moving = true; return; } birdIdle(h, dt); });
+};
 const sheepGo = roam(() => S.night ? sheepState : sheepState.filter(c => !(c.ly > 0)), () => FOLDB, .36, 9, foldBed);
 updateSheep = dt => { if (!S.up.fold) { sheepState.length = 0; return; } syncSheep(); if (!S.night && S.started && !START.on) S.fold.w.forEach((w, i) => { S.fold.w[i] = Math.min(1, w + dt / WOOL_T); });
   while (sheepState.length < sheepN()) { const [x, y] = foldBed(sheepState.length); sheepState.push({ x, y, tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 }); } sheepState.length = sheepN();
