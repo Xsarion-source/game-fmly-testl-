@@ -20,11 +20,11 @@ const LITE = (() => {
   const NT = 1600; let nt = null, from = 0, at = -1e9; const nightK = () => { const to = S.night ? 1 : 0; if (nt === null || START.boot) { nt = from = to; at = -1e9; } if (nt !== to) { from = k0; nt = to; at = performance.now(); } return k0 = from + (nt - from) * sm(0, NT, performance.now() - at); }; let k0 = 0;
   const wx = () => S.night || MAXV ? 'sun' : weather();
   // слои света по порядку: [цвет, сила]
-  const layers = () => { if (MAXV) return []; const f = S.started ? Math.min(1, S.t / DAY_LEN) : 0, n = nightK(), d = 1 - n, w = weather(), win = season().id === 'winter' ? .7 : 1, dusk = sm(.82, 1, f);
-    return [[[255, 222, 160], .1 * (1 - sm(.03, .22, f)) * win * d], [[70, 104, 160], .13 * (1 - sm(0, .14, f)) * d], [[255, 184, 92], .12 * sm(.6, .84, f) * (1 - .6 * dusk) * win * d], [[30, 42, 92], .34 * dusk * d],
+  const layers = () => { if (MAXV) return []; const f = S.started ? Math.min(1, S.t / DAY_LEN) : 0, n = nightK(), d = 1 - n, w = weather(), win = season().id === 'winter' ? .7 : 1, dusk = sm(.7, .98, f);
+    return [[[255, 222, 160], .1 * (1 - sm(.03, .22, f)) * win * d], [[70, 104, 160], .13 * (1 - sm(0, .14, f)) * d], [[255, 184, 92], .12 * sm(.6, .84, f) * (1 - .6 * dusk) * win * d], [[24, 34, 86], .47 * dusk * d],
       [[58, 78, 112], (w === 'rain' ? .2 : w === 'snow' ? .1 : w === 'wind' && win < 1 ? .1 : 0) * d], [[16, 24, 78], .56 * n]]; };
   const mix = () => { let r = 0, gr = 0, b = 0, a = 0; for (const [[x, y, z], k] of layers()) { r = r * (1 - k) + x * k; gr = gr * (1 - k) + y * k; b = b * (1 - k) + z * k; a = a * (1 - k) + k; } return a < .008 ? null : [r / a, gr / a, b / a, a].map((v, i) => i < 3 ? Math.round(v) : +v.toFixed(2)); };
-  const lampK = () => { if (MAXV) return 0; const n = nightK(), f = S.started ? Math.min(1, S.t / DAY_LEN) : 0; return Math.max(n, .8 * sm(.8, .95, f) * (1 - n)); };   // первые огни — в сумерках
+  const lampK = () => { if (MAXV) return 0; const n = nightK(), f = S.started ? Math.min(1, S.t / DAY_LEN) : 0; return Math.max(n, .9 * sm(.74, .92, f) * (1 - n)); };   // первые огни — в сумерках
   let cur = null, css = '', key = '';
   const o = { nightK, sig: () => { const m = mix(); return m ? m.join() : ''; },
     // весь слой на экран; считаем его только в полном кадре: клочок вокруг поезда или грузовика берёт готовый, иначе на границе был бы виден другой оттенок
