@@ -11,8 +11,11 @@ SHEETS = dict(
     workshops=(3, 'clover milker tank kettle vats churn bin stones press'),
     weather=(4, 'w1 wind w3 w4 w5 w6 heat w8 w9 w10 snowman w12 w13 w14 w15 moonstar'),   # выбор пользователя: 2, 7, 11, 16
     weather2=(4, 'w1 windsnow w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16'),   # зимний ветер — со снежинками
+    people=(4, 'x9 x1 x10 x11 postbox0 x2 x3 x4 x5 again spring autumn medal1 medal2 medal3 x6'),   # x — не взяты: реалистичный человек и эмодзи, вместо них — лист fix
+    supply=(4, 'x12 feedcow feedpig fertbed ferttree barrel fire x13 x14 x7 x8 x15 cloud codeout codein unknown'),   # x7, x8 — тележка с хлебом и золотое яйцо, вместо них — лист fix
+    fix=(4, 'buyer happy calm angry resting wreath basket find chart postbox boot queue dayoff feedhen box clock'),   # белый — нейтральный, люди — наши
     farm=(4, 'beds fert axe scarecrow tree blossom rain snow horn crate trays sign bench tulips fairstall breadbasket'))
-SKIP = {'seeds', 'can', 'helper2', 'gear_hammer', 'oven'} | {f'w{i}' for i in range(1, 17)}   # пока негде показать
+SKIP = {'seeds', 'can', 'helper2', 'gear_hammer', 'oven'} | {f'w{i}' for i in range(1, 17)} | {f'x{i}' for i in range(1, 16)}   # пока негде показать
 BLD = dict(b_house=('house2', 0), b_mill=('mill', 0), b_feedmill=('feedmill', 0), b_store=('store', 0), b_station=('station', 0), b_greenhouse=('greenhouse', 'tomato'),
     b_bakery=('bakery', 'bread'), b_dhouse=('dairy', 'milk'), b_kitchen=('kitchen', 'soup'), b_weave=('weave', 'yarn'), b_press=('press', 'jamCherry'), b_floral=('floral', 'bqMix'), b_winery=('winery', 'grape'),
     b_butcher=('barn_butcher', 'beef'), b_season=('season_stand_clean', 'icecream'), b_hive=('hives_red', 'honey'), b_tractor=('tractor', 0), b_stall=('stall_7', 0),

@@ -334,25 +334,17 @@
   #shelf .more .sf { position: absolute; left: 3px; right: 3px; bottom: -6px; height: 4px; border-radius: 2px; background: rgba(120,80,40,.25); overflow: hidden; }
   #shelf .more .sf i { display: block; height: 100%; background: #6fbf45; } #shelf .more .sf.warn i { background: #f4a92b; } #shelf .more .sf.full i { background: #e0502b; }
   #shelf .more.full { border-color: #e0502b; animation: sfFull 1.6s ease-in-out infinite; } @keyframes sfFull { 50% { box-shadow: 0 0 0 3px rgba(224,80,43,.35); } }
-  .pf-card { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 4px; margin-bottom: 10px; border-radius: 18px; background: linear-gradient(#cfe9ff, #e4f4cf 70%, #bfe39a); border: 2px solid #ead9b5; }
-  .pf-big { width: 100px; height: 150px; flex: none; display: block; }
-  .pf-me { display: flex; flex-direction: column; align-items: center; flex: none; } .pf-one { justify-content: center; padding: 6px; }
-  .pf-edit { margin-top: 2px; padding: 6px 10px; border-radius: 12px; border: 2px solid #c99a62; background: linear-gradient(#fffaf0, #f6e2b0); box-shadow: 0 2px 0 #b8834d; font: inherit; font-size: 12px; font-weight: 900; color: #4a2e18; white-space: nowrap; }
-  .pf-who { flex: 1; min-width: 0; } .pf-who small { font-size: 12px; font-weight: 800; color: #7a6650; }
-  .pf-in { display: block; width: 100%; box-sizing: border-box; margin: 2px 0 6px; padding: 6px 10px; border-radius: 12px; border: 2px solid #d9c49c; background: #fffaf0; font: inherit; font-size: 20px; font-weight: 900; color: #4a2e18; }
-  .pf-sub { font-size: 13px; color: #5a4632; }
-  .pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .pf-g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .pfg { display: grid; gap: 14px; margin-top: 12px; } .pfm { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 12px 12px; border-radius: 18px; background: linear-gradient(#cfe9ff, #e4f4cf 60%, #cbe6a8); }
+  .pf-big { width: auto; height: 150px; display: block; }
+  .pf-in { display: block; width: 100%; max-width: 280px; height: 42px; box-sizing: border-box; margin: 0; padding: 0 10px; border-radius: 12px; border: 0; background: #fffaf0; font: inherit; font-size: 19px; font-weight: 900; color: #4a2e18; text-align: center; } .pf-in::placeholder { color: #9a8566; font-size: 16px; font-weight: 700; }
+  .pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 280px; }
+  .pfl { padding: 12px 14px; border-radius: 16px; background: #f6ecd6; } .pfl-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .pfl-h b { font-size: 19px; white-space: nowrap; } .pfl-h small { color: #7a6650; font-size: 13.5px; text-align: right; }
+  .pfl-b { display: block; height: 10px; margin: 8px 0 9px; border-radius: 5px; background: #e6d6b2; overflow: hidden; } .pfl-b i { display: block; height: 100%; min-width: 6px; border-radius: 5px; background: #4f9f3f; } .pfl-n { font-size: 14.5px; line-height: 1.35; color: #5a4632; }
+  .pfr h3 { margin: 14px 2px 8px; font-size: 17px; } .pfs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .pfs > div { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 10px; border-radius: 14px; background: #f6ecd6; } .pfs span { flex: none; font-size: 27px; line-height: 1; } .pfs p { margin: 0; min-width: 0; line-height: 1.15; } .pfs b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pfs small { display: block; color: #7a6650; font-size: 13px; line-height: 1.2; }
   .pf-t { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px 5px; border-radius: 14px; border: 2px solid #ead9b5; background: #fff; box-shadow: 0 2px 0 #d9c49c; font: inherit; color: #4a2e18; }
   .pf-t img { width: 48px; height: 48px; } .pf-t small { font-size: 11px; font-weight: 800; line-height: 1.1; text-align: center; }
   .pf-t.on { border-color: #e9b23a; background: #fff6d8; box-shadow: 0 0 0 2px #f0b429; }
   .pf-t.lock { background: #efe7d6; border-style: dashed; box-shadow: none; color: #8a7a62; min-height: 72px; } .pf-t.lock b { font-size: 20px; }
-  .pf-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #ead9b5; } .pf-row > span { width: 88px; flex: none; font-size: 13px; font-weight: 800; color: #5a4632; }
-  .pf-sw { display: flex; flex-wrap: wrap; gap: 5px; } .pf-sw button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1.5px #c9b48c; }
-  .pf-sw button.on { box-shadow: 0 0 0 3px #f0b429; transform: scale(1.12); }
-  .pf-st { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .pf-s { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 14px; background: #fff; border: 2px solid #ead9b5; color: #4a2e18; }
-  .pf-s span { font-size: 22px; line-height: 1.1; } .pf-s b { font-size: 16px; } .pf-s small { font-size: 11px; color: #7a6650; text-align: center; line-height: 1.1; }
   #profileBtn { padding: 0; overflow: hidden; } #profileBtn img.ava { width: 100%; height: 100%; display: block; }
   .stw-t.lock { background: #efe7d6; border-style: dashed; box-shadow: none; } .stw-t.lock .rc-e { filter: grayscale(1) brightness(.6); opacity: .35; }
   #inv { display: flex; gap: 4px; flex-wrap: wrap; font-size: 13px; font-weight: 800; margin: 8px 64px 0 0; }
@@ -517,6 +509,7 @@
   .ectabs { display: flex; gap: 6px; margin: 10px 0; } .ectabs button { flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 6px; border-radius: 12px; border: 1.5px solid #ecdcb8; background: #f3e8cf; color: #6b5440; font-weight: 800; font-size: 14px; white-space: nowrap; box-shadow: none; } .ectabs button.on { background: #fff; color: var(--ink); border-color: #f0c24a; box-shadow: 0 2px 0 #dba93c; }
   .egrid { display: grid; gap: 8px; align-items: start; } .ecard { background: #f6ecd6; border-radius: 16px; padding: 10px 14px; min-width: 0; box-sizing: border-box; } .ecard h3 { margin: 0 0 6px; font-size: 16px; }
   .enet { font-size: 32px; font-weight: 900; line-height: 1.1; color: #2f7a2b; margin-bottom: 6px; white-space: nowrap; } .enet.neg { color: #a84a35; }
+  :is(.dsi, .dsl) img.ic:is([alt='😊'], [alt='😠']) { width: 27px; height: 27px; } :is(.dsi, .dsl) b:has([alt='😊']) { color: #2f7a2a; } :is(.dsi, .dsl) b:has([alt='😠']) { color: #a84a35; }   /* лица в мелком размере похожи — крупнее и с цветным числом */
   .el2 { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; font-size: 15px; } .el2 span { color: #7a6650; } .el2 .in { color: #2f7a2b; } .el2 .out { color: #a84a35; } .esum .dsi { justify-content: flex-start; gap: 22px; } .eold { border-top: 1.5px dashed #dcc9a2; margin-top: 7px; padding-top: 7px; }
   .erow { display: grid; grid-template-columns: 26px 1fr auto; column-gap: 7px; align-items: center; padding: 4px 0 5px; font-size: 14.5px; line-height: 1.2; } .erow .ei { grid-row: 1 / 3; font-size: 21px; text-align: center; } .erow .ei img.ic, .estock .ei img.ic { margin: 0; } .erow .en { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .erow .en small { color: #7a6650; font-size: 12px; } .erow b { white-space: nowrap; } .erow > i { grid-column: 2 / 4; height: 6px; margin-top: 3px; border-radius: 3px; background: linear-gradient(var(--c), var(--c)) 0 0 / var(--w) 100% no-repeat, #e9dcbd; }
   .emore { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 34px; margin-top: 6px; padding: 0 12px; border-radius: 10px; background: #fffaf0; border: 1.5px solid #dcc9a2; color: #6b5440; font-size: 14px; font-weight: 700; box-shadow: none; } .enone { color: #7a6650; font-size: 14px; }
@@ -941,8 +934,8 @@
   .land .tmh { min-height: 42px; margin: 0 2px 7px; padding-right: 104px; } .land .tmh img:not(.ic) { height: 42px; margin: -2px 0; } .land .tml { grid-template-columns: repeat(5, 1fr); } .land .tml .hy-row { min-height: 124px; padding: 7px 4px 6px; gap: 2px; } .land .tmi { height: 62px; } .land .tmf { margin-top: 9px; }
   .land #sheet .hz-g { grid-template-columns: repeat(6, 1fr); } .land #sheet .tmp.two { display: grid; grid-template-columns: 1.08fr 1fr; gap: 20px; align-items: start; } .land #sheet .two .hz-g { grid-template-columns: repeat(4, 1fr); gap: 7px; } .land #sheet .two .hz-g .hz-t { height: 62px; } .land #sheet .two .hz-g .hz-e img.ic { width: 30px; height: 30px; } .land .tms { margin-top: 0; gap: 11px; }
   /* календарь — без рейки: ⓘ и ✕ в правом верхнем углу, всё место — календарю и итогам */
-  .land #sheet.railed:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) { grid-template-columns: minmax(0, 1fr); } .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) > .rail { position: absolute; grid-area: auto; top: 9px; right: 12px; width: auto; height: auto; padding: 0; background: none; box-shadow: none; overflow: visible; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) > .rail .rl-t { display: none; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) > .rail .sh-head { margin: 0; }
-  .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) > .rail { zoom: var(--z, 1); }
+  .land #sheet.railed:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile]) { grid-template-columns: minmax(0, 1fr); } .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile]) > .rail { position: absolute; grid-area: auto; top: 9px; right: 12px; width: auto; height: auto; padding: 0; background: none; box-shadow: none; overflow: visible; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile]) > .rail .rl-t { display: none; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile]) > .rail .sh-head { margin: 0; }
+  .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile]) > .rail { zoom: var(--z, 1); }
   .land #calInfo .feedrow:not(.lots) .feedt { padding: 4px 2px 3px; gap: 0; } .land #calInfo .feedrow:not(.lots) .fe { font-size: 28px; line-height: 1; } .land #calInfo .feedrow:not(.lots) .fe img.ic { margin: 0; } .land #calInfo .feedrow:not(.lots) .feedt :is(b, small) { line-height: 1.12; }
   .land #calInfo .dsh.top { height: 34px; margin: 0 86px 3px 4px; font-size: 18px; } .land #calInfo .dsh.top small { margin-left: 4px; font-size: 14px; } #calInfo .dsh.top { flex: none; }
   /* календарь на боку: недели растянуты на всю высоту, справа итоги, под ними кнопки — всегда на виду */
@@ -960,7 +953,8 @@
   .rp .rcp, .rp .rcp.r3 { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
   [data-rl=feedmill] .pane { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } [data-rl=feedmill] .pane > :not(.fg) { grid-column: 1 / -1; margin: 0; } .fg { min-width: 0; background: #fffaf0; border: 1.5px solid #ecdcb8; border-radius: 14px; padding: 8px 10px; } .fg h3 { margin: 0 0 2px; }
   [data-rl=resto] .pane { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; } [data-rl=resto] .pane > * { margin: 0; min-width: 0; } [data-rl=resto] .pane > :not(.mline, .rs-top, .rs-chips) { grid-column: 1 / -1; }
-  [data-rl=profile] .pane { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; align-items: start; } [data-rl=profile] .pane > :not(.pf-card, .summary) { grid-column: 1 / -1; margin: 0; } [data-rl=profile] .pane > :is(.pf-card, .summary) { margin: 0; min-width: 0; box-sizing: border-box; }
+  #sheet .pfm .pf-t { flex-direction: row; min-width: 0; gap: 5px; height: 46px; padding: 0 6px; border: 0; background: #fffaf0; box-shadow: none; } #sheet .pfm .pf-t img { width: 36px; height: 36px; } #sheet .pfm .pf-t small { font-size: 14px; } #sheet .pfm .pf-t.on { background: #ffe9a8; box-shadow: inset 0 0 0 2.5px #f4a92b; }
+  .land .pfm { padding: 10px 10px 12px; } .land .pfm .pf-big { height: 164px; } .land .pfg { grid-template-columns: 276px minmax(0, 1fr); gap: 16px; margin-top: 0; } .land .pfr { padding-top: 0; } .land .pfl { margin-right: 98px; } .land .pfs { grid-template-columns: repeat(3, 1fr); }
   [data-rl=prod] .pane:not(.two) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; } [data-rl=prod] .pane:not(.two) > * { margin: 0; min-width: 0; } [data-rl=prod] .pane:not(.two) > :not(.mline) { grid-column: 1 / -1; }
   .pane .tyard, .pane .mbox { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 14px; align-items: start; } .pane :is(.tyard, .mbox) > .ty-grid { grid-column: 2; grid-row: 1 / span 6; margin: 0; } .pane :is(.tyard, .mbox) > :not(.ty-grid) { grid-column: 1; }
 /* узкое окно (маленький телефон, вырез по бокам): рейка уже, содержимое мельче */
@@ -1025,7 +1019,7 @@
   const say = t => { if (dead++) return; document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#7f8e42;color:#fff;font:700 20px sans-serif;text-align:center;padding:24px">' + t + '. Обновите страницу.</div>'); };
   window.BLK_GOT = kb => { got += kb; const e = document.querySelector('.st-tip small'); if (e && !window.BLK) e.textContent = 'Загружаю картинки… ' + Math.round(BLK_P() * 100) + ' %'; if (--left) return; try { BLK_RUN(); window.BLK = 1; } catch (e) { say('Игра не запустилась'); throw e; } rest(); };   // последними приходят или картинки, или сама страница
   const js = (u, n) => { const e = document.createElement('script'); e.src = u; e.onerror = () => n < 3 ? setTimeout(() => js(u, n + 1), 700 * (n + 1)) : BLK_FAIL(); document.head.append(e); }; window.BLK_FAIL = () => { if (!window.BLK) say('Картинки не загрузились'); };
-  const rest = () => { const q = F.map((f, k) => k).filter(k => F[k] && F[k][2].includes(S.toLowerCase())), keep = window.BLK_KEEP = []; let n = 6; const next = () => { if (!q.length) { if (!--n) js('a/icons-8a96aa6798.js', 0); return; } const im = new Image(); im.onload = im.onerror = next; im.src = A[q.shift()]; keep.push(im); }; for (let i = 0; i < 6; i++) next(); };   // остальная карта — пока открыто меню, потом иконки окон
+  const rest = () => { const q = F.map((f, k) => k).filter(k => F[k] && F[k][2].includes(S.toLowerCase())), keep = window.BLK_KEEP = []; let n = 6; const next = () => { if (!q.length) { if (!--n) js('a/icons-162a6b7053.js', 0); return; } const im = new Image(); im.onload = im.onerror = next; im.src = A[q.shift()]; keep.push(im); }; for (let i = 0; i < 6; i++) next(); };   // остальная карта — пока открыто меню, потом иконки окон
   const get = (k, n) => { const u = 'a/' + F[k][0] + '.webp', ok = v => { A[k] = v; BLK_GOT(F[k][1]); }, bad = () => n < 3 ? setTimeout(() => get(k, n + 1), 700 * (n + 1)) : BLK_FAIL();
     if (web && n !== 1) fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => ok(URL.createObjectURL(b))).catch(bad); else { const im = new Image(); im.onload = () => ok(u); im.onerror = bad; im.src = u; } };
   F.forEach((f, k) => { if (!f) return; A[k] = 'a/' + f[0] + '.webp'; if (f[2].includes(S)) { left++; all += f[1]; } }); js('a/core-8ce367f738.js', 0); F.forEach((f, k) => { if (f && f[2].includes(S)) get(k, 0); }); }</script>
@@ -2163,7 +2157,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-30.361';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-30.362';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -7932,8 +7926,9 @@ function updatePlayer(dt) {
   if (path.length) {
     const [tx, ty] = path[0];
     const cnt = path.length === 1 && !fairOn() && tx === COUNTER.x && ty === COUNTER.y;   // последний шаг к прилавку — сразу в его середину
+    const x0 = P.x, y0 = P.y;
     if (stepToward(P, tx + (cnt ? CNT_OFF.x : .5), ty + (cnt ? CNT_OFF.y : .5), SPEED, dt)) path.shift();
-    P.moving = true; P.phase += dt * 13;
+    P.moving = true; P.phase += dt * 13; S.life.steps = (S.life.steps || 0) + Math.hypot(P.x - x0, P.y - y0) * 2;   // для «За всё время»: клетка — два шага
   } else {
     P.moving = false;
     if (tasks.length) {
@@ -10789,6 +10784,14 @@ ICON_DRAW['🎣'] = K => {   // снасти: удочка, леска, попл
   K.D(cc => { cc.arc(49, 46, 6, 0, Math.PI); cc.closePath(); }, '#ffffff', 2.4); K.D(cc => { cc.arc(49, 46, 6, Math.PI, 0); cc.closePath(); }, '#e0393e', 2.4);
   K.L(49, 40, 49, 37, IK, 2.2); K.H(46.5, 43, 2, 1.4, .6);
 };
+ICON_DRAW['🥾'] = K => {   // ботинок фермера: шаги в окне «Фермер»
+  K.E(33, 58, 26, 3.4, 'rgba(90,58,36,.16)', 0, 0);
+  K.D(c => { c.moveTo(14, 9); c.lineTo(35, 9); c.quadraticCurveTo(34, 22, 38, 29); c.quadraticCurveTo(43, 34, 51, 35); c.quadraticCurveTo(60, 37, 59, 50); c.lineTo(11, 50); c.quadraticCurveTo(15, 28, 14, 9); c.closePath(); }, K.G(0, 8, 0, 50, '#b9783f', '#8a5228'), 3);
+  K.D(c => { c.moveTo(9, 49); c.lineTo(60, 49); c.lineTo(59, 56); c.lineTo(31, 56); c.lineTo(28, 53.5); c.lineTo(25, 57); c.lineTo(10, 57); c.closePath(); }, '#5e4433', 2.6);
+  K.D(c => { c.moveTo(11, 6); c.lineTo(38, 6); c.lineTo(37, 14); c.lineTo(12, 14); c.closePath(); }, '#e2b878', 2.6);
+  for (const [x, y] of [[26, 21], [28, 28], [33, 34]]) K.LL(x, y, x + 8, y - 1.5, '#f4e3b8', 2.2);
+  K.L(18, 20, 18.5, 36, 'rgba(255,255,255,.35)', 3);
+};
 ICON_DRAW['🐔🚧'] = K => {   // вольер: курица и цыплёнок за забором
   K.E(32, 59, 28, 3.4, 'rgba(90,58,36,.16)', 0, 0);
   modelIcon(K, drawHen, {}, 1.75, 24, 55); modelIcon(K, drawChick, {}, 2.6, 49, 55);
@@ -11072,7 +11075,7 @@ ICON_DRAW['🍚📦'] = K => {   // бункер мельницы: воронк�
   };
   for (const [k, f] of Object.entries(UI)) ICON_DRAW['🔸' + k] = f;
 }
-const UI_PIC = {"@beds":["🔸land"],"@tree":["🔸orchard","🌳"],"@b_coop":["🔸coop"],"@nest":["🔸nests"],"@rooster":["🔸rooster","🐓"],"@yard":["🔸yard"],"@b_barn":["🔸barn"],"@milker":["🔸milker"],"@clover":["🔸clover","🍀"],"@tank":["🔸tank"],"@b_butcher":["🔸butcher"],"@b_feedmill":["🔸feedmill","🏭"],"@cow_grass":["🔸pasture"],"@blossom":["🔸grove"],"@b_store":["🔸store","🏬"],"@b_greenhouse":["🔸greenhouse","🏡"],"@axe":["🔸clear","🪓"],"@b_mill":["🔸mill","🌬️"],"@kettle":["🔸dairy"],"@b_house":["🔸house","🏠"],"@bin":["🔸millBin"],"@vats":["🔸dairyBin"],"@b_dhouse":["🔸dhouse","🏦"],"@churn":["🔸churn"],"@press":["🔸oilpress"],"@stones":["🔸stones"],"@trays":["🔸trays"],"@b_floral":["🔸floral"],"@gift":["🔸giftwrap","🎁"],"@b_hive":["🔸hive","🐝"],"@scarecrow":["🔸far"],"@b_tractor":["🔸east","🚜"],"@b_weave":["🔸weave"],"@fridge":["🔸fridge","🧊"],"@dome":["🔸resto","🍽️"],"@b_kitchen":["🔸kitchen"],"@b_sty":["🔸sty"],"@b_station":["🔸station","🚉"],"@b_winery":["🔸winery"],"@rod":["🔸tackle","🎣"],"@pig_truffle":["🔸truffle"],"@b_fold":["🔸fold"],"@b_press":["🔸press"],"@b_bakery":["🔸bakery","🏤"],"@tulips":["🔸cozy"],"@horn":["🔸ads","📣"],"@fert":["🔸fert"],"@crate":["🔸slots"],"@b_stall":["🔸stall2","🏪"],"@b_season":["🔸seasonstand"],"@sign":["🔸sign","🪧"],"@helper":["🔸helper","👷"],"@breadbasket":["🔸fairbake"],"@fairstall":["🔸fairstall"],"@bench":["🔸bench","🪑"],"@harvest":["🧺"],"@sow":["🌱"],"@team":["👥"],"@up":["⬆️"],"@notebook":["📒"],"@calendar":["📅"],"@coin":["💰"],"@cup":["🏆"],"@battery":["🔋"],"@film":["🎞"],"@loupe":["🔎"],"@help":["📖"],"@save":["💾"],"@gear":["🛠","⚙️"],"@restart":["🔄"],"@lock":["🔒"],"@star":["⭐"],"@tent":["🎪"],"@sun":["☀️"],"@moon":["🌙"],"@rain":["🌧️"],"@snow":["❄️"],"@mail":["✉️"],"@hen":["🐔"],"@cow":["🐄"],"@pig":["🐖"],"@sheep":["🐑"],"@truck":["🚚"],"@menu":["☰"],"@wind":["💨"],"@heat":["🔆"],"@snowman":["⛄"],"@windsnow":["🔸windsnow"],"@moonstar":["🔸moonstar"],"@works":["🔸works"],"@b_cheese":["🔸cheesery"],"@news":["🔸news"],"@door":["🔸door"],"@purse":["🔸purse"]};   // картинка → какими значками она бывает в игре
+const UI_PIC = {"@beds":["🔸land"],"@tree":["🔸orchard","🌳"],"@b_coop":["🔸coop"],"@nest":["🔸nests"],"@rooster":["🔸rooster","🐓"],"@yard":["🔸yard"],"@b_barn":["🔸barn"],"@milker":["🔸milker"],"@clover":["🔸clover","🍀"],"@tank":["🔸tank"],"@b_butcher":["🔸butcher"],"@b_feedmill":["🔸feedmill","🏭"],"@cow_grass":["🔸pasture"],"@blossom":["🔸grove"],"@b_store":["🔸store","🏬"],"@b_greenhouse":["🔸greenhouse","🏡"],"@axe":["🔸clear","🪓"],"@b_mill":["🔸mill","🌬️"],"@kettle":["🔸dairy"],"@b_house":["🔸house","🏠"],"@bin":["🔸millBin"],"@vats":["🔸dairyBin"],"@b_dhouse":["🔸dhouse","🏦"],"@churn":["🔸churn"],"@press":["🔸oilpress"],"@stones":["🔸stones"],"@trays":["🔸trays"],"@b_floral":["🔸floral"],"@gift":["🔸giftwrap","🎁"],"@b_hive":["🔸hive","🐝"],"@scarecrow":["🔸far"],"@b_tractor":["🔸east","🚜"],"@b_weave":["🔸weave"],"@fridge":["🔸fridge","🧊"],"@dome":["🔸resto","🍽️"],"@b_kitchen":["🔸kitchen"],"@b_sty":["🔸sty"],"@b_station":["🔸station","🚉"],"@b_winery":["🔸winery"],"@rod":["🔸tackle","🎣"],"@pig_truffle":["🔸truffle"],"@b_fold":["🔸fold"],"@b_press":["🔸press"],"@b_bakery":["🔸bakery","🏤"],"@tulips":["🔸cozy"],"@horn":["🔸ads","📣"],"@fert":["🔸fert"],"@crate":["🔸slots"],"@b_stall":["🔸stall2","🏪"],"@b_season":["🔸seasonstand"],"@sign":["🔸sign","🪧"],"@helper":["🔸helper","👷"],"@breadbasket":["🔸fairbake"],"@fairstall":["🔸fairstall"],"@bench":["🔸bench","🪑"],"@harvest":["🧺"],"@sow":["🌱"],"@team":["👥"],"@up":["⬆️"],"@notebook":["📒"],"@calendar":["📅"],"@coin":["💰"],"@cup":["🏆"],"@battery":["🔋"],"@film":["🎞"],"@loupe":["🔎"],"@help":["📖"],"@save":["💾"],"@gear":["🛠","⚙️"],"@restart":["🔄"],"@lock":["🔒"],"@star":["⭐"],"@tent":["🎪"],"@sun":["☀️"],"@moon":["🌙"],"@rain":["🌧️"],"@snow":["❄️"],"@mail":["✉️"],"@hen":["🐔"],"@cow":["🐄"],"@pig":["🐖"],"@sheep":["🐑"],"@truck":["🚚"],"@menu":["☰"],"@wind":["💨"],"@heat":["🔆"],"@snowman":["⛄"],"@windsnow":["🔸windsnow"],"@moonstar":["🔸moonstar"],"@works":["🔸works"],"@b_cheese":["🔸cheesery"],"@news":["🔸news"],"@door":["🔸door"],"@purse":["🔸purse"],"@chart":["📈"],"@boot":["🥾"],"@postbox":["📬"],"@postbox0":["📭"],"@again":["🔁"],"@spring":["🌸"],"@autumn":["🍂"],"@medal1":["🥇"],"@medal2":["🥈"],"@medal3":["🥉"],"@feedhen":["🎒"],"@feedcow":["👝"],"@feedpig":["🛍️"],"@fertbed":["🧪🌱"],"@ferttree":["🧪🍎"],"@barrel":["🛢️"],"@fire":["🔥"],"@box":["📦"],"@queue":["📋"],"@dayoff":["🏖"],"@cloud":["☁️"],"@codeout":["📤"],"@codein":["📥"],"@unknown":["❓"],"@buyer":["🧍"],"@happy":["😊","😄"],"@calm":["🙂"],"@angry":["😠","😤"],"@resting":["😴"],"@wreath":["🎉"],"@basket":["🛒"],"@find":["🌟"],"@clock":["🕰️"]};   // картинка → какими значками она бывает в игре
 const icText = e => K => { K.c.font = '50px system-ui, sans-serif'; K.c.textAlign = 'center'; K.c.textBaseline = 'middle'; K.c.fillStyle = '#5a3a24'; K.c.fillText(e, 32, 34); };
 for (const k in UPGRADES) { const u = UPGRADES[k]; ICON_DRAW['🔸' + k] = ICON_DRAW[u.ico]; u.ico = '🔸' + k; }
 for (const [k, e] of [['news', '✨'], ['door', '🏠'], ['purse', '💰'], ['works', '🏭'], ['cheesery', '🏦'], ['windsnow', '💨'], ['moonstar', '🌙']]) ICON_DRAW['🔸' + k] = ICON_DRAW[e];
@@ -12285,7 +12288,7 @@ function openFairResult(r) {
   let h = `<h2>🎪 Итоги ярмарки</h2><div class="fpinfo">Как прошла торговля: место среди лотков по выручке, лучший товар и что продали.</div>`;
   h += `<div class="fres2 ${PL[2]}"><div class="fr-top"><div class="fr-medal">${PL[0]}</div><div class="fr-head"><b>${PL[1]}</b>
     <div class="fr-money">${r.money}💰</div>${diff == null || diff === 0 ? '' : `<span class="fr-chip${diff > 0 ? ' grow' : ''}">${diff > 0 ? `▲ на ${diff}💰 больше` : `▼ на ${-diff}💰 меньше`}, чем на прошлой</span>`}</div></div>
-    <div class="fr-stats"><span>🙂 покупателей <b>${r.served}</b></span><span>⭐ опыта <b>+${r.xp || 0}</b></span></div>`;
+    <div class="fr-stats"><span>🧍 покупателей <b>${r.served}</b></span><span>⭐ опыта <b>+${r.xp || 0}</b></span></div>`;
   const tr = S.trophies.find(t => t.d === r.d), ck = tr ? tr.k : contestOf(r.d);
   if (tr || S.contestDay === r.d) h += `<div class="fr-contest"><span class="fr-cupe">${tr ? MEDAL[tr.p].e : '🎗️'}</span><div><small>Конкурс «${SPECIAL[ck].name}»</small><b>${tr ? `${tr.p}-е место — награда на доске достижений 🏆` : 'Без кубка — в следующий раз повезёт'}</b></div></div>`;
   if (sold.length) {
@@ -14901,7 +14904,7 @@ function drawPerson(p, L, local) {
 
 function drawBubble(v) {
   const c = iso(v.x, v.y), bx = c.x, by = c.y - 64;
-  if (v.state === 'leaving') { if (v.mood && v.moodT > 0) emoji(v.mood === 'happy' ? '😊' : v.mood === 'ok' ? '🙂' : '😠', bx, by + 6, 18); return; }
+  if (v.state === 'leaving') { if (v.mood && v.moodT > 0) { const y = by - 24; rr(bx - 19, y - 19, 38, 38, 19, 'rgba(255,253,246,.96)'); ctx.beginPath(); ctx.moveTo(bx - 5, y + 18); ctx.lineTo(bx, y + 24); ctx.lineTo(bx + 5, y + 18); ctx.fillStyle = 'rgba(255,253,246,.96)'; ctx.fill(); emoji(v.mood === 'happy' ? '😊' : v.mood === 'ok' ? '🙂' : '😠', bx, y, 31); } return; }   // лицо — в облачке над головой, а не поверх лица покупателя
   const ok = fullStock(v), front = v.state === 'waiting' && v.slot === 0, show = front || v.items.length === 1 ? v.items : [];   // всю корзинку видно у первого в очереди
   const rows = show.length > 3 ? 2 : 1, per = Math.ceil(show.length / rows), RH = 20;   // 4–5 товаров — в два ряда
   const w = show.length ? per * 30 + 6 : 40, h = rows * RH + 2, x0 = bx - w / 2, top = by + 10 - h;
@@ -15373,29 +15376,14 @@ function renderUI() {
 }
 
 // ---------- Профиль и меню ----------
-function lvlCard() {   // уровень фермы: опыт, что даёт сейчас и что откроет дальше
+function lvlCard() {   // уровень фермы: сколько до следующего и что он откроет
   const L = farmLevel(), a = LVL_XP(L), b = LVL_XP(L + 1), pc = Math.min(100, (S.xp - a) / (b - a) * 100);
   let next = '', k = L + 1;
   for (; k < L + 30 && !next; k++) next = lvlNews(k);
-  const fmt = n => Math.round(n).toLocaleString('ru-RU');
-  return `<div class="summary" style="font-size:15px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px">⭐ Уровень фермы ${L}</b><span style="color:#7a6650;font-size:13px">${fmt(S.xp - a)} / ${fmt(b - a)} опыта</span></div>
-    <div style="height:10px;border-radius:5px;background:#e6d9bb;overflow:hidden;margin:6px 0 8px"><i style="display:block;height:100%;width:${pc}%;background:#f0b429"></i></div>
-    🧍 Покупателей в будний день: <b>${visitorsBase()}</b>${visitorsBase() >= 30 ? ' (больше не бывает)' : ''}<br>
-    🧺 В корзинке до <b>${basketMax()}</b> разных товаров${basketMax(L + 1) > basketMax() ? ` · на ${L + 1} уровне — до ${basketMax(L + 1)}` : ''}<br>
-    ${next ? `🔓 На ${k - 1} уровне откроется: ${next}` : '🔓 Всё уже открыто'}
-    <div style="font-size:12px;color:#7a6650;margin-top:6px">Опыт дают продажи: чем дороже товар, тем больше. Вся корзинка нашлась — опыта на четверть больше. Опыт никогда не отнимается.</div></div>`;
+  return `<div class="pfl"><div class="pfl-h"><b>⭐ ${L} уровень</b><small>ещё ${fmtN(Math.max(1, Math.ceil(b - S.xp)))} опыта до ${L + 1}</small></div><i class="pfl-b"><i style="width:${pc.toFixed(1)}%"></i></i>
+    <div class="pfl-n">${next ? `На ${k - 1} уровне откроется: <b>${next}</b>` : 'Всё уже открыто'}</div></div>`;
 }
 // ---------- 🧑‍🌾 Фермер: имя, внешность, статистика ----------
-const FARMER_OPT = {
-  shirt: ['#e8604c', '#f0b429', '#6cc08b', '#4fb6c4', '#5b8def', '#9b7be0', '#e07ab8', '#f4f1ea'],
-  pants: ['#3f6fb5', '#2f7d46', '#6b4a2e', '#b5462f', '#2f2f3a', '#9b7be0'],
-  hair: ['#7a4a2a', '#2b1d14', '#c9a15a', '#e0a050', '#b5462f', '#8a8a8a'],
-  skin: ['#f6d5b8', '#f2c49b', '#d9a37a', '#a8714a', '#7a4f33'],
-};
-const FARMER_HATS = [   // головные уборы; новые добавлять сюда (lock — чем открывается)
-  { id: 'straw', name: 'Соломенная' }, { id: 'cap', name: 'Кепка' }, { id: 'bandana', name: 'Бандана' }, { id: 'beanie', name: 'Шапка' }, { id: '', name: 'Без шляпы' },
-];
 // зима: вязаная шапка с помпоном и полосатый шарф — у фермера, помощников и покупателей
 const winterize = (L, col) => season().id === 'winter' ? { ...L, hat: 'beanie', capColor: col || L.capColor || L.shirtDark, scarf: col || L.capColor || L.shirtDark } : L;
 function playerLook(F = S.farmer, winter = true) {
@@ -15418,39 +15406,19 @@ function applyFarmer() {
   const b = $('profileBtn'); if (b) b.innerHTML = `<img class="ava" src="${lookImg(PLAYER_LOOK, 'head')}" alt="">`;
 }
 const farmerName = () => (S.farmer.name || '').trim() || (S.farmer.girl ? 'Фермерша' : 'Фермер');
-function setFarmer(k, v) { S.farmer[k] = v; save(); applyFarmer(); openLook(); }
-function setFarmerName(v) { v = String(v).replace(/\s+/g, ' ').trim().slice(0, 16); if (v === (S.farmer.name || '')) return; S.farmer.name = v; save(); openProfile(); }
-function openLook() {   // отдельное окно: внешность фермера
-  const F = S.farmer, look = playerLook(F, false);   // в редакторе — своя шляпа, без зимней одежды
-  const sw = (k, cols) => `<div class="pf-sw">${cols.map(c => `<button class="${F[k] === c ? 'on' : ''}" style="background:${c}" onclick="setFarmer('${k}','${c}')"></button>`).join('')}</div>`;
-  let h = `<h2>✏️ Внешность</h2>
-    <div class="pf-card pf-one"><img class="pf-big" src="${lookImg(look, 'full')}" alt=""></div>
-    <div class="pf-two">${[false, true].map(g => `<button class="pf-t${F.girl === g ? ' on' : ''}" onclick="setFarmer('girl',${g})"><img src="${lookImg({ ...look, girl: g }, 'head')}" alt=""><small>${g ? 'Девочка' : 'Мальчик'}</small></button>`).join('')}</div>
-    ${look.me ? '<div class="stc-note">🎨 Цвета одежды и другие шляпы появятся в одном из следующих обновлений</div>' : `<div class="pf-row"><span>Рубашка</span>${sw('shirt', FARMER_OPT.shirt)}</div>
-    <div class="pf-row"><span>Комбинезон</span>${sw('pants', FARMER_OPT.pants)}</div>
-    <div class="pf-row"><span>Волосы</span>${sw('hair', FARMER_OPT.hair)}</div>
-    <div class="pf-row"><span>Кожа</span>${sw('skin', FARMER_OPT.skin)}</div>
-    <h3 class="stw-h">🎩 Головной убор</h3>
-    <div class="pf-g">${FARMER_HATS.map(x => `<button class="pf-t${(F.hat || '') === x.id ? ' on' : ''}" onclick="setFarmer('hat','${x.id}')"><img src="${lookImg({ ...look, hat: x.id || null }, 'head')}" alt=""><small>${x.name}</small></button>`).join('')}
-      <div class="pf-t lock"><b>🔒</b><small>скоро — за кубки</small></div><div class="pf-t lock"><b>🔒</b><small>скоро — за уровни</small></div></div>
-    ${['cap', 'bandana', 'beanie'].includes(F.hat) ? `<div class="pf-row"><span>Цвет шляпы</span>${sw('hatC', FARMER_OPT.shirt)}</div>` : ''}`}
-    <button class="wide" style="width:100%;margin-top:14px" onclick="openProfile()">✔ Готово</button>`;
-  $('sheet').dataset.view = 'look'; $('sheet').innerHTML = h; $('overlay').classList.add('show');
-}
-function openProfile() {
+function setFarmer(k, v) { S.farmer[k] = v; save(); applyFarmer(); openProfile(); }
+function setFarmerName(v) { v = String(v).replace(/\s+/g, ' ').trim().slice(0, 16); if (v === (S.farmer.name || '')) return; S.farmer.name = v; save(); }
+function openProfile() {   // имя, мальчик или девочка, уровень и рекорды — на одном экране
   const L = S.life, F = S.farmer, look = playerLook();
-  const st = (e, v, t) => `<div class="pf-s"><span>${e}</span><b>${fmtN(v)}</b><small>${t}</small></div>`;
-  const sw = (k, cols) => `<div class="pf-sw">${cols.map(c => `<button class="${F[k] === c ? 'on' : ''}" style="background:${c}" onclick="setFarmer('${k}','${c}')"></button>`).join('')}</div>`;
-  let h = `<h2><img src="${lookImg(look, 'head')}" alt="" style="height:1.5em;width:auto;vertical-align:-.42em;margin:-.3em .1em -.2em 0"> Фермер</h2>
-    <div class="pf-card"><div class="pf-me"><img class="pf-big" src="${lookImg(look, 'full')}" alt=""><button class="pf-edit" onclick="openLook()">✏️ Изменить внешность</button></div>
-      <div class="pf-who"><small>Имя</small>
-        <input class="pf-in" maxlength="16" value="${esc(F.name || '')}" placeholder="${F.girl ? 'Фермерша' : 'Фермер'}" onchange="setFarmerName(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
-        <div class="pf-sub">${esc(slotNames()[SLOT - 1])} · ${dayName()}</div></div></div>
-    ${lvlCard()}
-    <h3 class="stw-h">📊 За всё время</h3>
-    <div class="pf-st">${st('💵', L.earned, 'заработано')}${st('🧍', L.served, 'покупателей')}${st('🧺', L.harvested, 'урожая')}${st('🥚', L.eggs, 'яиц')}${st('🥛', L.milk, 'молока')}${st('🍚', L.flour || 0, 'муки')}${st('🧀', L.cheese || 0, 'сыра')}${st('🍞', L.baked || 0, 'выпечки')}${st('📬', L.orders || 0, 'заказов')}</div>
-    <h3 class="stw-h">🏡 Ферма сейчас</h3>
-    <div class="pf-st">${st('🌱', S.plots.length, 'грядок')}${st('🌳', S.trees.filter(t => t.kind).length, 'деревьев')}${st('🐔', hens(), 'кур')}${st('🐄', cows(), 'коров')}${st('👷', S.up.helper, 'помощников')}${st('🌾', S.unlocked.length, 'культур из ' + CROPS.length)}</div>`;
+  const n = k => L[k] || 0, made = Object.keys(L).filter(k => typeof L[k] === 'number' && !['earned', 'served', 'harvested', 'eggs', 'milk', 'gold', 'orders', 'steps'].includes(k)).reduce((a, k) => a + L[k], 0);   // всё, что сделали цеха и кухни
+  const best = Math.max(S.stats.earned || 0, ...S.hist.map(x => x.e || 0)), hit = Object.entries(L.sold || {}).filter(x => GOODS[x[0]]).sort((a, b) => b[1] - a[1])[0];
+  const st = [['🔸purse', n('earned'), 'заработано'], ['📈', best, 'лучший день'], hit ? [GOODS[hit[0]].e, 1, GOODS[hit[0]].name, 'Хит продаж'] : [0, 0], ['🧺', n('harvested') + n('eggs') + n('milk') + n('gold'), 'собрано'], ['🔸works', made, 'произведено'], ['🧍', n('served'), 'покупателей'], ['📬', n('orders'), 'заказов'], ['🎣', S.fish.n, 'поймано рыбы'], ['🥾', Math.floor(n('steps')), 'шагов']].filter(x => x[1] > 0);
+  const h = `<h2><img src="${lookImg(look, 'head')}" alt="" style="height:1.5em;width:auto;vertical-align:-.42em;margin:-.3em .1em -.2em 0"> Фермер</h2>
+    <div class="intro">Опыт дают продажи: чем дороже товар, тем больше. Нашлась вся корзинка — опыта на четверть больше. Опыт никогда не отнимается.<br><br>Сейчас в будний день приходит покупателей: ${visitorsBase()}. В корзинке бывает до ${basketMax()} разных товаров${basketMax(farmLevel() + 1) > basketMax() ? `, на следующем уровне — до ${basketMax(farmLevel() + 1)}` : ''}.</div>
+    <div class="pfg"><div class="pfm"><img class="pf-big" src="${lookImg(look, 'full')}" alt="">
+        <input class="pf-in" maxlength="16" aria-label="Имя" value="${esc(F.name || '')}" placeholder="Как тебя зовут?" onchange="setFarmerName(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+        <div class="pf-two">${[false, true].map(g => `<button class="pf-t${!!F.girl === g ? ' on' : ''}" onclick="setFarmer('girl',${g})"><img src="${lookImg({ ...look, girl: g }, 'head')}" alt=""><small>${g ? 'Девочка' : 'Мальчик'}</small></button>`).join('')}</div></div>
+      <div class="pfr">${lvlCard()}${st.length ? `<h3>За всё время</h3><div class="pfs">${st.map(([e, v, t, name]) => `<div><span>${e}</span><p><b>${name || fmtN(v)}</b><small>${t}</small></p></div>`).join('')}</div>` : ''}</div></div>`;
   $('sheet').dataset.view = 'profile'; $('sheet').innerHTML = h; $('overlay').classList.add('show');
 }
 // 💰 Экономика: четыре короткие вкладки вместо одного длинного списка
@@ -15486,7 +15454,7 @@ function openEconomy() {
   let h = `<h2>💰 Экономика</h2><div class="ectabs">${ECON_TABS.map(([k, n]) => `<button class="${econTab === k ? 'on' : ''}" onclick="econSet('tab','${k}')">${n}</button>`).join('')}</div>`;
   if (econTab === 'day') {
     const y = days[days.length - 2];
-    h += `<div class="egrid e3">${econSum(today.e, today.s, S.night ? 'Итог дня' : 'Сегодня', `<div class="dsi"><b>🙂 ${st.served || 0}</b><b>😠 ${st.missed || 0}</b></div>${y ? `<div class="el2 eold"><span>Вчера</span><b>${y.e < y.s ? '−' : '+'}${fmtN(Math.abs(y.e - y.s))}</b></div>` : ''}`)}
+    h += `<div class="egrid e3">${econSum(today.e, today.s, S.night ? 'Итог дня' : 'Сегодня', `<div class="dsi"><b>😊 ${st.served || 0}</b><b>😠 ${st.missed || 0}</b></div>${y ? `<div class="el2 eold"><span>Вчера</span><b>${y.e < y.s ? '−' : '+'}${fmtN(Math.abs(y.e - y.s))}</b></div>` : ''}`)}
       ${econList('in', 'Откуда деньги', st.sold, econGood, '#4f9f3f', 'Сегодня ещё ничего не продано')}${econList('out', 'Куда ушли', st.spent, econCat, '#a84a35', 'Сегодня трат не было')}</div>`;
   } else if (econTab === 'hist') {
     let cols;
@@ -16382,7 +16350,7 @@ function dayEvents(d) {   // значки событий на день: новы
   if (isFair(d) && isFinale(d)) ev.push(['🎄', 'Зимняя ярмарка — праздник года: покупателей втрое больше, конкурса нет']);
   else if (isFair(d)) ev.push(['🎪', `Ярмарка: покупателей больше · 🏆 конкурс ${SPECIAL[contestOf(d)].what} ${SPECIAL[contestOf(d)].e} · ${themeText(d)} дороже на ${Math.round(THEME_BONUS * 100)}%`]);
   if (truckOn() && d === (S.truck.c && S.truck.c.due >= S.day ? S.truck.c.due : truckDue(d))) ev.push(['🚚', 'Приезжает грузовик за заказом — погрузи товар заранее']);
-  if (isRest(d)) ev.push(['💤', 'Выходной: лавка закрыта']);
+  if (isRest(d)) ev.push(['🏖', 'Выходной: лавка закрыта']);
   if (d > 1 && cal(d).si === 0 && cal(d).sday === 1) ev.push(['🎂', `Ферме ${cal(d).year - 1} ${cal(d).year - 1 === 1 ? 'год' : cal(d).year - 1 < 5 ? 'года' : 'лет'}!`]);
   return ev;
 }
@@ -16426,12 +16394,12 @@ function calInfo() {
   const st = today ? { e: S.stats.earned || 0, s: spentSum(S.stats), sv: S.stats.served || 0, m: S.stats.missed || 0, so: S.stats.sold || {}, xp: S.stats.xp || 0 } : x;
   const kn = n => n >= 10000 ? String(Math.round(n / 100) / 10).replace('.', ',') + 'k' : fmtN(n);   // 21,3k — чтобы влезло
   const eve = today && S.night && isFair(d + 1);   // вечер перед ярмаркой: она главная, итоги — одной строкой, корм — спокойными плитками
-  let h = eve ? `<div class="dsl"><b class="in">+${kn(st.e)}💰</b>${st.s ? `<b class="out">−${kn(st.s)}💰</b>` : ''}<b>🙂 ${st.sv}</b><b>😠 ${st.m}</b><b>⭐ +${kn(st.xp)}</b></div>` : `<div class="dsm in"><span>Заработано</span><b>+${kn(st.e)}💰</b></div>${st.s ? `<div class="dsm"><span>Потрачено</span><b>−${kn(st.s)}💰</b></div>` : ''}
-    <div class="dsi"><b title="Купили">🙂 ${st.sv ?? '?'}</b><b title="Ушли ни с чем">😠 ${st.m ?? '?'}</b><b title="Опыт">⭐ ${st.xp != null ? '+' + kn(st.xp) : '?'}</b></div>`;   // что именно продано — в «Экономике»
+  let h = eve ? `<div class="dsl"><b class="in">+${kn(st.e)}💰</b>${st.s ? `<b class="out">−${kn(st.s)}💰</b>` : ''}<b>😊 ${st.sv}</b><b>😠 ${st.m}</b><b>⭐ +${kn(st.xp)}</b></div>` : `<div class="dsm in"><span>Заработано</span><b>+${kn(st.e)}💰</b></div>${st.s ? `<div class="dsm"><span>Потрачено</span><b>−${kn(st.s)}💰</b></div>` : ''}
+    <div class="dsi"><b title="Купили">😊 ${st.sv ?? '?'}</b><b title="Ушли ни с чем">😠 ${st.m ?? '?'}</b><b title="Опыт">⭐ ${st.xp != null ? '+' + kn(st.xp) : '?'}</b></div>`;   // что именно продано — в «Экономике»
   h = hd + card(h + (today && !S.night ? wxl : '') + evs);
   if (today && S.night) {   // завтра
     const n = S.day + 1;
-    const wv = `<span class="dsch">${wxOf(n).e} ${wxOf(n).name}</span><span class="dsch">${isRest(n) ? '💤 Выходной' : `🙂 ~${visitorsPerDay(n)}`}</span>`;
+    const wv = `<span class="dsch">${wxOf(n).e} ${wxOf(n).name}</span><span class="dsch">${isRest(n) ? '🏖 Выходной' : `🧍 ~${visitorsPerDay(n)}`}</span>`;
     if (isFair(n)) {   // канун ярмарки: вместо «Завтра» — она сама и кнопка сбора; корм ниже, как в обычный вечер
       const u = cratesUsed(), all = allCrates(), fin = isFinale(n), k = contestOf(n), sp = SPECIAL[k], id = k === 'goldegg' ? k : 'sp_' + k, own = k === 'goldegg' ? S.inv.goldegg > 0 : S.special.some(x => x.k === k);
       const sub = fin ? 'Праздник года' : own && onSale(id) ? `<em>Убери ${sp.e} с прилавка!</em>` : `Конкурс ${sp.what}${own ? ' <i>✓</i>' : ''}`;   // ✓ — находка для конкурса есть
@@ -16793,7 +16761,7 @@ function railSheet() {
   const rail = document.createElement('div'), pane = document.createElement('div'), rest = [...sh.childNodes].filter(n => n !== head); rail.className = 'rail'; pane.className = 'pane'; railOrder = rest;
   const take = el => { if (el) rail.appendChild(el); };
   rail.innerHTML = `<div class="rl-t">${T.innerHTML}</div>`; const name = T.textContent.replace(/^[^а-яё]+/i, '').trim(); if (name.length > 9) rail.firstChild.classList.add('s');
-  const kids = [...sh.children], view = sh.dataset.view || (sh.querySelector('.m-tiles') ? 'menu' : ''), keep = RAIL_KEEP[view], tabs = kids.find(e => e.classList.contains('tabs')), nav = ['cal', 'econ', 'goals', 'helpers'].includes(view.replace(/:.*/, '')) ? '' : railNav(name);   // у календаря и экономики рейки нет: только ⓘ и ✕ в углу
+  const kids = [...sh.children], view = sh.dataset.view || (sh.querySelector('.m-tiles') ? 'menu' : ''), keep = RAIL_KEEP[view], tabs = kids.find(e => e.classList.contains('tabs')), nav = ['cal', 'econ', 'goals', 'helpers', 'profile'].includes(view.replace(/:.*/, '')) ? '' : railNav(name);   // у календаря и экономики рейки нет: только ⓘ и ✕ в углу
   sh.dataset.rl = view.replace(/:.*/, '');
   sh.classList.toggle('thin', !tabs && !nav && !(keep && kids.some(e => e.matches(keep))));
   take(tabs); if (keep) take(kids.find(e => e.matches(keep))); if (nav) rail.insertAdjacentHTML('beforeend', nav);
@@ -17049,6 +17017,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-30.362', t: 'Новый экран фермера', items: [
+    ['⭐', 'Всё о тебе на одном экране', 'Имя, мальчик или девочка, уровень и что откроется дальше. Отдельное окно «Внешность» больше не нужно.'],
+    ['🥾', 'Интересная статистика', 'Лучший день, хит продаж, сколько собрано и произведено, пойманная рыба и пройденные шаги. Шаги считаются с этого обновления.'],
+    ['😊', 'Новые значки', 'Больше тридцати нарисованных значков: мешки корма, медали, почта, корзинка, часы на станции. Настроение покупателя видно в облачке над головой.'],
+  ] },
   { v: '2026-12-30.361', t: 'Весёлые свинки', items: [
     ['🐷', 'Свинки как с картинки', 'Свиньи и поросята теперь нарисованы заново: тёплый розовый цвет, ровный контур и закрученный хвостик.'],
     ['💦', 'Купание в грязи', 'Свинка сама заходит в лужу, ложится и катается с боку на бок. Выходит грязной, а потом грязь понемногу сходит.'],
@@ -18835,9 +18808,9 @@ function gait() { const e = path[path.length - 1] || null; if (e === MAN.rt) ret
 const MAN = { h: 118, ph: 0, x: null, y: null, d: 1, to: 1, t: 0, im: {}, run: false, rt: null };   // h — рост в точках мира
 if (!GAME && /girl/.test(location.hash)) S.farmer.girl = true;   // болванка: #girl — сразу фермерша; в игре выбирают в профиле: «Мальчик / Девочка»
 // портреты фермера в окнах, меню и уголке экрана — тоже рисунки (cut_face.py); рубашка и кожа — как на них: этими цветами рисуются руки на рыбалке
-{ const look1 = playerLook, img1 = lookImg, open1 = openLook; playerLook = (...a) => { const k = look1(...a), g = !!k.girl; return { ...k, me: 1, shirt: g ? '#f2a3a8' : '#d54c41', shirtDark: g ? '#d9858c' : '#a93a32', skin: '#fccfae' }; };
+{ const look1 = playerLook, img1 = lookImg, open1 = openProfile; playerLook = (...a) => { const k = look1(...a), g = !!k.girl; return { ...k, me: 1, shirt: g ? '#f2a3a8' : '#d54c41', shirtDark: g ? '#d9858c' : '#a93a32', skin: '#fccfae' }; };
   lookImg = (k, kind) => k.me ? L.face[k.girl ? 'girl' : 'boy'][kind] : k.pic && L.face[k.pic] ? L.face[k.pic][kind] : img1(k, kind);
-  openLook = () => { for (const k in L.face) new Image().src = L.face[k].full; open1(); }; applyFarmer(); }   // обе картинки сразу — чтобы при выборе не мигало
+  openProfile = () => { for (const k in L.face) new Image().src = L.face[k].full; open1(); }; applyFarmer(); }   // обе картинки сразу — чтобы при выборе не мигало
 const manPic = k => { const Q = L.man || {}; let im = MAN.im[k]; if (!im && Q[k]) { im = MAN.im[k] = new Image(); im.onload = () => redraw(); im.src = Q[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
 const manWho = () => { const w = S.farmer.girl ? 'girl' : 'boy'; if (manPic(w)) MAN.who = w; return MAN.who && manPic(MAN.who) ? MAN.who : null; };   // мальчик или девочка; пока новая картинка едет — прежний фермер, а если её ещё не было — null
 function man(c) {

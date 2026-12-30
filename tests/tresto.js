@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const s = JSON.parse(fs.readFileSync(__dirname + '/fixtures/stages/lv31.json', 'utf8')); s.tut = { done: 1 }; s.started = true; s.up.kitchen = 2;
   await p.goto(GAME); await p.evaluate(s => { noSave = true; localStorage.setItem('farm-save-v1', s); }, JSON.stringify(s)); await p.reload(); await p.waitForTimeout(1500);
   const scr = (x, y, z) => p.evaluate(([x, y, z]) => { const c = lift(x, y, z); return { x: c.x * zoom + cw / 2 - cam.x * zoom, y: c.y * zoom + ch / 2 - cam.y * zoom }; }, [x, y, z]);
-  await p.evaluate(() => { closeNight(); S.night = true; S.coins = 200000; const c = iso(RSH.x + 2.5, RSH.y - 4); zoom = 1; cam.x = c.x; cam.y = c.y; camFree = true; });
+  await p.evaluate(() => { closeNight(); S.night = true; S.coins = 200000; S.goals.list.forEach(g => g.done = true); S.goals.prize = true; /* цели сезона уже собраны — награда и окно «Все цели» не мешают */ const c = iso(RSH.x + 2.5, RSH.y - 4); zoom = 1; cam.x = c.x; cam.y = c.y; camFree = true; });
   await p.waitForTimeout(300);
   let q = await scr(-9.5, 16.5, 20); await p.mouse.click(q.x, q.y); await p.waitForTimeout(400);   // табличка зоны → карточка улучшения
   if (await p.evaluate(() => $('sheet').dataset.view) !== 'up:resto') errs.push('табличка не открыла ресторан');

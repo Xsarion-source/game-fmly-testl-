@@ -10,7 +10,10 @@ const UP = { land: 'beds', orchard: 'tree', coop: 'b_coop', nests: 'nest', roost
 const EM = { '🏠': 'b_house', '🧺': 'harvest', '🌱': 'sow', '🏪': 'b_stall', '🏭': 'b_feedmill', '🏬': 'b_store', '👥': 'team', '👷': 'helper', '⬆️': 'up', '📒': 'notebook', '📅': 'calendar', '💰': 'coin', '🏆': 'cup',
   '🔋': 'battery', '🎞': 'film', '🔎': 'loupe', '📖': 'help', '💾': 'save', '🛠': 'gear', '⚙️': 'gear', '🔄': 'restart', '🔒': 'lock', '⭐': 'star', '🎪': 'tent', '☀️': 'sun', '🌙': 'moon', '🌧️': 'rain', '❄️': 'snow', '✉️': 'mail',
   '📣': 'horn', '🎣': 'rod', '🐔': 'hen', '🐄': 'cow', '🐖': 'pig', '🐑': 'sheep', '🐓': 'rooster', '🎁': 'gift', '🪑': 'bench', '🍀': 'clover', '🧊': 'fridge', '🍽️': 'dome', '🚚': 'truck', '🐝': 'b_hive', '🪓': 'axe', '🌬️': 'b_mill',
-  '🏡': 'b_greenhouse', '🏤': 'b_bakery', '🏦': 'b_dhouse', '🚉': 'b_station', '🪧': 'sign', '🌳': 'tree', '🚜': 'b_tractor', '☰': 'menu', '💨': 'wind', '🔆': 'heat', '⛄': 'snowman', '🔸windsnow': 'windsnow', '🔸moonstar': 'moonstar', '🔸works': 'works', '🔸cheesery': 'b_cheese', '🔸news': 'news', '🔸door': 'door', '🔸purse': 'purse' };
+  '🏡': 'b_greenhouse', '🏤': 'b_bakery', '🏦': 'b_dhouse', '🚉': 'b_station', '🪧': 'sign', '🌳': 'tree', '🚜': 'b_tractor', '☰': 'menu', '💨': 'wind', '🔆': 'heat', '⛄': 'snowman', '🔸windsnow': 'windsnow', '🔸moonstar': 'moonstar', '🔸works': 'works', '🔸cheesery': 'b_cheese', '🔸news': 'news', '🔸door': 'door', '🔸purse': 'purse',
+  '📈': 'chart', '🥾': 'boot', '📬': 'postbox', '📭': 'postbox0', '🔁': 'again', '🌸': 'spring', '🍂': 'autumn', '🥇': 'medal1', '🥈': 'medal2', '🥉': 'medal3',
+  '🎒': 'feedhen', '👝': 'feedcow', '🛍️': 'feedpig', '🧪🌱': 'fertbed', '🧪🍎': 'ferttree', '🛢️': 'barrel', '🔥': 'fire', '📦': 'box', '📋': 'queue', '🏖': 'dayoff', '☁️': 'cloud', '📤': 'codeout', '📥': 'codein', '❓': 'unknown',
+  '🧍': 'buyer', '😊': 'happy', '😄': 'happy', '🙂': 'calm', '😠': 'angry', '😤': 'angry', '😴': 'resting', '🎉': 'wreath', '🛒': 'basket', '🌟': 'find', '🕰️': 'clock' };
 exports.map = (() => { const m = {}; const add = (e, n) => (m['@' + n] ??= []).push(e); for (const k in UP) add('🔸' + k, UP[k]); for (const e in EM) add(e, EM[e]); return m; })();
 exports.pics = () => Object.fromEntries(Object.keys(exports.map).map(n => [n, 'data:image/webp;base64,' + fs.readFileSync(path.join(__dirname, `ui_${n.slice(1)}.webp`)).toString('base64')]));
 exports.patch = rep => {

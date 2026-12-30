@@ -29,7 +29,7 @@ bad = re.findall(r'\b(?:warm|golden|dusty|cream|straw|beige|sun-faded|cosy|medie
 if bad: sys.exit('Слова, которые уводят в жёлтый фильтр или средневековье, убрать: ' + ', '.join(bad))
 own = re.findall(r'\b(?:shadows?|' + ('' if IC else 'sun|') + r'sunlight|daylight|white balance|saturated|the light|light comes)\b', body, re.I)
 if own: sys.exit('Солнце, тень и цвет заданы раз и навсегда в BASE.md, из задачи убрать: ' + ', '.join(own))
-f = [p for p in h['guide']] + [[n, None] for n in (('goods_basic.webp',) if IC else ()) + ('ref_hayday.jpg', 'ref_wc3.jpg') + (() if IC else ('style_buildings.png',)) + (() if h['kind'] in ('ground', 'scene', 'character', 'icons') else ('sun.png',))] + h['extra']
+f = [p for p in h['guide']] + [[n, None] for n in (('icons_actions.webp',) if IC else ()) + ('ref_hayday.jpg', 'ref_wc3.jpg') + (() if IC else ('style_buildings.png',)) + (() if h['kind'] in ('ground', 'scene', 'character', 'icons') else ('sun.png',))] + h['extra']
 for n, _ in f:
     if not any(os.path.exists(P + d + n) for d in ('sprite-guides/', 'sprites/')): sys.exit('нет файла ' + n)
 r = iter(B['refs-icons' if IC else 'refs'].splitlines()); L = [(f'{os.path.basename(n)} - {t}' if t else next(r)) for n, t in f]

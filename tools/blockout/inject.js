@@ -657,9 +657,9 @@ function gait() { const e = path[path.length - 1] || null; if (e === MAN.rt) ret
 const MAN = { h: 118, ph: 0, x: null, y: null, d: 1, to: 1, t: 0, im: {}, run: false, rt: null };   // h — рост в точках мира
 if (!GAME && /girl/.test(location.hash)) S.farmer.girl = true;   // болванка: #girl — сразу фермерша; в игре выбирают в профиле: «Мальчик / Девочка»
 // портреты фермера в окнах, меню и уголке экрана — тоже рисунки (cut_face.py); рубашка и кожа — как на них: этими цветами рисуются руки на рыбалке
-{ const look1 = playerLook, img1 = lookImg, open1 = openLook; playerLook = (...a) => { const k = look1(...a), g = !!k.girl; return { ...k, me: 1, shirt: g ? '#f2a3a8' : '#d54c41', shirtDark: g ? '#d9858c' : '#a93a32', skin: '#fccfae' }; };
+{ const look1 = playerLook, img1 = lookImg, open1 = openProfile; playerLook = (...a) => { const k = look1(...a), g = !!k.girl; return { ...k, me: 1, shirt: g ? '#f2a3a8' : '#d54c41', shirtDark: g ? '#d9858c' : '#a93a32', skin: '#fccfae' }; };
   lookImg = (k, kind) => k.me ? L.face[k.girl ? 'girl' : 'boy'][kind] : k.pic && L.face[k.pic] ? L.face[k.pic][kind] : img1(k, kind);
-  openLook = () => { for (const k in L.face) new Image().src = L.face[k].full; open1(); }; applyFarmer(); }   // обе картинки сразу — чтобы при выборе не мигало
+  openProfile = () => { for (const k in L.face) new Image().src = L.face[k].full; open1(); }; applyFarmer(); }   // обе картинки сразу — чтобы при выборе не мигало
 const manPic = k => { const Q = L.man || {}; let im = MAN.im[k]; if (!im && Q[k]) { im = MAN.im[k] = new Image(); im.onload = () => redraw(); im.src = Q[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
 const manWho = () => { const w = S.farmer.girl ? 'girl' : 'boy'; if (manPic(w)) MAN.who = w; return MAN.who && manPic(MAN.who) ? MAN.who : null; };   // мальчик или девочка; пока новая картинка едет — прежний фермер, а если её ещё не было — null
 function man(c) {
