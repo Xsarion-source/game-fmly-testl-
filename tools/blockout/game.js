@@ -173,13 +173,21 @@ function cowPose(c) {   // [лист, кадр, сторона]
   if (birdK(c)) return birdPose(c);
   const now = cowNow(), T = Math.floor(now / COWT), w = COW.st.get(c); if (w && !c.moving && w.tick === T) return w.pose; const q = cowNext(c, now, T), m = COW.st.get(c); if (isSheep(c)) q[0] = 's' + sheepW(c) + '_' + q[0]; m.tick = T; return m.pose = q;
 }
+function cowIdle(m, T) {   // m.q: что делает — b дышит, t хвост, l и r голову вбок; n — сколько тиков по 0,1 с
+  let q = m.q; if (!q || T - q.t >= q.n || T < q.t) { const b = !q || q.k !== 'b', k = b ? 'b' : ['t', 'l', 'r'][Math.floor(Math.random() * 3)]; q = m.q = { k, t: T, n: b ? 36 * (1 + Math.floor(Math.random() * 3)) : k === 't' ? 12 : 32 + Math.floor(Math.random() * 14) }; }
+  const i = T - q.t; if (q.k === 'b') return Math.floor(i / 3) % 12; if (q.k === 't') return 12 + i; return (q.k === 'l' ? 24 : 32) + Math.max(0, Math.min(7, i, q.n - 1 - i));
+}
 function cowNext(c, now, T) {
   const p = iso(c.x, c.y); let m = COW.st.get(c); if (!m) COW.st.set(c, m = { x: p.x, y: p.y, d: c.flip ? 7 : 1, to: c.flip ? 7 : 1, t: 0, ph: 0, dn: 0, at: now, o: Math.floor(Math.random() * 40) });
   const u = p.x - m.x, v = (p.y - m.y) * 2, l = Math.hypot(u, v); if (l > 90) { m.x = p.x; m.y = p.y; } else if (l > .4) { m.ph += l / (isSheep(c) ? SHEEP.step * SHEEP.u : .47 * COW.u); m.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; m.x = p.x; m.y = p.y; }
   if (!c.moving && !(m.to & 1)) m.to = (m.to + (m.o & 1 ? 1 : 7)) % 8;   // остановилась — встаёт вполоборота
   if (m.d !== m.to && now - m.t > 110) { m.d = (m.d + ((m.to - m.d + 8) % 8 <= 4 ? 1 : 7)) % 8; m.t = now; }
-  const eat = c.graze && !c.moving && !S.night && !(c.ly > 0), dt = Math.min(200, now - m.at); m.at = now; m.dn = Math.max(0, Math.min(1, m.dn + dt / (eat ? 800 : 500) * (eat ? 1 : -1)));   // dn — насколько опущена голова
+  const eat = c.graze && !c.moving && !S.night && !(c.ly > 0), dt = Math.min(200, now - m.at); m.at = now; m.dn = Math.max(0, Math.min(1, m.dn + dt / (isSheep(c) ? eat ? 800 : 500 : 1400) * (eat ? 1 : -1)));   // dn — насколько опущена голова
   const d = m.d & 1 ? m.d : m.to & 1 ? m.to : (m.d + 1) % 8;
+  if (!isSheep(c)) {   // корова спокойная (кадры — tools/meshy/cow/sprites.py): опускает голову 1,4 с, жуёт 2 с на круг; стоя дышит, изредка машет хвостом или плавно поворачивает голову
+    if (m.dn >= 1) { m.q = null; m.gz ??= T; return ['graze', 10 + ((T - m.gz) >> 1) % 10, d]; } m.gz = null; if (m.dn > 0) { m.q = null; return ['graze', Math.min(9, Math.floor(m.dn * 10)), d]; }
+    if (!c.moving && !S.night && !(c.ly > 0)) return ['look', cowIdle(m, T), d]; m.q = null;
+  }
   if (m.dn >= 1) return ['graze', 6 + (T + m.o) % 10, d]; if (m.dn > 0) return ['graze', Math.min(5, Math.floor(m.dn * 6)), d];
   if (c.ly > 0 && !c.moving) return ['lie', c.ly >= 1 ? 9 : Math.floor(c.ly * 9), d];   // ночь: 9 кадров ложится, последний — спит, глаза закрыты
   return c.moving ? ['walk', Math.floor((m.ph % 1) * 12), m.d] : ['look', S.night ? 0 : (T + m.o) % 40, d];
@@ -420,10 +428,10 @@ const nestWall = (x, y) => NESTS().some(q => Math.abs(x - q.x) < 1 && Math.abs(y
 const apart = (h, all, pick) => { const wall = birdK(h) ? nestWall : cowsState.includes(h) ? cowWall : sheepState.includes(h) ? foldWall : null; if (!wall) return pick();
   if (wall === foldWall) { const r = PEN_PROPS[0], x = r.x0 + .6, y = r.y1 + .95; h.eat = Math.random() < .22 && !all.some(o => o !== h && Math.hypot((o.moving ? o.tx : o.x) - x, (o.moving ? o.ty : o.y) - y) < 2) && [.2, .4, .6, .8].every(t => !foldWall(h.x + (x - h.x) * t, h.y + (y - h.y) * t)); if (h.eat) return [x, y]; }
   let best = null, far = -99, out = wall(h.x, h.y); for (let i = 0; i < 14; i++) { const q = pick(); let d = 9; for (const o of all) if (o !== h) d = Math.min(d, Math.hypot((o.moving ? o.tx : o.x) - q[0], (o.moving ? o.ty : o.y) - q[1])); if (wall(...q)) d -= 50; else if (!out) for (let t = 1; t < 10; t++) if (wall(h.x + (q[0] - h.x) * t / 10, h.y + (q[1] - h.y) * t / 10)) { d -= 20; break; } if (d > far) { far = d; best = q; } } return best; };
-const roam = (list, B, v, gap, night) => dt => list().forEach((h, i) => { if (S.night) { const p = night(i), d = stepToward(h, p[0], p[1], v, dt); h.moving = !d; h.phase += dt * 8; return; }
-  if (h.wait > 0) { h.wait -= dt; h.moving = false; if ((h.pt = (h.pt || 0) - dt) <= 0) { const q = Math.random() < .5; h.peck = q; h.graze = q; h.pt = v > .6 && q ? .5 : 3 + Math.random() * 5; } return; }
+const roam = (list, B, v, gap, night, calm = 0) => dt => list().forEach((h, i) => { if (S.night) { const p = night(i), d = stepToward(h, p[0], p[1], v, dt); h.moving = !d; h.phase += dt * 8; return; }
+  if (h.wait > 0) { h.wait -= dt; h.moving = false; if ((h.pt = (h.pt || 0) - dt) <= 0) { const q = Math.random() < .5; h.peck = q; h.graze = q; h.pt = calm ? calm + Math.random() * calm : v > .6 && q ? .5 : 3 + Math.random() * 5; } return; }
   const b = B(); if (!h.moving) { [h.tx, h.ty] = apart(h, list(), () => [cl0(h.x + (Math.random() - .5) * 5, b.x0, b.x1), cl0(h.y + (Math.random() - .5) * 4, b.y0, b.y1)]); h.moving = true; } if (stepToward(h, h.tx, h.ty, v, dt)) { h.moving = false; h.wait = gap + Math.random() * 12; } h.phase += dt * (v > .6 ? 14 : 7); });
-const cowGo = roam(() => S.night ? cowsState : cowsState.filter(c => !(c.ly > 0)), () => PASTURE, .45, 12, cowBed); updateCows = dt => { if (cowsState.some(c => c.x > PASTURE.x1 + .1 || c.y > PASTURE.y1 + .1 || c.x < PASTURE.x0 - .1 || c.y < PASTURE.y0 - .1)) applyPasture(); if (!S.night) for (const c of cowsState) if (!c.moving && c.wait > 0 && cowWall(c.x, c.y)) c.wait = 0; cowGo(dt); cowSleep(dt); };
+const cowGo = roam(() => S.night ? cowsState : cowsState.filter(c => !(c.ly > 0)), () => PASTURE, .45, 12, cowBed, 9); updateCows = dt => { if (cowsState.some(c => c.x > PASTURE.x1 + .1 || c.y > PASTURE.y1 + .1 || c.x < PASTURE.x0 - .1 || c.y < PASTURE.y0 - .1)) applyPasture(); if (!S.night) for (const c of cowsState) if (!c.moving && c.wait > 0 && cowWall(c.x, c.y)) c.wait = 0; cowGo(dt); cowSleep(dt); };
 // куры бродят, клюют, садятся в гнёзда; у каждого цыплёнка своя курица: клюёт рядом, а отойдёт она — бежит следом. Ночью три курицы спят в гнёздах, остальные — по дворику, цыплята у мам
 const yardIn = () => ({ x0: YARD.x0, y0: YARD.y0, x1: YARD.x1 - 1, y1: YARD.y1 - .9 });   // не вплотную к ближнему забору — за ним кур не видно
 let HBED = null; const henBed = i => { if (!HBED || HBED.Y !== YARD || HBED.p.length < hensState.length) HBED = { Y: YARD, p: farSpots(yardIn(), hensState.length, nestWall) }; return HBED.p[i]; };

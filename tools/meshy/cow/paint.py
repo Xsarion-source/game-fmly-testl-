@@ -56,7 +56,12 @@ if __import__('os').environ.get('SHUT'):   # спящая: вместо глаз
     ey=L==8; L[ey]=np.where(patch[ey]>0,1,0); t=(az-.105)*.93-(x-.363)*.36; L[(np.hypot(x-.363,az-.105)<.05)&(np.abs(t)<.032)&(np.abs(y-(.529+.012*(t/.032)**2))<.0075)]=8
 L[ear]=9; cr=np.interp(az,[.16,.2,.24,.28,.32,.35],[.570,.572,.588,.598,.595,.585]); L[ear&(n[:,0]>-.1)&(y<cr-.002)&(x>.222)&(az>.185)]=10
 L[(y>.636+.80*np.maximum(0,.142-az))&(az>.075)&(x>.175)&(x<.275)]=11
-L[(np.abs(col-.3637)<.0180)&((y>.282)|(y>.24)&(az>.017+(.285-y)*.75)&(x<.222))]=12
+# ошейник: в модели это приподнятое кольцо со своими стенками; края ищем по стенкам (на разных сторонах шеи они чуть в разных местах)
+Ax=np.array([-.699,.715,0]); cv=P@Ax; cvo=P@np.array([.715,.699,0])-.3637; an=np.arctan2(P[:,2],cv-.1439); EG=[]
+for a0 in np.linspace(-np.pi,np.pi,37):
+    d=np.abs((an-a0+np.pi)%(2*np.pi)-np.pi)<.26; lo=cvo[d&(cvo>-.0165)&(cvo<-.004)]; hi=cvo[d&(cvo>.0145)&(cvo<.030)]; EG.append((np.percentile(lo,20) if len(lo)>3 else -.011,np.percentile(hi,80) if len(hi)>3 else .023))
+EG=np.array(EG); EG=nd.gaussian_filter1d(EG,1,axis=0,mode='wrap'); print('края ошейника',EG.min(0).round(4),EG.max(0).round(4)); ap=np.arctan2(z,(np.c_[x,y,z]@Ax)-.1439); gr=np.linspace(-np.pi,np.pi,37); cl=col-.3637; inb=(cl>np.interp(ap,gr,EG[:,0])-.0005)&(cl<np.interp(ap,gr,EG[:,1])+.0045)
+L[inb&((y>.282)|(y>.24)&(az>.017+(.285-y)*.75)&(x<.222))]=12
 L[(x>.2025)&(x<.32)&(az<.056)&(y<.292)&(y>.15)&(((y<.283)&((y<.24)|(x>=.222)|(az<=.017+(.285-y)*.75)))|((az<.021)&(col>.352)&(y<.31)))]=13
 PAL=['FCFBF8','575254','4E4A4D','F5A6A8','4E4A4D','F7ACAE','A96E72','5A3024','4B2A1C','575254','F5A6A8','EFDDB8','B4733F','F8C840']   # белый чистый: на рисунке он кремовый (#FBF4E3) и на траве желтил
 rgb=np.array([[int(h[i:i+2],16) for i in(0,2,4)] for h in PAL])
