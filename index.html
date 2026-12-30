@@ -487,6 +487,11 @@
   .calnav { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; font-size: 16px; }
   .calnav button { width: 40px; height: 34px; padding: 0; border-radius: 10px; font-size: 20px; }
   .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  /* вертикально календарь влезает целиком: на низком экране окно выше обычного, и всё чуть плотнее */
+  body:not(.land) #overlay { --calh: max(min(82%, 760px), min(100% - 84px - env(safe-area-inset-top), 584px)); } body:not(.land) #overlay:has(> #sheet[data-view=cal]) #sheetTitle { bottom: calc(var(--calh) - 49px); }
+  body:not(.land) #sheet[data-view=cal] { height: var(--calh); padding-bottom: calc(6px + env(safe-area-inset-bottom)); } body:not(.land) #sheet[data-view=cal] .calnav { margin-top: 0; } body:not(.land) #sheet[data-view=cal] .calgo { bottom: calc(-6px - env(safe-area-inset-bottom)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  @media (orientation: portrait) and (max-height: 760px) { #sheet[data-view=cal] .cal .cd { min-height: 38px; } #sheet[data-view=cal] .cal .ev { margin-top: -8px; } #sheet[data-view=cal] .calnav { margin-bottom: 0; } #sheet[data-view=cal] .calnav button { height: 28px; padding-block: 0; } #sheet[data-view=cal] .sh-head { margin-bottom: 6px; padding-bottom: 4px; } #calInfo .dcard { padding-block: 7px; margin-top: 6px; } #calInfo .dsh { margin-bottom: 3px; } #calInfo .feedrow { margin: 5px 0 2px !important; } #calInfo .feedrow:not(.lots) .fe { font-size: 26px; } #calInfo .feedrow:not(.lots) .feedt { padding-block: 3px; } #calInfo .dfi img.ic { width: 70px; height: 70px; } #calInfo .dfair { padding: 7px 12px; } #calInfo .dfb { height: 36px; } }
+  @media (orientation: portrait) and (max-height: 650px) { #sheet[data-view=cal] .cal .cd { min-height: 30px; } #calInfo .dfair { padding-block: 5px; } }
   .cal .wd { text-align: center; font-size: 11px; font-weight: 800; color: #7a6650; }
   .cal .cd .wx { position: absolute; top: 1px; right: 2px; font-size: 14px; line-height: 1; }
   .cal .cd { position: relative; min-height: 50px; border-radius: 9px; background: #fffaf0; border: 1.5px solid #ecdcb8; padding: 2px 3px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
@@ -945,6 +950,7 @@
   [data-rl=cal] .cal .n { font-size: 16px; line-height: 1.1; } [data-rl=cal] .cal .cd .wx { position: static; margin: auto 0; font-size: 24px; } [data-rl=cal] .cal .ev { font-size: 24px; margin: auto 0; } [data-rl=cal] .cal .cd :is(.wx:has(+ .ev), .wx + .ev, .ev.m2) { font-size: 18px; margin: auto 0; } [data-rl=cal] .cal .ev.m2 { display: flex; flex-wrap: wrap; justify-content: center; margin: auto -4px; } [data-rl=cal] .cal .cd .ev img.ic { margin: 0; } [data-rl=cal] .cal .m { font-size: 12.5px; }
   [data-rl=cal] .dcard { padding: 7px 12px; } [data-rl=cal] .dcard + .dcard { margin-top: 7px; } [data-rl=cal] .dcard.dsnext { flex: 1 0 auto; padding: 6px 12px 3px; } [data-rl=cal] .dsnext .feedrow { margin-top: 6px !important; } [data-rl=cal] .dfair { flex: 1 0 auto; margin-top: 7px; padding: 8px 14px; } [data-rl=cal] .dsh { margin-bottom: 4px; } [data-rl=cal] .dsum > * { flex-shrink: 0; } [data-rl=cal] .dsev { margin-top: 3px; } .land #calInfo .feedrow { margin: 7px 0 3px; } [data-rl=cal] .dsum { flex: 1 1 auto; min-height: 0; margin: 0; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; } [data-rl=cal] .dsum::-webkit-scrollbar { display: none; }
   .slim[data-rl=cal] .dfair { gap: 10px; padding: 8px 11px; } .slim[data-rl=cal] .dfb { padding: 0 10px; font-size: 14.5px; } .slim[data-rl=cal] .dfb small { font-size: 12.5px; } .slim[data-rl=cal] .cal { gap: 3px; } .slim[data-rl=cal] .cal .cd { padding: 2px 1px 4px; } .slim[data-rl=cal] .cal .n { padding-left: 3px; } .slim[data-rl=cal] .cal .m { font-size: 11.5px; } .slim[data-rl=cal] .calgo { gap: 6px; } .slim[data-rl=cal] .calgo .wide { font-size: 14px; padding: 0 3px; white-space: nowrap; } .slim[data-rl=cal] .calgo .wide:last-child { flex-grow: 1.2; } .slim[data-rl=cal] .calgo img.ic { margin: 0; }
+  @media (orientation: landscape) and (max-height: 405px) { #sheet[data-rl=cal]:not(.slim) .dfi img.ic { width: 68px; height: 68px; } #sheet[data-rl=cal]:not(.slim) .dfair { padding: 3px 12px; margin-top: 5px; } #sheet[data-rl=cal]:not(.slim) .dfair ~ .feedrow { margin-top: 11px !important; } #sheet[data-rl=cal]:not(.slim) .dfb { height: 34px; } #sheet[data-rl=cal]:not(.slim) .dft > small { margin-bottom: 4px; } #sheet[data-rl=cal]:not(.slim) .dft > b { font-size: 19px; } #sheet[data-rl=cal]:not(.slim) .dcard { padding-block: 4px; } }
   [data-rl=cal] .calgo { position: static; flex: none; margin: 0; padding: 8px 0 3px; }
   .pane.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; align-items: start; } .lp { position: sticky; top: 10px; min-width: 0; } .rp { min-width: 0; } .lp > :first-child, .rp > :first-child { margin-top: 0; }
   .lp :is(.ov-row, .bq, .pr-row, .cgrid) > *, .lp .dh-plan > * { min-width: 0; } .lp .crate { aspect-ratio: 1.05; width: 100%; box-sizing: border-box; } .lp .ov-cell { box-sizing: border-box; } .lp .bq > * { flex: 1 1 0; } .rp .rc-ing { flex-wrap: wrap; row-gap: 0; }
@@ -2157,7 +2163,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-30.362';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-30.363';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -16379,8 +16385,14 @@ function openCalendar(si, sel) {
   const old = $('calInfo'), top = !fresh && old && +old.dataset.d === calSel ? old.scrollTop : 0;
   $('sheet').dataset.view = 'cal'; $('sheet').innerHTML = h; $('overlay').classList.add('show'); if (top) { decorateSheet(); $('calInfo').scrollTop = top; }
 }
+let calLong = false;
+function calFit() {   // боком итоги дня — подробно, если всё влезает; иначе и вертикально — одной строкой
+  const c = $('calInfo'); if (!c || $('sheet').dataset.view !== 'cal') return;
+  calLong = LAND; c.innerHTML = calInfo(); if (LAND) iconize(c);   // значки сразу картинками — они выше эмодзи, иначе замер врёт
+  if (calLong && c.scrollHeight > c.clientHeight + 1) { calLong = false; c.innerHTML = calInfo(); }
+}
 function calDay(d) {
-  calSel = d; $('calInfo').innerHTML = calInfo(); $('calInfo').dataset.d = d; $('calInfo').scrollTop = 0;
+  calSel = d; calFit(); $('calInfo').dataset.d = d; $('calInfo').scrollTop = 0;
   document.querySelectorAll('#sheet .cd').forEach(e => e.classList.toggle('sel', +e.dataset.d === d));
 }
 // итоги выбранного дня; у сегодняшнего ночью — ещё и «завтра»: прогноз, ящики к ярмарке, корм
@@ -16393,7 +16405,7 @@ function calInfo() {
   if (!today && !x) return hd + card(`<div class="dsev">${d < S.day ? 'Нет записей' : d === S.day + 1 ? 'Завтра' : `Через ${d - S.day} дн.`}</div>` + wxl + evs);
   const st = today ? { e: S.stats.earned || 0, s: spentSum(S.stats), sv: S.stats.served || 0, m: S.stats.missed || 0, so: S.stats.sold || {}, xp: S.stats.xp || 0 } : x;
   const kn = n => n >= 10000 ? String(Math.round(n / 100) / 10).replace('.', ',') + 'k' : fmtN(n);   // 21,3k — чтобы влезло
-  const eve = today && S.night && isFair(d + 1);   // вечер перед ярмаркой: она главная, итоги — одной строкой, корм — спокойными плитками
+  const eve = today && S.night && (!calLong || isFair(d + 1));   // вечером итоги — одной строкой, чтобы «завтра» с кормом влезло без прокрутки; канун перед ярмаркой: она главная, итоги — одной строкой, корм — спокойными плитками
   let h = eve ? `<div class="dsl"><b class="in">+${kn(st.e)}💰</b>${st.s ? `<b class="out">−${kn(st.s)}💰</b>` : ''}<b>😊 ${st.sv}</b><b>😠 ${st.m}</b><b>⭐ +${kn(st.xp)}</b></div>` : `<div class="dsm in"><span>Заработано</span><b>+${kn(st.e)}💰</b></div>${st.s ? `<div class="dsm"><span>Потрачено</span><b>−${kn(st.s)}💰</b></div>` : ''}
     <div class="dsi"><b title="Купили">😊 ${st.sv ?? '?'}</b><b title="Ушли ни с чем">😠 ${st.m ?? '?'}</b><b title="Опыт">⭐ ${st.xp != null ? '+' + kn(st.xp) : '?'}</b></div>`;   // что именно продано — в «Экономике»
   h = hd + card(h + (today && !S.night ? wxl : '') + evs);
@@ -16744,6 +16756,7 @@ function decorateSheet() {
   } else { head.querySelector('.sh-row').remove(); T.classList.remove('show'); T.innerHTML = ''; }
   sh.prepend(head);
   if (LAND) railSheet(); else sh.style.setProperty('--shh', head.offsetHeight + 'px');
+  calFit();
 }
 const sheetDone = () => { const f = $('sheet').firstElementChild; return !!f && (f.classList.contains('sh-head') || f.classList.contains('rail')); };
 // Телефон на боку: окно на весь экран, справа — рейка (название, вкладки, то, что должно быть всегда на виду, ⓘ и ✕), слева — содержимое. Листается само окно, рейка стоит
@@ -16776,10 +16789,11 @@ function railSheet() {
 const railFit = () => { const sh = $('sheet'), w = sh.offsetWidth; sh.style.setProperty('--rh', sh.clientHeight + 'px'); sh.style.setProperty('--z', Math.max(.84, Math.min(1, w / 830)).toFixed(3)); sh.classList.toggle('slim', w < 780); };   // slim — узкое окно (маленький телефон или вырез по бокам): рейка уже, содержимое мельче
 function sheetTurn() {   // повернули телефон с открытым окном: рейка ↔ обычная шапка
   const sh = $('sheet'), rail = sh.querySelector(':scope > .rail'), head = sh.querySelector('.sh-head'); if (!head) return;
-  if (LAND) { if (!rail) railSheet(); else railFit(); return; }
+  if (LAND) { if (!rail) railSheet(); else railFit(); calFit(); return; }
   sh.classList.remove('railed', 'plain', 'thin'); delete sh.dataset.rl; head.querySelector('.sh-x')?.remove();
   if (rail) { const pane = sh.querySelector('.pane'); pane.querySelectorAll('.rl-close').forEach(e => e.classList.remove('rl-close')); sh.append(head, ...railOrder); railOrder = []; rail.remove(); pane.parentNode.remove(); }
   sh.style.setProperty('--shh', head.offsetHeight + 'px');
+  calFit();
 }
 addEventListener('resize', () => requestAnimationFrame(sheetTurn));
 // закрыть окно свайпом вниз: за шапку — всегда, за любое место — если окно прокручено к самому верху
@@ -17017,6 +17031,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-30.363', t: 'Итоги дня без прокрутки', items: [
+    ['📅', 'Всё на одном экране', 'Вечерний календарь теперь помещается целиком: итоги дня, планы на завтра и корм видно сразу, листать не нужно.'],
+  ] },
   { v: '2026-12-30.362', t: 'Новый экран фермера', items: [
     ['⭐', 'Всё о тебе на одном экране', 'Имя, мальчик или девочка, уровень и что откроется дальше. Отдельное окно «Внешность» больше не нужно.'],
     ['🥾', 'Интересная статистика', 'Лучший день, хит продаж, сколько собрано и произведено, пойманная рыба и пройденные шаги. Шаги считаются с этого обновления.'],
