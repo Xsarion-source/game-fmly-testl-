@@ -930,10 +930,19 @@
   :is([data-rl=night], [data-rl=upgroup]) .pane > .up { flex-direction: column; align-items: center; text-align: center; gap: 3px; margin: 0; padding: 8px 6px 7px; min-height: 136px; box-sizing: border-box; min-width: 0; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .ico { width: 50px; height: 50px; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .ico img.ic { width: 50px; height: 50px; margin: 0; }
   :is([data-rl=night], [data-rl=upgroup]) .pane > .up .txt { font-size: 12px; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .txt b { font-size: 13px; line-height: 1.12; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .txt small { font-size: 10.5px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up button { padding: 0; font-size: 15px; }
   [data-rl=menu] .pane { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; } .pane .m-tiles { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); margin: 0; } [data-rl=menu] .pane > div:nth-of-type(2) { grid-area: 2 / 1; } [data-rl=menu] .pane > div:nth-of-type(3) { grid-area: 3 / 1; align-self: start; } [data-rl=menu] .pane > div:nth-of-type(4) { grid-area: 2 / 2; } [data-rl=menu] .pane > div:nth-of-type(5) { grid-area: 3 / 2; } [data-rl=menu] .pane > div:nth-of-type(6) { grid-column: 1 / -1; }
-  [data-rl=helpers] .pane:has(> .hy-row) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } [data-rl=helpers] .pane > .hy-row { margin: 0; min-width: 0; } [data-rl=helpers] .pane > :not(.hy-row) { grid-column: 1 / -1; }
+  /* 👥 команда: помощники плитками; у каждого — места, рядом настройки */
+  .tmh { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 12px 2px 10px; } .tmh h3 { margin: 0; font-size: 19px; } .tmh small { color: #7a6650; font-size: 14px; line-height: 1.25; } .tmh small .hz-free { position: static; display: inline-block; margin-right: 3px; } .tmh.list small { white-space: nowrap; } #sheet:not(.railed) .tmh h3 { display: none; } .tmh img:not(.ic) { height: 52px; width: auto; } .tmh .hm-name { font-size: 20px !important; } .tmr { margin-left: auto; height: 34px; padding: 0 12px; border-radius: 11px; background: #f3e8cf; border: 1.5px solid #dcc9a2; color: #6b5440; font-size: 14px; font-weight: 700; box-shadow: none; white-space: nowrap; }
+  .tmb { flex: none; width: 42px; height: 42px; padding: 0 0 4px; border-radius: 13px; background: #f4a92b; border: 0; color: #3f2708; font-size: 28px; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 #c98f1c; }
+  .tml { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .tml .hy-row { flex-direction: column; gap: 3px; margin: 0; min-width: 0; min-height: 146px; padding: 10px 4px 9px; border: 0; border-radius: 16px; background: #f6ecd6; box-shadow: none; text-align: center; } .tmi { width: auto; height: 74px; } .tml b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 900; line-height: 1.2; } .tml .off { background: none; box-shadow: inset 0 0 0 1.5px #dcc9a2; } .tml .off .tmi { opacity: .6; }
+  .tmj { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; font-size: 24px; line-height: 1; white-space: nowrap; } .tmj img.ic { margin: 0; } .tmj small { color: #7a6650; font-size: 13.5px; font-weight: 700; } .tmj img.ic { width: 25px; height: 25px; } .tmj img.ic:has(+ img.ic), .tmj img.ic + img.ic { width: 17px; height: 17px; }
+  .tmf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 12px 4px 0; font-size: 14.5px; font-weight: 700; color: #4a2e18; } .tmf small { color: #a8480f; font-size: 14px; font-weight: 700; }
+  #sheet .hz-g { grid-template-columns: repeat(4, 1fr); gap: 8px; } #sheet .hz-t { height: 72px; border: 0; border-radius: 15px; background: #f6ecd6; } #sheet .hz-e { font-size: 30px; } #sheet .hz-e img.ic { width: 34px; height: 34px; } #sheet .hz-e:has(img.ic + img.ic) img.ic { width: 25px; height: 25px; } #sheet .hz-t { min-width: 0; } #sheet .hz-t small { margin-top: 2px; font-size: 12px; font-weight: 700; } #sheet :is(.hz-t, .hz-zz, .hz-b, .hy-who2).on { background: #ffe9a8; border-color: #f4a92b; box-shadow: inset 0 0 0 2.5px #f4a92b; }
+  #sheet .hy-sec { margin: 0; padding: 0; background: none; border: 0; } .tms { display: grid; gap: 14px; margin-top: 18px; } #sheet .hy-st { margin: 0 2px 7px; font-size: 15px; } #sheet .hz-r .hz-t { height: 58px; } #sheet .hz-r .hz-e { font-size: 24px; } #sheet .hz-r .hz-e img.ic { width: 27px; height: 27px; } #sheet .hz-zz { height: 40px; border: 0; background: #f6ecd6; } #sheet .hz-zz.lock { background: none; box-shadow: inset 0 0 0 1.5px #dcc9a2; } #sheet :is(.hz-b, .hy-who2) { border: 0; background: #f6ecd6; }
+  .land .tmh { min-height: 42px; margin: 0 2px 7px; padding-right: 104px; } .land .tmh img:not(.ic) { height: 42px; margin: -2px 0; } .land .tml { grid-template-columns: repeat(5, 1fr); } .land .tml .hy-row { min-height: 124px; padding: 7px 4px 6px; gap: 2px; } .land .tmi { height: 62px; } .land .tmf { margin-top: 9px; }
+  .land #sheet .hz-g { grid-template-columns: repeat(6, 1fr); } .land #sheet .tmp.two { display: grid; grid-template-columns: 1.08fr 1fr; gap: 20px; align-items: start; } .land #sheet .two .hz-g { grid-template-columns: repeat(4, 1fr); gap: 7px; } .land #sheet .two .hz-g .hz-t { height: 62px; } .land #sheet .two .hz-g .hz-e img.ic { width: 30px; height: 30px; } .land .tms { margin-top: 0; gap: 11px; }
   /* календарь — без рейки: ⓘ и ✕ в правом верхнем углу, всё место — календарю и итогам */
-  .land #sheet.railed:is([data-rl=cal], [data-rl=econ], [data-rl=goals]) { grid-template-columns: minmax(0, 1fr); } .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals]) > .rail { position: absolute; grid-area: auto; top: 9px; right: 12px; width: auto; height: auto; padding: 0; background: none; box-shadow: none; overflow: visible; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals]) > .rail .rl-t { display: none; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals]) > .rail .sh-head { margin: 0; }
-  .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals]) > .rail { zoom: var(--z, 1); }
+  .land #sheet.railed:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) { grid-template-columns: minmax(0, 1fr); } .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) > .rail { position: absolute; grid-area: auto; top: 9px; right: 12px; width: auto; height: auto; padding: 0; background: none; box-shadow: none; overflow: visible; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) > .rail .rl-t { display: none; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) > .rail .sh-head { margin: 0; }
+  .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers]) > .rail { zoom: var(--z, 1); }
   .land #calInfo .feedrow:not(.lots) .feedt { padding: 4px 2px 3px; gap: 0; } .land #calInfo .feedrow:not(.lots) .fe { font-size: 28px; line-height: 1; } .land #calInfo .feedrow:not(.lots) .fe img.ic { margin: 0; } .land #calInfo .feedrow:not(.lots) .feedt :is(b, small) { line-height: 1.12; }
   .land #calInfo .dsh.top { height: 34px; margin: 0 86px 3px 4px; font-size: 18px; } .land #calInfo .dsh.top small { margin-left: 4px; font-size: 14px; } #calInfo .dsh.top { flex: none; }
   /* календарь на боку: недели растянуты на всю высоту, справа итоги, под ними кнопки — всегда на виду */
@@ -2154,7 +2163,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-30.359';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-30.360';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -8293,7 +8302,7 @@ function setZone(i, z) {   // участок — только у одного п
 }
 let restArmed = 0;
 function restAll(btn) {   // снять всех со всех мест (второе нажатие — подтверждение)
-  if (Date.now() - restArmed > 3000) { restArmed = Date.now(); btn.textContent = 'Точно всех на отдых? Нажми ещё раз'; return; }
+  if (Date.now() - restArmed > 3000) { restArmed = Date.now(); btn.textContent = 'Точно всех? Ещё раз'; return; }
   restArmed = 0; S.helpers.forEach(c => { c.stations = []; c.zones = []; });
   helpers.forEach(h => { h.target = null; h.path = []; h.think = 0; });
   toast('😴 Все помощники отдыхают — зарплата не идёт');
@@ -8324,42 +8333,42 @@ const hmPlaces = () => Object.keys(STATIONS).filter(k => !stationOff(k) || S.hel
 function setGhZone(i, z) { const c = S.helpers[i]; const Z = c.ghZones ?? [0, 1]; c.ghZones = Z.includes(z) ? Z.filter(x => x !== z) : [...Z, z]; if (!c.ghZones.length) c.ghZones = [z === 0 ? 1 : 0]; setHelper(i, 'ghZones', c.ghZones); }
 function openHelpers() {
   const P = hmPlaces(), stN = k => STATIONS[k].name, stI = k => STATIONS[k].ico;
-  const man = i => `<span class="hy-man"><img src="${lookImg(hLook(i), 'full')}" alt=""><b>${esc(hName(i))}</b></span>`;
   const tile = (on, ico, name, js, cls = '') => `<button class="hz-t${on ? ' on' : ''}${cls}" onclick="${js}">${cls === ' free' ? '<i class="hz-free">!</i>' : ''}<span class="hz-e">${ico}</span><small>${name}</small></button>`;
   let h = `<h2>👥 Команда</h2><div class="fpinfo">Нажми на помощника, чтобы выбрать, где он работает. Он сам ходит между своими местами. Лавка всегда в приоритете.<br><br>👷 Зарплата — вечером, каждому работающему: ${wageEach()}💰 в день. Отдыхающим и в воскресенье — бесплатно.</div>`;
   if (hmView === 'pick' && S.helpers[helperSel]) {   // один помощник: где работает и как
     const i = helperSel, c = S.helpers[i];
-    h += `<button class="hy-back" onclick="hmGo('list')">‹ Все помощники</button>`;
-    h += `<div class="hy-me"><img class="hy-meimg" src="${lookImg(hLook(i), 'full')}" alt=""><div><button class="hm-name" data-i="${i}" onclick="editHelperName(${i})">${esc(hName(i))} ✏️</button><small>${c.stations.length ? 'отмечай, где работать' : 'сейчас отдыхает'}</small></div></div>`;
+    h += `<div class="tmh"><button class="tmb" aria-label="Вся команда" onclick="hmGo('list')">‹</button><img src="${lookImg(hLook(i), 'full')}" alt=""><button class="hm-name" data-i="${i}" onclick="editHelperName(${i})">${esc(hName(i))} ✏️</button><small>${c.stations.length ? P.some(k => !S.helpers.some(x => x.stations.includes(k)) && !(k === 'field' && fieldWinter()) && !(k === 'flowers' && flWinter())) ? '<i class="hz-free">!</i> место без помощника' : '' : 'отдыхает — выбери место'}</small></div>`;
     const nobody = k => !S.helpers.some(x => x.stations.includes(k));   // здесь пока никто не работает — оранжевый «!»
     const wOff = k => (k === 'field' && fieldWinter()) || (k === 'flowers' && flWinter());   // зимой бледные — в конец списка
+    let set = '';   // настройки выбранных мест: боком — справа, вертикально — ниже
     h += `<div class="hz-g">${[...P.filter(k => !wOff(k)), ...P.filter(wOff)].map(k => (k === 'field' && fieldWinter()) || (k === 'flowers' && flWinter()) ? tile(false, stI(k), stN(k), k === 'field' ? 'toast(WINTER_FIELD())' : 'toast(WINTER_FLOWERS)', ' dim') : tile(c.stations.includes(k), stI(k), stN(k), `toggleStation(${i},'${k}')`, nobody(k) ? ' free' : '')).join('')}</div>`;
     const sec = (ico, title, body) => `<div class="hy-sec"><div class="hy-st">${ico} ${title}</div>${body}</div>`;
     if (c.stations.includes('field')) {
-      h += sec(stI('field'), 'Поле — участки', `<div class="hz-z">${ZONES.map((z, k) => { const n = S.plots.filter((p, j) => zoneOf(j) === k).length, own = zoneOwner(k), mine = c.zones.includes(k);
+      set += sec(stI('field'), 'Поле — участки', `<div class="hz-z">${ZONES.map((z, k) => { const n = S.plots.filter((p, j) => zoneOf(j) === k).length, own = zoneOwner(k), mine = c.zones.includes(k);
         return `<button class="hz-zz${mine ? ' on' : ''}${n ? '' : ' lock'}" ${n ? '' : 'disabled'} onclick="setZone(${i},${k})"><b>${k + 1}</b>${!n ? '<small>🔒</small>' : own >= 0 && own !== i ? `<small>${esc(hName(own))}</small>` : ''}</button>`; }).join('')}</div>${c.zones.length ? '' : '<div class="hm-warn">Выбери участок</div>'}`)
         + sec(stI('field'), 'Поле — что сажать', `<div class="hz-r">${[[!c.replant, '🧺', 'ничего', `setField(${i},null)`], [c.replant && c.seed === 'same', '🔁', 'то же', `setField(${i},'same')`],
           ...S.unlocked.filter(id => !GH_CROPS.includes(id)).map(id => [c.replant && c.seed === id, CROP[id].e, noSow(id) ? seasonsShort(id) : CROP[id].seed + '💰', `setField(${i},'${id}')`])].map(([on, e, t, js]) => tile(on, e, t, js)).join('')}</div>`);
     }
     if (c.stations.includes('gh')) {
       const Z = c.ghZones ?? [0, 1];
-      if (S.up.greenhouse >= 3) h += sec(stI('gh'), 'Какие теплицы', `<div class="hz-two">${[0, 1].map(z => `<button class="hz-b${Z.includes(z) ? ' on' : ''}" onclick="setGhZone(${i},${z})">Теплица ${z + 1}</button>`).join('')}</div>`);
-      h += sec(stI('gh'), 'Теплица — что сажать', `<div class="hz-r">${[[!c.ghReplant, '🧺', 'ничего', `setGh(${i},null)`], [c.ghReplant && c.ghSeed === 'same', '🔁', 'то же', `setGh(${i},'same')`],
+      if (S.up.greenhouse >= 3) set += sec(stI('gh'), 'Какие теплицы', `<div class="hz-two">${[0, 1].map(z => `<button class="hz-b${Z.includes(z) ? ' on' : ''}" onclick="setGhZone(${i},${z})">Теплица ${z + 1}</button>`).join('')}</div>`);
+      set += sec(stI('gh'), 'Теплица — что сажать', `<div class="hz-r">${[[!c.ghReplant, '🧺', 'ничего', `setGh(${i},null)`], [c.ghReplant && c.ghSeed === 'same', '🔁', 'то же', `setGh(${i},'same')`],
         ...GH_CROPS.filter(id => S.unlocked.includes(id)).map(id => [c.ghReplant && c.ghSeed === id, CROP[id].e, noSow(id) ? seasonsShort(id) : CROP[id].seed + '💰', `setGh(${i},'${id}')`])].map(([on, e, t, js]) => tile(on, e, t, js)).join('')}</div>`);
     }
     if (c.stations.includes('flowers')) { const fs = c.flSeed ?? 'same';
-      h += sec(stI('flowers'), 'Цветы — что сажать', `<div class="hz-r">${[['none', '🧺', 'ничего'], ['same', '🔁', 'то же'], ['season', '📅', 'по сезону'],
+      set += sec(stI('flowers'), 'Цветы — что сажать', `<div class="hz-r">${[['none', '🧺', 'ничего'], ['same', '🔁', 'то же'], ['season', '📅', 'по сезону'],
         ...FLOWERS.map(f => [f.id, f.e, flSeason(f.id) ? f.seed + '💰' : 'не сезон', !flSeason(f.id)])].map(([id, e, t, off]) => tile(fs === id, e, t, `setFl(${i},'${id}')`, off ? ' dim' : '')).join('')}</div>
         <div class="hy-note">${fs === 'season' ? `Весной 💮, летом 🌺, осенью 🪻` : fs === 'same' ? 'После сбора сажает тот же цветок, пока его сезон' : fs === 'none' ? 'Только собирает' : flSeason(fs) ? '' : `${CROP[fs].e} сейчас не сезон — грядки ждут`}</div>`);
     }
     if (c.stations.includes('coop') || c.stations.includes('barn') || c.stations.includes('pigs'))
-      h += sec(c.stations.includes('coop') ? stI('coop') : c.stations.includes('barn') ? stI('barn') : stI('pigs'), 'Кто кормит животных ночью', `<div class="hz-two"><button class="hy-who2${c.feed ? ' on' : ''}" onclick="setHelper(${i},'feed',true)"><img src="${lookImg(hLook(i), 'head')}" alt=""><b>${esc(hName(i))}</b></button><button class="hy-who2${c.feed ? '' : ' on'}" onclick="setHelper(${i},'feed',false)"><img src="${lookImg(PLAYER_LOOK, 'head')}" alt=""><b>Я сам</b></button></div>`);
-    h += `<button class="wide" style="width:100%;margin-top:14px" onclick="hmGo('list')">Готово</button>`;
+      set += sec(c.stations.includes('coop') ? stI('coop') : c.stations.includes('barn') ? stI('barn') : stI('pigs'), 'Кто кормит животных ночью', `<div class="hz-two"><button class="hy-who2${c.feed ? ' on' : ''}" onclick="setHelper(${i},'feed',true)"><img src="${lookImg(hLook(i), 'head')}" alt=""><b>${esc(hName(i))}</b></button><button class="hy-who2${c.feed ? '' : ' on'}" onclick="setHelper(${i},'feed',false)"><img src="${lookImg(PLAYER_LOOK, 'head')}" alt=""><b>Я сам</b></button></div>`);
+    h = h.replace('<div class="hz-g">', () => `<div class="tmp${set ? ' two' : ''}"><div class="hz-g">`) + (set ? `<div class="tms">${set}</div>` : '') + `</div>`;
   } else {   // список
     hmView = 'list';
-    h += S.helpers.map((c, i) => `<button class="hy-row" onclick="hmGo('pick',${i})">${man(i)}<span class="hy-jobs">${c.stations.map(k => `<span class="hy-job">${stI(k)}</span>`).join('')}${c.stations.length ? '' : '<span class="hy-zz">отдыхает</span>'}</span><span class="hy-arr">›</span></button>`).join('');
-    const wn = wageWorkers().length; h += `<div class="hm-wage">👷 Зарплата: ${wn ? `<b>${wn * wageEach()}💰</b> в день` : '0💰 — все отдыхают'}</div>`;
-    if (wn) h += `<button class="hy-out" onclick="restAll(this)">😴 Снять всех с работы</button>`;
+    const wn = wageWorkers().length, free = P.filter(k => !(k === 'field' && fieldWinter()) && !(k === 'flowers' && flWinter()) && !S.helpers.some(x => x.stations.includes(k)));
+    h += `<div class="tmh list"><h3>Команда</h3><small>${wn ? `зарплата <b>${fmtN(wn * wageEach())}💰</b> в день` : 'все отдыхают — зарплата не идёт'}</small>${wn ? `<button class="tmr" onclick="restAll(this)">Всем отдыхать</button>` : ''}</div>
+      <div class="tml">${S.helpers.map((c, i) => { const J = c.stations, L = J.length > 4 ? J.slice(0, 3) : J; return `<button class="hy-row${J.length ? '' : ' off'}" onclick="hmGo('pick',${i})"><img class="tmi" src="${lookImg(hLook(i), 'full')}" alt=""><b>${esc(hName(i))}</b><span class="tmj">${L.map(k => `<span>${stI(k)}</span>`).join('')}${J.length > 4 ? `<small>+${J.length - 3}</small>` : J.length ? '' : '<small>отдыхает</small>'}</span></button>`; }).join('')}</div>`;
+    if (free.length && S.helpers.length) h += `<div class="tmf"><small>Здесь никто не работает:</small>${free.map(k => `<span>${stI(k)} ${stN(k)}</span>`).join('')}</div>`;
   }
   $('sheet').dataset.view = 'helpers:' + hmView + (hmView === 'pick' ? helperSel : ''); $('sheet').innerHTML = h; $('overlay').classList.add('show');
 }
@@ -16784,7 +16793,7 @@ function railSheet() {
   const rail = document.createElement('div'), pane = document.createElement('div'), rest = [...sh.childNodes].filter(n => n !== head); rail.className = 'rail'; pane.className = 'pane'; railOrder = rest;
   const take = el => { if (el) rail.appendChild(el); };
   rail.innerHTML = `<div class="rl-t">${T.innerHTML}</div>`; const name = T.textContent.replace(/^[^а-яё]+/i, '').trim(); if (name.length > 9) rail.firstChild.classList.add('s');
-  const kids = [...sh.children], view = sh.dataset.view || (sh.querySelector('.m-tiles') ? 'menu' : ''), keep = RAIL_KEEP[view], tabs = kids.find(e => e.classList.contains('tabs')), nav = ['cal', 'econ', 'goals'].includes(view) ? '' : railNav(name);   // у календаря и экономики рейки нет: только ⓘ и ✕ в углу
+  const kids = [...sh.children], view = sh.dataset.view || (sh.querySelector('.m-tiles') ? 'menu' : ''), keep = RAIL_KEEP[view], tabs = kids.find(e => e.classList.contains('tabs')), nav = ['cal', 'econ', 'goals', 'helpers'].includes(view.replace(/:.*/, '')) ? '' : railNav(name);   // у календаря и экономики рейки нет: только ⓘ и ✕ в углу
   sh.dataset.rl = view.replace(/:.*/, '');
   sh.classList.toggle('thin', !tabs && !nav && !(keep && kids.some(e => e.matches(keep))));
   take(tabs); if (keep) take(kids.find(e => e.matches(keep))); if (nav) rail.insertAdjacentHTML('beforeend', nav);
@@ -17040,6 +17049,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-30.360', t: 'Новая команда', items: [
+    ['👥', 'Вся команда перед глазами', 'Помощники — плитками: сразу видно, кто где работает, а кто отдыхает. Внизу — места, где пока никто не работает.'],
+    ['🚜', 'Настроить проще', 'Выбери помощника: места — плитками, а участки и семена — рядом с ними. Всё сохраняется сразу.'],
+  ] },
   { v: '2026-12-30.359', t: 'Новая тетрадь', items: [
     ['📒', 'Всё на одном экране', 'Задания сезона — плитками с картинками, под ними — цели года. Выполненные — зелёные с галочкой.'],
     ['⭐', 'Главное задание — сразу', 'Оно открыто с первого дня сезона, ждать третьей недели больше не нужно. Уже выполнил? Награда придёт сама.'],
