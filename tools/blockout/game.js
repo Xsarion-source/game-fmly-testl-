@@ -220,8 +220,9 @@ function birdPose(h) {
     : h.act === 'peck' ? [k + '_peck', a % 20, d] : h.act === 'crow' ? ['rooster_crow', Math.min(29, a), d] : [k + '_look', S.night ? 0 : (T + m.o) % 40, d];
 }
 function drawBird(h) {
-  const u = cowU(h), [k, n, d] = birdPose(h), q = L.cow[k], s = u / q.u, p = iso(h.x, h.y), a = d * Math.PI / 4, up = h.nest != null ? u * .04 : 0; COW.st.get(h).seen = k + n + d;
-  if (!up) { ctx.save(); ctx.translate(p.x + 2 - Math.sin(a) * u * .02, p.y - Math.cos(a) * u * .01); ctx.scale(1, .5); ctx.rotate(Math.atan2(Math.cos(a), Math.sin(a))); ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(0, 0, u * .27, u * .16, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  const u = cowU(h), [k, n, d] = birdPose(h), q = L.cow[k], ny = h.nest != null ? h.ly || 0 : 0, s = u / q.u * (1 + ny * .1), p = iso(h.x, h.y), a = d * Math.PI / 4, up = h.nest != null ? u * (.04 - ny * .1) : 0; COW.st.get(h).seen = k + n + d;
+  if (h.nest == null)   // в гнезде — ниже и чуть пышнее: под ней не должно быть пустого места
+    { ctx.save(); ctx.translate(p.x + 2 - Math.sin(a) * u * .02, p.y - Math.cos(a) * u * .01); ctx.scale(1, .5); ctx.rotate(Math.atan2(Math.cos(a), Math.sin(a))); ctx.fillStyle = 'rgba(39,47,72,.34)'; ctx.beginPath(); ctx.ellipse(0, 0, u * .27, u * .16, 0, 0, 7); ctx.fill(); ctx.restore(); }
   const r = q.dirs === 8 ? d : q.dirs === 4 ? d >> 1 : d === 7 ? 1 : 0; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(COW.im[k], n % q.c * q.w, (r * q.rows + Math.floor(n / q.c)) * q.h, q.w, q.h, p.x - q.ax * s, p.y - up - q.ay * s, q.w * s, q.h * s);
 }
 function drawNest(o, h) {   // задняя половина, курица, передняя

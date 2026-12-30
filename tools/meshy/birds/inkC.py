@@ -7,7 +7,8 @@ if BIRD!='chick': SH[0]=SH[5]=[.955,.905,.845]
 if BIRD=='hen': SH[16:]=[.955,.905,.845]
 if BIRD=='rooster': SH[[5,8]]=[.82,.76,.76]; SH[9]=SH[16:]=[.74,.80,.82]; SH[7]=[.90,.80,.72]
 if BIRD=='chick': SH[[0,5]]=[.965,.865,.66]
-def render(views,w,h,z,c=(0,.34,0),SS=3,lw=1.8):
+KB=[]   # длина складок по кадрам — для проверки, не мигают ли
+def render(views,w,h,z,c=(0,.34,0),SS=3,lw=1.8,fold=None):   # fold[i]=False — без складок от перекрытия (затылок на теле): у порога они мигают
     J=[[y,e,dict(c=c,z=z,w=w*SS,h=h*SS,m=m,P=P,shut=s)] for y,e,P,s in views for m in 'ciNd']; f=f'p{os.getpid()}.png'
     r=subprocess.run(['node','snapC.js',json.dumps(J),f,'4','shC.html'],capture_output=True,text=True); r.returncode and print(r.stderr[-500:],r.stdout[-300:])
     S=np.asarray(Image.open(f).convert('RGBA')).astype(float); CV=json.load(open(f+'.json')); META=json.load(open('curves.json')); os.remove(f); os.remove(f+'.json'); W,H=w*SS,h*SS; out=[]; u_=H/2/z; R=lw*SS/2
@@ -38,6 +39,7 @@ def render(views,w,h,z,c=(0,.34,0),SS=3,lw=1.8):
         for ax,(dy,dx) in enumerate(((1,0),(0,1))):
             a=(slice(None,-dy or None),slice(None,-dx or None)); b=(slice(dy,None),slice(dx,None)); la,lb=L[a],L[b]; in_=A[a]&A[b]; e=(la!=lb)&in_; wg=lambda q:np.isin(q,(5,9)); one=wg(la)!=wg(lb); tb=((la>=16)&(lb==0)|(lb>=16)&(la==0)) if BIRD=='hen' else np.zeros_like(e); e&=~one&~tb; g=np.abs(np.diff(d,axis=ax)); m3=nd.minimum_filter1d(g,5,axis=ax); oc=in_&(g>.03)&(g-3*m3>.02); k[a]|=e; kb[a]|=oc
         kb&=~near&~nd.binary_dilation(k,iterations=int(3*R)); q_,m_=nd.label(kb,np.ones((3,3))); ln=np.array([np.hypot(*[t.stop-t.start for t in o]) for o in nd.find_objects(q_)]+[0]); kb=(q_>0)&(ln[q_-1]>.06*u_)
+        kb&=fold is None or bool(fold[i]); KB.append(int(kb.sum()))
         q_,m_=nd.label(k,np.ones((3,3))); ln=np.array([np.hypot(*[t.stop-t.start for t in o]) for o in nd.find_objects(q_)]+[0]); k=(q_>0)&(ln[q_-1]>.055*u_)
         ft=L0==4; q_,m_=nd.label(ft&A); big=np.bincount(q_.ravel(),minlength=m_+1)>(.16*u_)**2; big[np.unique(q_[nd.binary_dilation(~A,iterations=3)])]=True; big[0]=False; sm=ft&~big[q_]; ys=np.where(big[q_].any(1))[0]   # крошки лап, выглянувшие из-под живота, — без линий
         if sm.any(): k&=~nd.binary_dilation(sm,iterations=2); j=nd.distance_transform_edt(sm|~A,return_distances=False,return_indices=True); rgb=np.where(sm[...,None],rgb[tuple(j)],rgb)
