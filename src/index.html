@@ -2132,7 +2132,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-30.353';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-30.354';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -3823,9 +3823,9 @@ function syncFl() { while (S.fl.length < FL_OPEN[S.up.grove || 0]) S.fl.push({ c
 const treeSeason = k => !TREES[k].seasons || TREES[k].seasons.includes(season().id);
 // растёт ли сейчас (и всё, из чего сделано) — заказы, грузовик, цели и соседи на ярмарке просят только сезонное
 function inSeason(g) {
-  if (CROP[g]?.fl) return flSeason(g);
+  if (CROP[g]) return cropInSeason(g);   // и полевое, и цветы: не сеют — не просим
   const t = Object.keys(TREES).find(k => TREES[k].fruit === g); if (t) return t === 'apple' || treeSeason(t);   // яблоки хорошо хранятся — их просят и зимой, из запасов
-  const R = BAKE[g]?.in || (DAIRY[g]?.in && dIn(g)) || PRESS[g]?.in || FLORAL[g]?.in;
+  const R = BAKE[g]?.in || (DAIRY[g]?.in && dIn(g)) || PRESS[g]?.in || FLORAL[g]?.in || KITCHEN[g]?.in;
   return R ? Object.keys(R).every(inSeason) : true;
 }
 const canAsk = g => canMake(g) && inSeason(g);
@@ -7404,25 +7404,39 @@ function openFloral() {
 // ---------- Почта: заказы на несколько дней ----------
 const ORDER_FROM = ['Кафе «Колосок»', 'Школьная столовая', 'Бабушка Нина', 'Ресторан «Подсолнух»', 'Ярмарка в городе', 'Детский лагерь', 'Гостиница у реки'];
 const ORDER_BONUS = 1.6;   // заказ платит в 1,6 раза больше, чем лоток
+// выполним ли заказ за пару дней: берём n штук из запаса st, остальное должно расти сейчас (для муки, сахара, масла и рецептов — всё сырьё). st уменьшается
+function orderTake(g, n, st) {
+  const k = Math.min(n, st[g] || 0); st[g] = (st[g] || 0) - k; n -= k;
+  if (n <= 0) return true;
+  if (CROP[g]) return cropInSeason(g);
+  if (g === 'honey' || g === 'comb') return !isWinter();   // зимой пчёлы спят
+  const t = Object.keys(TREES).find(k => TREES[k].fruit === g); if (t) return treeSeason(t);
+  const L = [PROD.mill, SUGAR, OIL].find(x => x.out === g); if (L) return orderTake(L.in, n * L.n, st);
+  const R = BAKE[g] || PRESS[g] || KITCHEN[g] || FLORAL[g] || WEAVE[g] || WINE[g], I = DAIRY[g]?.in ? dIn(g) : R?.in;
+  return !I || Object.entries(I).every(([x, m]) => orderTake(x, m * Math.ceil(n / (R?.n || 1)), st));
+}
+const orderCan = items => { const st = { ...S.inv }; return Object.entries(items).every(([g, n]) => orderTake(g, n, st)); };
 function newOrder() {
-  const pool = Object.keys(GOODS).filter(g => g !== 'sunflower' && canAsk(g));
-  if (pool.length < 2) return null;
-  const k = Math.min(pool.length, S.day >= 10 && Math.random() < .5 ? 3 : 2);
-  const goods = [];
+  const all = Object.keys(GOODS).filter(g => g !== 'sunflower' && canMake(g));
+  const value = Math.min(4000, 100 + farmLevel() ** 2 * 4) * (0.8 + Math.random() * .4);
+  const amt = (g, k) => Math.min(g === 'chick' ? 2 : 30, Math.max(2, Math.round(value / k / GOODS[g].price)));   // цыплята редкие — просят не больше двух
+  const list = (gs, k) => Object.fromEntries(gs.map(g => [g, amt(g, k)]));
+  const k = S.day >= 10 && Math.random() < .5 ? 3 : 2, goods = [];
   while (goods.length < k) {   // дорогое — чаще: вес растёт с ценой
-    const w = pool.filter(g => !goods.includes(g)).map(g => [g, Math.sqrt(GOODS[g].price)]);
+    const w = all.filter(g => !goods.includes(g) && orderCan(list([...goods, g], 2))).map(g => [g, Math.sqrt(GOODS[g].price)]);
+    if (!w.length) break;
     let r = Math.random() * w.reduce((a, [, v]) => a + v, 0);
     goods.push((w.find(([, v]) => (r -= v) < 0) || w[w.length - 1])[0]);
   }
-  const value = Math.min(4000, 100 + farmLevel() ** 2 * 4) * (0.8 + Math.random() * .4), items = {};
-  for (const g of goods) items[g] = Math.max(2, Math.min(30, Math.round(value / k / GOODS[g].price)));
-  if (items.chick) items.chick = Math.min(items.chick, 2);   // цыплята редкие — просят не больше двух
+  if (goods.length < 2) return null;
+  const items = list(goods, goods.length);
   return { from: pick(ORDER_FROM), items, due: S.day + 2, seen: false };
 }
 const orderWorth = o => Object.entries(o.items).reduce((a, [g, n]) => a + n * sellPrice(g), 0);
 const orderReward = o => Math.round(orderWorth(o) * ORDER_BONUS / 10) * 10;
 const orderReady = () => !!S.order && Object.entries(S.order.items).every(([g, n]) => (S.inv[g] || 0) >= n);
 function orderMorning() {
+  if (S.mig && !S.mig.ordSeason) { S.mig.ordSeason = 1; if (S.order && !orderCan(S.order.items)) { S.order = null; S.orderNext = S.day; } }   // раньше просили и то, что сейчас не сеют, — такое письмо один раз меняем
   if (S.order && S.day > S.order.due) { S.order = null; S.orderNext = S.day; }   // просрочен — сразу новый
   if (!S.order && farmLevel() >= MAIL_LVL && S.day >= Math.max(3, S.orderNext || 0)) S.order = newOrder();
 }
@@ -16986,6 +17000,10 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-30.354', t: 'Заказы по сезону', items: [
+    ['📬', 'Только выполнимые письма', 'Соседи просят то, что сейчас растёт или уже лежит у тебя на складе. Кукурузу и картошку весной больше не закажут, а такое письмо в ящике само сменится на новое.'],
+    ['🚚', 'Грузовик и цели', 'Новые заказы грузовика и цели на продажу тоже смотрят на сезон.'],
+  ] },
   { v: '2026-12-30.353', t: 'Корма ровно на день', items: [
     ['🏭', 'Без лишнего мешка', 'Если корова одна, кормоцех за одно нажатие засыпает одну порцию корма, а не две. Урожай целее!'],
   ] },
