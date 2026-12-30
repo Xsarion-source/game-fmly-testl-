@@ -52,7 +52,7 @@ if (L.wild) L.wild = L.wild.filter(([, x, y]) => !behindWall(x * MS, y * MS, 60)
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 const ROOF = ['#c8553d', '#b5483a', '#9a5a3c', '#7d6aa8', '#3f7fa8', '#b8863a'], WALL = ['#f0e0c0', '#e8d4a8', '#f4e8d0', '#e6cfa0'];
 // какая стадия показана: ссылка (#gate2, #pier1…) важнее, потом сохранение, на витрине #max — последняя
-const cl0 = (v, a, b) => Math.max(a, Math.min(b, v)), STG = { gate: () => archStage(), ads: () => UPG('ads'), pier: () => UPG('tackle') >= 2 ? 2 : 1, pot: () => 1, fert: () => UPG('fert'), mail: () => S.order || S.tut?.inbox?.length ? 2 : 1, barn: () => UPG('butcher') ? 1 : 0, dairy: () => UPG('dhouse') ? 1 : 0, house: () => UPG('house'), stall: () => 1 + UPG('sign'), slots: () => shopRow().length };
+const cl0 = (v, a, b) => Math.max(a, Math.min(b, v)), STG = { gate: () => archStage(), ads: () => UPG('ads'), pier: () => UPG('tackle') >= 2 ? 2 : 1, pot: () => 1, fert: () => UPG('fert'), mail: () => S.order ? 2 : 1, barn: () => UPG('butcher') ? 1 : 0, dairy: () => UPG('dhouse') ? 1 : 0, house: () => UPG('house'), stall: () => 1 + UPG('sign'), slots: () => shopRow().length };
 const stgN = (key, n, from = 1) => { const m = key && location.hash.match(new RegExp(key + '(\\d)')); return m ? +m[1] : MAXV || !STG[key] ? n - 1 + from : cl0(STG[key](), from, n - 1 + from); };   // номер стадии; from — с какого числа считают
 const gStage = A => A.stages[stgN(A.key, A.stages.length) - 1];
 const boxes = [], flats = [], smalls = [], gates = [];
@@ -661,6 +661,10 @@ if (!GAME && /girl/.test(location.hash)) S.farmer.girl = true;   // болван
 { const look1 = playerLook, img1 = lookImg, open1 = openProfile; playerLook = (...a) => { const k = look1(...a), g = !!k.girl; return { ...k, me: 1, shirt: g ? '#f2a3a8' : '#d54c41', shirtDark: g ? '#d9858c' : '#a93a32', skin: '#fccfae' }; };
   lookImg = (k, kind) => k.me ? L.face[k.girl ? 'girl' : 'boy'][kind] : k.pic && L.face[k.pic] ? L.face[k.pic][kind] : img1(k, kind);
   openProfile = () => { for (const k in L.face) new Image().src = L.face[k].full; open1(); }; applyFarmer(); }   // обе картинки сразу — чтобы при выборе не мигало
+// почта: фон и ящик — картинки; фон подгружаем заранее, чтобы окно не открывалось пустым
+{ const open1 = openMail, R = document.documentElement.style, M = L.props['Почтовый ящик'].stages; let on = 0; const abs = u => `url("${u.startsWith('data:') ? u : new URL(u, location.href)}")`;
+  openMail = (...a) => { if (!on) { on = 1; R.setProperty('--bgmail', abs(L.bg.mail)); M.forEach((m, i) => R.setProperty('--mbox' + i, abs(m.img))); } open1(...a); };
+  onPlay(() => setTimeout(() => { new window.Image().src = L.bg.mail; }, 6000)); }
 const manPic = k => { const Q = L.man || {}; let im = MAN.im[k]; if (!im && Q[k]) { im = MAN.im[k] = new Image(); im.onload = () => redraw(); im.src = Q[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
 const manWho = () => { const w = S.farmer.girl ? 'girl' : 'boy'; if (manPic(w)) MAN.who = w; return MAN.who && manPic(MAN.who) ? MAN.who : null; };   // мальчик или девочка; пока новая картинка едет — прежний фермер, а если её ещё не было — null
 function man(c) {
