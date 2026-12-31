@@ -1029,6 +1029,7 @@
 </style>
 </head>
 <body>
+<script>if (location.hash !== '#play') { document.body.classList.add('start'); }</script>
 <div id="start">
   <div class="st-sky"><img class="st-pic" alt="" decoding="sync" src="START_PIC"></div>
   <div class="st-grow"><div>
@@ -1067,7 +1068,7 @@ function startGrow(p) {   // p 0…1: стебель, листья, бутон �
 // игра перезапустила себя, пока открывалась (нашлась новая версия или ферма в облаке новее): загрузка не начинается заново, а продолжается. p — насколько вырос подсолнух, el — сколько уже ждали
 const ST_CONT = (() => { try { const o = window.name.startsWith('farm:') ? JSON.parse(window.name.slice(5)) : null; return o && !o.play ? { p: o.p ?? 1, el: o.el ?? 1e5, tip: o.tip } : { p: 0, el: 0 }; } catch { return { p: 0, el: 0 }; } })();
 if (location.hash !== '#play') {
-  document.body.classList.add('start'); document.getElementById('stTip').textContent = ST_TIPS[ST_CONT.tip] || ST_TIPS[Math.floor(Math.random() * ST_TIPS.length)];
+  document.getElementById('stTip').textContent = ST_TIPS[ST_CONT.tip] || ST_TIPS[Math.floor(Math.random() * ST_TIPS.length)];
   if (ST_CONT.p) { const L = document.querySelectorAll('.st-grow i'); L.forEach(e => { e.style.transition = 'none'; }); startGrow(ST_CONT.p); L[0].offsetWidth; L.forEach(e => { e.style.transition = ''; }); }
 }
 </script>
@@ -1992,10 +1993,10 @@ const slotKey = n => n === 1 ? 'farm-save-v1' : 'farm-save-v1-slot' + n;
 const WN = (() => { try { return window.name.startsWith('farm:') ? JSON.parse(window.name.slice(5)) : {}; } catch { return {}; } })();
 try { window.name = ''; } catch {}
 // стартовый экран: on — игрок ещё не нажал «Играть» (ферма ждёт), boot — идёт загрузка; q — окна, которые откроются уже на ферме
-const START = { on: location.hash !== '#play', boot: location.hash !== '#play', q: [], made: 0, left: 0, n: 0, p: ST_CONT.p, quiet: 0, t0: 0, fast: false, wait: new Set(['cloud', 'upd']) };   // wait — чего ждём, прежде чем показать меню: сверки с облаком и проверки версии
+const START = { on: location.hash !== '#play', boot: location.hash !== '#play', q: [], made: 0, left: 0, n: 0, p: ST_CONT.p, quiet: 0, t0: 0, r0: 0, going: false, fast: false, wait: new Set(['cloud', 'upd']) };   // wait — чего ждём, прежде чем показать меню: сверки с облаком и проверки версии
 const onPlay = fn => { if (START.on) START.q.push(fn); else fn(); };
 const stemP = () => { try { return Math.min(1, Math.max(.02, (new DOMMatrix(getComputedStyle(document.querySelector('.sf-stem')).transform).d - .3) / .7)); } catch { return 0; } };   // насколько стебель вырос на экране на самом деле
-const wnSet = o => { try { window.name = 'farm:' + JSON.stringify({ play: START.on ? 0 : 1, ...(START.on ? { p: Math.max(START.p, stemP()), el: START.boot ? ST_CONT.el + (START.t0 ? performance.now() - START.t0 : 0) : 1e5, tip: ST_TIPS.indexOf($('stTip').textContent) } : {}), ...o }); } catch {} };   // перезапуск посреди игры — потом сразу на ферму, без меню
+const wnSet = o => { START.going = true; try { window.name = 'farm:' + JSON.stringify({ play: START.on ? 0 : 1, ...(START.on ? { p: Math.max(START.p, stemP()), el: START.boot ? ST_CONT.el + (START.t0 ? performance.now() - START.t0 : 0) : 1e5, tip: ST_TIPS.indexOf($('stTip').textContent) } : {}), ...o }); } catch {} };   // перезапуск посреди игры — потом сразу на ферму, без меню
 let SLOT = 1, slotKnown = false;
 try { const v = parseInt(localStorage.getItem('farm-slot')); if (v) { SLOT = v; slotKnown = true; } } catch {}
 if (WN.slot) { SLOT = WN.slot; slotKnown = true; }
@@ -2202,10 +2203,10 @@ async function cloudInit() {
       noSave = true; try { localStorage.setItem('farm-slot', String(meta.slot)); } catch {}
       wnSet({ slot: meta.slot, tries: (WN.tries || 0) + 1 }); location.reload(); return;
     }
-    for (let n = 1; n <= SLOTS; n++) {
-      const snap = await withTimeout(cloudDoc(n).get(), 15000);
-      CLOUD.cache[n] = snap.exists ? snap.data() : null;
-    }
+    await Promise.all(Array.from({ length: SLOTS }, async (_, i) => {   // ячейки — разом: загрузочный экран ждёт этого ответа
+      const snap = await withTimeout(cloudDoc(i + 1).get(), 15000);
+      CLOUD.cache[i + 1] = snap.exists ? snap.data() : null;
+    }));
     // остальные ячейки: свежее — туда, где старее
     for (let n = 1; n <= SLOTS; n++) {
       if (n === SLOT) continue;
@@ -15368,22 +15369,24 @@ function openEconomy() {
 // ================== СТАРТОВЫЙ ЭКРАН ==================
 // Загрузка: первый кадр фермы рисуется порциями (квадраты фона и картинки построек, ~50 мс за кадр), подсолнух растёт вместе с готовым.
 let tipT = 0;
-const BOOT_WAIT = 4000;   // дольше этого облако и проверку версии не ждём — играть можно и без них
+const BOOT_WAIT = 6000;   // дольше этого облако и проверку версии не ждём — играть можно и без них. Счёт — с прихода картинок (r0): пока они едут, ответы стоят с ними в одной очереди
 const BOOT_MS = 3800;   // загрузка не короче: успеть прочитать совет и увидеть, как растёт подсолнух (тап — быстрее)
 function bootStep(now) {
   START.t0 ||= now; tipT ||= now; if (now - tipT > 5000) { tipT = now; $('stTip').textContent = ST_TIPS[(ST_TIPS.indexOf($('stTip').textContent) + 1) % ST_TIPS.length]; }
+  if (START.going) return;   // игра уже перезапускается: старая страница ещё жива, но ферму за экраном не открывает
+  START.r0 ||= now;
   if (START.left || !START.n) {
     START.left = 0; draw(now / 1000); START.n++;
     if (START.n >= 400) START.left = 0;
     if (!START.left) renderHud();
   }
-  const need = START.fast ? 0 : WN.play ? 1200 : Math.max(500, BOOT_MS - ST_CONT.el), dt = now - START.t0, hold = START.wait.size && dt < Math.max(need, 1000) + BOOT_WAIT;
+  const need = START.fast ? 0 : WN.play ? 1200 : Math.max(500, BOOT_MS - ST_CONT.el), dt = now - START.t0, hold = START.wait.size && now - START.r0 < BOOT_WAIT;
   let p = Math.min(START.made / Math.max(1, START.made + START.left), need ? dt / need : 1); if (hold) p = Math.min(p, .92);
   const q = Math.max(START.p, ST_CONT.p + (1 - ST_CONT.p) * p);
   if (q - START.p > .025 || (p >= 1 && START.p < 1)) startGrow(START.p = q);
   if (START.left || p < 1) return;
   START.boot = false; last = now; START.quiet = now + 1800;
-  setTimeout(() => { if (WN.play) startPlay(); else { startRender(); $('start').classList.add('ready'); } setTimeout(() => $('start').classList.add('idle'), 800); }, ST_CONT.p >= 1 ? 100 : 700);   // цветок успевает раскрыться
+  setTimeout(() => { if (START.going) return; if (WN.play) startPlay(); else { startRender(); $('start').classList.add('ready'); } setTimeout(() => $('start').classList.add('idle'), 800); }, ST_CONT.p >= 1 ? 100 : 700);   // цветок успевает раскрыться
 }
 $('start').addEventListener('pointerdown', () => { if (START.boot && START.t0 && performance.now() - START.t0 > 600) START.fast = true; });
 function startRender() {
@@ -17716,14 +17719,14 @@ if (!(S.day > 1 || S.life?.harvested)) S.seenBuild = BUILD;   // новой фе
 if (S.night) onPlay(() => { if (!tgOn()) openCalendar(); });   // в обучении вечер ведёт бабушка
 // Приложение на экране «Домой» держит старую версию в памяти — проверяем сайт и обновляемся сами (ферма сохраняется до перезагрузки)
 let updBusy = false;
-async function checkUpdate() {
+async function checkUpdate(first) {   // first — проверка при запуске: ответ пришёл, когда меню уже открыто, — не выдёргиваем игрока, обновится при следующем открытии
   if (EMBED || updBusy || !/^https?:/.test(location.protocol)) { START.wait.delete('upd'); return; } updBusy = true;
   try {
     const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }), rd = r.body?.getReader(), dec = new TextDecoder(); let t = '', b;
     if (!rd) t = await r.text(); else while (!/const BUILD = '[^']+'/.test(t)) { const { done, value } = await rd.read(); if (done) break; t = t.slice(-60) + dec.decode(value, { stream: true }); }   // весь файл не качаем — только до номера версии
     b = (t.match(/const BUILD = '([^']+)'/) || [])[1]; rd?.cancel().catch(() => {});
     let tried = ''; try { tried = sessionStorage.getItem('farm-upd') || ''; } catch {}
-    if (b && b !== BUILD && b !== tried) {
+    if (b && b !== BUILD && b !== tried && !(first && !START.boot)) {
       try { sessionStorage.setItem('farm-upd', b); } catch {}
       save(); noSave = true; wnSet({ slot: SLOT, msg: '✨ Игра обновилась' });
       location.replace(location.pathname + '?v=' + encodeURIComponent(b)); return;
@@ -17731,7 +17734,7 @@ async function checkUpdate() {
   } catch {}
   updBusy = false; START.wait.delete('upd');
 }
-if (START.boot) checkUpdate(); else setTimeout(checkUpdate, 1500);
+if (START.boot) checkUpdate(true); else setTimeout(checkUpdate, 1500);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); cloudPushActive(); } else checkUpdate(); });   // свернули — сохраняемся сразу (и в облако)
 addEventListener('pagehide', save);
 if (WN.msg) onPlay(() => setTimeout(() => toast(WN.msg), 600));
