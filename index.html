@@ -2157,7 +2157,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-31.372';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-31.374';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -8137,7 +8137,7 @@ const helperRound = (h, jobs) => h.grp ? jobs.filter(j => jobGrp(j) === h.grp &&
 function helperSell(h, k = 0) {   // помощник за прилавком
   if ((h.sellT -= 1) > 0) return;
   const v = visitors.find(v => v.state === 'waiting' && canSell(v) && forShop(v, k));
-  if (v) { sell(v); h.work = 0.45 / PEOPLE_SLOW; h.sellT = 1; }
+  if (v) { const m = homeMult() * (unpaid(h.id) ? WAGE.slow : 1); sell(v); h.work = 0.45 / PEOPLE_SLOW / m; h.think = Math.min(.5, .5 / m); h.sellT = 1; }
 }
 function updateHelper(h, dt) {
   if (h.work > 0) { h.work -= dt; h.moving = false; return; }
@@ -8155,7 +8155,7 @@ function updateHelper(h, dt) {
     { const g = jobGrp(job); if (h.grp !== g) { h.grp = g; h.done = new Set(); } h.done.add(jobKey(job)); }   // отметил в круге
     if (job.fi != null) h.flCur = job.fi + 1;
     if (job.ord != null) { h.cur = job.ord + 1; h.lastPlot = true; h.bedRun = (h.bedRun || 0) + 1; } else { h.lastPlot = false; h.bedRun = 0; (h.seen ||= {})[job.k] = (h.tick = (h.tick || 0) + 1); } h.lastK = job.k;
-    h.think = job.ord != null ? .1 : .5;   // пауза перед следующим делом: на грядках — почти без неё, подряд
+    h.think = .5;   // пауза полсекунды перед следующим делом, на грядках тоже
     return;
   }
   if ((h.think -= dt) > 0) return;
@@ -16899,6 +16899,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-31.374', t: 'Помощники не суетятся', items: [
+    ['🚶', 'Спокойный шаг', 'Помощники ходят спокойнее и больше не семенят, а между грядками на миг останавливаются.'],
+    ['🏠', 'Дом и пикник помогают везде', 'Бонус дома и пикника теперь заметен на каждом месте: в поле, теплице, саду, у животных, в цехах и в лавке.'],
+    ['🏃', 'Трусцой по дальним делам', 'С домом получше или после пикника помощники на дальней дороге бегут — и везде успевают больше.'],
+  ] },
   { v: '2026-12-31.372', t: 'Помощники стали проворнее', items: [
     ['🏃', 'Быстрый шаг', 'Помощники ходят заметно быстрее и на грядках почти не останавливаются.'],
     ['🌾', 'Дело — до конца', 'Помощник с полем и лавкой сперва обходит все свои грядки, а потом идёт к прилавку. Так же в теплице, саду и цветах.'],
@@ -18961,12 +18966,12 @@ function helperIcons(h) {   // над головой — значки его р�
   const ic = isRest() && !S.night ? [S.picnic === S.day ? '🧺' : REST.ico] : st.length ? st.map(k => k === 'field' ? (!cfg.zones.length ? '❓' : fi) : k === 'gh' && cfg.ghReplant && cfg.ghSeed !== 'same' ? CROP[cfg.ghSeed].e : STATIONS[k].ico) : [REST.ico]; if (h.broke) ic.push('💰');
   const c = iso(h.x, h.y), w = ic.length * 24 + 8, y = c.y - 146; rr(c.x - w / 2, y, w, 27, 11, 'rgba(255,253,246,.92)'); ic.forEach((e, i) => emoji(e, c.x - w / 2 + 16 + i * 24, y + 13.5, 17));
 }
-// помощник картинкой (tools/meshy/helper): листы как у фермера; по ферме ходит, бежит только к покупателю, который заждался (h.run, решение пользователя 31.12). Кто нарисован — HELPER_LOOKS[i].pic; остальные пока прежние
+// помощник картинкой (tools/meshy/helper): листы как у фермера; по ферме ходит, бежит к покупателю, который заждался (h.run, решение пользователя 31.12), и с бонусом дома или пикника — на дальней дороге (h.jog). Кто нарисован — HELPER_LOOKS[i].pic; остальные пока прежние
 const HMAN = ['vanya']; HMAN.forEach((k, i) => HELPER_LOOKS[i].pic = k);
 const helperPic = h => { const k = h.look.pic; return k && L.man[k] && manPic(k) ? k : null; };
 function helperMan(h, pose) {
   const who = helperPic(h); if (!who) { const k = h.look.pic; return !!(k && L.man[k]) && performance.now() < (h.wait0 ||= performance.now() + 8000); }   // картинка едет — кадр-другой подождёт, старого помощника не показываем
-  const c = iso(h.x, h.y), now = performance.now(), act = k => manPic(who + k) && L.man[who + k], run = h.run && h.moving && act('run'), q = run || L.man[who];
+  const c = iso(h.x, h.y), now = performance.now(), act = k => manPic(who + k) && L.man[who + k], run = (h.run || h.jog) && h.moving && act('run'), q = run || L.man[who];
   const m = h.man ||= { x: c.x, y: c.y, d: h.flip ? 7 : 1, to: h.flip ? 7 : 1, t: 0, ph: 0, sit: 0, at: now, go: now };
   const u = c.x - m.x, v = (c.y - m.y) * 2, l = Math.hypot(u, v), dt = Math.min(100, now - m.at) / 1000; m.at = now; m.x = c.x; m.y = c.y; if (l > .05 && l < 90) { m.ph += l / (q.path * MAN.h); m.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; }
   const busy = h.work > 0 && h.act; if (l > .05 || busy && h.work !== m.w) m.go = now; else if (!h.moving && !busy && !h.target && now - m.go > 700 && m.to > 1 && m.to < 7) m.to = m.to > 3 ? 7 : 1; m.w = h.work;   // без дела — лицом к нам
@@ -19528,8 +19533,8 @@ updateSheep = dt => { if (!S.up.fold) { sheepState.length = 0; return; } syncShe
   while (sheepState.length < sheepN()) { const [x, y] = foldBed(sheepState.length); sheepState.push({ x, y, tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 }); } sheepState.length = sheepN();
   sheepState.forEach((c, i) => { c.wool = S.fold.w[i]; if (!S.night && !c.moving && foldWall(c.x, c.y)) c.wait = 0; }); sheepGo(dt); for (const c of sheepState) if (c.eat && !c.moving && !S.night) { c.graze = true; if (c.wait > 0) c.pt = 9; } if ((SHEEP.n = (SHEEP.n || 0) + dt) > 1 || !SHEEP.on) { SHEEP.n = 0; SHEEP.on = 1; sheepTidy(); } };
 // шаг: клетка карты вдвое крупнее прежней — все, кроме фермера (у него своя скорость), идут во столько же раз быстрее
-// помощники ходят чуть спокойнее прежнего (HWALK), но не быстрее шага фермера на грядках (HCAP, клеток/с): быстрее — семенят. Потерянное в пути время возвращают короче паузой между делами (h.debt)
-let HWALK = .95; const HCAP = 3.5, st0 = stepToward; stepToward = (o, x, y, v, dt) => { let s = o === P ? v : v * MS * .85; if (o !== P && helpers.includes(o)) { const u = unpaid(o.id) ? WAGE.slow : 1, r = o.run ? SPEED * u : Math.min(s * HWALK, HCAP * u); o.slowK = Math.max(0, 1 - r / s); s = r; } return st0(o, x, y, s, dt); };
+// помощники ходят чуть быстрее спокойного шага фермера (HCAP, клеток/с; у фермера 2,3): быстрее — семенят (решение пользователя 31.12). Дом и пикник (homeMult) шаг не трогают: они короче делают паузу и взмах на любом месте (h.debt — сколько времени бонус должен был сберечь в пути), а на дальней дороге по делу помощник бежит трусцой (h.jog) — во столько раз быстрее, каков бонус
+let HWALK = .95; const HCAP = 2.6, st0 = stepToward; stepToward = (o, x, y, v, dt) => { let s = o === P ? v : v * MS * .85; if (o !== P && helpers.includes(o)) { const u = unpaid(o.id) ? WAGE.slow : 1, r = o.run ? SPEED * u : o.jog ? Math.min(SPEED, HCAP * homeMult()) * u : Math.min(s * HWALK, HCAP * u); s = r; } return st0(o, x, y, s, dt); };
 // взмах рукой (P.act): «берёт» и «сеет» — что именно, видно по тому, потрачены ли семена (SOW). Шаг между грядками — BEDPACE
 const SOW = { n: 0 }, ACT_T = { take: .3, sow: .36 }, pay0 = paySeed; paySeed = c => { SOW.n++; pay0(c); };
 const picnicking = () => S.picnic === S.day && !S.night && !path.length && !tasks.length && Math.floor(P.x) === PICNIC.x && Math.floor(P.y) === PICNIC.y;
@@ -19544,7 +19549,8 @@ const up0 = updatePlayer; updatePlayer = dt => {
 };
 // к покупателю, который заждался, бежит — как фермер, если дальше RUN_FROM клеток; вблизи и по остальным делам ходит
 const helperRun = h => { const e = h.path[h.path.length - 1], k = h.shopK || 0, s = shopSpot(k); return !!e && !h.target && !fairOn() && !isRest() && !!S.helpers[h.id]?.stations.includes('stall') && Math.hypot(e[0] - s.x, e[1] - s.y) < 1 && (h.run || shopCalls(k) && Math.hypot(e[0] + .5 - h.x, e[1] + .5 - h.y) > RUN_FROM); };
-const uh0 = updateHelper; updateHelper = (h, dt) => { h.run = helperRun(h); const n = SOW.n, w = h.work, go = h.path.length && !(w > 0), job = h.target && !go && !(w > 0); uh0(h, dt); if (go) h.debt = Math.min(6, (h.debt || 0) + dt * (h.slowK || 0)); else if (job && !h.target) { const k = Math.min(h.debt || 0, h.think - .05); if (k > 0) { h.debt -= k; h.think -= k; } } if (SOW.n > n) h.sowT = performance.now(); if (h.work > 0 && !(w > 0)) { h.act = SOW.n > n ? 'sow' : 'take'; h.workT = h.work; } };
+const helperJog = h => { const e = h.path[h.path.length - 1]; if (!e) return false; if (e === h.jogE) return h.jog; h.jogE = e; if (homeMult() <= 1 || isRest() && !S.night || !h.target && !(h.grp === null && serveable(h.shopK || 0))) return false; let d = 0, x = h.x, y = h.y; for (const [a, b] of h.path) { d += Math.hypot(a + .5 - x, b + .5 - y); x = a + .5; y = b + .5; } return d > RUN_FROM; };
+const uh0 = updateHelper; updateHelper = (h, dt) => { h.run = helperRun(h); h.jog = !h.run && helperJog(h); const n = SOW.n, w = h.work, go = h.path.length && !(w > 0), job = h.target && !go && !(w > 0); uh0(h, dt); const sv = Math.max(0, 1 - 1 / (homeMult() * (unpaid(h.id) ? WAGE.slow : 1))); if (go) h.debt = Math.min(6, (h.debt || 0) + (h.run || h.jog ? 0 : dt * sv)); else if (job && !h.target) { h.debt = (h.debt || 0) + h.think * sv; const k = Math.min(h.debt, h.think - .05); if (k > 0) { h.debt -= k; h.think -= k; } } if (SOW.n > n) h.sowT = performance.now(); if (h.work > 0 && !(w > 0)) { h.act = SOW.n > n ? 'sow' : 'take'; h.workT = h.work; } };
 zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y1 + 1) / MS]; return (zoneIdle.c ??= [])[z] ??= spotAt((z < 4 ? z > 1 : z % 2) ? 6.5 : -.5, z < 4 ? y - 1 : y - .5, { share: true, grass: 0, x }); };
 // дорога и покупатели: появляются на дороге в стороне от лавки, уходят обратно по ней же
 ROAD = dy0;

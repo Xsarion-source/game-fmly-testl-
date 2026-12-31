@@ -17,6 +17,6 @@ require('./_srv.js')(['поле', 'поле и лавка', 'порядок'], a
     const h=helpers[0];let bed=0,trips=0,at=false,mis=0,sold=0,walk=0,busy=0,ripe=0,n=0;const hp=helperPlot,gh=helperGh,sl=sell;helperPlot=(i,c)=>{bed++;return hp(i,c)};helperGh=(i,c)=>{bed++;return gh(i,c)};sell=v=>{sold++;sl(v)};
     for(let d=0;d<4;d++){S.t=5;S.stats.missed=0;S.toSpawn=26;S.spawned=0;S.closing=false;TG_HOLD=0;S.night=false;S.started=true;for(let k=0;k<170*30;k++){S.inv={};for(const g of shopGoods())S.inv[g]=4;for(const v of visitors)for(const i of v.items)S.inv[i.id]=9;st0(1/30);const a=serveable()&&!h.path.length&&atCell(h,shopSpot(h.shopK||0));if(a&&!at)trips++;at=a;n++;if(h.moving)walk++;ripe+=S.plots.filter(p=>!p.crop||p.prog>=1).length/S.plots.length}mis+=S.stats.missed}
     return JSON.stringify({грядок:bed,походов:trips,продано:sold,ушли:mis,'идёт%':Math.round(walk/n*100),'поле ждёт%':Math.round(ripe/n*100),plots:S.plots.length,house:S.up.house})})()`));
-  if (w === 'поле') T.ok('поле: мало грядок ' + r.грядок, r.грядок > 420); else { T.ok('мало грядок ' + r.грядок, r.грядок > 200); T.ok('покупатели уходят ' + r.ушли, r.ушли < 6 && r.продано > 80); }
+  if (w === 'поле') T.ok('поле: мало грядок ' + r.грядок, r.грядок > 290); else { T.ok('мало грядок ' + r.грядок, r.грядок > 130); T.ok('покупатели уходят ' + r.ушли, r.ушли < 6 && r.продано > 80); }
   return JSON.stringify(r);
 });

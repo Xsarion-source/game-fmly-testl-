@@ -2145,7 +2145,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-31.372';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-31.374';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -8125,7 +8125,7 @@ const helperRound = (h, jobs) => h.grp ? jobs.filter(j => jobGrp(j) === h.grp &&
 function helperSell(h, k = 0) {   // помощник за прилавком
   if ((h.sellT -= 1) > 0) return;
   const v = visitors.find(v => v.state === 'waiting' && canSell(v) && forShop(v, k));
-  if (v) { sell(v); h.work = 0.45 / PEOPLE_SLOW; h.sellT = 1; }
+  if (v) { const m = homeMult() * (unpaid(h.id) ? WAGE.slow : 1); sell(v); h.work = 0.45 / PEOPLE_SLOW / m; h.think = Math.min(.5, .5 / m); h.sellT = 1; }
 }
 function updateHelper(h, dt) {
   if (h.work > 0) { h.work -= dt; h.moving = false; return; }
@@ -8143,7 +8143,7 @@ function updateHelper(h, dt) {
     { const g = jobGrp(job); if (h.grp !== g) { h.grp = g; h.done = new Set(); } h.done.add(jobKey(job)); }   // отметил в круге
     if (job.fi != null) h.flCur = job.fi + 1;
     if (job.ord != null) { h.cur = job.ord + 1; h.lastPlot = true; h.bedRun = (h.bedRun || 0) + 1; } else { h.lastPlot = false; h.bedRun = 0; (h.seen ||= {})[job.k] = (h.tick = (h.tick || 0) + 1); } h.lastK = job.k;
-    h.think = job.ord != null ? .1 : .5;   // пауза перед следующим делом: на грядках — почти без неё, подряд
+    h.think = .5;   // пауза полсекунды перед следующим делом, на грядках тоже
     return;
   }
   if ((h.think -= dt) > 0) return;
@@ -16857,6 +16857,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-31.374', t: 'Помощники не суетятся', items: [
+    ['🚶', 'Спокойный шаг', 'Помощники ходят спокойнее и больше не семенят, а между грядками на миг останавливаются.'],
+    ['🏠', 'Дом и пикник помогают везде', 'Бонус дома и пикника теперь заметен на каждом месте: в поле, теплице, саду, у животных, в цехах и в лавке.'],
+    ['🏃', 'Трусцой по дальним делам', 'С домом получше или после пикника помощники на дальней дороге бегут — и везде успевают больше.'],
+  ] },
   { v: '2026-12-31.372', t: 'Помощники стали проворнее', items: [
     ['🏃', 'Быстрый шаг', 'Помощники ходят заметно быстрее и на грядках почти не останавливаются.'],
     ['🌾', 'Дело — до конца', 'Помощник с полем и лавкой сперва обходит все свои грядки, а потом идёт к прилавку. Так же в теплице, саду и цветах.'],
