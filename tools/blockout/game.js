@@ -64,9 +64,9 @@ const shopRow = () => Array.from({ length: shopN() }, (_, i) => S.shop.a[i] || n
 // загон кур растёт с «Просторным вольером» секциями забора: 2×2 → 3×2 → 3×3
 const HENP = itemOf('Загон кур'), YSTEP = [[2, 2], [3, 2], [3, 3]]; HENP.full = [...HENP.fin];
 function penFit(all) { const [x, y, X, Y] = HENP.full, st = L.penArt[HENP.n].st, [w, h] = YSTEP[all || MAXV ? 2 : cl0(UPG('yard'), 0, 2)]; HENP.fin = [x, y, Math.min(X, x + w * st), Math.min(Y, y + h * st)]; cowFit(all); }
-// загон коров — так же, с «Большим пастбищем»: 9×6 → 12×6 → 12×7,5 → 12×9 мелких клеток (3, 5, 7, 9 коров); вода стоит внутри
+// загон коров — так же, с «Большим пастбищем»: 9×6 → 12×6 → 12×7,5 → 18×9 мелких клеток (3, 5, 7, 9 коров); вода стоит внутри
 const COWP = itemOf('Пастбище'), TROUGH = itemOf('Корыто'); COWP.full = [...COWP.fin]; TROUGH.full = [...TROUGH.fin];
-function cowFit(all) { const PR = L.penRing[COWP.n], [x, y] = COWP.full, Q = PR.now = PR.steps[all || MAXV ? 3 : cl0(UPG('pasture'), 0, 3)], T = Q.water, z = PR.water.size; COWP.fin = [x, y, x + Q.w, y + Q.h]; TROUGH.fin = T ? [x + T[0] - z[0] / 2 - 1, y + T[1] - z[1] / 2 - 1, x + T[0] - z[0] / 2 + 1, y + T[1] - z[1] / 2 + 1] : [...TROUGH.full]; }
+function cowFit(all) { const PR = L.penRing[COWP.n], [X, y] = COWP.full, Q = PR.now = PR.steps[all || MAXV ? 3 : cl0(UPG('pasture'), 0, 3)], x = X + (Q.x || 0), T = Q.water, z = PR.water.size; COWP.fin = [x, y, x + Q.w, y + Q.h]; TROUGH.fin = T ? [x + T[0] - z[0] / 2 - 1, y + T[1] - z[1] / 2 - 1, x + T[0] - z[0] / 2 + 1, y + T[1] - z[1] / 2 + 1] : [...TROUGH.full]; }
 // ====== часть 2 — поля, грядки, сад: что растёт, берётся из сохранения
 const redraw = () => { lastDraw = -1e9; drawSig = NaN; };
 const FIELD_Z = [1, 3, 2, 4];   // в каком порядке открываются участки основного поля (номера «Грядка N» на карте): второй — рядом с первым, поле растёт квадратом, а не полоской
@@ -415,7 +415,7 @@ const spotOf = (n, dx = 0, o) => { const r = BG(R(itemOf(n))); return spotAt((r[
 { const b1 = R(itemOf('Скамейка 1')), b2 = R(itemOf('Скамейка 2')); [[b1, .454], [b1, .83], [b2, .454], [b2, .64], [b2, .83]].forEach(([b, u], i) => Object.assign(BENCHES[i], { x: b[0] + (b[2] - b[0]) * u - .5, y: b[3] - .75 })); }
 Object.assign(HOME, spotOf('Дом', .3)); Object.assign(REST.idle, HOME); STATIONS.field.idle = spotAt(4.5, 6.4);
 // у этих середина фасада закрыта деревом, забором или товаром у стены — место на видной клетке рядом (проверка — tests/pickup.js)
-const CLEAR = { coop: [4, -3], hive: [9, -14], press: [-19, -4], winery: [23, -12], dairy: [23, 12] }, clearAt = k => { USED.add(CLEAR[k].join()); return cellPt(...CLEAR[k]); };
+const CLEAR = { coop: [3, -2], hive: [9, -14], press: [-19, -4], winery: [23, -12], dairy: [23, 12] }, clearAt = k => { USED.add(CLEAR[k].join()); return cellPt(...CLEAR[k]); };
 for (const [o, n, dx, k] of [[BAKE_SPOT, 'Пекарня', 0, 'bakery'], [COOP_SPOT, 'Курятник', 0, 'coop'], [BARN_SPOT, 'Коровник', 0, 'barn'], [FM_SPOT, 'Кормоцех', 0], [PRESS_SPOT, 'Пресс', 0, 'press'], [FLORAL_SPOT, 'Букеты', 0, 'floral'], [KITCHEN_SPOT, 'Кухня', 0, 'kitchen'], [WINE_SPOT, 'Винодельня', 0, 'winery'], [WEAVE_SPOT, 'Ткацкая', 0, 'weave'], [STY_SPOT, 'Загон свиней', 0, 'pigs'], [FOLD_SPOT, 'Загон овец', 0, 'sheep'], [HIVE_SPOT, 'Ульи', 0, 'hive'], [RESTO_SPOT, 'Веранда', 0]]) {
   const f = CLEAR[k] ? clearAt(k) : k === 'barn' ? spotAt(11, 3.6) : spotOf(n, dx); Object.assign(o, f); if (k) STATIONS[k].idle = { ...f }; }
 { const m = spotOf('Мельница'), d = clearAt('dairy'); Object.defineProperty(PROD.mill, 'spot', { value: m }); Object.defineProperty(PROD.dairy, 'spot', { get: () => d }); STATIONS.mill.idle = { ...m }; STATIONS.dairy.idle = { ...d }; }
@@ -440,7 +440,8 @@ const cowWall = (x, y) => { const PR = L.penRing[COWP.n], f = COWP.fin; return [
 const farSpots = (B, n, wall) => { const a = [], p = []; for (let y = B.y0; y <= B.y1 + .01; y += .25) for (let x = B.x0; x <= B.x1 + .01; x += .25) if (!wall(x, y)) a.push([x, y]); while (p.length < Math.max(1, n)) p.push(p.length ? a.reduce((m, q) => { const d = Math.min(...p.map(o => Math.hypot(o[0] - q[0], o[1] - q[1]))); return d > m[2] ? [...q, d] : m; }, [...a[0], -1]).slice(0, 2) : a[0] || [B.x0, B.y0]); return p; };
 let BEDS = null; const cowBed = i => { const B = PASTURE; if (!BEDS || BEDS.B !== B || BEDS.p.length < cowsState.length) BEDS = { B, p: farSpots(B, cowsState.length, cowWall) }; return BEDS.p[i]; };
 applyPasture = () => { const r = COWP.fin, B = PASTURE = { x0: r[0] + 1.4, y0: r[1] + 1.4, x1: r[2] - 1.6, y1: r[3] - 1.7 }; for (const c of cowsState) if (c.x > B.x1 || c.y > B.y1 || c.x < B.x0 || c.y < B.y0) { [c.x, c.y] = cowBed(cowsState.indexOf(c)); c.moving = false; }
-  Object.assign(BARN_SPOT, cellPt(10, Math.ceil(r[3] / MS))); Object.assign(STATIONS.barn.idle, BARN_SPOT); }; applyYard(); applyPasture(); applyLots = () => {};   // кормят и собирают яйца прямо у гнёзд, где кончается дорожка: вольер растёт в другую сторону, место не меняется
+  Object.assign(BARN_SPOT, r[3] > 6 && on(itemOf('Теплица 2')) ? cellPt(10, 5) : r[3] > 8 ? cellPt(12, 5) : cellPt(11, r[3] > 6 ? 4 : 3));   // молоко — у калитки, на дорожке; калитку большого пастбища закрывает вторая теплица — тогда рядом, на той же дорожке
+  Object.assign(STATIONS.barn.idle, BARN_SPOT); }; applyYard(); applyPasture(); applyLots = () => {};   // кормят и собирают яйца прямо у гнёзд, где кончается дорожка: вольер растёт в другую сторону, место не меняется
 Object.assign(PEN, { x0: 74.6, y0: 4.6, x1: 82.4, y1: 12.6 }); Object.assign(FOLD, { x: 74, y: 0 }); 
 // свинки: загон, лужа, кормушка и ночлег считаются от места загона на карте — переедет он, переедут и они
 const PIGR = R(itemOf('Загон свиней')); Object.assign(SPEN, { x0: PIGR[0] + .6, y0: PIGR[1] + .6, x1: PIGR[2] - .6, y1: PIGR[3] - .4 }); Object.assign(STY, { x: PIGR[0] + 1, y: PIGR[1] - 4 }); Object.assign(MUD, { x: PIGR[0] + 5, y: PIGR[1] + 3.1, rx: 1.8, ry: 1.2 });
