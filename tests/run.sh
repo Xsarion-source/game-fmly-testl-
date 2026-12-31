@@ -4,7 +4,7 @@
 # Скриншоты падают в tests/out/
 cd "$(dirname "$0")"; mkdir -p out; cd out
 # самые долгие — первыми; tsprite разбит по этапам игры (LVS), они друг от друга не зависят
-ALL="tsprite:lv31 tsprite:lv24 tsprite:lv18 tut2 tseam tsprite:lv12 tsprite:lv7 tsprite:lv3 tday t4bugs tstall tfair2 tprod mig wn2 teast toil tpig tflow tstage tstorecap tseason tkitchen tresto tresto2 tstation twagon tstshop tspc twine tfish tpal tshadow tland tguest tseeds tstart tboot tfeedmill torder"
+ALL="tsprite:lv31 tsprite:lv24 tsprite:lv18 tut2 tseam tsprite:lv12 tsprite:lv7 tsprite:lv3 tday t4bugs tstall tdrag tfair2 tprod mig wn2 teast toil tpig tflow tstage tstorecap tseason tkitchen tresto tresto2 tstation twagon tstshop tspc twine tfish tpal tshadow tland tguest tseeds tstart tboot tfeedmill torder"
 one() { case $1 in *:*) export LVS=${1#*:};; *) unset LVS;; esac; out=$(timeout 600 node ../${1%%:*}.js 2>&1) && echo "$out" | tail -1 | grep -qE '\[\]$'; }
 job() { s=$SECONDS; if one $1; then echo "✓ $1 (${SECONDS}с)"; else echo $1 >> .again; fi; }
 export -f one job
