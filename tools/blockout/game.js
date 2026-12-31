@@ -120,22 +120,22 @@ function helperIcons(h) {   // над головой — значки его р�
   const ic = isRest() && !S.night ? [S.picnic === S.day ? '🧺' : REST.ico] : st.length ? st.map(k => k === 'field' ? (!cfg.zones.length ? '❓' : fi) : k === 'gh' && cfg.ghReplant && cfg.ghSeed !== 'same' ? CROP[cfg.ghSeed].e : STATIONS[k].ico) : [REST.ico]; if (h.broke) ic.push('💰');
   const c = iso(h.x, h.y), w = ic.length * 24 + 8, y = c.y - 146; rr(c.x - w / 2, y, w, 27, 11, 'rgba(255,253,246,.92)'); ic.forEach((e, i) => emoji(e, c.x - w / 2 + 16 + i * 24, y + 13.5, 17));
 }
-// помощник картинкой (tools/meshy/helper): листы как у фермера, но без бега — помощники только ходят (решение пользователя 28.12). Кто нарисован — HELPER_LOOKS[i].pic; остальные пока прежние
+// помощник картинкой (tools/meshy/helper): листы как у фермера; по ферме ходит, бежит только к покупателю, который заждался (h.run, решение пользователя 31.12). Кто нарисован — HELPER_LOOKS[i].pic; остальные пока прежние
 const HMAN = ['vanya']; HMAN.forEach((k, i) => HELPER_LOOKS[i].pic = k);
 const helperPic = h => { const k = h.look.pic; return k && L.man[k] && manPic(k) ? k : null; };
 function helperMan(h, pose) {
   const who = helperPic(h); if (!who) { const k = h.look.pic; return !!(k && L.man[k]) && performance.now() < (h.wait0 ||= performance.now() + 8000); }   // картинка едет — кадр-другой подождёт, старого помощника не показываем
-  const c = iso(h.x, h.y), q = L.man[who], now = performance.now(), act = k => manPic(who + k) && L.man[who + k];
+  const c = iso(h.x, h.y), now = performance.now(), act = k => manPic(who + k) && L.man[who + k], run = h.run && h.moving && act('run'), q = run || L.man[who];
   const m = h.man ||= { x: c.x, y: c.y, d: h.flip ? 7 : 1, to: h.flip ? 7 : 1, t: 0, ph: 0, sit: 0, at: now, go: now };
   const u = c.x - m.x, v = (c.y - m.y) * 2, l = Math.hypot(u, v), dt = Math.min(100, now - m.at) / 1000; m.at = now; m.x = c.x; m.y = c.y; if (l > .05 && l < 90) { m.ph += l / (q.path * MAN.h); m.to = (Math.round(Math.atan2(u, v) / (Math.PI / 4)) + 8) % 8; }
   const busy = h.work > 0 && h.act; if (l > .05 || busy && h.work !== m.w) m.go = now; else if (!h.moving && !busy && !h.target && now - m.go > 700 && m.to > 1 && m.to < 7) m.to = m.to > 3 ? 7 : 1; m.w = h.work;   // без дела — лицом к нам
   if (pose) m.to = m.d > 3 ? 7 : 1; m.sit = pose ? Math.min(1, m.sit + dt / 1.25) : 0;
   if (m.d !== m.to && now - m.t > 45) { m.d = (m.d + ((m.to - m.d + 8) % 8 <= 4 ? 1 : 7)) % 8; m.t = now; }
-  if (!START.on && now > 4000) { act('take'); act('sow'); }
+  if (!START.on && now > 4000) { act('take'); act('sow'); act('run'); }
   if (pose && (m.d === 1 || m.d === 7)) { const a = act('sit'); if (a) { manDraw(MAN.im[who + 'sit'], a, Math.round(m.sit * (a.n - 1)), c, m.d === 1 ? 0 : 1); return true; } }
   if (busy) { const a = act(h.act), w = Math.min(.999, Math.max(0, 1 - h.work / h.workT)); if (a) { manDraw(MAN.im[who + h.act], a, h.act === 'sow' ? a.n + Math.floor(w * 8) : Math.floor(w * a.n), c, m.d); if (h.act === 'sow') seeds(c, m.d, (w - .3) / .7); return true; } }
-  if (h.moving && now - (h.sowT || -1e9) < 1500) { const a = act('sow'); if (a) { manDraw(MAN.im[who + 'sow'], a, Math.floor(m.ph % 1 * a.n), c, m.d); return true; } }   // сеет дальше — мешочек в руке
-  if (!h.moving) m.ph = 0; manDraw(MAN.im[who], q, h.moving ? Math.floor(m.ph % 1 * q.n) : q.n, c, m.d); return true;
+  if (h.moving && !run && now - (h.sowT || -1e9) < 1500) { const a = act('sow'); if (a) { manDraw(MAN.im[who + 'sow'], a, Math.floor(m.ph % 1 * a.n), c, m.d); return true; } }   // сеет дальше — мешочек в руке
+  if (!h.moving) m.ph = 0; manDraw(MAN.im[run ? who + 'run' : who], q, h.moving ? Math.floor(m.ph % 1 * q.n) : q.n, c, m.d); return true;
 }
 const drawHelper = h => { const pose = picPose(h); if (helperMan(h, pose)) { helperIcons(h); return; } if (pose === 'lie' || pose === 'talk') scaled(h.x, h.y, HK, () => drawHelperPose(h, pose, performance.now() / 1000)); else person(h, h.look, h, pose === 'sit'); helperBag(h); helperIcons(h); };
 // помощник сеет — в руке тот же мешочек, семена летят на грядку; несёт его, пока идёт к следующей
@@ -521,8 +521,8 @@ updateSheep = dt => { if (!S.up.fold) { sheepState.length = 0; return; } syncShe
   while (sheepState.length < sheepN()) { const [x, y] = foldBed(sheepState.length); sheepState.push({ x, y, tx: 0, ty: 0, wait: Math.random() * 8, phase: 0, moving: false, flip: Math.random() < .5 }); } sheepState.length = sheepN();
   sheepState.forEach((c, i) => { c.wool = S.fold.w[i]; if (!S.night && !c.moving && foldWall(c.x, c.y)) c.wait = 0; }); sheepGo(dt); for (const c of sheepState) if (c.eat && !c.moving && !S.night) { c.graze = true; if (c.wait > 0) c.pt = 9; } if ((SHEEP.n = (SHEEP.n || 0) + dt) > 1 || !SHEEP.on) { SHEEP.n = 0; SHEEP.on = 1; sheepTidy(); } };
 // шаг: клетка карты вдвое крупнее прежней — все, кроме фермера (у него своя скорость), идут во столько же раз быстрее
-// помощники ходят спокойно (HWALK от прежней скорости: быстрее шаг мельтешит), а потерянное в пути время возвращают короче паузой между делами (h.debt) — успевают столько же
-let HWALK = .6; const st0 = stepToward; stepToward = (o, x, y, v, dt) => st0(o, x, y, o === P ? v : v * MS * .85 * (helpers.includes(o) ? HWALK : 1), dt);
+// помощники ходят чуть спокойнее прежнего (HWALK), но не быстрее шага фермера на грядках (HCAP, клеток/с): быстрее — семенят. Потерянное в пути время возвращают короче паузой между делами (h.debt)
+let HWALK = .95; const HCAP = 3.5, st0 = stepToward; stepToward = (o, x, y, v, dt) => { let s = o === P ? v : v * MS * .85; if (o !== P && helpers.includes(o)) { const u = unpaid(o.id) ? WAGE.slow : 1, r = o.run ? SPEED * u : Math.min(s * HWALK, HCAP * u); o.slowK = Math.max(0, 1 - r / s); s = r; } return st0(o, x, y, s, dt); };
 // взмах рукой (P.act): «берёт» и «сеет» — что именно, видно по тому, потрачены ли семена (SOW). Шаг между грядками — BEDPACE
 const SOW = { n: 0 }, ACT_T = { take: .3, sow: .36 }, pay0 = paySeed; paySeed = c => { SOW.n++; pay0(c); };
 const picnicking = () => S.picnic === S.day && !S.night && !path.length && !tasks.length && Math.floor(P.x) === PICNIC.x && Math.floor(P.y) === PICNIC.y;
@@ -535,7 +535,9 @@ const up0 = updatePlayer; updatePlayer = dt => {
   const x = P.x, y = P.y, w = P.work, n = SOW.n; gait(); const bed = onBeds(); if (bed) MAN.run = false; if (tasks.length > 1 || autoHarvest || tasks[0]?.sow) brisk = true; else if (!tasks.length && !path.length) brisk = false; up0(path.length && !MAN.run && !(P.work > 0) ? dt * (bed ? BEDPACE : brisk && tasks.length ? .95 : WALK) : dt); footStep(x, y);   // обходит сад и дворы подряд — шаг быстрый, гуляет — спокойный
   if (P.work > 0 && !(w > 0) && inShop() !== P) { P.act = SOW.n > n ? 'sow' : 'take'; P.work = P.workT = ACT_T[P.act]; }
 };
-const uh0 = updateHelper; updateHelper = (h, dt) => { const n = SOW.n, w = h.work, go = h.path.length && !(w > 0), job = h.target && !go && !(w > 0); uh0(h, dt); if (go) h.debt = Math.min(6, (h.debt || 0) + dt * (1 - HWALK)); else if (job && !h.target) { const k = Math.min(h.debt || 0, h.think - .05); if (k > 0) { h.debt -= k; h.think -= k; } } if (SOW.n > n) h.sowT = performance.now(); if (h.work > 0 && !(w > 0)) { h.act = SOW.n > n ? 'sow' : 'take'; h.workT = h.work; } };
+// к покупателю, который заждался, бежит — как фермер, если дальше RUN_FROM клеток; вблизи и по остальным делам ходит
+const helperRun = h => { const e = h.path[h.path.length - 1], k = h.shopK || 0, s = shopSpot(k); return !!e && !h.target && !fairOn() && !isRest() && !!S.helpers[h.id]?.stations.includes('stall') && Math.hypot(e[0] - s.x, e[1] - s.y) < 1 && (h.run || shopCalls(k) && Math.hypot(e[0] + .5 - h.x, e[1] + .5 - h.y) > RUN_FROM); };
+const uh0 = updateHelper; updateHelper = (h, dt) => { h.run = helperRun(h); const n = SOW.n, w = h.work, go = h.path.length && !(w > 0), job = h.target && !go && !(w > 0); uh0(h, dt); if (go) h.debt = Math.min(6, (h.debt || 0) + dt * (h.slowK || 0)); else if (job && !h.target) { const k = Math.min(h.debt || 0, h.think - .05); if (k > 0) { h.debt -= k; h.think -= k; } } if (SOW.n > n) h.sowT = performance.now(); if (h.work > 0 && !(w > 0)) { h.act = SOW.n > n ? 'sow' : 'take'; h.workT = h.work; } };
 zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y1 + 1) / MS]; return (zoneIdle.c ??= [])[z] ??= spotAt((z < 4 ? z > 1 : z % 2) ? 6.5 : -.5, z < 4 ? y - 1 : y - .5, { share: true, grass: 0, x }); };
 // дорога и покупатели: появляются на дороге в стороне от лавки, уходят обратно по ней же
 ROAD = dy0;

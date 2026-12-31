@@ -384,12 +384,15 @@ const label = (txt, x, y) => { if (!TOP && !MAXV) return; if (TOP) { const q = t
 // лавка: сзади продавец, потом картинка стадии (#stall1…6), лотки (#slots3…8) с товаром и надпись
 const SELLX = ['wheat', 'carrot', 'burger', 'baconburger', 'milk', 'egg', 'borsch', 'fries'], hashN = (k, d) => +((location.hash.match(new RegExp(k + '(\\d)')) || [])[1] || d);
 const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; STI.get = i => { if (!STI[i]) { STI[i] = mk(ST.stages[i].img); STI[i].shade = mk(ST.stages[i].sh); } return STI[i]; }; STI.get(stgN('stall', 6) - 1); STI.tray = mk(ST.tray); }
+// где стоит продавец (точки картинки лавки) на каждой ступени: лицо — в просвете между прилавком и навесом, ноги прячет прилавок. Проверка — tests/seller.js
+const STALL_MAN = [[480, 765], [425, 830], [455, 858], [450, 858], [430, 862], [430, 862]];
 function drawStall(it) {
   const s0 = stgN('stall', 6), im = STI.get(s0 - 1), SELL = MAXV ? SELLX : shopRow(); if (!im || !im.naturalWidth) return;
   const [, , x1, y1] = R(it), K = ST.K, C = iso(x1, y1 - .15), O = { x: C.x - (ST.base[0] + 62) * K, y: C.y - (ST.base[1] - 31) * K }, X = v => O.x + v * K, Y = v => O.y + v * K;
   if (im.shade.naturalWidth) dimg(im.shade, O.x, O.y, 1000 * K, 1000 * K);   // тень на земле — под продавцом
-  { const px = X(s0 === 1 ? 480 : s0 === 2 ? 500 : 553), py = Y(s0 === 1 ? 765 : s0 === 2 ? 775 : 814); seller(px, py); }
+  { const [px, py] = STALL_MAN[s0 - 1]; seller(X(px), Y(py)); }
   dimg(im, O.x, O.y, 1000 * K, 1000 * K);
+  if (s0 === 4) { ctx.save(); ctx.beginPath(); [[330, 463], [570, 571], [570, 722], [330, 605]].forEach(([x, y]) => ctx.lineTo(X(x), Y(y))); ctx.clip(); const [px, py] = STALL_MAN[3]; seller(X(px), Y(py)); ctx.restore(); }   // задняя стенка домика — на той же картинке: шляпу дорисовываем поверх неё, в просвете под крышей
   const f = .9, A = 89.5 * f, D = 55.5 * f, n = Math.min(8, Math.max(3, hashN('slots', MAXV ? 8 : SELL.length)));
   ST.sh.forEach(([ax, ay, bx, by, cx, cy], r) => { const len = bx - ax, Z = cx - bx, m = (Z - D) / 2, g = (len - 4 * A) / 5;
     for (let i = 0; i < 4; i++) { const k = (1 - r) * 4 + i; if (k >= n) continue;   // сначала заполняется нижняя полка
