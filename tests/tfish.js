@@ -47,13 +47,13 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await p.waitForTimeout(300); await p.screenshot({ path: OUT + 'fish-res.png' });
   await p.locator('#fishRes button', { hasText: 'Домой' }).click().catch(e => errs.push('нет кнопки Домой'));
   if (await p.evaluate(() => !!FG)) errs.push('окно не закрылось');
-  // будний день: тап по мосткам — подсказка, рыбалки нет; зима — лунка, тап по мосткам в воскресенье ведёт на рыбалку
+  // будний день: тап по мосткам — подсказка, рыбалки нет; зимой море не замерзает, тап по мосткам в воскресенье ведёт на рыбалку
   await p.evaluate(() => { S.day += 1; S.t = DAY_LEN * .3; const c = iso(36, 27.5); zoom = 1; cam.x = c.x; cam.y = c.y; camFree = true; });
   await p.waitForTimeout(300); q = await scr(36, 27.5, 4); await p.mouse.click(q.x, q.y); await p.waitForTimeout(200);
   if (await p.evaluate(() => !!FG || $('toast').textContent.includes('воскресеньям') === false)) errs.push('в будни мостки: ' + await p.evaluate(() => $('toast').textContent));
   await p.evaluate(() => { let d = S.day; while (!(isRest(d) && season(d).id === 'winter')) d++; S.day = d; S.night = false; S.t = DAY_LEN * .3; P.x = LAKE_SPOT.x + .5; P.y = LAKE_SPOT.y + .5; path = []; tasks = []; const c = iso(36, 27.5); cam.x = c.x; cam.y = c.y; });
   await p.waitForTimeout(300); q = await scr(36, 27.5, 4); await p.mouse.click(q.x, q.y); await p.waitForTimeout(300);
-  if (!(await p.evaluate(() => FG?.win))) errs.push('зимой мостки не открыли рыбалку');
+  if (!(await p.evaluate(() => !!FG))) errs.push('зимой мостки не открыли рыбалку');
   else { if (await p.evaluate(() => S.fish.bait) !== 8) errs.push('новое воскресенье — наживка не обновилась'); await p.mouse.click(195, 400); await p.waitForTimeout(1500); await p.screenshot({ path: OUT + 'fish-winter.png' }); }
   // снасти: ⭐16 — кукуруза (лещ), ⭐25 — длинные мостки и мясо; выбор наживки — настоящим нажатием, заброс тратит кукурузу
   await p.evaluate(() => { closeFishing(); S.up.tackle = 2; S.inv.corn = 5; S.inv.beef = 2; S.fish.lure = 'worm'; S.fish.d = 0; let d = S.day + 1; while (!isRest(d)) d++; S.day = d; S.night = false; P.x = LK_COL + .5; P.y = LK_ROW + .5; path = []; tasks = []; goFishing(); });
