@@ -1,0 +1,16 @@
+kind: object
+canvas: 4:3, 4K
+guide: marks_fairwheel.png | the places on the sheet, seen from our game camera, all in one scale. UPPER LEFT: the pink slanted oval is the place, the size and the slant of the big wheel; the blue dot is its axle. UPPER RIGHT: three blue dots are the two feet and the top of the front legs. LOWER LEFT: the floor plan of the platform, 3 cells by 3 cells; the blue line is its front, it looks to the lower left; the blue dots are the two feet and the top of the back legs. LOWER RIGHT: the pink box is the size of one cabin, the blue dot is the ring by which it hangs. The marks are not in the finished picture.
+extra: now/fair_stalls_ready.png | the finished stalls of the same fair. Match exactly their wood, their striped cloth, their outline, their colours and their level of detail. The stalls themselves are not in the picture.
+---
+Draw the FERRIS WHEEL of our village fair for an isometric farm game. The wheel turns in the game, so it is drawn as FOUR SEPARATE PARTS on one sheet, far apart from each other; the game puts them together.
+
+1) UPPER LEFT, THE WHEEL ALONE, exactly on the pink oval: an old-fashioned wooden ferris wheel, seen from our game camera, its face looks to the lower left. Two thin parallel rims of white painted wood #EFF1F1, joined by short bars, and EIGHT straight spokes from the axle to the rims, all equally long and at equal angles. The spokes are in turn red #C9362F and yellow #F2B632. In the middle a round brass hub #C9973A. On the outer rim, at the end of each spoke, sits one small round brass bolt: here the game hangs the cabins. Between the spokes the wheel is empty and fully transparent. It has no cabins, no legs, no flags and no letters.
+
+2) UPPER RIGHT, THE FRONT LEGS ALONE, exactly on the three blue dots: two strong straight beams of medium brown wood #9A6A40, lit #BE8C5C, dark #61401F, that stand wide apart on the ground and meet at the top in one point, like the letter A, with one crossbar low down. At the top a round brass cap covers the axle.
+
+3) LOWER RIGHT, ONE CABIN ALONE, exactly as big as the pink box: a round open gondola for two people, large and simple. A rounded basket of blue painted boards #2F6DB5, lit #5B97D8, dark #1D4577, with a white rim; two thin white rods go up from it to a little umbrella roof of blue and white striped cloth with round scallops, and a brass ring on the very top, by which it hangs. The cabin is empty. It hangs in the air.
+
+4) LOWER LEFT, THE PLATFORM WITH THE BACK LEGS: on the whole plan of 3 by 3 cells lies a low, flat platform of wide wooden planks, as high as one step, with a neat edge. On its back part, on the blue dots, stand the same two beams as in number 2, the same size and the same angle, joined at the top in one point. In the middle of the front edge there is one low wooden step. Along the left back edge and along the right back edge of the platform runs a low white fence. The front is open. There is no wheel and no cabin here.
+
+SCALE: one cell is a little wider than a person is high. The wheel is three times as high as a person. The four parts are far apart: nothing touches and nothing overlaps. No people, no letters, no numbers and no captions on the sheet.

@@ -9,7 +9,7 @@ if (fs.existsSync(UP)) {
   const U = JSON.parse(fs.readFileSync(UP, 'utf8')), byN = new Map(L.items.map(i => [i.n, i]));
   L.items = U.items.map(u => { const b = byN.get(u.n) || {}; return { ...b, ...u, fin: u.r, r: undefined }; });
   const zN = new Map(L.zones.map(z => [z.n, z])); L.zones = U.zones.map(u => ({ ...(zN.get(u.n) || {}), n: u.n, fin: u.r }));
-  L.pa = U.pathsAdded || []; L.pd = U.pathsErased || [];
+  L.fairEdge = U.fairEdge; L.pa = U.pathsAdded || []; L.pd = U.pathsErased || [];
   const CP = path.join(root, 'docs/map/user_cells_x2.json'); if (fs.existsSync(CP)) L.cells = JSON.parse(fs.readFileSync(CP, 'utf8'));   // дорожки как в редакторе (tools/blockout/paths.js)
   L.cellLv = JSON.parse(fs.readFileSync(path.join(root, 'docs/map/user_cells_lv.json'), 'utf8')); L.cellHand = Object.keys(U.pathLv || {});   // с какого ⭐ клетка есть в редакторе; клетки, где ⭐ поставлен руками
   console.log('расстановка из user.json:', L.items.length, 'блоков,', L.pa.length, '+/', L.pd.length, '− клеток дорожек');
@@ -62,7 +62,12 @@ L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bal
 // ворота и арки (cut_gates.py): at — середина между столбами в клетках движка, стадия — #gate1…5 (по умолчанию последняя); text — строки на доске: [текст, доля высоты букв, сдвиг]
 { const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'gates.json'))), g = n => ({ ...G[n], ...PROP(n) });
   L.gateArt = { 'арка фермы': { key: 'gate', at: [-8, 30.45], stages: [1, 2, 3, 4, 5].map(i => g('gate' + i)), text: [['ФЕРМА', 1, 0]], ink: '#a8392c' }, 'арка ярмарки': { at: [-13, 46.6], stages: [g('fairgate')], text: [['ЯРМАРКА', 1, 0]], ink: '#a8281f' } }; }   // награда «Флажки над тропинкой» (p_flags.webp, в gates.json — flags) пока спрятана по просьбе пользователя 26.12: вернуть — запись { at: [x, y], stages: [g('flags')] } и блок карты с тем же именем
+// палатки ярмарки (cut_fair.py), 2×1 клетки: какая картинка на каком месте; кто где торгует — FAIR_ROLE в game.js
+{ const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'fair.json'))), P = { 1: 3, 2: 2, 3: 'row', 4: 4, 5: 5, 6: 'row', 7: 6, 8: 'row' }, FK = +(process.env.FK || .85), ROW = { 6: 1, 8: 2 }, HEAD = { row: [350, 325], 6: [352, 408] };   // FK — масштаб палаток против листа (ближе к нашей лавке), место то же; HEAD — где в картинке лицо продавца: в открытом боку справа
+  for (const k in P) { const it = L.items.find(i => i.n === 'Палатка ' + k), [x0, y0, x1, y1] = it.fin.map(v => v * 2); L.gateArt[it.n] = { e: 0, at: [x1 - (1 - FK) * (2 + 4 * (ROW[k] || 0)), y1 - (1 - FK)], stages: [{ ...G['fair' + P[k]], ...PROP('fair' + P[k]), k: FK, s: G['fair' + P[k]].s * FK, head: HEAD[P[k]] || [352, 380], box: [x0, y0, x1, y1], ...(P[k] === 2 ? { top: PROP('fairwheat') } : P[k] === 'row' ? { board: { ...G.fairsign, ...PROP('fairsign') } } : {}) }], ink: '#a8392c' }; } }
 // у дороги (cut_road.py): реклама — 4 стадии (#ads1…4), доска почёта, две скамейки с фонарём (в игре скамеек до пяти — по уровню); solid — сквозь не пройти
+{ const W = JSON.parse(fs.readFileSync(path.join(__dirname, 'wheel.json'))), put = (n, o) => { const it = L.items.find(i => i.n === n); if (!it) return; const [x0, y0, x1, y1] = it.fin.map(v => v * 2); L.gateArt[n] = { e: 0, at: [x1, y1], stages: [{ half: 1, ...o, box: [x0, y0, x1, y1] }] }; };   // колесо обозрения (крутится: WHEELD в inject.js) и шатёр цирка — cut_wheel.py
+  put('Колесо (площадка)', { ...PROP('wheel_base'), a: W.wheel.a, s: W.wheel.s, wheel: { ...W.wheel, art: Object.fromEntries(['legs', 'face', 'back', 'hub', 'cab'].map(k => [k, PROP('wheel_' + k).img])) } }); { const it = L.items.find(i => i.n === 'арка ярмарки'), r = it.fin; L.gateArt[it.n] = { e: 0, at: [r[0] + r[2], r[1] + r[3]], ink: '#a8281f', stages: [{ ...PROP('fairarch'), ...W.arch }] }; } put('Цирк', { ...PROP('circus'), ...W.circus }); put('Помост', { ...PROP('stage'), ...W.stage }); }
 { const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'road.json'))), g = n => ({ ...G[n], ...PROP(n) }), bench = g('bench'), W = { solid: 1, e: .18 };
   Object.assign(L.gateArt, { 'Рекламный щит': { ...W, key: 'ads', at: [43, 30.9], stages: [1, 2, 3, 4].map(i => g('ads' + i)), text: [['ФЕРМА', 1, 0]], ink: '#a8392c' }, 'Доска почёта': { ...W, at: [29, 30.9], stages: [g('honor')], text: [['ДОСТИЖЕНИЯ', 1, 0]], ink: '#f3e3b0' },
     'Скамейка 1': { ...W, e: 0, at: [9.1, 31.4], stages: [bench] }, 'Скамейка 2': { ...W, e: 0, at: [13.6, 31.4], stages: [bench] }, 'Фонарь': { ...W, e: 0, at: [11.3, 30.9], stages: [g('lamp')] } });
@@ -75,7 +80,7 @@ L.props['Тюки'] = { ...PROP('bales'), win: fs.existsSync(__dirname + '/p_bal
   L.sprites['Коптильня'] = H3('smokehouse', 1031, 874); L.sprites['Гостевой домик'] = H3('guesthouse', 1236, 1101);
   L.gateArt['Котёл'] = { key: 'pot', e: 0, z: 85.99, at: [25, 59], stages: [pot('pot1'), pot('pot2')] }; }
 // места ворот, щитов, скамеек, мостков, лодки и котла — с карты: HOME — левый верхний угол блока на карте, при котором верны числа выше; блок сдвинули в редакторе — картинка сдвигается вместе с ним
-{ const HOME = { 'арка фермы': [-5.5, 15], 'арка ярмарки': [-7.5, 23], 'Рекламный щит': [20, 15], 'Доска почёта': [13, 15], 'Скамейка 1': [3.95, 15.4], 'Скамейка 2': [6.2, 15.4], 'Фонарь': [5.4, 15.2], 'Мостки': [20.5, 35], 'Лодка': [22.8, 36.5], 'Котёл': [12, 29] };
+{ const HOME = { 'арка фермы': [-5.5, 15], 'Рекламный щит': [20, 15], 'Доска почёта': [13, 15], 'Скамейка 1': [3.95, 15.4], 'Скамейка 2': [6.2, 15.4], 'Фонарь': [5.4, 15.2], 'Мостки': [20.5, 35], 'Лодка': [22.8, 36.5], 'Котёл': [12, 29] };
   for (const [n, h] of Object.entries(HOME)) { const i = L.items.find(i => i.n === n), A = L.gateArt[n]; if (!i) continue; const dx = i.fin[0] - h[0], dy = i.fin[1] - h[1]; if (!dx && !dy) continue;
     const mv = o => ({ ...o, ...(o.at && { at: [o.at[0] + dx * 2, o.at[1] + dy * 2] }), ...(o.box && { box: o.box.map((v, k) => v + (k % 2 ? dy : dx) * 2) }), ...(o.deck && { deck: [o.deck[0] + dx, o.deck[1] + dx, o.deck[2] + dy] }) });
     L.gateArt[n] = { ...mv(A), ...(A.z && { z: A.z + (dx + dy) * 2 }), stages: A.stages.map(mv) }; }
@@ -131,6 +136,7 @@ rep('{ x: -2, y: ROAD + 1.2 }', '{ x: window.VOUT ?? -2, y: ROAD + 1.2 }');   //
 rep("v.state === 'leaving' && v.x < -1.5", "v.state === 'leaving' && v.x < (window.VOUT ?? -2) + .5");
 rep('[[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [2, 0]], [dx, dy]', '(window.REST_DX || [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [2, 0]]), [dx, dy]');   // где отдыхают в воскресенье
 rep('{ tx = C.x; ty = C.y + 1; }', '{ tx = C.x; ty = C.y + (window.REST_DX ? 2 : 1); }');
+rep('ty + (cnt ? CNT_OFF.y : .5), SPEED', 'ftent ? FAIR_SELL.pos.y : ty + (cnt ? CNT_OFF.y : .5), SPEED'); rep('stepToward(P, tx + (cnt ? CNT_OFF.x : .5)', 'stepToward(P, ftent ? FAIR_SELL.pos.x : tx + (cnt ? CNT_OFF.x : .5)'); rep('const cnt = path.length === 1 && !fairOn()', 'const ftent = path.length === 1 && Math.abs(tx - FAIR_SELL.x) < .6 && Math.abs(ty - FAIR_SELL.y) < .6, cnt = path.length === 1 && !fairOn()');   // в палатке ярмарки фермер встаёт у правого, открытого бока
 rep('(fairOn() || !!v.shop === two)', 'true');   // лавка одна: фермер за прилавком продаёт обеим очередям
 rep('col = w.from ? BF.x1 - x : x - BF.x0;', 'col = (w.from ? BF.x1 - x : x - BF.x0) / (window.BFK || 1);');   // колонка поля — крупная клетка
 rep('addFloat(p.from ? BF.x1 - p.cut - .5 : BF.x0 + p.cut + .5,', 'addFloat(p.from ? BF.x1 - (p.cut + .5) * (window.BFK || 1) : BF.x0 + (p.cut + .5) * (window.BFK || 1),');

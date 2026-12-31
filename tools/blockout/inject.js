@@ -67,18 +67,26 @@ for (const [, x, y, w] of L.wild || []) { if (w?.u) continue; const X = Math.flo
 // ходьба — по крупным клеткам карты (MS×MS мелких): клетка занята, если занята любая мелкая в ней
 const CX0 = Math.floor(X0 / MS), CY0 = Math.floor(Y0 / MS), CW = Math.ceil(GW / MS), CH = Math.ceil(GH / MS), cbl = new Uint8Array(CW * CH), ckind = new Uint8Array(CW * CH);
 // лавка внутри пустая: фермер входит в неё сзади и встаёт за прилавок; сквозь прилавок и бока прохода нет. BOOTH — её место в крупных клетках
-const BOOTH = (b => b && R(b).map(v => v / MS))(L.items.find(i => i.n === 'Лавка')), boothTop = () => stgN('stall', 6) < 3 ? BOOTH[3] - 1 : BOOTH[1],   // первые две стадии — один прилавок со столбами: позади него трава, там ходят
+const fairLast = () => [3, 6, 8][Math.min(2, UPG('fairstall'))], tentBox = () => L.gateArt?.['Палатка ' + fairLast()]?.stages[0].box.map(v => v / MS);   // продаём из последней (правой) секции: сбоку она открыта, продавца видно
+let TENT = null; const BOOTH = (b => b && R(b).map(v => v / MS))(L.items.find(i => i.n === 'Лавка')), boothTop = () => stgN('stall', 6) < 3 ? BOOTH[3] - 1 : BOOTH[1],   // первые две стадии — один прилавок со столбами: позади него трава, там ходят
   inBooth = (x, y) => !!BOOTH && x >= BOOTH[0] && y >= boothTop() && x < BOOTH[2] && y < BOOTH[3];
 // ---- мир по сохранению: что построено (on), что занято, какие дорожки уже есть
 const KS = new Uint8Array(kind), BS = new Uint8Array(blk);   // то, что не меняется: дорога, вода, обрыв, лес
 const PK = 'blockout-paths', edits = (() => { if (GAME) return {}; try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch { return {}; } })(), baseKind = new Uint8Array(kind);
+// земля ярмарки — не по клеткам, а плавным пятном: край идёт через точки L.fairEdge (клетки карты); FE.d — на сколько клеток точка внутри
+const FE = { on: false }; if (L.fairEdge) { const P = L.fairEdge, n = P.length, E = [], xs = P.map(p => p[0]), ys = P.map(p => p[1]), Q = 8; for (let i = 0; i < n; i++) { const [a, b, c, d] = [-1, 0, 1, 2].map(k => P[(i + k + n) % n]); for (let j = 0; j < 8; j++) { const t = j / 8; E.push([0, 1].map(m => .5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3))); } }
+  const x0 = Math.floor(Math.min(...xs)) - 2, y0 = Math.floor(Math.min(...ys)) - 2, w = (Math.ceil(Math.max(...xs)) + 2 - x0) * Q, h = (Math.ceil(Math.max(...ys)) + 2 - y0) * Q, D = new Float32Array((w + 1) * (h + 1));
+  for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) { const x = x0 + i / Q, y = y0 + j / Q; let m = 1e9, s = -1; for (let k = 0; k < E.length; k++) { const [a, b] = E[k ? k - 1 : E.length - 1], [c, d] = E[k], ux = c - a, uy = d - b, t = Math.min(1, Math.max(0, ((x - a) * ux + (y - b) * uy) / (ux * ux + uy * uy))); m = Math.min(m, Math.hypot(x - a - ux * t, y - b - uy * t)); if ((b > y) !== (d > y) && x < ux * (y - b) / uy + a) s = -s; } D[j * (w + 1) + i] = m * s; }
+  FE.d = (x, y) => { const p = (x - x0) * Q, q = (y - y0) * Q; if (p < 0 || q < 0 || p >= w || q >= h) return -2; const i = p | 0, j = q | 0, a = p - i, b = q - j, o = j * (w + 1) + i; return (D[o] * (1 - a) + D[o + 1] * a) * (1 - b) + (D[o + w + 1] * (1 - a) + D[o + w + 2] * a) * b; }; FE.y = Math.round(L.road[3] / MS); FE.at = [-8, 26]; FE.r = [x0, FE.y - 1, x0 + w / Q, y0 + h / Q]; }
 let WLIVE = [];   // деревья окружения, которые сейчас растут
 /*GAME1*/
 function world(all) {
   penFit(all);   // all — всё построено (по нему раз и навсегда выбираются места, где стоят люди)
   kind.set(KS); blk.set(BS); if (!all) for (const t of L.wild || []) if (t[3]?.u && !treeGone(t)) { const X = Math.floor(t[1] * MS), Y = Math.floor(t[2] * MS); if (inG(X, Y)) blk[gi(X, Y)] = 1; }   boxes.length = flats.length = smalls.length = gates.length = 0; DECK = PIERA && gStage(PIERA).deck;
   const lay = (x, y) => { if (inG(x, y)) blk[gi(x, y)] = 1; };
-  for (const k of L.cells) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && !kind[gi(x, y)] && (all || pathOn(x, y))) kind[gi(x, y)] = 1; }
+  FE.on = !!FE.d && (all || pathOn(FE.at[0] * MS, FE.at[1] * MS)); const fe = FE.on && FE.r.map(v => v * MS), inF = (x, y) => fe && x >= fe[0] && x < fe[2] && y >= FE.y * MS && y < fe[3];
+  for (const k of L.cells) { const [x, y] = k.split(',').map(Number); if (inG(x, y) && !kind[gi(x, y)] && !inF(x, y) && (all || pathOn(x, y))) kind[gi(x, y)] = 1; }
+  if (fe) for (let y = FE.r[1] * MS; y < fe[3]; y++) for (let x = fe[0]; x < fe[2]; x++) if (inG(x, y) && !kind[gi(x, y)] && FE.d((x + .5) / MS, (y + .5) / MS) > 0) kind[gi(x, y)] = 1;
   baseKind.set(kind); for (const key in edits) { const [x, y] = key.split(',').map(Number); if (inG(x, y)) kind[gi(x, y)] = edits[key]; }
   for (const it of items) { if (!all && !on(it)) continue; const [x0, y0, x1, y1] = R(it);
     if (it.t === 'b') { boxes.push(it); for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) lay(x, y); }   // дома бывают и на полуклетке
@@ -93,10 +101,12 @@ function world(all) {
   { const q = L.railArt && items.find(i => i.n === L.railArt.n); if (q) for (let y = Math.floor(R(q)[1]); y < R(q)[3]; y++) for (let x = X0; x < X1; x++) if (inG(x, y)) blk[gi(x, y)] = 1; }   // на рельсы не встать никогда
   if (!all) WLIVE = (L.wild || []).filter(t => !treeGone(t));
   for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) { let b = 0, kk = 0; for (let dy = 0; dy < MS; dy++) for (let dx = 0; dx < MS; dx++) { const x = (cx + CX0) * MS + dx, y = (cy + CY0) * MS + dy; if (!inG(x, y)) { b = 1; continue; } if (blk[gi(x, y)]) b = 1; const q = kind[gi(x, y)]; if (q === 1 || q === 2 || q === 5) kk = 1; } cbl[cy * CW + cx] = b; ckind[cy * CW + cx] = kk; }
+  TENT = tentBox(); if (TENT) for (let x = TENT[0]; x < TENT[2]; x++) cbl[(TENT[1] - CY0) * CW + x - CX0] = 0;
   if (BOOTH) for (let y = BOOTH[1]; y < BOOTH[3]; y++) for (let x = BOOTH[0]; x < BOOTH[2]; x++) cbl[(y - CY0) * CW + x - CX0] = 0;
 }
 world(true);
-const boothWall = (ax, ay, bx, by) => inBooth(ax, ay) !== inBooth(bx, by) && (ax !== bx || Math.min(ay, by) !== boothTop() - 1);
+const inTent = (x, y) => !!TENT && x >= TENT[0] && y >= TENT[1] && x < TENT[2] && y < TENT[3];   // в палатку фермы на ярмарке входят только сзади
+const boothWall = (ax, ay, bx, by) => inTent(ax, ay) !== inTent(bx, by) && (ax !== bx || Math.min(ay, by) !== TENT[1] - 1) || inBooth(ax, ay) !== inBooth(bx, by) && (ax !== bx || Math.min(ay, by) !== boothTop() - 1);
 const cok = (cx, cy) => cx >= CX0 && cy >= CY0 && cx < CX0 + CW && cy < CY0 + CH && !cbl[(cy - CY0) * CW + cx - CX0];
 walkable = (x, y) => cok(Math.floor(x / MS), Math.floor(y / MS));
 SPEED *= MS * 0.85;   // скорость в клетках карты прежняя (клетка в MS раз крупнее → в пикселях быстрее)
@@ -193,11 +203,12 @@ const gimg = k => { if (GIMG[k]) return; const far = GFR.includes(k), im = GIMG[
 for (const k of ['grass', 'dirt', 'tufts', 'bank', 'water', 'bed', 'pano', 'slope_r', 'slope_r2', 'slope_l2', 'slope_l3', 'forest', 'fields', 'fall', 'fallmask']) gimg(k);
 const groundSeas = () => { const s = seasKey(); for (const k in GSE) if (GSE[k] === s) gimg(k); return Object.keys(GIMG).every(k => GIMG[k].naturalWidth || GFR.includes(k)) ? s : gSeas; };   // какой сезон можно печь: пока картинки нового не пришли — прежний
 const wcell = (u, v) => [(u / 32 + v / 16) / 2, (v / 16 - u / 32) / 2];
+const inFE = (x, y) => FE.on && y >= FE.y * MS && FE.d((x + .5) / MS, (y + .5) / MS) > 0, pathK = (x, y) => inFE(x, y) ? 0 : isPath(x, y);   // дорожка без пятна ярмарки
 const isPath = (x, y) => { if (!inG(x, y)) return y >= dy0 && y < dy1 && rimD(x, y) < 30 ? 1 : 0; const k = kind[gi(x, y)]; return k === 1 || k === 2 || k === 5 ? 1 : 0; };
 const lerp2 = (fn, x, y) => { const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (fn(X, Y) * (1 - a) + fn(X + 1, Y) * a) * (1 - b) + (fn(X, Y + 1) * (1 - a) + fn(X + 1, Y + 1) * a) * b; };
 const pathF = (u, v) => { const f = pathF0(u, v); return f && v < 1400 && u > -3000 && v < footV(u) - 8 ? 0 : f; };   // на обрыв и выше дорожки не заходят; слева у моря обрыва нет — дорога уходит в лес
 const pathF0 = (u, v) => {   // 0 — трава, 1 — середина дорожки, .5 — край (с неровностью)
-  const [cx, cy] = wcell(u, v), f = lerp2(isPath, cx - .5, cy - .5); if (f <= 0 || f >= 1) return f;
+  const [cx, cy] = wcell(u, v), f0 = lerp2(pathK, cx - .5, cy - .5), fe = FE.on && cy > FE.r[1] * MS && cy < FE.r[3] * MS ? sm01(.5 + FE.d(cx / MS, cy / MS) * 1.7) : 0, f = Math.max(f0, fe); if (f <= 0 || f >= 1) return f;
   return f + (lerp2(gh, u / 60, v / 34) - .5) * .3 * Math.min(1, 4 * f * (1 - f));
 };
 const GTMP = {}, gtmp = (k, w) => { const c = GTMP[k + w] || (GTMP[k + w] = offc(w)), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, w); return c; };   // черновики для кусков земли — одни и те же, не плодим новые
@@ -560,10 +571,31 @@ function drawSmall(it) {
   poly([a, b, up(b), up(a)], '#d8b080', '#5a4630'); poly([b, c2, up(c2), up(b)], '#b8906a', '#5a4630'); poly([up(a), up(b), up(c2), up(d)], '#e8c898', '#5a4630');
 }
 // ворота фермы, арка ярмарки, флажки: картинка по середине между столбами, надпись на доске ставим сами
+// колесо обозрения: крутится, пока идёт ярмарка (оборот — WH_T с). Дальний обод → ось → кабинки на перекладинах → ближний обод → ступица → передние опоры; обод — плоский круг, повёрнутый и положенный в плоскость фасада, толщина — тёмные копии вглубь
+const WH_T = 48, WH = { a: .24, t: 0 }, wheelOn = () => fairOn() && !S.night, wheelTh = () => { const n = performance.now(); if (wheelOn() && WH.t) WH.a += Math.min(200, n - WH.t) / 1000 / WH_T * Math.PI * 2; WH.t = n; return WH.a; };
+const wheelDraw = (w, X, Y, s) => { w.el ||= Object.fromEntries(Object.entries(w.art).map(([k, u]) => { const i = new Image(); i.onload = () => { lastDraw = -1e9; drawSig = NaN; }; i.src = u; warmUp(i); return [k, i]; })); const E = w.el; if (Object.values(E).some(i => !i.naturalWidth)) return;
+  const th = wheelTh(), c = Math.cos(th), q = Math.sin(th), K = w.kw * s, k = K / w.R, tx = w.D[0] * K, ty = w.D[1] * K, dx = tx * w.wide, dy = ty * w.wide, ax = X(w.axle[0]), ay = Y(w.axle[1]), mx = ax + w.gap[0] * s / 2, my = ay + w.gap[1] * s / 2, fx = mx - dx / 2, fy = my - dy / 2;
+  const disc = (im, x, y) => { ctx.save(); ctx.transform(w.U[0] * c * k, (w.U[1] * c + w.Z * q) * k, -w.U[0] * q * k, (w.Z * c - w.U[1] * q) * k, x, y); dimg(im, -w.h, -w.h, w.h * 2, w.h * 2); ctx.restore(); }, ring = (x, y) => { for (const t of [.15, .1, .05]) disc(E.back, x + tx * t, y + ty * t); disc(E.face, x, y); };
+  const rod = (x, y, l, r, a = 0, b = 1) => { ctx.lineCap = b - a < 1 ? 'butt' : 'round'; for (const [v, col] of [[l, r[0]], [l * .66, r[1]]]) { ctx.lineWidth = v * s; ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(x + dx * a, y + dy * a); ctx.lineTo(x + dx * b, y + dy * b); ctx.stroke(); } };
+  const hub = (x, y) => dimg(E.hub, x - w.hub[0] * K, y - w.hub[1] * K, E.hub.naturalWidth * K, E.hub.naturalHeight * K);
+  ring(fx + dx, fy + dy); hub(fx + dx, fy + dy); rod(fx, fy, 27, ['#3b2413', '#a8762b']); const cs = s * w.kc, cw = E.cab.naturalWidth * cs, ch = E.cab.naturalHeight * cs, hang = ch - w.cab[1] * cs, STEEL = ['#3a4254', '#d3d8df'];
+  // кабинка продета на перекладину: дальняя половина — кабинка — ближняя половина. Чужая перекладина: выше подвеса — перед кабинкой, ниже дна — за ней, сбоку — кто правее, тот ближе
+  const P = Array.from({ length: 8 }, (_, i) => { const t = th + i * Math.PI / 4, u = Math.cos(t), z = -w.Z * K * Math.sin(t), x = w.U[0] * K * u, y = w.U[1] * K * u - z; return { u, z, x, y, l: mx + x - w.cab[0] * cs, t: my + y - w.cab[1] * cs }; });
+  const near = (o, c) => o.z > c.z ? o.z - (o.hang || 0) > c.z || o.u > c.u : c.z - hang < o.z && o.u > c.u, T = P.flatMap((p, i) => [{ i, k: 0, p }, { i, k: 1, p }, { i, k: 2, p }]);
+  const before = (a, b) => { if (a.i === b.i) return a.k < b.k; const p = a.p, q = b.p; if (a.k !== 1 && b.k !== 1) return false; if (a.k === 1 && b.k === 1) return Math.abs(p.l - q.l) < cw && Math.abs(p.t - q.t) < ch && !near({ z: p.z, u: p.u, hang }, q);
+    const c = a.k === 1 ? p : q, r = a.k === 1 ? q : p, x0 = fx + r.x, y0 = fy + r.y; if (x0 > c.l + cw || x0 + dx < c.l || y0 + dy > c.t + ch || y0 < c.t) return false; return near(r, c) === (a.k === 1); };
+  while (T.length) { let n = T.findIndex(b => !T.some(a => a !== b && before(a, b))); if (n < 0) n = 0; const { k, p } = T.splice(n, 1)[0]; if (k === 1) dimg(E.cab, p.l, p.t, cw, ch); else rod(fx + p.x, fy + p.y, 11, STEEL, k ? 0 : .5, k ? .5 : 1); }
+  ring(fx, fy); hub(fx, fy); dimg(E.legs, ax + (w.gap[0] - w.legs[0]) * s, ay + (w.gap[1] - w.legs[1]) * s, E.legs.naturalWidth * s, E.legs.naturalHeight * s); };
 const gateOf = it => { const A = L.gateArt[it.n], g = gStage(A), [x, y] = g.at || A.at, hx = g.half * 2, B = g.box; return { z: A.z ?? (B ? (B[0] + B[1] + B[2] + B[3]) / 2 : x + y + 1), r: B || (g.turn ? [x - .25, y - hx - .45, x + .25, y + hx + .45] : [x - hx - .45, y - .25, x + hx + .45, y + .25]), f: g.film ? BOAT.still : () => {
   if (!g.el) { g.el = new Image(); g.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; g.el.src = g.img; warmUp(g.el); } if (!g.el.naturalWidth) return;
   const e = A.e ?? .45, q = iso(x + e, y + e), X = v => q.x + (v - g.a[0]) * g.s, Y = v => q.y + (v - g.a[1]) * g.s; dimg(g.el, X(0), Y(0), g.el.naturalWidth * g.s, g.el.naturalHeight * g.s);
-  if (g.sign && A.text) { const h = g.sign[2] * g.s; ctx.save(); ctx.transform(1, g.turn ? -.47 : .47, 0, 1, X(g.sign[0]), Y(g.sign[1])); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = A.ink; for (const [t, k, dy] of A.text) { ctx.font = `900 ${h * k}px Nunito, sans-serif`; ctx.fillText(t, 0, dy * h); } ctx.restore(); } } }; };
+  if (g.sign && A.text) { const h = g.sign[2] * g.s; ctx.save(); ctx.transform(1, g.turn ? -.47 : .47, 0, 1, X(g.sign[0]), Y(g.sign[1])); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = A.ink; for (const [t, k, dy] of A.text) { ctx.font = `900 ${h * k}px Nunito, sans-serif`; ctx.fillText(t, 0, dy * h); } ctx.restore(); }
+  if (g.arc) { ctx.fillStyle = A.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = `900 ${g.h}px Nunito, sans-serif`; for (const [t, a, b, c, d, x, y] of g.arc) { ctx.save(); ctx.translate(X(x), Y(y)); ctx.scale(g.s, g.s); ctx.transform(a, b, c, d, 0, 0); ctx.fillText(t, 0, 0); ctx.restore(); } }   // слово по дуге
+  const bd = g.board && fairBoard(it.n); if (bd != null && bd !== false) { const b = g.board; if (!b.el) { b.el = new Image(); b.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; b.el.src = b.img; warmUp(b.el); }   // вывеска длинного прилавка — одна, на коньке по центру крыши: bd — сдвиг в палатках
+    if (b.el.naturalWidth) { const z = g.s, u = X(g.mid[0]) - bd * 128 * g.k, v = Y(g.mid[1]) - bd * 64 * g.k; dimg(b.el, u - b.el.naturalWidth / 2 * z, v - b.el.naturalHeight / 2 * z, b.el.naturalWidth * z, b.el.naturalHeight * z); ctx.save(); ctx.transform(1, .47, 0, 1, u + b.t[0] * z, v + b.t[1] * z); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = A.ink; ctx.font = `900 ${b.h * z}px Nunito, sans-serif`; ctx.fillText('ФЕРМА', 0, 0); ctx.restore(); } }
+  if (g.trays) fairGoods(it.n).forEach((id, i) => { const t = g.trays[i], im = GSI[id], v = 44 * g.k; if (!t || !id) return; if (im && im.naturalWidth) dimg(im, X(t[0]) - v / 2, Y(t[1]) - v * .72, v, v); else emoji(GOODS[id].e, X(t[0]), Y(t[1]) - 6, 34 * g.k); });
+  if (g.wheel) wheelDraw(g.wheel, X, Y, g.s);
+  if (g.top) { const t = g.top; if (!t.el) { t.el = new Image(); t.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; t.el.src = t.img; warmUp(t.el); } if (t.el.naturalWidth) for (const [a, b] of g.over) dimg(t.el, X(a), Y(b), t.el.naturalWidth * g.s, t.el.naturalHeight * g.s); } } }; };   // товар в ящиках палаток ярмарки
 // лодка качается: свой маленький холст поверх карты, двигается вместе с водой (15 раз в секунду) — карту ради неё не перерисовываем. Без живой воды стоит на карте как все
 const BOAT = !TOP && L.gateArt && L.gateArt['Лодка'] && (() => {
   const A = L.gateArt['Лодка'], g = A.stages[0], M = 10, c = document.createElement('canvas'), x = c.getContext('2d'), [im, fi] = [g.img, g.film].map(u => { const i = new Image(); i.onload = () => { lastDraw = -1e9; drawSig = NaN; }; i.src = u; return i; }), q = iso(...A.at || g.at), u0 = q.x - (g.a[0] + M) * g.s, v0 = q.y - (g.a[1] + M) * g.s;

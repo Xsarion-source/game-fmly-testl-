@@ -2,6 +2,12 @@
 // люди, звери, покупатели, трактор, грузовик и поезд живут по правилам игры. Вставляется в inject.js частями (build.js режет по строкам «часть N»).
 // ====== часть 1 — что построено и какие дорожки есть
 const itemOf = n => L.items.find(i => i.n === n) || L.items.find(i => i.n.startsWith(n)), BG = r => r.map(v => v / MS), mid = r => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];   // BG — прямоугольник в крупных клетках
+const FAIR_ROLE = { farm: [3, 6, 8], bread: 2, rival: [1, 4, 5], sweets: 7 };
+const fairTent = n => { const k = FAIR_ROLE.farm.indexOf(n); return n === FAIR_ROLE.bread ? UPG('fairbake') > 0 : k < 1 || UPG('fairstall') >= k; };   // лоток куплен — к нему и подходят
+// что лежит в двух ящиках палатки: у фермы — её ящики (по четыре на лоток), у соседей — что у них осталось; не в ярмарочный день пусто
+const fairBoard = n => { const f = FAIR_ROLE.farm, c = MAXV ? 3 : 1 + Math.min(2, UPG('fairstall')); return f.indexOf(nNum({ n })) === c - 1 && (c - 1) / 2; };   // вывеску рисует последняя секция (поверх соседних крыш), сдвиг — до середины прилавка
+const fairGoods = n => { if (MAXV || !fairOn()) return []; const k = nNum({ n }), f = FAIR_ROLE.farm.indexOf(k), r = FAIR_ROLE.rival.indexOf(k), of = a => [...new Set(a.filter(c => c && c.n > 0).map(c => c.id))].slice(0, 2);
+  if (f >= 0) return of(S.fair.crates.slice(f * CRATES_PER, (f + 1) * CRATES_PER)); if (k === FAIR_ROLE.bread) return of(S.fair.crates.slice(BAKE_CRATE0)); if (r < 0) return []; const st = rivals()[r].stock; return Object.keys(st).filter(c => st[c] > 0).slice(0, 2); };
 const fairSeen = () => fairUnlocked() || !!S.trophies?.length, nNum = it => +(it.n.match(/\d+/) || [1])[0];
 const ZN = Object.fromEntries(L.zones.map(z => [z.n, z.fin])), zoneItem = it => { const [x, y] = mid(R(it)); return FUTURE.find(Z => Z.rect && x > Z.rect[0] && x < Z.rect[2] && y > Z.rect[1] && y < Z.rect[3]); };
 // блок карты → улучшение, которым его строят; on — построен ли
@@ -15,6 +21,7 @@ function on(it) {
   if (COZYN.includes(n)) return UPG('cozy') >= LVL[n]; if (n.startsWith('Скамейка')) return UPG('bench') >= LVL[n]; if (n === 'Фонарь') return UPG('bench') > 0;
   if (it.g === 'far') return UPG('far') >= nNum(it); if (it.g === 'fl') return FL_OPEN[UPG('grove')] >= nNum(it) * 6; if (it.g === 'bf') return bfN() >= nNum(it);
   if (n.startsWith('Деревья')) return UPG('orchard') > 0 || groveZ(); if (n.startsWith('Ульи')) return UPG('hive') > 0;
+  if (n.startsWith('Палатка')) return fairSeen() && fairTent(nNum(it));   // лотки фермы — по мере покупки
   if (it.g === 'fair' || n === 'арка ярмарки' || n === 'Доска почёта') return fairSeen();
   if (KEYOF[n]) return UPG(KEYOF[n]) >= (LVL[n] || 1); if (GRP[it.g]) return UPG(GRP[it.g]) >= (LVL[n] || 1);
   return true;
@@ -44,6 +51,7 @@ function findPaths() {
   const PC = cellsAt(mapLvl()), PFROM = pathsFrom(PC), s = new Set(), go = k => { while (k && !s.has(k)) { s.add(k); k = PFROM.get(k); } }, all = f => { for (const k of PC) { const [x, y] = k.split(',').map(Number); if (f(x, y)) go(k); } }, inR = r => (x, y) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
   for (const it of items) if (on(it) && !it.n.startsWith('Рельсы')) { const k = nearPath(BG(R(it)), PC); if (k) go(k); }
   for (const { b, r } of NARROW) if (bridgeOn(b)) { const y = r[1]; for (let x = r[0]; x < r[2]; x++) if (PC.has(x + ',' + y)) s.add(x + ',' + y); go((r[0] - 1) + ',' + y); go(r[2] + ',' + y); }   // мостик — вместе с дорожками с обеих сторон
+  if (fairSeen()) all(inR(BG(ZN['Ярмарка'])));   // площадь ярмарки — вся сразу
   if (groveZ()) all(inR(BG(ZN['Сад']))); if (UPG('east')) all((x, y) => x >= 35 && y >= 7 && y < 15);
   for (const k of [...s]) { const [x, y] = k.split(',').map(Number);   // квадрат 2×2 целиком из дорожки, половина его уже есть — берём весь
     for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const q = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => (x + a + u) + ',' + (y + b + v)); if (q.every(c => PC.has(c)) && q.filter(c => s.has(c)).length >= 2) q.forEach(c => s.add(c)); } }
@@ -132,22 +140,23 @@ function helperMan(h, pose) {
 const drawHelper = h => { const pose = picPose(h); if (helperMan(h, pose)) { helperIcons(h); return; } if (pose === 'lie' || pose === 'talk') scaled(h.x, h.y, HK, () => drawHelperPose(h, pose, performance.now() / 1000)); else person(h, h.look, h, pose === 'sit'); helperBag(h); helperIcons(h); };
 // помощник сеет — в руке тот же мешочек, семена летят на грядку; несёт его, пока идёт к следующей
 function helperBag(h) { const t = performance.now() - (h.sowT || -1e9); if (t > 1500) return; const im = helperBag.im ||= Object.assign(new Image(), { src: L.bag.img }); if (!im.naturalWidth) return; const c = iso(h.x, h.y), f = h.flip ? -1 : 1, w = 27, k = w / im.naturalWidth; if (t < 500) seeds({ x: c.x, y: c.y }, h.flip ? 7 : 1, t / 500); ctx.drawImage(im, c.x + f * 17 - w / 2, c.y - 48, w, im.naturalHeight * k); }
-const edgeA = v => v.x < VEDGE[0] + 5 ? Math.max(0, (v.x - VEDGE[0]) / 5) : v.x > VEDGE[1] - 5 ? Math.max(0, (VEDGE[1] - v.x) / 5) : 1;   // у края дороги покупатель появляется и тает
+const edgeA = v => v.y > ROAD + 5 ? 1 : v.x < VEDGE[0] + 5 ? Math.max(0, (v.x - VEDGE[0]) / 5) : v.x > VEDGE[1] - 5 ? Math.max(0, (VEDGE[1] - v.x) / 5) : 1;   // у края дороги покупатель появляется и тает (на площади ярмарки — нет)
 // покупатель картинкой (tools/meshy/guest): 10 обликов — шаг и стойка с 8 сторон (5 рядов, влево — отражение), шестой ряд — садится на лавочку, встаёт теми же кадрами назад. Лист едет, только когда такой гость появился; не приехал совсем — прежний человечек
 const GST = { im: {}, st: new WeakMap(), path: .58, SIT: 1.1 };   // path — путь за два шага в долях роста: гость идёт быстрее фермера, поэтому шаг шире
 const gstPic = k => { let im = GST.im[k]; if (!im) { im = GST.im[k] = new Image(); im.onload = () => redraw(); im.onerror = () => { im.bad = 1; redraw(); }; im.src = L.gst[k].img; warmUp(im); } return im; };
-const gstKey = v => { if (L.gst[v.g]) return v.g; const w = season().id === 'winter', busy = new Set(visitors.map(o => o.g)), all = Object.keys(L.gst).filter(k => L.gst[k].when !== (w ? 's' : 'w')), free = all.filter(k => !busy.has(k)); return v.g = pick(free.length ? free : all); };
+const gstKey = v => { if (L.gst[v.g]) return v.g; const w = season().id === 'winter', busy = new Set([...visitors, ...fairFolk, ...tentMen()].map(o => o.g)), all = Object.keys(L.gst).filter(k => L.gst[k].when !== (w ? 's' : 'w')), free = all.filter(k => !busy.has(k)); return v.g = pick(free.length ? free : all); };
 const gstSit = v => !v.sitting ? 0 : Math.max(0, Math.min(1, ((v.sit0 ??= v.sit) - v.sit - .3) / GST.SIT, v.sit / GST.SIT));   // 0 — стоит, 1 — сидит
 function gstPose(v) {   // [кадр, ряд, отразить]
   const c = iso(v.x, v.y), now = performance.now(); let m = GST.st.get(v); if (!m) GST.st.set(v, m = { x: c.x, y: c.y, d: v.x < 0 ? 1 : 5, to: v.x < 0 ? 1 : 5, ph: Math.random(), t: 0 });
   const face = (x, y) => (Math.round(Math.atan2(x, y) / (Math.PI / 4)) + 8) % 8, u = c.x - m.x, w = (c.y - m.y) * 2, l = Math.hypot(u, w);
   if (l > .05) { if (l < 90) { m.ph += l / (GST.path * MAN.h); m.to = face(u, w); } m.x = c.x; m.y = c.y; }
   if (v.sitting) m.to = 7; else if (!v.moving && v.state === 'waiting') { const q = counterOf(v), p = iso(q.x + .5, q.y + .5); m.to = face(p.x - c.x, (p.y - c.y) * 2); }   // ждёт — лицом к прилавку
+  else if (!v.moving && v.look2) { const p = iso(...v.look2); m.to = face(p.x - c.x, (p.y - c.y) * 2); }   // гость ярмарки смотрит на палатку, сцену или колесо
   if (m.d !== m.to && now - m.t > 45) { m.d = (m.d + ((m.to - m.d + 8) % 8 <= 4 ? 1 : 7)) % 8; m.t = now; }
   const s = m.d === 7 ? gstSit(v) : 0, f = m.d > 4; if (s > 0) return [Math.round(s * 11), 5, 1]; return [v.moving ? Math.floor(m.ph % 1 * 12) : 12, f ? 8 - m.d : m.d, f ? 1 : 0];
 }
 const gstSeen = v => { const V = viewRect(90), q = iso(v.x, v.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; };
-const gstBusy = () => visitors.some(v => { if (!gstSeen(v)) return false; const m = GST.st.get(v), s = v.sitting && gstSit(v); return m && m.d !== m.to || v.sitting && (s > 0 && s < 1 || s === 0); });
+const gstBusy = () => [...visitors, ...fairFolk, ...tentMen()].some(v => { if (!gstSeen(v)) return false; const m = GST.st.get(v), s = v.sitting && gstSit(v); return m && m.d !== m.to || v.sitting && (s > 0 && s < 1 || s === 0); });
 const drawVisitor = v => {
   const a = edgeA(v); if (a <= 0) return; const k = gstKey(v), im = gstPic(k); ctx.globalAlpha = a; if (im.bad) { person(v, v.look, v.look, !!v.sitting); ctx.globalAlpha = 1; return; } if (!im.naturalWidth) { ctx.globalAlpha = 1; return; }
   const c = iso(v.x, v.y), q = L.gst[k], h = MAN.h, s = h / q.f, [n, r, f] = gstPose(v);
@@ -257,11 +266,13 @@ function drawNest(o, h) {   // задняя половина, курица, пе
 }
 const BFRONT = () => R(itemOf('Скамейка 1'))[3] + .1;
 const onBench = v => v.state === 'leaving' && v.y < BFRONT() && v.y > BFRONT() - 1.4 && ['Скамейка 1', 'Скамейка 2'].some(n => { const r = R(itemOf(n)); return v.x > r[0] && v.x < r[2] + .3; });   // сидит — всегда поверх лавочки
+const atFair = p => fairSeen() && !path.length && !p.moving && atCell(p, FAIR_SELL), inTentAt = (p, f) => { const { x, y } = p; [p.x, p.y] = tentAt(fairLast()); const c = iso(p.x, p.y); ctx.save(); ctx.beginPath(); ctx.rect(c.x - 200, c.y - 260, 400, 226); ctx.clip(); try { f(); } finally { ctx.restore(); Object.assign(p, { x, y }); } };   // за прилавком ярмарки: лицо — в открытом боку палатки
 function actors() {   // все, кто ходит: { x, y, f }
   if (MAXV) return [{ x: P.x, y: P.y, o: P, f: drawMe }];
-  const o = [], sh = inShop(); if (sh !== P) o.push({ x: P.x, y: P.y, o: P, f: drawMe });
-  for (const h of helpers) if (h !== sh && !indoors(h)) o.push({ x: h.x, y: h.y, o: h, f: () => drawHelper(h) });
+  const o = [], sh = inShop(); if (sh !== P) o.push({ x: P.x, y: P.y, o: P, f: atFair(P) ? () => inTentAt(P, drawMe) : drawMe });
+  for (const h of helpers) if (h !== sh && !indoors(h)) { const f = () => drawHelper(h), w = fairOn() && !h.moving && !h.path.length && atCell(h, FAIR_HELP) && !atFair(P), z = w && R(itemOf('Палатка ' + fairLast())); o.push({ x: w ? z[0] + 1.8 : h.x, y: w ? z[1] + 1.05 : h.y, o: h, f: w ? () => inTentAt(h, f) : f }); }   // фермера за прилавком нет — на его месте помощник
   for (const v of visitors) if (!v.bench || v.sitting || v.x > VEDGE[0]) o.push({ x: v.x, y: onBench(v) ? BFRONT() : v.y, o: v, f: () => drawVisitor(v) });
+  for (const v of [...fairFolk, ...tentMen()]) o.push({ x: v.zx ?? v.x, y: v.zy ?? v.y, o: v, f: v.zx == null ? () => drawVisitor(v) : () => { const c = iso(v.x, v.y); ctx.save(); ctx.beginPath(); ctx.rect(c.x - 90, c.y - 190, 180, 156); ctx.clip(); drawVisitor(v); ctx.restore(); } });   // продавец: ног из-под прилавка не видно
   birdSort(); if (hensState.length) NESTS().forEach((q, i) => { const h = hensState.find(h => h.nest === i && birdReady(h)); o.push({ x: q.x, y: q.y, o: h || q, f: () => drawNest(q, h) }); });
   for (const h of flock()) if (birdReady(h)) { if (h.nest == null) o.push({ x: h.x, y: h.y, o: h, f: () => drawBird(h) }); } else o.push(birdK(h) === 'chick' ? beast(h, 'c', '', 20, 18, 10, 14, q => drawChick(q, 0)) : beast(h, 'h', '0|' + (h.rooster ? 1 : 0), 34, 36, 17, 29, q => drawHen(q, 0)));
   for (const c of cowsState) o.push(cowReady() ? { x: c.x, y: c.y, o: c, f: () => drawCowPic(c) } : beast(c, 'w', c.graze ? 'g' : '', 64, 56, 32, 45, q => drawCow(q, 0)));
@@ -275,14 +286,14 @@ function actors() {   // все, кто ходит: { x, y, f }
 }
 const tracHome = () => MAXV || !S.bf || Math.abs(S.bf.tr.x - BF.park.x) < .3 && Math.abs(S.bf.tr.y - BF.park.y) < .3;
 // предметы и все живые: то, за чем кто-то стоит, рисуется после него (предмет e закрывает a, если a дальше его передних краёв)
-const behindOf = (a, e) => a.x < e.r[2] && a.y < e.r[3] && (e.tap?.n === 'Лавка' || !(a.x >= e.r[0] && a.y >= e.r[1]));   // кто внутри лавки — за её прилавком
+const behindOf = (a, e) => a.x < e.r[2] && a.y < e.r[3] && (e.tap?.n === 'Лавка' || e.tap?.g === 'fair' || !(a.x >= e.r[0] && a.y >= e.r[1]));   // кто внутри лавки — за её прилавком
 function folk(list, who) {   // who: true — все, 'back' — кто за рельсами, 'front' — кто перед ними
   const sh = list.filter(e => e.z < -1e5); if (sh.length) { sh.forEach(e => e.f()); list = list.filter(e => e.z >= -1e5); }   // тени деревьев лежат на земле: сначала они, никого не закрывают и порядок не путают
   const V = viewRect(150), A = actors().filter(a => { if (who === 'back' && a.y >= RIDE.ty || who === 'front' && a.y < RIDE.ty) return false; const c = iso(a.x, a.y); return c.x > V.x0 && c.x < V.x1 && c.y > V.y0 && c.y < V.y1 + 100; }).sort((a, b) => a.x + a.y - b.x - b.y);
   if (!A.length) { list.forEach(e => e.f()); return; }
   // bb — место на экране, если оно больше основания (передний забор загона идёт и по правой стороне)
   // предметы — в своём порядке; каждый живой — после того, перед чем стоит, и до того, что его закрывает. Предмет сдвигается, только если этого требует живой рядом и на экране предметы друг друга не задевают
-  const N = [...list, ...A], n0 = list.length, B = N.map((e, i) => { if (i >= n0) { const c = iso(e.x, e.y); return [c.x - 26, c.y - 130, c.x + 26, c.y + 8]; } const r = e.bb || e.r, m = r[4] ? 100 : 12; return [(r[0] - r[3]) * 32 - m, (r[0] + r[1]) * 16 - (r[4] || e.tap?.t === 'b' ? 330 : 150), (r[2] - r[1]) * 32 + m, (r[2] + r[3]) * 16 + 20]; });
+  const N = [...list, ...A], n0 = list.length, B = N.map((e, i) => { if (i >= n0) { const c = iso(e.x, e.y); return [c.x - 26, c.y - 130, c.x + 26, c.y + 8]; } const r = e.bb || e.r, m = r[4] ? 100 : 12; return [(r[0] - r[3]) * 32 - m, (r[0] + r[1]) * 16 - (e.tap?.g === 'fair' ? 560 : r[4] || e.tap?.t === 'b' ? 330 : 150), (r[2] - r[1]) * 32 + m, (r[2] + r[3]) * 16 + 20]; });
   const near = (i, j) => B[i][0] < B[j][2] && B[j][0] < B[i][2] && B[i][1] < B[j][3] && B[j][1] < B[i][3], seen = new Uint8Array(N.length), O = [], hide = A.map((a, k) => list.map((e, i) => near(n0 + k, i) ? behindOf(a, e) ? 1 : 2 : 0));   // 1 — предмет закрывает живого, 2 — живой перед предметом
   const go = i => { if (seen[i]) return; seen[i] = 1;
     if (i < n0) { for (let j = 0; j < i; j++) if (!seen[j] && near(i, j) && !hide.some(h => h[j] === 1 && h[i] === 2)) go(j);   // дом, человек, дерево: дерево ждёт человека, а не тянет его под дом
@@ -379,10 +390,11 @@ function drawAbove(t) {
   void t;
 }
 // что поменялось на карте само (облачка, полоски, ночь) — раз в полсекунды сверяется; кто двигается в кадре — кадр нужен сразу, но не чаще 30 раз в секунду. Люди (folkSig) — столько, сколько выбрано движком «30 кадров»: они входят в motionSig
-const gameSig = () => { if (MAXV) return 0; let h = (S.night ? 7 : 0) + visitors.length * 3 + S.trees.length; const add = v => { for (const c of String(v)) h = (h * 31 + c.charCodeAt(0)) % 1e9; }; for (const b of bubbles()) add(b[2]); { const bs = bars(), cov = barCover(bs); for (const b of bs) { add(barKey(b)); if (cov.has(barKey(b))) add(Math.floor(b[2] * 20)); } } for (const v of visitors) add(v.state + v.slot); for (const p of pickupSpots()) add(p.ready ? 1 : 0); add(worldKey()); add(LITE.sig()); return h; };
-const movers = () => MAXV ? [] : [...helpers, ...visitors, ...hensState, ...chicksState, ...cowsState, ...pigState, ...pigletState, ...sheepState, ...(S.bf && eastOpen() ? [S.bf.tr] : [])];
-const folkSig = () => { if (MAXV) return 0; const V = viewRect(90); let s = 0, k = 1.3; for (const o of [...helpers, ...visitors]) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7); } return s; };
-function actSig() { const V = viewRect(90); let s = 0, k = 1.3; for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.nest != null ? k * .53 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } for (const v of visitors) if (GST.st.has(v) && gstSeen(v)) { const p = gstPose(v); k += .37; s += (p[0] + p[1] * 13 + p[2] * 78) * k * .01; } return s; }
+const gameSig = () => { if (MAXV) return 0; let h = (S.night ? 7 : 0) + visitors.length * 3 + S.trees.length; const add = v => { for (const c of String(v)) h = (h * 31 + c.charCodeAt(0)) % 1e9; }; for (const b of bubbles()) add(b[2]); { const bs = bars(), cov = barCover(bs); for (const b of bs) { add(barKey(b)); if (cov.has(barKey(b))) add(Math.floor(b[2] * 20)); } } for (const v of visitors) add(v.state + v.slot); for (const p of pickupSpots()) add(p.ready ? 1 : 0); add(worldKey()); add(LITE.sig()); if (fairOn()) for (let k = 1; k < 9; k++) add(fairGoods('Палатка ' + k)); return h; };
+const movers = () => MAXV ? [] : [...helpers, ...visitors, ...fairFolk, ...hensState, ...chicksState, ...cowsState, ...pigState, ...pigletState, ...sheepState, ...(S.bf && eastOpen() ? [S.bf.tr] : [])];
+const folkSig = () => { if (MAXV) return 0; const V = viewRect(90); let s = 0, k = 1.3; for (const o of [...helpers, ...visitors, ...fairFolk]) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7); } return s; };
+function actSig() { const V = viewRect(90); let s = 0, k = 1.3; if (!MAXV && wheelOn()) { const r = R(itemOf('Колесо (площадка)')), a = iso(r[0], r[3]), b = iso(r[2], r[1]); if (b.x > V.x0 && a.x < V.x1 && iso(r[2], r[3]).y > V.y0 && iso(r[0], r[1]).y - 520 < V.y1) s += Math.floor(performance.now() / 33) % 9973; }   // колесо в кадре крутится — нужен новый кадр
+  for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.nest != null ? k * .53 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } for (const v of [...visitors, ...fairFolk, ...tentMen()]) if (GST.st.has(v) && gstSeen(v)) { const p = gstPose(v); k += .37; s += (p[0] + p[1] * 13 + p[2] * 78) * k * .01; } return s; }
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
 let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + farmLevel() + ',' + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
 function freshWorld() {   // построили или купили — карта пересобирается; земля перепекается, только если изменились дорожки
@@ -390,7 +402,8 @@ function freshWorld() {   // построили или купили — карт
   applyYard(); applyPasture(); const p = [...PSET].sort().join(';'); if (p !== PK2) { PK2 = p; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; G.g1 = null; }
 }
 // ====== часть 4 — места, люди, покупатели, поля и машины по правилам игры
-const VEDGE = [-40, 30]; window.VOUT = VEDGE[0]; window.BFK = MS; window.REST_DX = [[2, 0], [-2, 0], [0, 2], [2, 2], [-2, 2], [4, 0]];
+const VEDGE = [-40, 30]; Object.defineProperty(VEDGE, 0, { get: () => fairSeen() ? -49 : -40 }); Object.defineProperty(window, 'VOUT', { get: () => VEDGE[0], configurable: true });   // с ярмаркой гости появляются левее — за колесом обозрения, а не рядом с ним
+ window.BFK = MS; window.REST_DX = [[2, 0], [-2, 0], [0, 2], [2, 2], [-2, 2], [4, 0]];
 // место у фасада: ближняя к середине переднего края свободная клетка, лучше на дорожке; у каждого дела своя клетка
 const USED = new Set(), PCELL = (x, y) => PC.has(x + ',' + y);
 function spotAt(fx, fy, o = {}) { let b = null, bd = 1e9; for (let y = Math.floor(fy) - 5; y <= fy + 5; y++) for (let x = Math.floor(fx) - 6; x <= fx + 6; x++) { if (!cok(x, y) || USED.has(x + ',' + y) || FAT.has(x * MS + ',' + y * MS)) continue; const d = Math.hypot(x + .5 - fx, y + .5 - fy) + (PCELL(x, y) ? 0 : o.grass ?? 1.1) + (y < fy - .6 ? 2 : 0); if (d < bd) { bd = d; b = [x, y]; } } if (!b) b = [Math.floor(fx), Math.floor(fy)]; if (!o.share) USED.add(b.join()); return { x: b[0] * MS + 1, y: b[1] * MS + 1 }; }
@@ -414,8 +427,9 @@ Object.assign(MAIL_SPOT, spotOf('Почтовый ящик')); { const t = R(ite
 { const w = [[3, 13], [2, 13], [1, 13], [4, 12], [0, 12], [4, 13]]; Object.assign(PICNIC, cellPt(2, 12)); PIC_SPOTS.forEach((q, i) => { q.dx = (w[i][0] - 2) * MS; q.dy = (w[i][1] - 12) * MS; }); }
 // закрытые зоны: рамка с карты, табличка — у дорожки к ней
 { const Z = { 'Склад': [9, -5], 'Цеховой двор': [22, -5], 'Сад': [-13, -5], 'За рекой': [36, 6], 'Ресторан': [-15, 13], 'Ж/Д станция': [37, -4] }; for (let i = FUTURE.length - 1; i >= 0; i--) { const F = FUTURE[i], r = ZN[F.name]; if (!r || !Z[F.name]) { FUTURE.splice(i, 1); continue; } F.rect = r; Object.assign(F, { x0: r[0] - .5, y0: r[1] - .5, x1: r[2] - .5, y1: r[3] - .5, sign: Z[F.name].map(v => v * MS) }); } }
-// ярмарка: палатка фермы — третья; народ, помост и колесо — шаг 6
-{ const f = BG(R(itemOf('Палатка 3'))); Object.assign(FAIR_SELL, cellPt(f[0], f[1] - 1)); Object.assign(FAIR_HELP, cellPt(f[0] - 1, f[1] - 1)); FAIR_QUEUE.forEach((q, i) => Object.assign(q, { x: f[0] * MS + 1 - i * 1.9, y: f[3] * MS + .9 })); }
+// ярмарка: фермер внутри своей палатки, виден между ящиками и навесом; помощник рядом; очередь — вправо вдоль лотков фермы, вход с улицы свободен
+{ const live = (o, f) => Object.defineProperties(o, { x: { get: () => f().x, set() {}, enumerable: true }, y: { get: () => f().y, set() {}, enumerable: true } }), box = () => BG(R(itemOf('Палатка ' + fairLast()))); live(FAIR_SELL, () => { const f = box(); return cellPt(f[0] + 1, f[1]); }); Object.defineProperty(FAIR_SELL, 'pos', { get: () => fairPos() }); live(FAIR_HELP, () => { const f = box(); return cellPt(f[0], f[1]); });
+  FAIR_QUEUE.forEach((q, i) => live(q, () => { const f = box(); return { x: f[2] * MS - .8 + i * fairDir() * 1.9, y: f[3] * MS + .9 }; })); }
 // загоны: где гуляют звери
 applyYard = () => { const r = HENP.fin; YARD = { x0: r[0] + .6, y0: r[1] + 1, x1: r[2] - .6, y1: r[3] - .6 }; for (const h of [...hensState, ...chicksState]) if (h.x > YARD.x1 || h.y > YARD.y1 || h.x < YARD.x0 || h.y < YARD.y0) { h.x = YARD.x0 + Math.random() * (YARD.x1 - YARD.x0); h.y = YARD.y0 + Math.random() * (YARD.y1 - YARD.y0); h.moving = false; }
   Object.assign(COOP_SPOT, cellPt(...CLEAR.coop)); Object.assign(STATIONS.coop.idle, COOP_SPOT); };
@@ -527,14 +541,39 @@ zoneIdle = z => { const Q = ZONES[z], [x, y] = [(Q.x0 + Q.x1 + 1) / 2 / MS, (Q.y
 ROAD = dy0;
 const sp0 = spawnVisitor; spawnVisitor = () => { const had = new Set(visitors); sp0(); for (const v of visitors) if (!had.has(v)) { v.x = v.x < 5 ? VEDGE[0] : VEDGE[1]; v.y = ROAD + .5 + Math.random() * .4; } retarget(); };
 const BSIT = -.92;   // где стоят ступни сидящего, от переднего края места лавочки (подогнано по картинке p_bench)
+const fairDir = () => UPG('fairstall') ? -1 : 1, fairPos = () => { const [x, y] = tentAt(fairLast()); return { x: Math.min(FAIR_SELL.x + .9, Math.max(FAIR_SELL.x + .1, x)), y: Math.min(FAIR_SELL.y + .9, Math.max(FAIR_SELL.y + .1, y)) }; };   // очередь: первый — перед продавцом, остальные вдоль прилавка
 const GW2 = () => { const r = R(itemOf('арка ярмарки')); return (r[0] + r[2]) / 2; };
-retarget = () => { QGATE = GW2(); queueOrder(); const F = fairOn(), n = [0, 0]; for (const v of visitors) { if (v.state === 'leaving') continue; const sh = F ? 0 : v.shop || 0, i = n[sh]++; v.slot = i; const Q = F ? FAIR_QUEUE : sh ? QUEUE_SLOTS2 : QUEUE_SLOTS, q = Q[i] || { x: Q[4].x + (sh || F ? -1.5 : 1.5), y: F ? Q[4].y : ROAD + .6 };
-  v.wps = !F ? [{ x: q.x, y: v.y }, { x: q.x, y: q.y }] : v.y > FAIR_QUEUE[0].y - 1 ? [{ x: q.x, y: q.y }] : [...(v.y < ROAD + 2 ? [{ x: GW2(), y: v.y }] : []), { x: GW2(), y: q.y }, { x: q.x, y: q.y }]; } };
-const lv0 = leave; leave = (v, m) => { const F = fairOn(); lv0(v, m); if (F && v.state === 'leaving') v.wps = [{ x: GW2(), y: v.y }, { x: GW2(), y: ROAD + 1.4 }, { x: VEDGE[0], y: ROAD + 1.4 }]; };
+const FQWAY = y => [{ x: GW2(), y: 45.2 }, { x: -8.8, y: 45.2 }, { x: -8.8, y }];   // от арки к прилавку фермы — мимо шатра
+retarget = () => { QGATE = GW2(); queueOrder(); const F = fairOn(), n = [0, 0]; for (const v of visitors) { if (v.state === 'leaving') continue; const sh = F ? 0 : v.shop || 0, i = n[sh]++; v.slot = i; const Q = F ? FAIR_QUEUE : sh ? QUEUE_SLOTS2 : QUEUE_SLOTS, q = Q[i] || { x: Q[4].x + (F ? fairDir() : sh ? -1 : 1) * 1.5, y: F ? Q[4].y : ROAD + .6 };
+  v.wps = !F ? [{ x: q.x, y: v.y }, { x: q.x, y: q.y }] : v.y > FAIR_QUEUE[0].y - 1 ? [{ x: q.x, y: q.y }] : [...(v.y < ROAD + 2 ? [{ x: GW2(), y: v.y }] : []), ...FQWAY(q.y), { x: q.x, y: q.y }]; } };
+const lv0 = leave; leave = (v, m) => { const F = fairOn(); lv0(v, m); if (F && v.state === 'leaving') v.wps = [...FQWAY(v.y).reverse(), { x: GW2(), y: ROAD + 1.4 }, { x: VEDGE[0], y: ROAD + 1.4 }]; };
 // лавочка: гость встаёт перед ней спиной и садится; тройка на короткой лавочке не помещается — средний идёт дальше
 const lv1 = leave; leave = (v, m) => { lv1(v, m); if (v.bench == null) return; const near = visitors.some(o => o !== v && o.bench != null && o.bench > 1 && v.bench > 1 && Math.abs(o.bench - v.bench) === 1);
   if (near) { v.bench = null; v.wps = [{ x: v.x, y: ROAD + 1.4 }, { x: VEDGE[0], y: ROAD + 1.4 }]; return; } const b = BENCHES[v.bench], x = b.x + .5, y = b.y + .75 + BSIT; delete v.sit0; v.wps = [{ x: v.x, y: ROAD + .4 }, { x, y: ROAD + .4 }, { x, y }]; };
-updateFair = () => { fairFolk = []; };   // гости ярмарки — шаг 6
+// ярмарка: чья палатка где — фермы 3, 6, 8 (второй и третий лоток — улучшение), хлебный лоток 2, соседи 1, 4, 5, сладости 7
+// куда подходят гости (клетки карты): шатёр цирка — посередине, вокруг него кольцо FRING (углы: у арки слева, справа, у моря справа, слева); у каждой остановки — c: с какого угла кольца сходить, by: точки по пути (x = null — напротив остановки)
+const FRING = [[-11, 22.7], [-4.9, 22.7], [-4.9, 30.9], [-11, 30.9]], tentSpot = n => { const r = BG(R(itemOf('Палатка ' + n))); return { x: (r[0] + r[2]) / 2, y: r[3] + .45, see: [(r[0] + r[2]) / 2, r[1]] }; };
+const FWAY = { 1: [0, []], 2: [1, [[-4.4, 25.7], [null, 25.7]]], 8: [1, [[-4.4, 25.7], [null, 25.7]]], 5: [3, [[-11, 31.5]]], 7: [2, [[-4.9, 31.5]]], 4: [2, [[-4.9, 29.2], [3.5, 29.2], [3.5, 31.5]]] };
+const FSPOTS = [1, 2, 4, 5, 7, 8].flatMap(n => [-.5, .4].map(d => { const t = tentSpot(n); return { n, ...t, x: t.x + d, c: FWAY[n][0], by: FWAY[n][1] }; }));
+const FSHOW = [[-16.8, 23.6, -20, 23, 0, [[-11, 24], [null, 24]]], [-16.8, 24.7, -20, 23, 0, [[-11, 24], [null, 24]]], [-18.8, 26.1, -20, 23, 0, [[-11, 26.1]]], [-17.6, 28.9, -20, 29.5, 3, [[-11, 29.2]]], [-17.8, 30.2, -20, 29.5, 3, [[-11, 29.2], [null, 29.2]]], [-16.6, 29.6, -20, 29.5, 3, [[-11, 29.2], [null, 29.2]]], [-7.9, 30, -8.4, 28, 3, [[null, 30.9]]], [-6.7, 29.8, -8.4, 28, 2, [[null, 30.9]]]].map(([x, y, a, b, c, by]) => ({ x, y, c, by, see: [a, b] }));   // у колеса, у сцены, у входа в шатёр
+function fairRoute(stops, fromLeft) {   // от края дороги через арку, по кольцу к каждой остановке и обратно
+  const o = (Math.random() - .5) * .5, w = [], go = (x, y, e) => w.push({ x: x * MS, y: y * MS, ...e }), gx = GW2() / MS + o, ry = ROAD / MS + .7, at = k => go(FRING[k][0] + o, FRING[k][1] + o * .6); let c = -1;
+  const ring = k => { if (c < 0) at(c = k === 1 || k === 2 ? 1 : 0); const d = (k - c + 4) % 4, e = d === 3 || d === 2 && Math.random() < .5 ? 3 : 1; while (c !== k) at(c = (c + e) % 4); };   // по кольцу короткой стороной
+  go(gx, ry); go(gx, FRING[0][1]); for (const s of stops) { const by = s.by.map(([x, y]) => [x ?? s.x, y]); ring(s.c); for (const p of by) go(...p); go(s.x, s.y); const q = w[w.length - 1]; q.wait = s.wait || 4 + Math.random() * 6; q.see = s.see.map(v => v * MS); q.s = s; for (const p of by.reverse()) go(...p); at(s.c); }
+  if (c > 1) ring(3 - c);
+  go(gx, FRING[0][1]); go(gx, ry); go((fromLeft ? VEDGE[0] : VEDGE[1]) / MS, ry); return w; }
+// продавцы: у соседей, у сладостей и в хлебном лотке кто-то стоит за прилавком весь ярмарочный день
+const tentAt = n => { const A = L.gateArt['Палатка ' + n], g = A.stages[0], u = (g.head[0] - g.a[0]) * g.s / 32, v = ((g.head[1] - g.a[1]) * g.s + 92) / 16; return [A.at[0] + (u + v) / 2, A.at[1] + (v - u) / 2]; };   // лицо — в просвете палатки; порядок рисования — по месту за прилавком (zx, zy)
+let TMEN = null; const tentMen = () => { if (!fairOn()) { TMEN = null; return []; } if (TMEN?.d !== S.day) TMEN = { d: S.day, a: [1, 4, 5, 7, 2].map(n => { const r = R(itemOf('Палатка ' + n)); const [x, y] = tentAt(n); return { n, x, y, zx: r[0] + 1.8, zy: r[1] + 1.05, look2: [x, y + 3], moving: false, phase: 0, flip: true, look: { shirt: '#5b8def', shirtDark: '#4a74c4', pants: '#3b4a6b', skin: SKINS[n % SKINS.length], hair: HAIRS[n % HAIRS.length] } }; }) }; return TMEN.a.filter(m => fairTent(m.n)); };
+const fairGuest = (stops, d = 0) => { const L0 = Math.random() < .7, shirt = pick(SHIRTS); return { fam: 1, x: L0 ? VEDGE[0] + .1 - d : VEDGE[1] - .1 + d, y: ROAD + 1.4, wps: fairRoute(stops, Math.random() < .7), phase: 0, moving: true, flip: false, wait: 0, look: { shirt, shirtDark: darken(shirt, .8), pants: '#3b4a6b', skin: pick(SKINS), hair: pick(HAIRS) } }; };
+const FAIR_MAX = 14, fairFree = () => { const busy = new Set(fairFolk.flatMap(f => f.at || [])); return [...FSPOTS, ...FSHOW].filter(s => !busy.has(s) && (!s.n || fairTent(s.n))); };
+spawnFamily = () => { const a = fairFree(), at = []; while (at.length < 2 && a.length) at.push(...a.splice(Math.floor(Math.random() * a.length), 1)); if (!at.length) return; const f = fairGuest(at); f.at = at; fairFolk.push(f); };   // места на троих не делят: у каждого гостя свои остановки
+moveFolk = (dt, list = fairFolk) => { for (const f of list) { if (f.wait > 0) { f.wait -= dt; f.moving = false; if (f.wait <= 0 && f.at) f.at = f.at.filter(s => s !== f.now); continue; } const w = f.wps[0]; if (!w) { f.done = true; continue; } f.moving = true; f.look2 = null; if (stepToward(f, w.x, w.y, 1.5, dt)) { f.wps.shift(); if (w.wait) { f.wait = w.wait; f.now = w.s; f.look2 = w.see; f.moving = false; } } f.phase += dt * 11; } if (list === fairFolk) fairFolk = fairFolk.filter(f => !f.done); };
+let FLAST = 0; updateFair = dt => { const k = fairLast(); if (FLAST && FLAST !== k && fairOn()) { const b = R(itemOf('Палатка ' + FLAST)); if (!tasks.length && !path.length && P.x > b[0] && P.x < b[2] && P.y > b[1] && P.y < b[3]) setTasks([{ x: FAIR_SELL.x, y: FAIR_SELL.y }]); retarget(); } FLAST = k;   // купили ещё секцию — фермер и очередь переходят к ней
+  if (!fairOn()) { if (fairFolk.length) fairFolk = []; return; }
+  if (!fairFolk.length) for (let k = 0; k < 8; k++) { const n = fairFolk.length; spawnFamily(); const g = fairFolk.slice(n); for (let i = 0; i < 90 + k * 45; i++) moveFolk(.2, g); }   // открыли игру посреди ярмарки — народ уже гуляет
+  if ((fairSpawnT -= dt) <= 0) { if (fairFolk.filter(f => f.fam).length < FAIR_MAX) spawnFamily(); fairSpawnT = 4 + Math.random() * 4; } moveFolk(dt); };
+const rs0 = rivalSale; rivalSale = (i, g) => { const n = fairFolk.length; rs0(i, g); for (const f of fairFolk.slice(n)) { const q = FSPOTS.find(s => s.n === FAIR_ROLE.rival[i]); Object.assign(f, fairGuest([{ ...q, x: q.x + (Math.random() - .5) * .5, wait: 3 }]), { fam: 0 }); } };   // купил у соседа: идёт к его палатке
 // мостки и дед Матвей
 pierSync = () => { const D = gStage(PIERA).deck; Object.assign(LAKE_SPOT, cellPt(D[1] - 1, D[2])); Object.assign(PIER, { x0: D[0] * MS, x1: (D[1] + 1) * MS, y0: D[2] * MS, y1: (D[2] + 1) * MS, hz: PIERA.lift / HK }); Object.assign(MATVEY, { x: (D[1] + .6) * MS, y: (D[2] + .6) * MS }); }; pierSync();
 // большое поле: проезды слева и справа от полос, межа сверху, гараж над ней
@@ -573,7 +612,7 @@ for (const g of BADGE_GROUPS) { const n = GAT[g.keys[0]]; if (n) g.at = () => { 
 upSpot = key => { const l = S.up[key], g = BADGE_GROUPS.find(q => q.keys.includes(key)), nx = (a, n) => { const s = a[Math.min(n, a.length - 1)]; return { x: s.x, y: s.y, h: 40 }; };
   if (key === 'land') return nx(PLOT_SLOTS, S.plots.length); if (key === 'far') return nx(PLOT_SLOTS, MAX_PLOTS + 6 * l); if (key === 'orchard') return { x: TREEC[l * 2 % 20].cx, y: TREEC[l * 2 % 20].cy, h: 150 }; if (key === 'grove') return groveZ() ? nx(FL_SLOTS, FL_OPEN[l]) : { x: FUTURE.find(Z => Z.key === 'grove').sign[0], y: FUTURE.find(Z => Z.key === 'grove').sign[1], h: 120 };
   if (key === 'greenhouse') return pt('Теплица ' + (l >= 3 || l === 2 ? 2 : 1), l ? 260 : 50); if (key === 'clear') return pt(l ? 'Молочный дом' : 'Мельница', 60); if (key === 'store') return pt('Склад', l ? 260 : 60); if (key === 'fert') return pt('Бак удобрений', 120); if (key === 'ads') return pt('Рекламный щит', l ? 280 : 60);
-  if (key === 'tackle') return pt('Мостки', 110); if (key === 'seasonstand') return pt('Сезонная лавка', 60); if (key === 'fairstall' || key === 'fairbake') return fairSeen() ? pt(key === 'fairstall' ? 'Палатка 3' : 'Палатка 6', 60) : null;
+  if (key === 'tackle') return pt('Мостки', 110); if (key === 'seasonstand') return pt('Сезонная лавка', 60); if (key === 'fairstall' || key === 'fairbake') return fairSeen() ? pt('Палатка ' + (key === 'fairstall' ? FAIR_ROLE.farm[Math.min(2, UPG('fairstall') + 1)] : FAIR_ROLE.bread), 60) : null;
   if (g && GAT[g.keys[0]]) { const Z = FUTURE.find(F => F.key === key && !zoneOpen(F)); return Z ? { x: Z.sign[0], y: Z.sign[1], h: 110 } : pt(GAT[g.keys[0]], 120); } return null; };
 const buy0 = buyUpgrade; buyUpgrade = key => { const l = S.up[key]; buy0(key); if (S.up[key] !== l) { freshWorld(); pierSync(); const s = upSpot(key); if (s) focusOn(s.x, s.y); redraw(); } };
 // тап: сначала люди и значки, потом картинка под пальцем (по её непрозрачным точкам, ближняя — первая), потом земля
