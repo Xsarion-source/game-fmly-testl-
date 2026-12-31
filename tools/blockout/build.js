@@ -147,7 +147,7 @@ rep('if (!S.player || blocked[', 'if (!S.player || !S.mig.map2 && blocked[');   
 rep('if (blocked[Math.floor(P.y)]?.[Math.floor(P.x)]) { const h', 'if (!S.mig.map2 && blocked[Math.floor(P.y)]?.[Math.floor(P.x)]) { const h');
 rep('const c = S.scene; if (!c ||', 'const c = window.SCENE0 ??= S.scene || {}; if (!c ||');
 rep('function frame(now) {', 'function frame(now) {\n  if (!window.BLK) { last = now; return; }');
-if (!GAME) rep('if (START.boot) checkUpdate(); else setTimeout(checkUpdate, 1500);', '');   // версию и облако болванка не сверяет
+if (!GAME) rep('if (START.boot) checkUpdate(true); else setTimeout(checkUpdate, 1500);', '');   // версию и облако болванка не сверяет
 if (!GAME) rep('else checkUpdate(); });', '});');
 if (!GAME) rep('if (WN.test) START.wait.clear(); else cloudInit()', 'if (1) START.wait.clear(); else cloudInit()');
 // Картинки — обычными файлами dist/a/<отпечаток>.webp: не раздуты в текст, приходят параллельно, а после обновления заново качаются только изменившиеся (имя — от содержимого).
@@ -177,7 +177,9 @@ const loader = `{ const F = ${JSON.stringify(F.map(f => f && f.slice(0, 3)))}, S
   F.forEach((f, k) => { if (!f) return; A[k] = 'a/' + f[0] + '.webp'; if (f[2].includes(S)) { left++; all += f[1]; } }); js('${fCore}', 0); F.forEach((f, k) => { if (f && f[2].includes(S)) get(k, 0); }); }`;
 // Своё сохранение болванки не затираем; пусто — ферма ⭐31. Ссылка #lv3…31 — этап игры, #new — ферма новичка (оба — заново при каждом открытии)
 const STG = Object.fromEntries([3, 7, 12, 18, 24, 31].map(n => { const o = JSON.parse(fs.readFileSync(path.join(root, `tests/fixtures/stages/lv${n}.json`), 'utf8')); Object.assign(o, { tut: { done: 1 }, seenBuild: save.seenBuild, started: true, night: false, t: 40 }); return [n, o]; }));
-const pre = GAME ? `<script>${loader}</script>` : `<script>try{const h=location.hash,K='farm-blockout-v1',m=h.match(/lv(\\d+)/),T=${JSON.stringify(STG)};const B=K+'-hold',L=localStorage;if(/max/.test(h)){if(!L.getItem(B)&&L.getItem(K))L.setItem(B,L.getItem(K))}else if(L.getItem(B)){L.setItem(K,L.getItem(B));L.removeItem(B)}if(/new/.test(h))localStorage.removeItem(K);else if(m&&T[m[1]]&&!/keep/.test(h))localStorage.setItem(K,JSON.stringify(T[m[1]]));else if(!localStorage.getItem(K)||/max/.test(h))localStorage.setItem(K,JSON.stringify(T[31]));if(m||/new|max/.test(h))localStorage.removeItem('farm-blockout-slot')}catch(e){}\n${loader}</script>`;
+const pre = GAME ? `<script>if (window.top === window && location.hash !== '#play' && /^http/.test(location.protocol)) window.VCHK = fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).catch(() => null);   // какая версия на сайте — спрашиваем раньше картинок, чтобы не стоять за ними в очереди
+${loader}</script>` : `<script>try{const h=location.hash,K='farm-blockout-v1',m=h.match(/lv(\\d+)/),T=${JSON.stringify(STG)};const B=K+'-hold',L=localStorage;if(/max/.test(h)){if(!L.getItem(B)&&L.getItem(K))L.setItem(B,L.getItem(K))}else if(L.getItem(B)){L.setItem(K,L.getItem(B));L.removeItem(B)}if(/new/.test(h))localStorage.removeItem(K);else if(m&&T[m[1]]&&!/keep/.test(h))localStorage.setItem(K,JSON.stringify(T[m[1]]));else if(!localStorage.getItem(K)||/max/.test(h))localStorage.setItem(K,JSON.stringify(T[31]));if(m||/new|max/.test(h))localStorage.removeItem('farm-blockout-slot')}catch(e){}\n${loader}</script>`;
+rep('<head>\n', `<head>\n<!-- const BUILD = '${save.seenBuild}' -->\n`);   // номер версии — в первых же байтах страницы: игра сверяет его при запуске и не ждёт, пока доедет полстраницы
 rep('src="START_PIC"', `src="${b64('st_bg.webp')}"`);   // фон загрузочного экрана — внутри страницы: появляется вместе с вывеской
 const i = s.lastIndexOf('</body>');
 s = s.slice(0, i) + '<script>window.BLK_RUN = () => {\n' + inj + '\n};\nBLK_GOT(0);</script>' + s.slice(i);
