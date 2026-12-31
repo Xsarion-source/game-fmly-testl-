@@ -1,7 +1,7 @@
 // перезапуск при открытии (новая версия на сайте, ферма в облаке новее): меню показывается один раз, подсолнух не начинает расти заново
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 (async () => {
-  const src = fs.readFileSync(path.resolve(__dirname, '../src/index.html'), 'utf8'), next = src.replace(/const BUILD = '[^']+'/g, "const BUILD = '2099-01-01.999'");
+  const src = fs.readFileSync(path.resolve(__dirname, '../src/index.html'), 'utf8'), next = src.replace(/const BUILD = '\d[^']+'/g, "const BUILD = '2099-01-01.999'");
   const lv = JSON.parse(fs.readFileSync(__dirname + '/fixtures/stages/lv12.json', 'utf8')), farm = JSON.stringify({ ...lv, tut: { done: 1 }, savedAt: 1000, farmId: 'tboot', store: { ...(lv.store || {}), open: 1 } }), CT = Date.now() - 60000;
   const b = await chromium.launch(), errs = [];
   const run = async (name, o) => {
@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path'), { chromium } = require('playwr
       const id = Math.random(); let menu = false; const f = () => { try { if (START.boot) __log({ id, p: START.p, size: new DOMMatrix(getComputedStyle(document.querySelector('.sf-stem')).transform).d }); else if (START.on && !menu && $('start').classList.contains('ready')) { menu = true; __log({ id, menu: 1, build: BUILD, coins: S.coins }); } } catch {} requestAnimationFrame(f); }; requestAnimationFrame(f);
     }, { farm, cloud: o.cloud, CT });
     const t = Date.now(); await p.goto('http://farm.test/'); await p.waitForFunction(() => { try { return $('start').classList.contains('ready'); } catch { return false; } }, null, { timeout: 40000 }); const ms = Date.now() - t; await p.waitForTimeout(o.slow ? 6000 : 3500);
-    if (o.slow) { const n = new Set(log.map(l => l.id)).size; if (n !== 1) errs.push(name + ': перезапуск из открытого меню'); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(o.slow + 4000); }   // свернули и вернулись — вот теперь обновилась
+    if (o.slow) { const n = new Set(log.map(l => l.id)).size; if (n !== 1) errs.push(name + ': перезапуск из открытого меню'); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); for (let i = 0; i < 150 && log.filter(l => l.menu).length < 2; i++) await p.waitForTimeout(200); }   // свернули и вернулись — вот теперь обновилась
     const ids = [...new Set(log.map(l => l.id))], menus = log.filter(l => l.menu), P = log.filter(l => l.p != null); let drop = 0, small = 0; for (let i = 1; i < P.length; i++) { drop = Math.max(drop, P[i - 1].p - P[i].p); small = Math.max(small, P[i - 1].size - P[i].size); }
     console.log(name, 'запусков', ids.length, 'меню', menus.length, 'за', ms, 'мс, откат роста', drop.toFixed(2), small.toFixed(2), JSON.stringify(menus.at(-1)));
     const ok = (v, m) => { if (!v) errs.push(name + ': ' + m); };

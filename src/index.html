@@ -2146,7 +2146,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-31.372';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-31.373';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -16860,6 +16860,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-31.373', t: 'Спокойная загрузка', items: [
+    ['🌻', 'Ферма больше не мелькает', 'Если во время загрузки игра обновляется или берёт ферму из облака, загрузочный экран остаётся до конца.'],
+  ] },
   { v: '2026-12-31.372', t: 'Помощники стали проворнее', items: [
     ['🏃', 'Быстрый шаг', 'Помощники ходят заметно быстрее и на грядках почти не останавливаются.'],
     ['🌾', 'Дело — до конца', 'Помощник с полем и лавкой сперва обходит все свои грядки, а потом идёт к прилавку. Так же в теплице, саду и цветах.'],
@@ -17746,7 +17749,7 @@ let updBusy = false;
 async function checkUpdate(first) {   // first — проверка при запуске: ответ пришёл, когда меню уже открыто, — не выдёргиваем игрока, обновится при следующем открытии
   if (EMBED || updBusy || !/^https?:/.test(location.protocol)) { START.wait.delete('upd'); return; } updBusy = true;
   try {
-    const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }), rd = r.body?.getReader(), dec = new TextDecoder(); let t = '', b;
+    const r = first && await window.VCHK || await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }), rd = r.body?.getReader(), dec = new TextDecoder(); let t = '', b;
     if (!rd) t = await r.text(); else while (!/const BUILD = '[^']+'/.test(t)) { const { done, value } = await rd.read(); if (done) break; t = t.slice(-60) + dec.decode(value, { stream: true }); }   // весь файл не качаем — только до номера версии
     b = (t.match(/const BUILD = '([^']+)'/) || [])[1]; rd?.cancel().catch(() => {});
     let tried = ''; try { tried = sessionStorage.getItem('farm-upd') || ''; } catch {}

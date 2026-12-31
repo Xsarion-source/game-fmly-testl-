@@ -1,7 +1,7 @@
 // медленная сеть, сборка игры: пока игра собирается перезапуститься (новая версия, ферма в облаке новее), ферма за загрузочным экраном показываться не должна
 // node tools/blockout/tests/bootwait.js [папка сборки]
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
-const D = path.resolve(process.argv[2] || path.join(__dirname, '../../../dist/game')), html = fs.readFileSync(path.join(D, 'index.html'), 'utf8'), NEXT = html.replace(/const BUILD = '[^']+'/g, "const BUILD = '2099-01-01.999'");
+const D = path.resolve(process.argv[2] || path.join(__dirname, '../../../dist/game')), html = fs.readFileSync(path.join(D, 'index.html'), 'utf8'), NEXT = html.replace(/const BUILD = '\d[^']+'/g, "const BUILD = '2099-01-01.999'");
 const farm = JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(__dirname, '../../../tests/fixtures/stages/lv12.json'), 'utf8')), tut: { done: 1 }, started: true, savedAt: 1000, farmId: 'bw' }), wait = ms => new Promise(f => setTimeout(f, ms));
 (async () => {
   const b = await chromium.launch(), errs = [];
