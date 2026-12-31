@@ -21,8 +21,8 @@ function on(it) {
   if (COZYN.includes(n)) return UPG('cozy') >= LVL[n]; if (n.startsWith('Скамейка')) return UPG('bench') >= LVL[n]; if (n === 'Фонарь') return UPG('bench') > 0;
   if (it.g === 'far') return UPG('far') >= nNum(it); if (it.g === 'fl') return FL_OPEN[UPG('grove')] >= nNum(it) * 6; if (it.g === 'bf') return bfN() >= nNum(it);
   if (n.startsWith('Деревья')) return UPG('orchard') > 0 || groveZ(); if (n.startsWith('Ульи')) return UPG('hive') > 0;
-  if (n.startsWith('Палатка')) return fairSeen() && fairTent(nNum(it));   // лотки фермы — по мере покупки
-  if (it.g === 'fair' || n === 'арка ярмарки' || n === 'Доска почёта') return fairSeen();
+  if (n.startsWith('Палатка')) return fairUp() && fairTent(nNum(it));   // лотки фермы — по мере покупки
+  if (it.g === 'fair' || n === 'арка ярмарки') return fairUp(); if (n === 'Доска почёта') return fairSeen();   // площадь — с первого дня, постройки и арка приезжают на ярмарку
   if (KEYOF[n]) return UPG(KEYOF[n]) >= (LVL[n] || 1); if (GRP[it.g]) return UPG(GRP[it.g]) >= (LVL[n] || 1);
   return true;
 }
@@ -34,7 +34,7 @@ const ZTREE = ['За рекой', 'Ж/Д станция', 'Сад', 'Склад'
 const zoneFree = n => { const Z = FUTURE.find(F => F.name === n); return !Z || zoneOpen(Z) || items.some(i => (KEYOF[i.n] || GRP[i.g] || i.g === 'far' || i.g === 'fl') && zoneItem(i) === Z && on(i)); };
 const CLEARZ = { 'Под мельницу': 1, 'Под сыроварню': 2 };
 const lotAt = (x, y) => Object.keys(CLEARZ).find(n => ZN[n] && UPG('clear') < CLEARZ[n] && inR2(ZN[n], x, y));   // нерасчищенный лесок под этой точкой
-function treeGone([, x, y, w]) { if (!w?.u) return false; if (MAXV || pathOn(x * MS, y * MS)) return true; if (ZTREE.includes(w.u)) return zoneFree(w.u); if (w.u > 0) return mapLvl() >= w.u; if (w.u === 'Ярмарка') return fairSeen(); const c = CLEARZ[w.u], it = c ? null : itemOf(w.u); if (c ? UPG('clear') >= c : it && on(it)) return true; return L.items.some(i => { if (i.t !== 'b' || !on(i)) return false; const r = BG(R(i)); return x > r[0] - .5 && x < r[2] + 1 && y > r[1] - .5 && y < r[3] + 1.5; }); }
+function treeGone([, x, y, w]) { if (!w?.u) return false; if (MAXV || pathOn(x * MS, y * MS)) return true; if (ZTREE.includes(w.u)) return zoneFree(w.u); if (w.u > 0) return mapLvl() >= w.u; if (w.u === 'Ярмарка') return true; const c = CLEARZ[w.u], it = c ? null : itemOf(w.u); if (c ? UPG('clear') >= c : it && on(it)) return true; return L.items.some(i => { if (i.t !== 'b' || !on(i)) return false; const r = BG(R(i)); return x > r[0] - .5 && x < r[2] + 1 && y > r[1] - .5 && y < r[3] + 1.5; }); }
 // дорожки: от большой дороги по клеткам карты кратчайшим путём к каждому построенному месту; широкие остаются широкими
 const PC = new Set(L.cells.map(k => k.split(',').map(v => Math.floor(v / MS)).join())), nb4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 let PSET = PC; const pathOn = (x, y) => PSET.has(Math.floor(x / MS) + ',' + Math.floor(y / MS));
@@ -51,7 +51,7 @@ function findPaths() {
   const PC = cellsAt(mapLvl()), PFROM = pathsFrom(PC), s = new Set(), go = k => { while (k && !s.has(k)) { s.add(k); k = PFROM.get(k); } }, all = f => { for (const k of PC) { const [x, y] = k.split(',').map(Number); if (f(x, y)) go(k); } }, inR = r => (x, y) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
   for (const it of items) if (on(it) && !it.n.startsWith('Рельсы')) { const k = nearPath(BG(R(it)), PC); if (k) go(k); }
   for (const { b, r } of NARROW) if (bridgeOn(b)) { const y = r[1]; for (let x = r[0]; x < r[2]; x++) if (PC.has(x + ',' + y)) s.add(x + ',' + y); go((r[0] - 1) + ',' + y); go(r[2] + ',' + y); }   // мостик — вместе с дорожками с обеих сторон
-  if (fairSeen()) all(inR(BG(ZN['Ярмарка'])));   // площадь ярмарки — вся сразу
+  all(inR(BG(ZN['Ярмарка'])));   // площадь ярмарки — вся и с первого дня
   if (groveZ()) all(inR(BG(ZN['Сад']))); if (UPG('east')) all((x, y) => x >= 35 && y >= 7 && y < 15);
   for (const k of [...s]) { const [x, y] = k.split(',').map(Number);   // квадрат 2×2 целиком из дорожки, половина его уже есть — берём весь
     for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const q = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => (x + a + u) + ',' + (y + b + v)); if (q.every(c => PC.has(c)) && q.filter(c => s.has(c)).length >= 2) q.forEach(c => s.add(c)); } }
@@ -266,7 +266,7 @@ function drawNest(o, h) {   // задняя половина, курица, пе
 }
 const BFRONT = () => R(itemOf('Скамейка 1'))[3] + .1;
 const onBench = v => v.state === 'leaving' && v.y < BFRONT() && v.y > BFRONT() - 1.4 && ['Скамейка 1', 'Скамейка 2'].some(n => { const r = R(itemOf(n)); return v.x > r[0] && v.x < r[2] + .3; });   // сидит — всегда поверх лавочки
-const atFair = p => fairSeen() && !path.length && !p.moving && atCell(p, FAIR_SELL), inTentAt = (p, f) => { const { x, y } = p; [p.x, p.y] = tentAt(fairLast()); const c = iso(p.x, p.y); ctx.save(); ctx.beginPath(); ctx.rect(c.x - 200, c.y - 260, 400, 226); ctx.clip(); try { f(); } finally { ctx.restore(); Object.assign(p, { x, y }); } };   // за прилавком ярмарки: лицо — в открытом боку палатки
+const atFair = p => fairUp() && !path.length && !p.moving && atCell(p, FAIR_SELL), inTentAt = (p, f) => { const { x, y } = p; [p.x, p.y] = tentAt(fairLast()); const c = iso(p.x, p.y); ctx.save(); ctx.beginPath(); ctx.rect(c.x - 200, c.y - 260, 400, 226); ctx.clip(); try { f(); } finally { ctx.restore(); Object.assign(p, { x, y }); } };   // за прилавком ярмарки: лицо — в открытом боку палатки
 function actors() {   // все, кто ходит: { x, y, f }
   if (MAXV) return [{ x: P.x, y: P.y, o: P, f: drawMe }];
   const o = [], sh = inShop(); if (sh !== P) o.push({ x: P.x, y: P.y, o: P, f: atFair(P) ? () => inTentAt(P, drawMe) : drawMe });
@@ -396,7 +396,7 @@ const folkSig = () => { if (MAXV) return 0; const V = viewRect(90); let s = 0, k
 function actSig() { const V = viewRect(90); let s = 0, k = 1.3; if (!MAXV && wheelOn()) { const r = R(itemOf('Колесо (площадка)')), a = iso(r[0], r[3]), b = iso(r[2], r[1]); if (b.x > V.x0 && a.x < V.x1 && iso(r[2], r[3]).y > V.y0 && iso(r[0], r[1]).y - 520 < V.y1) s += Math.floor(performance.now() / 33) % 9973; }   // колесо в кадре крутится — нужен новый кадр
   for (const o of movers()) { const q = iso(o.x, o.y); k += .61; if (q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1) s += o.x * k + o.y * (k + 1.7) + (o.graze || o.peck ? k * .37 : 0) + (o.nest != null ? k * .53 : 0) + (o.work > 0 ? Math.round(Math.sin(o.work * 30) * 3) * .1 : 0); } for (const v of [...visitors, ...fairFolk, ...tentMen()]) if (GST.st.has(v) && gstSeen(v)) { const p = gstPose(v); k += .37; s += (p[0] + p[1] * 13 + p[2] * 78) * k * .01; } return s; }
 const lively = () => { const V = viewRect(90); return movers().some(o => { if (!o.moving) return false; const q = iso(o.x, o.y); return q.x >= V.x0 && q.x <= V.x1 && q.y >= V.y0 && q.y <= V.y1; }); };
-let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + farmLevel() + ',' + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + archStage();
+let WK = '', PK2 = ''; const worldKey = () => MAXV ? 'max' : JSON.stringify(S.up) + farmLevel() + ',' + S.trees.map(v => v.kind ? 1 : 0).join('') + S.plots.length + ',' + S.fl.length + fairSeen() + fairUp() + archStage();
 function freshWorld() {   // построили или купили — карта пересобирается; земля перепекается, только если изменились дорожки
   const k = worldKey(); if (k === WK) return; WK = k; penFit(false); if (!MAXV) PSET = findPaths(); world(false); if (!MAXV) for (const o of [P, ...helpers]) if (o && Number.isFinite(o.x) && !findPath(o.x, o.y, HOME.x, HOME.y)) { o.x = HOME.x + .5; o.y = HOME.y + .5; if (o === P) setTasks([]); else o.path = []; }   // стоял там, откуда теперь не выйти (за рекой, на путях), — возвращается к дому
   applyYard(); applyPasture(); const p = [...PSET].sort().join(';'); if (p !== PK2) { PK2 = p; GCH.clear(); GFAR.clear(); GLOW.clear(); gLeft = null; G.g1 = null; }
@@ -618,6 +618,7 @@ upSpot = key => { const l = S.up[key], g = BADGE_GROUPS.find(q => q.keys.include
   if (key === 'greenhouse') return pt('Теплица ' + (l >= 3 || l === 2 ? 2 : 1), l ? 260 : 50); if (key === 'clear') return pt(l ? 'Молочный дом' : 'Мельница', 60); if (key === 'store') return pt('Склад', l ? 260 : 60); if (key === 'fert') return pt('Бак удобрений', 120); if (key === 'ads') return pt('Рекламный щит', l ? 280 : 60);
   if (key === 'tackle') return pt('Мостки', 110); if (key === 'seasonstand') return pt('Сезонная лавка', 60); if (key === 'fairstall' || key === 'fairbake') return fairSeen() ? pt('Палатка ' + (key === 'fairstall' ? FAIR_ROLE.farm[Math.min(2, UPG('fairstall') + 1)] : FAIR_ROLE.bread), 60) : null;
   if (g && GAT[g.keys[0]]) { const Z = FUTURE.find(F => F.key === key && !zoneOpen(F)); return Z ? { x: Z.sign[0], y: Z.sign[1], h: 110 } : pt(GAT[g.keys[0]], 120); } return null; };
+const sday0 = startDay; startDay = () => { sday0(); freshWorld(); redraw(); };   // утро: ярмарка приехала или уехала — карта пересобирается
 const buy0 = buyUpgrade; buyUpgrade = key => { const l = S.up[key]; buy0(key); if (S.up[key] !== l) { freshWorld(); pierSync(); const s = upSpot(key); if (s) focusOn(s.x, s.y); redraw(); } };
 // тап: сначала люди и значки, потом картинка под пальцем (по её непрозрачным точкам, ближняя — первая), потом земля
 const TIP = document.createElement('canvas'); TIP.width = TIP.height = 3; const TG = TIP.getContext('2d', { willReadFrequently: true });

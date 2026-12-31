@@ -2,7 +2,7 @@
 // node walks.js [0|1] — половина списка (для параллельного запуска). «дошёл» — стоит не дальше 1,3 мелкой клетки от цели; «в занятых» — сколько раз оказался внутри занятой клетки
 const {chromium}=require('playwright'),fs=require('fs'),part=process.argv[2],D=process.cwd()+'/dist/',H=D+'_walks'+(part||'')+'.html';
 fs.writeFileSync(H,fs.readFileSync(D+'blockout.html','utf8').replace('const sowable =','window.T={L,ok:(x,y)=>walkable(x,y)};const sowable ='));
-(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1100,height:640}}),E=[];p.on('pageerror',e=>E.push(String(e).slice(0,200)));
+(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']}),p=await b.newPage({viewport:{width:1100,height:640}}),E=[];p.on('pageerror',e=>E.push(String(e).slice(0,200)));
 await p.goto('file://'+H+'#play&max');await p.waitForTimeout(3500);await p.evaluate(()=>{showGoalPrize=()=>{};document.getElementById('lvlUp').classList.remove('show');document.querySelectorAll('.wn,.modal').forEach(e=>e.remove());document.getElementById('overlay')?.classList.remove('show')});
 let C=await p.evaluate(()=>{const o=[],L=T.L,G=L.gateArt,add=(n,a,t,must)=>o.push([n,a,t,must]);
  for(const n of ['арка фермы','арка ярмарки']){const A=G[n],g=A.stages[A.stages.length-1],[x,y]=A.at;add(n+': внутрь',[x+.5,y+4.5],[x+.5,y-4.5],1);add(n+': наружу',[x+.5,y-4.5],[x+.5,y+4.5],1);add(n+': столб',[x+g.half*2,y+3.5],[x+g.half*2,y+.2],0)}

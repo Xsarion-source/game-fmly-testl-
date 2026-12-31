@@ -3,7 +3,7 @@
 const L = /*LAYOUT*/{};
 FISH_ART = { ...L.fish, water: L.ground.water };   // картинки экрана рыбалки
 const MAXV = !GAME && /max/.test(location.hash); if (MAXV) noSave = true;   // #max — витрина: всё построено, последние стадии, ничего не сохраняется; без неё — игра по настоящему сохранению
-const UPG = k => (S.up[k] || 0);
+const UPG = k => (S.up[k] || 0), fairUp = () => MAXV || isFair();   // fairUp — палатки, цирк, колесо и сцена стоят: ярмарочный день и ночь после него; в остальные дни на площади только следы
 const PEND = new Set(), Image = function () { const im = new window.Image(); PEND.add(im); for (const e of ['load', 'error']) im.addEventListener(e, () => PEND.delete(im)); return im; };   // картинки в пути: загрузочный экран ждёт, пока придут все, что в кадре
 const MS = L.scale || 1;   // клетка карты крупнее прежней в MS раз: ниже всё переводим в «мелкие» клетки движка (пиксели зданий те же), а клетка карты остаётся блоком MS×MS
 if (MS > 1) {
@@ -68,7 +68,7 @@ for (const [, x, y, w] of L.wild || []) { if (w?.u) continue; const X = Math.flo
 // ходьба — по крупным клеткам карты (MS×MS мелких): клетка занята, если занята любая мелкая в ней
 const CX0 = Math.floor(X0 / MS), CY0 = Math.floor(Y0 / MS), CW = Math.ceil(GW / MS), CH = Math.ceil(GH / MS), cbl = new Uint8Array(CW * CH), ckind = new Uint8Array(CW * CH);
 // лавка внутри пустая: фермер входит в неё сзади и встаёт за прилавок; сквозь прилавок и бока прохода нет. BOOTH — её место в крупных клетках
-const fairLast = () => [3, 6, 8][Math.min(2, UPG('fairstall'))], tentBox = () => L.gateArt?.['Палатка ' + fairLast()]?.stages[0].box.map(v => v / MS);   // продаём из последней (правой) секции: сбоку она открыта, продавца видно
+const fairLast = () => [3, 6, 8][Math.min(2, UPG('fairstall'))], tentBox = () => fairUp() && L.gateArt?.['Палатка ' + fairLast()]?.stages[0].box.map(v => v / MS);   // продаём из последней (правой) секции: сбоку она открыта, продавца видно
 let TENT = null; const BOOTH = (b => b && R(b).map(v => v / MS))(L.items.find(i => i.n === 'Лавка')), boothTop = () => stgN('stall', 6) < 3 ? BOOTH[3] - 1 : BOOTH[1],   // первые две стадии — один прилавок со столбами: позади него трава, там ходят
   inBooth = (x, y) => !!BOOTH && x >= BOOTH[0] && y >= boothTop() && x < BOOTH[2] && y < BOOTH[3];
 // ---- мир по сохранению: что построено (on), что занято, какие дорожки уже есть
@@ -514,6 +514,14 @@ function ringSegs(it) {   // забор цельной картинкой: ле�
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}, fimg = k => { if (!FIMG[k] && L.fields[k]) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); } return FIMG[k]; };
 /*GAME2*/
+// следы ярмарки: в обычные дни лежат на земле там, где в ярмарку стоят шатёр, колесо, сцена и палатки (палатки фермы — только купленные)
+const TRS = L.traces && Object.entries(L.traces.at).map(([n, t]) => ({ n, ...t, ...L.traces.art[t.k] }));
+function fairTraces() {
+  if (!TRS || fairUp()) return; const ga = ctx.globalAlpha; if (season().id === 'winter') ctx.globalAlpha = ga * .45;   // зимой земля темнее — просвечивает сквозь след
+  for (const t of TRS) { const k = +(t.n.match(/\d/) || [0])[0]; if (k && !fairTent(k)) continue; const a = L.traces.art[t.k]; if (!a.el) { a.el = new Image(); a.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; a.el.src = a.img; warmUp(a.el); }
+    if (a.el.naturalWidth) { const q = iso(...t.p), s = a.s * t.z; dimg(a.el, q.x - a.a[0] * s, q.y - a.a[1] * s, a.el.naturalWidth * s, a.el.naturalHeight * s); } }
+  ctx.globalAlpha = ga;
+}
 function drawFlat(it) {
   if (it.t === 'f' && !TOP && fimg('soil').naturalWidth) { drawSoil(it); return; }
   const [x0, y0, x1, y1] = R(it), c = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
@@ -755,6 +763,7 @@ draw = (t) => {
   const up = f => +!!(L.padArt && L.padArt[f.n]);   // площадки и перрон — поверх рельсов
   const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   for (const f of [...flats].sort((a, b) => up(a) - up(b))) if (!PASS || vis(R(f))) drawFlat(f);
+  if (!TOP) fairTraces();
   if (!TOP) drawPlans();
   const still = PASS ? SCN.filter(e => vis(e.r)) : [...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...(TOP ? [] : gates.map(g => Object.assign(gateOf(g), { tap: g }))), ...(TOP ? [] : gameStill()), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b), tap: b })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s).map(e => (e.tap ||= s, e)) : { tap: s, z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => L.padArt && L.padArt[f.n] && L.padArt[f.n].park).map(f => { const T = L.padArt[f.n].park, r = R(f), x = r[0] + T.at[0], y = r[1] + T.at[1], b = L.items.find(i => i.g === f.g && i.t === 'b');   // машина на площадке — всегда поверх фасада
