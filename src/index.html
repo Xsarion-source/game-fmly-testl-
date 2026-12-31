@@ -2146,7 +2146,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-31.370';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-31.372';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -8107,13 +8107,22 @@ function helperJobs(cfg) {
 // один — переходит туда, где ждёт покупатель, которому есть что продать
 const forShop = (v, k) => fairOn() || (v.shop || 0) === k;
 const serveable = (k = 0) => !S.night && visitors.some(v => v.state === 'waiting' && canSell(v) && forShop(v, k));
+const atSpot = (h, s) => Math.floor(h.x) === s.x && Math.floor(h.y) === s.y;
 function helperShop(h) {
   if (fairOn() || !S.up.stall2) return 0;
   const list = helpers.filter(o => (S.helpers[o.id]?.stations || []).includes('stall'));
   if (list.length >= 2) return list.indexOf(h) % 2;
-  const cur = h.shopK || 0; return serveable(cur) ? cur : serveable(1 - cur) ? 1 - cur : cur;
+  const cur = h.shopK || 0, at = atSpot(h, shopSpot(cur)) && serveable(cur);
+  if (!at && !shopCalls(cur) && shopCalls(1 - cur)) return 1 - cur;   // один на две лавки — туда, где заждались
+  return serveable(cur) ? cur : serveable(1 - cur) ? 1 - cur : cur;
 }
 const shopSpot = k => k ? CLERK2 : STATIONS.stall.idle;   // где стоит помощник за прилавком
+// лавка в приоритете, но начатый круг (обойти свои грядки, теплицу, сад, цветы — каждую по разу) помощник доделывает.
+// Посреди круга бросает дело, только если покупатель «пожелтел» (GUEST_WARN), очередь почти полная или лавка вот-вот закроется
+const queueFull = k => visitors.filter(v => v.state === 'waiting' && forShop(v, k)).length >= MAX_QUEUE - 1 && serveable(k);   // осталось одно место — ещё немного, и покупатели начнут уходить
+const shopCalls = k => !S.night && (queueFull(k) || visitors.some(v => v.state === 'waiting' && canSell(v) && forShop(v, k) && (v.pat / v.max <= GUEST_WARN || S.t > DAY_LEN * .95)));
+const jobGrp = j => j.ord == null ? j.k : j.ord >= 1000 ? 'gh' : 'field', jobKey = j => j.x + ',' + j.y;
+const helperRound = (h, jobs) => h.grp ? jobs.filter(j => jobGrp(j) === h.grp && !h.done.has(jobKey(j))) : [];   // что осталось в начатом круге
 function helperSell(h, k = 0) {   // помощник за прилавком
   if ((h.sellT -= 1) > 0) return;
   const v = visitors.find(v => v.state === 'waiting' && canSell(v) && forShop(v, k));
@@ -8121,6 +8130,7 @@ function helperSell(h, k = 0) {   // помощник за прилавком
 }
 function updateHelper(h, dt) {
   if (h.work > 0) { h.work -= dt; h.moving = false; return; }
+  if (h.target && !fairOn() && !isRest() && S.helpers[h.id]?.stations.includes('stall') && shopCalls(helperShop(h))) { h.target = null; h.path = []; h.think = 0; }   // шёл к грядке, а покупатель заждался — сразу к лавке
   if (h.path.length) {
     const [tx, ty] = h.path[0];
     if (stepToward(h, tx + .5, ty + .5, 2.4 * PEOPLE_SLOW * homeMult() * (unpaid(h.id) ? WAGE.slow : 1), dt)) h.path.shift();
@@ -8131,9 +8141,10 @@ function updateHelper(h, dt) {
   if (h.target) {                          // дошёл до места работы
     const job = h.target; h.target = null;
     if (job.act()) h.work = 0.45 / PEOPLE_SLOW / homeMult() / (unpaid(h.id) ? WAGE.slow : 1);
+    { const g = jobGrp(job); if (h.grp !== g) { h.grp = g; h.done = new Set(); } h.done.add(jobKey(job)); }   // отметил в круге
     if (job.fi != null) h.flCur = job.fi + 1;
     if (job.ord != null) { h.cur = job.ord + 1; h.lastPlot = true; h.bedRun = (h.bedRun || 0) + 1; } else { h.lastPlot = false; h.bedRun = 0; (h.seen ||= {})[job.k] = (h.tick = (h.tick || 0) + 1); } h.lastK = job.k;
-    h.think = 0.5;   // пауза полсекунды перед следующим делом
+    h.think = job.ord != null ? .1 : .5;   // пауза перед следующим делом: на грядках — почти без неё, подряд
     return;
   }
   if ((h.think -= dt) > 0) return;
@@ -8154,18 +8165,19 @@ function updateHelper(h, dt) {
     else h.path = findPath(hx, hy, stall.x, stall.y) || [];
     return;
   }
-  // лавка в приоритете: если есть кому продать — продаёт, иначе идёт по другим станциям
-  if (cfg.stations.includes('stall')) {
-    const k = h.shopK = helperShop(h), sp = shopSpot(k);
-    if (serveable(k)) {
-      if (hx === sp.x && hy === sp.y) { h.flip = false; helperSell(h, k); }
+  // лавка: есть кому продать — идёт и продаёт; но сперва доделывает начатый круг, если никто не заждался
+  const jobs = helperJobs(cfg), stl = cfg.stations.includes('stall');
+  if (stl) {
+    const k = h.shopK = helperShop(h), sp = shopSpot(k), at = atSpot(h, sp);
+    if (serveable(k) && (at || shopCalls(k) || !helperRound(h, jobs).length)) {
+      h.grp = null;
+      if (at) { h.flip = false; helperSell(h, k); }
       else h.path = findPath(hx, hy, sp.x, sp.y) || [];
       return;
     }
   }
   const claimed = new Set(helpers.filter(o => o.target).map(o => o.target.x + ',' + o.target.y));
   if (tasks[0]) claimed.add(tasks[0].x + ',' + tasks[0].y);
-  const jobs = helperJobs(cfg);
   h.broke = !!jobs.broke || unpaid(h.id);
   // грядки — по кругу от той, где был в последний раз (иначе быстрые 🌻 рядом не дают дойти до дальних);
   // остальные станции — ближайшие; после грядки сначала заглядывает на другие станции
@@ -8177,7 +8189,8 @@ function updateHelper(h, dt) {
   const flN = S.fl.length || 1, flRot = j => j.fi != null ? (j.fi - (h.flCur || 0) + flN) % flN : 0;   // цветы — по кругу от грядки, где остановился (иначе ближайшая к входу отрастает и забирает всё время)
   const other = free.filter(j => j.ord == null).sort((a, b) => batch(a) - batch(b) || (seen[a.k] || 0) - (seen[b.k] || 0) || flRot(a) - flRot(b) || dist(a) - dist(b));
   // урожай на грядках — по порядку до конца; яйца, молоко и мастерские — когда грядок нет (или после 12 грядок подряд, чтобы не копилось вечно)
-  const cand = beds.length && (h.bedRun || 0) < 12 ? [...beds, ...other] : [...other, ...beds];
+  let cand = beds.length && (h.bedRun || 0) < 12 ? [...beds, ...other] : [...other, ...beds];
+  if (stl) { const left = new Set(helperRound(h, free)); if (left.size) cand = [...[...beds, ...other].filter(j => left.has(j)), ...cand]; else if (h.grp) { h.grp = null; cand = [...other, ...beds]; } }   // круг — до конца, потом другие места
   let found = false;
   for (const j of cand) {
     const pth = findPath(hx, hy, j.x, j.y);
@@ -8254,7 +8267,7 @@ function setGhZone(i, z) { const c = S.helpers[i]; const Z = c.ghZones ?? [0, 1]
 function openHelpers() {
   const P = hmPlaces(), stN = k => STATIONS[k].name, stI = k => STATIONS[k].ico;
   const tile = (on, ico, name, js, cls = '') => `<button class="hz-t${on ? ' on' : ''}${cls}" onclick="${js}">${cls === ' free' ? '<i class="hz-free">!</i>' : ''}<span class="hz-e">${ico}</span><small>${name}</small></button>`;
-  let h = `<h2>👥 Команда</h2><div class="fpinfo">Нажми на помощника, чтобы выбрать, где он работает. Он сам ходит между своими местами. Лавка всегда в приоритете.<br><br>👷 Зарплата — вечером, каждому работающему: ${wageEach()}💰 в день. Отдыхающим и в воскресенье — бесплатно.</div>`;
+  let h = `<h2>👥 Команда</h2><div class="fpinfo">Нажми на помощника, чтобы выбрать, где он работает. Он сам ходит между своими местами. Лавка в приоритете: доделает начатый круг — и к прилавку. А если покупатель заждался и пожелтел, бросит всё и побежит к нему.<br><br>👷 Зарплата — вечером, каждому работающему: ${wageEach()}💰 в день. Отдыхающим и в воскресенье — бесплатно.</div>`;
   if (hmView === 'pick' && S.helpers[helperSel]) {   // один помощник: где работает и как
     const i = helperSel, c = S.helpers[i];
     h += `<div class="tmh"><button class="tmb" aria-label="Вся команда" onclick="hmGo('list')">‹</button><img src="${lookImg(hLook(i), 'full')}" alt=""><button class="hm-name" data-i="${i}" onclick="editHelperName(${i})">${esc(hName(i))} ✏️</button><small>${c.stations.length ? P.some(k => !S.helpers.some(x => x.stations.includes(k)) && !(k === 'field' && fieldWinter()) && !(k === 'flowers' && flWinter())) ? '<i class="hz-free">!</i> место без помощника' : '' : 'отдыхает — выбери место'}</small></div>`;
@@ -16847,6 +16860,17 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-31.372', t: 'Помощники стали проворнее', items: [
+    ['🏃', 'Быстрый шаг', 'Помощники ходят заметно быстрее и на грядках почти не останавливаются.'],
+    ['🌾', 'Дело — до конца', 'Помощник с полем и лавкой сперва обходит все свои грядки, а потом идёт к прилавку. Так же в теплице, саду и цветах.'],
+    ['🏪', 'Бегом к покупателю', 'Если покупатель заждался, очередь почти полная или лавка скоро закроется, помощник бросит дело и поспешит к прилавку.'],
+    ['🧢', 'Продавца видно', 'Тот, кто стоит за прилавком, больше не прячет лицо под крышей лавки.'],
+  ] },
+  { v: '2026-12-31.371', t: 'Простор во дворе', items: [
+    ['🐄', 'Большое пастбище', 'Самое большое пастбище теперь тянется до самой тропинки: девяти коровам больше не тесно.'],
+    ['🐔', 'Курятник переехал', 'Он стоит чуть в стороне и не закрывает склад и грузовик, а к гнёздам ведёт своя дорожка. Колодец теперь на лужайке у дома.'],
+    ['🥛', 'Молоко у калитки', 'Забирать молоко теперь удобнее: место сбора — на дорожке у калитки загона.'],
+  ] },
   { v: '2026-12-31.370', t: 'Новый загрузочный экран', items: [
     ['🌻', 'Утро в деревне', 'Пока ферма просыпается, подсолнух растёт на поляне у тропинки, а за калиткой видна деревня.'],
   ] },
