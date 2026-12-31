@@ -1008,16 +1008,15 @@
   .start #hud, .start #actions, .start #seeds { opacity: 0; pointer-events: none; } .start #hud * , .start #actions * { pointer-events: none !important; }
   .start #hud { transform: translateY(-40px); } .start #actions { transform: translateY(40px); }
   #hud, #actions { transition: opacity .45s, transform .45s; }
-  .st-sky { position: absolute; inset: 0; background: linear-gradient(#8fd0ef 0, #cfeaf0 34%, #ffe9bd 50%, #ffd58f 62%, #4c8a35 88%); transition: opacity .7s; }
-  .st-sky > svg { overflow: visible; position: absolute; left: 0; top: -9%; width: 100%; height: 100%; }
-  .st-sun { position: absolute; left: 15%; top: 38%; width: 92px; height: 92px; margin: -46px; }
-  .st-sun svg { position: absolute; inset: -45px; width: 182px; height: 182px; } .st-rays { animation: stSpin 40s linear infinite; will-change: transform; }
-  @keyframes stSpin { to { transform: rotate(360deg); } }
+  /* фон — картинка пользователя с почты, облегчённая (st_bg.webp, 41 КБ); build.js вшивает её прямо в страницу — видна сразу, без отдельной загрузки */
+  .st-sky { position: absolute; inset: 0; background: linear-gradient(#93c8ea, #e4f2f8 47%, #a9c765 55%, #7fae45); transition: opacity .7s; }
+  .st-sky img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% 67%; }
+  .st-sky::after { content: ''; position: absolute; inset: auto 0 0; height: 24%; background: linear-gradient(rgba(30,55,15,0), rgba(30,55,15,.55)); }
   .st-sign { position: absolute; left: 50%; top: 0; width: min(86vw, 380px); transform: translateX(-50%); transition: transform .6s cubic-bezier(.5,-.3,.7,.6); padding-top: env(safe-area-inset-top); }
   .st-sign svg { display: block; width: 100%; height: auto; transform-origin: 50% 0; animation: stSwing 5s ease-in-out infinite alternate; will-change: transform; overflow: visible; }
   @keyframes stSwing { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
   /* подсолнух: части — отдельные слои, чтобы росток шевелился, даже пока телефон занят загрузкой */
-  .st-grow { position: absolute; left: 50%; bottom: 27%; width: 200px; height: 250px; margin-left: -100px; transition: opacity .4s; transform-origin: 50% 100%; }
+  .st-hill { overflow: visible; } .st-grow { position: absolute; left: 33%; bottom: 19%; width: 200px; height: 250px; margin-left: -100px; transition: opacity .4s; transform-origin: 50% 100%; }
   .st-grow > div { position: absolute; inset: 0; animation: stSway 2.6s ease-in-out infinite alternate; transform-origin: 50% 95%; will-change: transform; }
   .st-grow i { position: absolute; display: block; transition: transform .5s cubic-bezier(.3,1.3,.5,1), opacity .3s; will-change: transform; } .st-grow i svg { display: block; width: 100%; height: 100%; overflow: visible; }
   @keyframes stSway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
@@ -1046,32 +1045,13 @@
   .st-b i { position: absolute; right: -4px; top: -6px; width: 18px; height: 18px; border-radius: 50%; background: #e8453a; border: 2.5px solid #fffaf0; }
   .land .st-sign { width: min(38vw, 270px); } .land .st-tip { bottom: calc(8px + env(safe-area-inset-bottom)); width: 70vw; font-size: 13px; }
   .land .st-menu { display: flex; gap: 14px; align-items: stretch; width: min(92vw - env(safe-area-inset-left) - env(safe-area-inset-right), 660px); bottom: calc(18px + env(safe-area-inset-bottom)); } .land .st-play { flex: 1 1 0; min-width: 0; font-size: 24px; padding: 8px 14px; } .land .st-row { flex: 1.1 1 0; margin: 0; }
-  .st-barn { transform: translate(-46px, 0); } .st-trees { transform: translate(52px, 6px); }
-  @media (orientation: landscape) { .st-barn { transform: translate(70px, 0); } .st-trees { transform: none; } }
-  @media (orientation: landscape) and (max-height: 540px) { .st-sun { left: 13%; top: 24%; } .st-sky > svg { top: 13%; } .st-sign { width: min(38vw, 270px); } .st-grow { scale: .5; } .st-tip { bottom: calc(8px + env(safe-area-inset-bottom)); width: 70vw; font-size: 13px; } }   /* пока игра не загрузилась, класса land ещё нет */
+  @media (orientation: landscape) and (max-height: 540px) { .st-sign { width: min(38vw, 270px); } .st-grow { scale: .5; } .st-tip { bottom: calc(8px + env(safe-area-inset-bottom)); width: 70vw; font-size: 13px; } }   /* пока игра не загрузилась, класса land ещё нет */
 </style>
 </head>
 <body>
+<script>if (location.hash !== '#play') { document.body.classList.add('start'); }</script>
 <div id="start">
-  <div class="st-sky">
-    <div class="st-sun"><svg class="st-rays" viewBox="-91 -91 182 182"><g fill="#ffd95e" opacity=".85"><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(0)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(30)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(60)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(90)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(120)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(150)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(180)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(210)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(240)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(270)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(300)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(330)"/></g></svg><svg viewBox="-91 -91 182 182"><defs><radialGradient id="stSn" cx=".38" cy=".32"><stop offset="0" stop-color="#fff6c4"/><stop offset=".6" stop-color="#ffd84f"/><stop offset="1" stop-color="#f8b52e"/></radialGradient></defs><circle r="44" fill="url(#stSn)" stroke="#d98f1a" stroke-width="3"/></svg></div>
-    <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMax slice"><defs>
-      <linearGradient id="stH1" x2="1" y2=".5"><stop offset="0" stop-color="#b9d98a"/><stop offset="1" stop-color="#93bf72"/></linearGradient>
-      <linearGradient id="stH2" x2="1" y2=".6"><stop offset="0" stop-color="#9fce62"/><stop offset="1" stop-color="#6ea94a"/></linearGradient>
-      <linearGradient id="stH3" x2=".6" y2="1"><stop offset="0" stop-color="#83bd4c"/><stop offset="1" stop-color="#4c8a35"/></linearGradient>
-      <linearGradient id="stW" x2="1"><stop offset="0" stop-color="#e0705a"/><stop offset="1" stop-color="#b8493a"/></linearGradient></defs>
-      <path d="M0 545 C130 480 250 500 370 535 C500 470 660 460 800 520 V800 H0Z" fill="url(#stH1)"/>
-      <path d="M0 600 C160 545 300 590 420 590 C560 545 690 540 800 580 V800 H0Z" fill="url(#stH2)"/>
-      <g stroke="#4a2e18" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-        <g class="st-barn"><path d="M604 566 L690 566 L664 578 L560 578Z" fill="rgba(40,70,20,.28)" stroke="none"/>
-        <path d="M508 570 V520 L540 492 L572 520 V570Z" fill="url(#stW)"/><path d="M572 520 H630 V570 H572Z" fill="#a33f33"/><path d="M540 490 H600 L634 522 H572Z" fill="#7a5a48"/><path d="M503 523 L540 490 L577 523" fill="none" stroke-width="6"/><path d="M503 523 L540 490 L577 523" fill="none" stroke="#fff4dc" stroke-width="2.4"/>
-        <path d="M527 570 V540 H553 V570Z" fill="#fff4dc"/><path d="M527 540 L553 570 M553 540 L527 570" stroke-width="2"/></g>
-        <g class="st-trees"><path d="M196 576 V548" stroke-width="7"/><circle cx="196" cy="528" r="27" fill="#6fae45"/><path d="M246 582 V562" stroke-width="6"/><circle cx="246" cy="546" r="20" fill="#7fbb50"/></g>
-      </g>
-      <path d="M0 668 C200 618 330 640 430 648 C560 626 690 622 800 660 V900 H0Z" fill="url(#stH3)"/>
-      <g fill="#fff4dc" stroke="#4a2e18" stroke-width="3" stroke-linejoin="round"><path d="M0 622 H262 V632 H0Z M538 622 H800 V632 H538Z M0 646 H262 V656 H0Z M538 646 H800 V656 H538Z"/><g transform="translate(30 640)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(130 634)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(230 630)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(570 630)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(670 634)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(770 640)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g></g>
-    </svg>
-  </div>
+  <div class="st-sky"><img class="st-pic" alt="" decoding="sync" src="START_PIC"></div>
   <div class="st-grow"><div>
     <i class="sf-stem"><svg viewBox="0 0 20 170" preserveAspectRatio="none"><path d="M5 170 C3 110 6 50 6 0 H14 C14 50 17 110 15 170Z" fill="#6fae45" stroke="#4a2e18" stroke-width="3"/><path d="M8.6 160 C7.6 110 9 50 9 6" stroke="#a5d873" stroke-width="2" fill="none"/></svg></i>
     <i class="sf-l1"><svg viewBox="0 0 74 46"><defs><linearGradient id="stLf" x2="1" y2="1"><stop offset="0" stop-color="#9ed45f"/><stop offset="1" stop-color="#5d9c3a"/></linearGradient></defs><path d="M71 38 C52 46 14 40 3 10 C28 0 62 8 71 38Z" fill="url(#stLf)" stroke="#4a2e18" stroke-width="3" stroke-linejoin="round"/><path d="M68 36 C50 30 30 22 14 15" fill="none" stroke="#3f7f2c" stroke-width="2.2" stroke-linecap="round"/></svg></i>
@@ -1108,7 +1088,7 @@ function startGrow(p) {   // p 0…1: стебель, листья, бутон �
 // игра перезапустила себя, пока открывалась (нашлась новая версия или ферма в облаке новее): загрузка не начинается заново, а продолжается. p — насколько вырос подсолнух, el — сколько уже ждали
 const ST_CONT = (() => { try { const o = window.name.startsWith('farm:') ? JSON.parse(window.name.slice(5)) : null; return o && !o.play ? { p: o.p ?? 1, el: o.el ?? 1e5, tip: o.tip } : { p: 0, el: 0 }; } catch { return { p: 0, el: 0 }; } })();
 if (location.hash !== '#play') {
-  document.body.classList.add('start'); document.getElementById('stTip').textContent = ST_TIPS[ST_CONT.tip] || ST_TIPS[Math.floor(Math.random() * ST_TIPS.length)];
+  document.getElementById('stTip').textContent = ST_TIPS[ST_CONT.tip] || ST_TIPS[Math.floor(Math.random() * ST_TIPS.length)];
   if (ST_CONT.p) { const L = document.querySelectorAll('.st-grow i'); L.forEach(e => { e.style.transition = 'none'; }); startGrow(ST_CONT.p); L[0].offsetWidth; L.forEach(e => { e.style.transition = ''; }); }
 }
 </script>
@@ -2033,10 +2013,10 @@ const slotKey = n => n === 1 ? 'farm-save-v1' : 'farm-save-v1-slot' + n;
 const WN = (() => { try { return window.name.startsWith('farm:') ? JSON.parse(window.name.slice(5)) : {}; } catch { return {}; } })();
 try { window.name = ''; } catch {}
 // стартовый экран: on — игрок ещё не нажал «Играть» (ферма ждёт), boot — идёт загрузка; q — окна, которые откроются уже на ферме
-const START = { on: location.hash !== '#play', boot: location.hash !== '#play', q: [], made: 0, left: 0, n: 0, p: ST_CONT.p, quiet: 0, t0: 0, fast: false, wait: new Set(['cloud', 'upd']) };   // wait — чего ждём, прежде чем показать меню: сверки с облаком и проверки версии
+const START = { on: location.hash !== '#play', boot: location.hash !== '#play', q: [], made: 0, left: 0, n: 0, p: ST_CONT.p, quiet: 0, t0: 0, r0: 0, going: false, fast: false, wait: new Set(['cloud', 'upd']) };   // wait — чего ждём, прежде чем показать меню: сверки с облаком и проверки версии
 const onPlay = fn => { if (START.on) START.q.push(fn); else fn(); };
 const stemP = () => { try { return Math.min(1, Math.max(.02, (new DOMMatrix(getComputedStyle(document.querySelector('.sf-stem')).transform).d - .3) / .7)); } catch { return 0; } };   // насколько стебель вырос на экране на самом деле
-const wnSet = o => { try { window.name = 'farm:' + JSON.stringify({ play: START.on ? 0 : 1, ...(START.on ? { p: Math.max(START.p, stemP()), el: START.boot ? ST_CONT.el + (START.t0 ? performance.now() - START.t0 : 0) : 1e5, tip: ST_TIPS.indexOf($('stTip').textContent) } : {}), ...o }); } catch {} };   // перезапуск посреди игры — потом сразу на ферму, без меню
+const wnSet = o => { START.going = true; try { window.name = 'farm:' + JSON.stringify({ play: START.on ? 0 : 1, ...(START.on ? { p: Math.max(START.p, stemP()), el: START.boot ? ST_CONT.el + (START.t0 ? performance.now() - START.t0 : 0) : 1e5, tip: ST_TIPS.indexOf($('stTip').textContent) } : {}), ...o }); } catch {} };   // перезапуск посреди игры — потом сразу на ферму, без меню
 let SLOT = 1, slotKnown = false;
 try { const v = parseInt(localStorage.getItem('farm-slot')); if (v) { SLOT = v; slotKnown = true; } } catch {}
 if (WN.slot) { SLOT = WN.slot; slotKnown = true; }
@@ -2186,7 +2166,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-31.369';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-31.376';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2243,10 +2223,10 @@ async function cloudInit() {
       noSave = true; try { localStorage.setItem('farm-slot', String(meta.slot)); } catch {}
       wnSet({ slot: meta.slot, tries: (WN.tries || 0) + 1 }); location.reload(); return;
     }
-    for (let n = 1; n <= SLOTS; n++) {
-      const snap = await withTimeout(cloudDoc(n).get(), 15000);
-      CLOUD.cache[n] = snap.exists ? snap.data() : null;
-    }
+    await Promise.all(Array.from({ length: SLOTS }, async (_, i) => {   // ячейки — разом: загрузочный экран ждёт этого ответа
+      const snap = await withTimeout(cloudDoc(i + 1).get(), 15000);
+      CLOUD.cache[i + 1] = snap.exists ? snap.data() : null;
+    }));
     // остальные ячейки: свежее — туда, где старее
     for (let n = 1; n <= SLOTS; n++) {
       if (n === SLOT) continue;
@@ -8149,20 +8129,30 @@ function helperJobs(cfg) {
 // один — переходит туда, где ждёт покупатель, которому есть что продать
 const forShop = (v, k) => fairOn() || (v.shop || 0) === k;
 const serveable = (k = 0) => !S.night && visitors.some(v => v.state === 'waiting' && canSell(v) && forShop(v, k));
+const atSpot = (h, s) => Math.floor(h.x) === s.x && Math.floor(h.y) === s.y;
 function helperShop(h) {
   if (fairOn() || !S.up.stall2) return 0;
   const list = helpers.filter(o => (S.helpers[o.id]?.stations || []).includes('stall'));
   if (list.length >= 2) return list.indexOf(h) % 2;
-  const cur = h.shopK || 0; return serveable(cur) ? cur : serveable(1 - cur) ? 1 - cur : cur;
+  const cur = h.shopK || 0, at = atSpot(h, shopSpot(cur)) && serveable(cur);
+  if (!at && !shopCalls(cur) && shopCalls(1 - cur)) return 1 - cur;   // один на две лавки — туда, где заждались
+  return serveable(cur) ? cur : serveable(1 - cur) ? 1 - cur : cur;
 }
 const shopSpot = k => k ? CLERK2 : STATIONS.stall.idle;   // где стоит помощник за прилавком
+// лавка в приоритете, но начатый круг (обойти свои грядки, теплицу, сад, цветы — каждую по разу) помощник доделывает.
+// Посреди круга бросает дело, только если покупатель «пожелтел» (GUEST_WARN), очередь почти полная или лавка вот-вот закроется
+const queueFull = k => visitors.filter(v => v.state === 'waiting' && forShop(v, k)).length >= MAX_QUEUE - 1 && serveable(k);   // осталось одно место — ещё немного, и покупатели начнут уходить
+const shopCalls = k => !S.night && (queueFull(k) || visitors.some(v => v.state === 'waiting' && canSell(v) && forShop(v, k) && (v.pat / v.max <= GUEST_WARN || S.t > DAY_LEN * .95)));
+const jobGrp = j => j.ord == null ? j.k : j.ord >= 1000 ? 'gh' : 'field', jobKey = j => j.x + ',' + j.y;
+const helperRound = (h, jobs) => h.grp ? jobs.filter(j => jobGrp(j) === h.grp && !h.done.has(jobKey(j))) : [];   // что осталось в начатом круге
 function helperSell(h, k = 0) {   // помощник за прилавком
   if ((h.sellT -= 1) > 0) return;
   const v = visitors.find(v => v.state === 'waiting' && canSell(v) && forShop(v, k));
-  if (v) { sell(v); h.work = 0.45 / PEOPLE_SLOW; h.sellT = 1; }
+  if (v) { const m = homeMult() * (unpaid(h.id) ? WAGE.slow : 1); sell(v); h.work = 0.45 / PEOPLE_SLOW / m; h.think = Math.min(.5, .5 / m); h.sellT = 1; }
 }
 function updateHelper(h, dt) {
   if (h.work > 0) { h.work -= dt; h.moving = false; return; }
+  if (h.target && !fairOn() && !isRest() && S.helpers[h.id]?.stations.includes('stall') && shopCalls(helperShop(h))) { h.target = null; h.path = []; h.think = 0; }   // шёл к грядке, а покупатель заждался — сразу к лавке
   if (h.path.length) {
     const [tx, ty] = h.path[0];
     if (stepToward(h, tx + .5, ty + .5, 2.4 * PEOPLE_SLOW * homeMult() * (unpaid(h.id) ? WAGE.slow : 1), dt)) h.path.shift();
@@ -8173,9 +8163,10 @@ function updateHelper(h, dt) {
   if (h.target) {                          // дошёл до места работы
     const job = h.target; h.target = null;
     if (job.act()) h.work = 0.45 / PEOPLE_SLOW / homeMult() / (unpaid(h.id) ? WAGE.slow : 1);
+    { const g = jobGrp(job); if (h.grp !== g) { h.grp = g; h.done = new Set(); } h.done.add(jobKey(job)); }   // отметил в круге
     if (job.fi != null) h.flCur = job.fi + 1;
     if (job.ord != null) { h.cur = job.ord + 1; h.lastPlot = true; h.bedRun = (h.bedRun || 0) + 1; } else { h.lastPlot = false; h.bedRun = 0; (h.seen ||= {})[job.k] = (h.tick = (h.tick || 0) + 1); } h.lastK = job.k;
-    h.think = 0.5;   // пауза полсекунды перед следующим делом
+    h.think = .5;   // пауза полсекунды перед следующим делом, на грядках тоже
     return;
   }
   if ((h.think -= dt) > 0) return;
@@ -8196,18 +8187,19 @@ function updateHelper(h, dt) {
     else h.path = findPath(hx, hy, stall.x, stall.y) || [];
     return;
   }
-  // лавка в приоритете: если есть кому продать — продаёт, иначе идёт по другим станциям
-  if (cfg.stations.includes('stall')) {
-    const k = h.shopK = helperShop(h), sp = shopSpot(k);
-    if (serveable(k)) {
-      if (hx === sp.x && hy === sp.y) { h.flip = false; helperSell(h, k); }
+  // лавка: есть кому продать — идёт и продаёт; но сперва доделывает начатый круг, если никто не заждался
+  const jobs = helperJobs(cfg), stl = cfg.stations.includes('stall');
+  if (stl) {
+    const k = h.shopK = helperShop(h), sp = shopSpot(k), at = atSpot(h, sp);
+    if (serveable(k) && (at || shopCalls(k) || !helperRound(h, jobs).length)) {
+      h.grp = null;
+      if (at) { h.flip = false; helperSell(h, k); }
       else h.path = findPath(hx, hy, sp.x, sp.y) || [];
       return;
     }
   }
   const claimed = new Set(helpers.filter(o => o.target).map(o => o.target.x + ',' + o.target.y));
   if (tasks[0]) claimed.add(tasks[0].x + ',' + tasks[0].y);
-  const jobs = helperJobs(cfg);
   h.broke = !!jobs.broke || unpaid(h.id);
   // грядки — по кругу от той, где был в последний раз (иначе быстрые 🌻 рядом не дают дойти до дальних);
   // остальные станции — ближайшие; после грядки сначала заглядывает на другие станции
@@ -8219,7 +8211,8 @@ function updateHelper(h, dt) {
   const flN = S.fl.length || 1, flRot = j => j.fi != null ? (j.fi - (h.flCur || 0) + flN) % flN : 0;   // цветы — по кругу от грядки, где остановился (иначе ближайшая к входу отрастает и забирает всё время)
   const other = free.filter(j => j.ord == null).sort((a, b) => batch(a) - batch(b) || (seen[a.k] || 0) - (seen[b.k] || 0) || flRot(a) - flRot(b) || dist(a) - dist(b));
   // урожай на грядках — по порядку до конца; яйца, молоко и мастерские — когда грядок нет (или после 12 грядок подряд, чтобы не копилось вечно)
-  const cand = beds.length && (h.bedRun || 0) < 12 ? [...beds, ...other] : [...other, ...beds];
+  let cand = beds.length && (h.bedRun || 0) < 12 ? [...beds, ...other] : [...other, ...beds];
+  if (stl) { const left = new Set(helperRound(h, free)); if (left.size) cand = [...[...beds, ...other].filter(j => left.has(j)), ...cand]; else if (h.grp) { h.grp = null; cand = [...other, ...beds]; } }   // круг — до конца, потом другие места
   let found = false;
   for (const j of cand) {
     const pth = findPath(hx, hy, j.x, j.y);
@@ -8296,7 +8289,7 @@ function setGhZone(i, z) { const c = S.helpers[i]; const Z = c.ghZones ?? [0, 1]
 function openHelpers() {
   const P = hmPlaces(), stN = k => STATIONS[k].name, stI = k => STATIONS[k].ico;
   const tile = (on, ico, name, js, cls = '') => `<button class="hz-t${on ? ' on' : ''}${cls}" onclick="${js}">${cls === ' free' ? '<i class="hz-free">!</i>' : ''}<span class="hz-e">${ico}</span><small>${name}</small></button>`;
-  let h = `<h2>👥 Команда</h2><div class="fpinfo">Нажми на помощника, чтобы выбрать, где он работает. Он сам ходит между своими местами. Лавка всегда в приоритете.<br><br>👷 Зарплата — вечером, каждому работающему: ${wageEach()}💰 в день. Отдыхающим и в воскресенье — бесплатно.</div>`;
+  let h = `<h2>👥 Команда</h2><div class="fpinfo">Нажми на помощника, чтобы выбрать, где он работает. Он сам ходит между своими местами. Лавка в приоритете: доделает начатый круг — и к прилавку. А если покупатель заждался и пожелтел, бросит всё и побежит к нему.<br><br>👷 Зарплата — вечером, каждому работающему: ${wageEach()}💰 в день. Отдыхающим и в воскресенье — бесплатно.</div>`;
   if (hmView === 'pick' && S.helpers[helperSel]) {   // один помощник: где работает и как
     const i = helperSel, c = S.helpers[i];
     h += `<div class="tmh"><button class="tmb" aria-label="Вся команда" onclick="hmGo('list')">‹</button><img src="${lookImg(hLook(i), 'full')}" alt=""><button class="hm-name" data-i="${i}" onclick="editHelperName(${i})">${esc(hName(i))} ✏️</button><small>${c.stations.length ? P.some(k => !S.helpers.some(x => x.stations.includes(k)) && !(k === 'field' && fieldWinter()) && !(k === 'flowers' && flWinter())) ? '<i class="hz-free">!</i> место без помощника' : '' : 'отдыхает — выбери место'}</small></div>`;
@@ -15411,22 +15404,24 @@ function openEconomy() {
 // ================== СТАРТОВЫЙ ЭКРАН ==================
 // Загрузка: первый кадр фермы рисуется порциями (квадраты фона и картинки построек, ~50 мс за кадр), подсолнух растёт вместе с готовым.
 let tipT = 0;
-const BOOT_WAIT = 4000;   // дольше этого облако и проверку версии не ждём — играть можно и без них
+const BOOT_WAIT = 6000;   // дольше этого облако и проверку версии не ждём — играть можно и без них. Счёт — с прихода картинок (r0): пока они едут, ответы стоят с ними в одной очереди
 const BOOT_MS = 3800;   // загрузка не короче: успеть прочитать совет и увидеть, как растёт подсолнух (тап — быстрее)
 function bootStep(now) {
   START.t0 ||= now; tipT ||= now; if (now - tipT > 5000) { tipT = now; $('stTip').textContent = ST_TIPS[(ST_TIPS.indexOf($('stTip').textContent) + 1) % ST_TIPS.length]; }
+  if (START.going) return;   // игра уже перезапускается: старая страница ещё жива, но ферму за экраном не открывает
+  START.r0 ||= now;
   if (START.left || !START.n) {
     START.left = 0; draw(now / 1000); START.n++;
     if (START.n >= 400) START.left = 0;
     if (!START.left) renderHud();
   }
-  const need = START.fast ? 0 : WN.play ? 1200 : Math.max(500, BOOT_MS - ST_CONT.el), dt = now - START.t0, hold = START.wait.size && dt < Math.max(need, 1000) + BOOT_WAIT;
+  const need = START.fast ? 0 : WN.play ? 1200 : Math.max(500, BOOT_MS - ST_CONT.el), dt = now - START.t0, hold = START.wait.size && now - START.r0 < BOOT_WAIT;
   let p = Math.min(START.made / Math.max(1, START.made + START.left), need ? dt / need : 1); if (hold) p = Math.min(p, .92);
   const q = Math.max(START.p, ST_CONT.p + (1 - ST_CONT.p) * p);
   if (q - START.p > .025 || (p >= 1 && START.p < 1)) startGrow(START.p = q);
   if (START.left || p < 1) return;
   START.boot = false; last = now; START.quiet = now + 1800;
-  setTimeout(() => { if (WN.play) startPlay(); else { startRender(); $('start').classList.add('ready'); } setTimeout(() => $('start').classList.add('idle'), 800); }, ST_CONT.p >= 1 ? 100 : 700);   // цветок успевает раскрыться
+  setTimeout(() => { if (START.going) return; if (WN.play) startPlay(); else { startRender(); $('start').classList.add('ready'); } setTimeout(() => $('start').classList.add('idle'), 800); }, ST_CONT.p >= 1 ? 100 : 700);   // цветок успевает раскрыться
 }
 $('start').addEventListener('pointerdown', () => { if (START.boot && START.t0 && performance.now() - START.t0 > 600) START.fast = true; });
 function startRender() {
@@ -16894,6 +16889,35 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-31.376', t: 'Когда ярмарка?', items: [
+    ['🎪', 'Площадь подскажет', 'Нажми на пустую площадь ярмарки — узнаешь, на каком уровне она откроется или через сколько дней приедет. Гулять по площади можно, когда ярмарка идёт.'],
+  ] },
+  { v: '2026-12-31.375', t: 'Ярмарка приезжает и уезжает', items: [
+    ['🎪', 'Площадь ждёт ярмарку', 'Место ярмарки у воды теперь видно с первого дня. Палатки, цирк, колесо, сцена и арка появляются утром ярмарочного дня, а на следующее утро их уже нет.'],
+    ['👣', 'Следы на земле', 'В обычные дни на площади остаются следы: круг от шатра, доски от колеса и места палаток.'],
+  ] },
+  { v: '2026-12-31.374', t: 'Помощники не суетятся', items: [
+    ['🚶', 'Спокойный шаг', 'Помощники ходят спокойнее и больше не семенят, а между грядками на миг останавливаются.'],
+    ['🏠', 'Дом и пикник помогают везде', 'Бонус дома и пикника теперь заметен на каждом месте: в поле, теплице, саду, у животных, в цехах и в лавке.'],
+    ['🏃', 'Трусцой по дальним делам', 'С домом получше или после пикника помощники на дальней дороге бегут — и везде успевают больше.'],
+  ] },
+  { v: '2026-12-31.373', t: 'Спокойная загрузка', items: [
+    ['🌻', 'Ферма больше не мелькает', 'Если во время загрузки игра обновляется или берёт ферму из облака, загрузочный экран остаётся до конца.'],
+  ] },
+  { v: '2026-12-31.372', t: 'Помощники стали проворнее', items: [
+    ['🏃', 'Быстрый шаг', 'Помощники ходят заметно быстрее и на грядках почти не останавливаются.'],
+    ['🌾', 'Дело — до конца', 'Помощник с полем и лавкой сперва обходит все свои грядки, а потом идёт к прилавку. Так же в теплице, саду и цветах.'],
+    ['🏪', 'Бегом к покупателю', 'Если покупатель заждался, очередь почти полная или лавка скоро закроется, помощник бросит дело и поспешит к прилавку.'],
+    ['🧢', 'Продавца видно', 'Тот, кто стоит за прилавком, больше не прячет лицо под крышей лавки.'],
+  ] },
+  { v: '2026-12-31.371', t: 'Простор во дворе', items: [
+    ['🐄', 'Большое пастбище', 'Самое большое пастбище теперь тянется до самой тропинки: девяти коровам больше не тесно.'],
+    ['🐔', 'Курятник переехал', 'Он стоит чуть в стороне и не закрывает склад и грузовик, а к гнёздам ведёт своя дорожка. Колодец теперь на лужайке у дома.'],
+    ['🥛', 'Молоко у калитки', 'Забирать молоко теперь удобнее: место сбора — на дорожке у калитки загона.'],
+  ] },
+  { v: '2026-12-31.370', t: 'Новый загрузочный экран', items: [
+    ['🌻', 'Утро в деревне', 'Пока ферма просыпается, подсолнух растёт на поляне у тропинки, а за калиткой видна деревня.'],
+  ] },
   { v: '2026-12-31.369', t: 'Уголок бумаги в лавке', items: [
     ['📄', 'Загнутый уголок', 'Бумага на складе лавки теперь по-настоящему загибается поверх товаров. Список листается, так что под уголком ничего не потеряется.'],
   ] },
@@ -17763,14 +17787,14 @@ if (!(S.day > 1 || S.life?.harvested)) S.seenBuild = BUILD;   // новой фе
 if (S.night) onPlay(() => { if (!tgOn()) openCalendar(); });   // в обучении вечер ведёт бабушка
 // Приложение на экране «Домой» держит старую версию в памяти — проверяем сайт и обновляемся сами (ферма сохраняется до перезагрузки)
 let updBusy = false;
-async function checkUpdate() {
+async function checkUpdate(first) {   // first — проверка при запуске: ответ пришёл, когда меню уже открыто, — не выдёргиваем игрока, обновится при следующем открытии
   if (EMBED || updBusy || !/^https?:/.test(location.protocol)) { START.wait.delete('upd'); return; } updBusy = true;
   try {
-    const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }), rd = r.body?.getReader(), dec = new TextDecoder(); let t = '', b;
+    const r = first && await window.VCHK || await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }), rd = r.body?.getReader(), dec = new TextDecoder(); let t = '', b;
     if (!rd) t = await r.text(); else while (!/const BUILD = '[^']+'/.test(t)) { const { done, value } = await rd.read(); if (done) break; t = t.slice(-60) + dec.decode(value, { stream: true }); }   // весь файл не качаем — только до номера версии
     b = (t.match(/const BUILD = '([^']+)'/) || [])[1]; rd?.cancel().catch(() => {});
     let tried = ''; try { tried = sessionStorage.getItem('farm-upd') || ''; } catch {}
-    if (b && b !== BUILD && b !== tried) {
+    if (b && b !== BUILD && b !== tried && !(first && !START.boot)) {
       try { sessionStorage.setItem('farm-upd', b); } catch {}
       save(); noSave = true; wnSet({ slot: SLOT, msg: '✨ Игра обновилась' });
       location.replace(location.pathname + '?v=' + encodeURIComponent(b)); return;
@@ -17778,7 +17802,7 @@ async function checkUpdate() {
   } catch {}
   updBusy = false; START.wait.delete('upd');
 }
-if (START.boot) checkUpdate(); else setTimeout(checkUpdate, 1500);
+if (START.boot) checkUpdate(true); else setTimeout(checkUpdate, 1500);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); cloudPushActive(); } else checkUpdate(); });   // свернули — сохраняемся сразу (и в облако)
 addEventListener('pagehide', save);
 if (WN.msg) onPlay(() => setTimeout(() => toast(WN.msg), 600));

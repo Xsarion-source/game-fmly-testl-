@@ -3,7 +3,7 @@
 const L = /*LAYOUT*/{};
 FISH_ART = { ...L.fish, water: L.ground.water };   // картинки экрана рыбалки
 const MAXV = !GAME && /max/.test(location.hash); if (MAXV) noSave = true;   // #max — витрина: всё построено, последние стадии, ничего не сохраняется; без неё — игра по настоящему сохранению
-const UPG = k => (S.up[k] || 0);
+const UPG = k => (S.up[k] || 0), fairUp = () => MAXV || isFair();   // fairUp — палатки, цирк, колесо и сцена стоят: ярмарочный день и ночь после него; в остальные дни на площади только следы
 const PEND = new Set(), Image = function () { const im = new window.Image(); PEND.add(im); for (const e of ['load', 'error']) im.addEventListener(e, () => PEND.delete(im)); return im; };   // картинки в пути: загрузочный экран ждёт, пока придут все, что в кадре
 const MS = L.scale || 1;   // клетка карты крупнее прежней в MS раз: ниже всё переводим в «мелкие» клетки движка (пиксели зданий те же), а клетка карты остаётся блоком MS×MS
 if (MS > 1) {
@@ -68,7 +68,7 @@ for (const [, x, y, w] of L.wild || []) { if (w?.u) continue; const X = Math.flo
 // ходьба — по крупным клеткам карты (MS×MS мелких): клетка занята, если занята любая мелкая в ней
 const CX0 = Math.floor(X0 / MS), CY0 = Math.floor(Y0 / MS), CW = Math.ceil(GW / MS), CH = Math.ceil(GH / MS), cbl = new Uint8Array(CW * CH), ckind = new Uint8Array(CW * CH);
 // лавка внутри пустая: фермер входит в неё сзади и встаёт за прилавок; сквозь прилавок и бока прохода нет. BOOTH — её место в крупных клетках
-const fairLast = () => [3, 6, 8][Math.min(2, UPG('fairstall'))], tentBox = () => L.gateArt?.['Палатка ' + fairLast()]?.stages[0].box.map(v => v / MS);   // продаём из последней (правой) секции: сбоку она открыта, продавца видно
+const fairLast = () => [3, 6, 8][Math.min(2, UPG('fairstall'))], tentBox = () => fairUp() && L.gateArt?.['Палатка ' + fairLast()]?.stages[0].box.map(v => v / MS);   // продаём из последней (правой) секции: сбоку она открыта, продавца видно
 let TENT = null; const BOOTH = (b => b && R(b).map(v => v / MS))(L.items.find(i => i.n === 'Лавка')), boothTop = () => stgN('stall', 6) < 3 ? BOOTH[3] - 1 : BOOTH[1],   // первые две стадии — один прилавок со столбами: позади него трава, там ходят
   inBooth = (x, y) => !!BOOTH && x >= BOOTH[0] && y >= boothTop() && x < BOOTH[2] && y < BOOTH[3];
 // ---- мир по сохранению: что построено (on), что занято, какие дорожки уже есть
@@ -384,12 +384,15 @@ const label = (txt, x, y) => { if (!TOP && !MAXV) return; if (TOP) { const q = t
 // лавка: сзади продавец, потом картинка стадии (#stall1…6), лотки (#slots3…8) с товаром и надпись
 const SELLX = ['wheat', 'carrot', 'burger', 'baconburger', 'milk', 'egg', 'borsch', 'fries'], hashN = (k, d) => +((location.hash.match(new RegExp(k + '(\\d)')) || [])[1] || d);
 const ST = L.stall, STI = []; if (ST) { const mk = u => { const im = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = u; warmUp(im); return im; }; STI.get = i => { if (!STI[i]) { STI[i] = mk(ST.stages[i].img); STI[i].shade = mk(ST.stages[i].sh); } return STI[i]; }; STI.get(stgN('stall', 6) - 1); STI.tray = mk(ST.tray); }
+// где стоит продавец (точки картинки лавки) на каждой ступени: лицо — в просвете между прилавком и навесом, ноги прячет прилавок. Проверка — tests/seller.js
+const STALL_MAN = [[480, 765], [425, 830], [455, 858], [450, 858], [430, 862], [430, 862]];
 function drawStall(it) {
   const s0 = stgN('stall', 6), im = STI.get(s0 - 1), SELL = MAXV ? SELLX : shopRow(); if (!im || !im.naturalWidth) return;
   const [, , x1, y1] = R(it), K = ST.K, C = iso(x1, y1 - .15), O = { x: C.x - (ST.base[0] + 62) * K, y: C.y - (ST.base[1] - 31) * K }, X = v => O.x + v * K, Y = v => O.y + v * K;
   if (im.shade.naturalWidth) dimg(im.shade, O.x, O.y, 1000 * K, 1000 * K);   // тень на земле — под продавцом
-  { const px = X(s0 === 1 ? 480 : s0 === 2 ? 500 : 553), py = Y(s0 === 1 ? 765 : s0 === 2 ? 775 : 814); seller(px, py); }
+  { const [px, py] = STALL_MAN[s0 - 1]; seller(X(px), Y(py)); }
   dimg(im, O.x, O.y, 1000 * K, 1000 * K);
+  if (s0 === 4) { ctx.save(); ctx.beginPath(); [[330, 463], [570, 571], [570, 722], [330, 605]].forEach(([x, y]) => ctx.lineTo(X(x), Y(y))); ctx.clip(); const [px, py] = STALL_MAN[3]; seller(X(px), Y(py)); ctx.restore(); }   // задняя стенка домика — на той же картинке: шляпу дорисовываем поверх неё, в просвете под крышей
   const f = .9, A = 89.5 * f, D = 55.5 * f, n = Math.min(8, Math.max(3, hashN('slots', MAXV ? 8 : SELL.length)));
   ST.sh.forEach(([ax, ay, bx, by, cx, cy], r) => { const len = bx - ax, Z = cx - bx, m = (Z - D) / 2, g = (len - 4 * A) / 5;
     for (let i = 0; i < 4; i++) { const k = (1 - r) * 4 + i; if (k >= n) continue;   // сначала заполняется нижняя полка
@@ -482,19 +485,24 @@ const COWS = /cows/.test(location.hash) ? [[.16, .2], [.4, .14], [.13, .5], [.36
 const cowSegs = (x0, y0, x1, y1) => COWS.map(([u, v], i) => { const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * v; return { z: x + y + .4, r: [x - 1, y - 1, x + 1, y + 1], f: () => { const p = iso(x, y); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(COWK, COWK); ctx.translate(-p.x, -p.y); drawCow({ x, y, flip: i % 2 === 1, moving: false, phase: 0, i, id: i }, 0); ctx.restore(); } }; });
 // забор загона любого размера складывается из секций той же картинки (нарисовано 3 × 2 секции): столб с доской повторяется, полсекции — доски короче. w, h — секций по фасаду и вбок. Готовая склейка хранится, на размер — одна
 // PR.post — кусок чистого столба [x, y, w, h, сдвиг до столба у калитки]: на повторе закрывает обрывок засова
-// PR.P — края столбов в картинке: L — правый край левого угла, m — правый край среднего слева, p — левый край третьего по фасаду, c — левый край нижнего угла, q — левый край среднего справа, r — левый край правого угла, e — столб у стены справа [левый, правый]
+// PR.P — края столбов в картинке: L — правый край левого угла, m — правый край среднего слева, p — левый край третьего по фасаду, c — левый край нижнего угла, q — левый край среднего справа, r — левый край правого угла, e — столб у стены справа [левый, правый]; для загона левее здания (ext): s — где кончаются доски первой секции (до столба с петлями), k — ребро углового столба, d — до какого места целы доски у стены справа
 function ringCut(PR, k, w, h) {
-  const src = PR['_' + k], key = k + w + ',' + h; if (!src.naturalWidth) return null; PR.cut ??= {}; if (PR.cut[key]) return PR.cut[key];
+  const ext = PR.now?.ext || 0, src = PR['_' + k], key = k + w + ',' + h; if (!src.naturalWidth || k === 'right' && PR.P.s && w > 3 && !(PR._front.naturalWidth && PR._left.naturalWidth)) return null; PR.cut ??= {}; if (PR.cut[key]) return PR.cut[key];
   const K = PR.K, P = PR.P, A = [(K.R[0] - K.V[0]) / 3, (K.R[1] - K.V[1]) / 3], B = [(K.L[0] - K.V[0]) / 2, (K.L[1] - K.V[1]) / 2], a = w - 3, b = h - 2, iw = src.naturalWidth, ih = src.naturalHeight, ox = Math.max(0, -Math.round(b * B[0]));
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.ceil(iw + Math.max(0, a * A[0]) + ox); c.height = Math.ceil(ih + Math.max(0, a * A[1] + b * B[1]));
-  const split = own => { const t = document.createElement('canvas'), q = t.getContext('2d'), at = (u, v) => [K.V[0] + u * A[0] + v * B[0], K.V[1] + u * A[1] + v * B[1]], m = .07; t.width = iw; t.height = ih; q.drawImage(src, 0, 0); q.globalCompositeOperation = own ? 'destination-in' : 'destination-out'; q.beginPath(); [[-9, -9], [3 - m, -9], [3 - m, 2 - m], [-9, 2 - m]].forEach((e, i) => q[i ? 'lineTo' : 'moveTo'](...at(...e))); q.fill(); return t; };   // в левом слое лежит и тень переднего забора: она растёт вместе с ним
+  const split = (own, src = PR._left) => { const t = document.createElement('canvas'), q = t.getContext('2d'), at = (u, v) => [K.V[0] + u * A[0] + v * B[0], K.V[1] + u * A[1] + v * B[1]], m = .07; t.width = iw; t.height = ih; q.drawImage(src, 0, 0); q.globalCompositeOperation = own ? 'destination-in' : 'destination-out'; q.beginPath(); [[-9, -9], [3 - m, -9], [3 - m, 2 - m], [-9, 2 - m]].forEach((e, i) => q[i ? 'lineTo' : 'moveTo'](...at(...e))); q.fill(); return t; };   // в левом слое лежит и тень переднего забора: она растёт вместе с ним
   const put = (im, x0, x1, u, v) => { x0 = Math.max(0, x0); x1 = Math.min(iw, x1); if (x1 <= x0) return; const dx = Math.round(ox + A[0] * u + B[0] * v), dy = Math.round(A[1] * u + B[1] * v); g.drawImage(im, x0, 0, x1 - x0, ih, x0 + dx, dy, x1 - x0, ih); };   // u, v — сдвиг в секциях
   const lens = n => { const o = []; for (; n > .01; n -= 1) o.push(Math.min(1, n)); return o; };
-  const front = im => { put(im, 0, P.c, 0, b); for (let i = 1; i <= a; i++) { put(im, P.c - A[0], P.c, i, b); if (PR.post) { const [x, y, sw, sh, dx, dy] = PR.post; g.drawImage(im, x, y, sw, sh, x + dx + Math.round(ox + A[0] * i + B[0] * b), y + dy + Math.round(A[1] * i + B[1] * b), sw, sh); } }   // фасад слева направо
-    put(im, P.r, iw, a, 0); let t = 0; for (const l of lens(h - 1)) { put(im, P.q, P.q - B[0] * l, a, t + l - 1); t += l; } put(im, P.c, P.q, a, b); };   // правая сторона: от дальнего угла к нам
+  const front = im => { if (ext) { for (let i = 0; i < ext; i++) put(im, 0, P.s, i, b); put(im, 0, P.c, ext, b); } else put(im, 0, P.c, 0, b); for (let i = 1 + ext; i <= a; i++) { put(im, P.c - A[0], P.c, i, b); if (PR.post) { const [x, y, sw, sh, dx, dy] = PR.post; g.drawImage(im, x, y, sw, sh, x + dx + Math.round(ox + A[0] * i + B[0] * b), y + dy + Math.round(A[1] * i + B[1] * b), sw, sh); } }   // фасад слева направо; ext — столько же секций добавлено слева, калитка остаётся на своём месте
+    put(im, P.r, iw, a, 0); let t = 0; for (const l of lens(h - 1)) { put(im, P.q, Math.ceil(P.q - B[0] * l), a, t + l - 1); if (l < 1 && t) put(im, P.q - 27, P.q, a, t - 1 + 1e-9); t += l; } put(im, P.c, P.q, a, b); };   // правая сторона: от дальнего угла к нам
   if (k === 'front') front(src);
-  else if (k === 'left') { const own = split(true); put(own, P.m, iw, 0, 0); let t = 1; for (const l of lens(h - 1)) { put(own, P.m + B[0] * l, P.m, 0, t - 1); t += l; } put(own, 0, P.L, 0, b); front(split(false)); }
-  else { const [e0, e1] = P.e, sh = (P.r - e0) / A[0]; put(src, e0 - 60, iw, 0, 0); for (let i = 1; i <= a; i++) { put(src, e0, PR.tight ? e1 + A[0] * (1 - sh) + 1 : iw, i - 1 + sh, 0); put(src, e1, iw, i, 0); } }   // у стены: столб на своём месте, дальше — столб на стыке и доски до следующего (в картинке эта секция чуть короче, доски ложатся внахлёст; PR.tight — встык, чтобы тень не ложилась дважды)
+  else if (k === 'left') { const own = split(true); put(own, P.m, iw, 0, 0); let t = 1; for (const l of lens(h - 1)) { if (P.s && t + l < h - .01) { put(own, P.m - 19, P.m + 48, 0, t); put(own, P.m + B[0] + 47, P.m, 0, t - 1); } else put(own, P.m + B[0] * l, P.m, 0, t - 1); t += l; } put(own, 0, P.L, 0, b); front(split(false)); }
+  else { const [e0, e1] = P.e, sh = (P.r - e0) / A[0]; const whole = PR.P.s && w > 3 ? [split(false), PR._front] : [];   // задний забор длиннее, чем на картинке, — целыми секциями фасада (столб, доски приходят в него спереди) со своей тенью
+    for (const im of whole) for (let i = 0; i <= ext && ext; i++) put(im, i ? 0 : P.k, i < ext ? P.s : P.k, i, -1.895);
+    if (ext && whole.length) put(PR._front, Math.round(P.k + 3 * A[0] - 2 * B[0]), iw, ext - 3, .105);   // последний столб, у стены: правая грань — от правого углового, на ней нет досок
+      // левее здания: угловой столб уже стоит в левом слое, рисуем только его правую грань с досками
+    if (whole.length) { put(src, e0 - 60, P.d, ext, 0); for (const im of whole) { put(im, Math.floor(P.d - 2 * A[0] + 2 * B[0]) - 3, P.s, ext + 2, -2); for (let i = ext + 3; i < w; i++) put(im, 0, P.s, i, -2); } }   // правее здания
+    else { put(src, e0 - 60, iw, ext, 0); for (let i = 1 + ext; i <= a; i++) { put(src, e0, PR.tight ? e1 + A[0] * (1 - sh) + 1 : iw, i - 1 + sh, 0); put(src, e1, iw, i, 0); } } }   // у стены: столб на своём месте, дальше — столб на стыке и доски до следующего (в картинке эта секция чуть короче, доски ложатся внахлёст; PR.tight — встык, чтобы тень не ложилась дважды)
   PR.cut[key] = Object.assign(c, { naturalWidth: c.width, naturalHeight: c.height, complete: true }); c.K = { V: [K.V[0] + ox, K.V[1]], R: [K.V[0] + ox + A[0] * w, K.V[1] + A[1] * w], L: [K.V[0] + ox + B[0] * h, K.V[1] + B[1] * h] }; return c;   // ведёт себя как картинка (dimg, mipOf)
 }
 function ringSegs(it) {   // забор цельной картинкой: левая сторона уходит ЗА угол здания, правый кусок упирается в его угол, передний слой — после животных
@@ -506,6 +514,14 @@ function ringSegs(it) {   // забор цельной картинкой: ле�
 // поля картинкой: земля грядки (сухая/политая) на каждую клетку карты, растения — отдельно, в общем порядке с постройками
 const FIMG = {}, fimg = k => { if (!FIMG[k] && L.fields[k]) { const im = FIMG[k] = new Image(); im.onload = () => { lastDraw = -1e9; drawSig = NaN; }; im.src = L.fields[k]; warmUp(im); } return FIMG[k]; };
 /*GAME2*/
+// следы ярмарки: в обычные дни лежат на земле там, где в ярмарку стоят шатёр, колесо, сцена и палатки (палатки фермы — только купленные)
+const TRS = L.traces && Object.entries(L.traces.at).map(([n, t]) => ({ n, ...t, ...L.traces.art[t.k] }));
+function fairTraces() {
+  if (!TRS || fairUp()) return; const ga = ctx.globalAlpha; if (season().id === 'winter') ctx.globalAlpha = ga * .45;   // зимой земля темнее — просвечивает сквозь след
+  for (const t of TRS) { const k = +(t.n.match(/\d/) || [0])[0]; if (k && !fairTent(k)) continue; const a = L.traces.art[t.k]; if (!a.el) { a.el = new Image(); a.el.onload = () => { lastDraw = -1e9; drawSig = NaN; }; a.el.src = a.img; warmUp(a.el); }
+    if (a.el.naturalWidth) { const q = iso(...t.p), s = a.s * t.z; dimg(a.el, q.x - a.a[0] * s, q.y - a.a[1] * s, a.el.naturalWidth * s, a.el.naturalHeight * s); } }
+  ctx.globalAlpha = ga;
+}
 function drawFlat(it) {
   if (it.t === 'f' && !TOP && fimg('soil').naturalWidth) { drawSoil(it); return; }
   const [x0, y0, x1, y1] = R(it), c = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
@@ -747,6 +763,7 @@ draw = (t) => {
   const up = f => +!!(L.padArt && L.padArt[f.n]);   // площадки и перрон — поверх рельсов
   const V = viewRect(160), vis = (r) => { if (TOP) return true; if (r[4]) { const p = iso(r[0], r[1]); return p.x > V.x0 - 60 && p.x < V.x1 + 60 && p.y > V.y0 && p.y < V.y1 + 260; } const a = iso(r[0], r[3]), b = iso(r[2], r[1]); return b.x >= V.x0 && a.x <= V.x1 && iso(r[2], r[3]).y + 20 >= V.y0 && iso(r[0], r[1]).y - 120 <= V.y1; };
   for (const f of [...flats].sort((a, b) => up(a) - up(b))) if (!PASS || vis(R(f))) drawFlat(f);
+  if (!TOP) fairTraces();
   if (!TOP) drawPlans();
   const still = PASS ? SCN.filter(e => vis(e.r)) : [...(TOP ? [] : cropCells), ...wildOf(), ...railsOf(), ...(TOP ? [] : gates.map(g => Object.assign(gateOf(g), { tap: g }))), ...(TOP ? [] : gameStill()), ...boxes.map(b => ({ z: R(b)[2] + R(b)[3], r: R(b), f: () => drawBox(b), tap: b })), ...smalls.flatMap(s => s.t === 'a' && !TOP ? gridOf(s).map(e => (e.tap ||= s, e)) : { tap: s, z: R(s)[2] + R(s)[3] - .01, r: R(s), f: () => drawSmall(s) }),
     ...(TOP ? [] : flats.filter(f => L.padArt && L.padArt[f.n] && L.padArt[f.n].park).map(f => { const T = L.padArt[f.n].park, r = R(f), x = r[0] + T.at[0], y = r[1] + T.at[1], b = L.items.find(i => i.g === f.g && i.t === 'b');   // машина на площадке — всегда поверх фасада
