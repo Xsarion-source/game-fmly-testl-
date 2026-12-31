@@ -24,3 +24,8 @@ cell = lambda im, r, c: tight(im.crop((c * 667, r * 667, min(2000, c * 667 + 667
 put(cell(a, 0, 1), 'closed', 260)
 t = a.crop((1484, 214, 1901, 460)); put(t, 'tag', 208, 92)   # сам листок, без свисающей верёвочки
 for n, im, r, c in (('coins', a, 1, 1), ('nuts', a, 2, 2)): put(cell(im, r, c), n, 200)
+# окно ярмарки: афиши — по одной на тему (docs/sprites/fairw_posters: 3×2)
+F = Image.open(S + 'fairw_posters.webp').convert('RGBA')
+for n, x, y in (('strawberry', 369, 39), ('pumpkin', 1111, 39), ('cheese', 1854, 39), ('corn', 369, 776), ('winter', 1854, 776)): put(F.crop((x, y, x + 466, y + 698)), 'po_' + n, 466, 86)
+put(Image.open(S + 'fairw_poster_egg.webp').convert('RGBA').resize((466, 698), Image.LANCZOS), 'po_goldegg', 466, 86)   # с нашими курицей и цыплятами
+put(Image.open(S + 'fairw_showcase.webp').convert('RGBA'), 'stand', 510, 88)   # подушка для находки (конкурс)
