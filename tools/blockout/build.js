@@ -178,6 +178,7 @@ const loader = `{ const F = ${JSON.stringify(F.map(f => f && f.slice(0, 3)))}, S
 // Своё сохранение болванки не затираем; пусто — ферма ⭐31. Ссылка #lv3…31 — этап игры, #new — ферма новичка (оба — заново при каждом открытии)
 const STG = Object.fromEntries([3, 7, 12, 18, 24, 31].map(n => { const o = JSON.parse(fs.readFileSync(path.join(root, `tests/fixtures/stages/lv${n}.json`), 'utf8')); Object.assign(o, { tut: { done: 1 }, seenBuild: save.seenBuild, started: true, night: false, t: 40 }); return [n, o]; }));
 const pre = GAME ? `<script>${loader}</script>` : `<script>try{const h=location.hash,K='farm-blockout-v1',m=h.match(/lv(\\d+)/),T=${JSON.stringify(STG)};const B=K+'-hold',L=localStorage;if(/max/.test(h)){if(!L.getItem(B)&&L.getItem(K))L.setItem(B,L.getItem(K))}else if(L.getItem(B)){L.setItem(K,L.getItem(B));L.removeItem(B)}if(/new/.test(h))localStorage.removeItem(K);else if(m&&T[m[1]]&&!/keep/.test(h))localStorage.setItem(K,JSON.stringify(T[m[1]]));else if(!localStorage.getItem(K)||/max/.test(h))localStorage.setItem(K,JSON.stringify(T[31]));if(m||/new|max/.test(h))localStorage.removeItem('farm-blockout-slot')}catch(e){}\n${loader}</script>`;
+rep('src="START_PIC"', `src="${b64('st_bg.webp')}"`);   // фон загрузочного экрана — внутри страницы: появляется вместе с вывеской
 const i = s.lastIndexOf('</body>');
 s = s.slice(0, i) + '<script>window.BLK_RUN = () => {\n' + inj + '\n};\nBLK_GOT(0);</script>' + s.slice(i);
 const b = s.indexOf('<body>') + 6; s = s.slice(0, b) + pre + s.slice(b);

@@ -987,16 +987,15 @@
   .start #hud, .start #actions, .start #seeds { opacity: 0; pointer-events: none; } .start #hud * , .start #actions * { pointer-events: none !important; }
   .start #hud { transform: translateY(-40px); } .start #actions { transform: translateY(40px); }
   #hud, #actions { transition: opacity .45s, transform .45s; }
-  .st-sky { position: absolute; inset: 0; background: linear-gradient(#8fd0ef 0, #cfeaf0 34%, #ffe9bd 50%, #ffd58f 62%, #4c8a35 88%); transition: opacity .7s; }
-  .st-sky > svg { overflow: visible; position: absolute; left: 0; top: -9%; width: 100%; height: 100%; }
-  .st-sun { position: absolute; left: 15%; top: 38%; width: 92px; height: 92px; margin: -46px; }
-  .st-sun svg { position: absolute; inset: -45px; width: 182px; height: 182px; } .st-rays { animation: stSpin 40s linear infinite; will-change: transform; }
-  @keyframes stSpin { to { transform: rotate(360deg); } }
+  /* фон — картинка пользователя с почты, облегчённая (st_bg.webp, 41 КБ); build.js вшивает её прямо в страницу — видна сразу, без отдельной загрузки */
+  .st-sky { position: absolute; inset: 0; background: linear-gradient(#93c8ea, #e4f2f8 47%, #a9c765 55%, #7fae45); transition: opacity .7s; }
+  .st-sky img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% 67%; }
+  .st-sky::after { content: ''; position: absolute; inset: auto 0 0; height: 24%; background: linear-gradient(rgba(30,55,15,0), rgba(30,55,15,.55)); }
   .st-sign { position: absolute; left: 50%; top: 0; width: min(86vw, 380px); transform: translateX(-50%); transition: transform .6s cubic-bezier(.5,-.3,.7,.6); padding-top: env(safe-area-inset-top); }
   .st-sign svg { display: block; width: 100%; height: auto; transform-origin: 50% 0; animation: stSwing 5s ease-in-out infinite alternate; will-change: transform; overflow: visible; }
   @keyframes stSwing { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
   /* подсолнух: части — отдельные слои, чтобы росток шевелился, даже пока телефон занят загрузкой */
-  .st-grow { position: absolute; left: 50%; bottom: 27%; width: 200px; height: 250px; margin-left: -100px; transition: opacity .4s; transform-origin: 50% 100%; }
+  .st-hill { overflow: visible; } .st-grow { position: absolute; left: 33%; bottom: 19%; width: 200px; height: 250px; margin-left: -100px; transition: opacity .4s; transform-origin: 50% 100%; }
   .st-grow > div { position: absolute; inset: 0; animation: stSway 2.6s ease-in-out infinite alternate; transform-origin: 50% 95%; will-change: transform; }
   .st-grow i { position: absolute; display: block; transition: transform .5s cubic-bezier(.3,1.3,.5,1), opacity .3s; will-change: transform; } .st-grow i svg { display: block; width: 100%; height: 100%; overflow: visible; }
   @keyframes stSway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
@@ -1025,32 +1024,12 @@
   .st-b i { position: absolute; right: -4px; top: -6px; width: 18px; height: 18px; border-radius: 50%; background: #e8453a; border: 2.5px solid #fffaf0; }
   .land .st-sign { width: min(38vw, 270px); } .land .st-tip { bottom: calc(8px + env(safe-area-inset-bottom)); width: 70vw; font-size: 13px; }
   .land .st-menu { display: flex; gap: 14px; align-items: stretch; width: min(92vw - env(safe-area-inset-left) - env(safe-area-inset-right), 660px); bottom: calc(18px + env(safe-area-inset-bottom)); } .land .st-play { flex: 1 1 0; min-width: 0; font-size: 24px; padding: 8px 14px; } .land .st-row { flex: 1.1 1 0; margin: 0; }
-  .st-barn { transform: translate(-46px, 0); } .st-trees { transform: translate(52px, 6px); }
-  @media (orientation: landscape) { .st-barn { transform: translate(70px, 0); } .st-trees { transform: none; } }
-  @media (orientation: landscape) and (max-height: 540px) { .st-sun { left: 13%; top: 24%; } .st-sky > svg { top: 13%; } .st-sign { width: min(38vw, 270px); } .st-grow { scale: .5; } .st-tip { bottom: calc(8px + env(safe-area-inset-bottom)); width: 70vw; font-size: 13px; } }   /* пока игра не загрузилась, класса land ещё нет */
+  @media (orientation: landscape) and (max-height: 540px) { .st-sign { width: min(38vw, 270px); } .st-grow { scale: .5; } .st-tip { bottom: calc(8px + env(safe-area-inset-bottom)); width: 70vw; font-size: 13px; } }   /* пока игра не загрузилась, класса land ещё нет */
 </style>
 </head>
 <body>
 <div id="start">
-  <div class="st-sky">
-    <div class="st-sun"><svg class="st-rays" viewBox="-91 -91 182 182"><g fill="#ffd95e" opacity=".85"><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(0)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(30)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(60)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(90)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(120)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(150)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(180)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(210)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(240)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(270)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(300)"/><path d="M-7 -58 L0 -84 L7 -58Z" transform="rotate(330)"/></g></svg><svg viewBox="-91 -91 182 182"><defs><radialGradient id="stSn" cx=".38" cy=".32"><stop offset="0" stop-color="#fff6c4"/><stop offset=".6" stop-color="#ffd84f"/><stop offset="1" stop-color="#f8b52e"/></radialGradient></defs><circle r="44" fill="url(#stSn)" stroke="#d98f1a" stroke-width="3"/></svg></div>
-    <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMax slice"><defs>
-      <linearGradient id="stH1" x2="1" y2=".5"><stop offset="0" stop-color="#b9d98a"/><stop offset="1" stop-color="#93bf72"/></linearGradient>
-      <linearGradient id="stH2" x2="1" y2=".6"><stop offset="0" stop-color="#9fce62"/><stop offset="1" stop-color="#6ea94a"/></linearGradient>
-      <linearGradient id="stH3" x2=".6" y2="1"><stop offset="0" stop-color="#83bd4c"/><stop offset="1" stop-color="#4c8a35"/></linearGradient>
-      <linearGradient id="stW" x2="1"><stop offset="0" stop-color="#e0705a"/><stop offset="1" stop-color="#b8493a"/></linearGradient></defs>
-      <path d="M0 545 C130 480 250 500 370 535 C500 470 660 460 800 520 V800 H0Z" fill="url(#stH1)"/>
-      <path d="M0 600 C160 545 300 590 420 590 C560 545 690 540 800 580 V800 H0Z" fill="url(#stH2)"/>
-      <g stroke="#4a2e18" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-        <g class="st-barn"><path d="M604 566 L690 566 L664 578 L560 578Z" fill="rgba(40,70,20,.28)" stroke="none"/>
-        <path d="M508 570 V520 L540 492 L572 520 V570Z" fill="url(#stW)"/><path d="M572 520 H630 V570 H572Z" fill="#a33f33"/><path d="M540 490 H600 L634 522 H572Z" fill="#7a5a48"/><path d="M503 523 L540 490 L577 523" fill="none" stroke-width="6"/><path d="M503 523 L540 490 L577 523" fill="none" stroke="#fff4dc" stroke-width="2.4"/>
-        <path d="M527 570 V540 H553 V570Z" fill="#fff4dc"/><path d="M527 540 L553 570 M553 540 L527 570" stroke-width="2"/></g>
-        <g class="st-trees"><path d="M196 576 V548" stroke-width="7"/><circle cx="196" cy="528" r="27" fill="#6fae45"/><path d="M246 582 V562" stroke-width="6"/><circle cx="246" cy="546" r="20" fill="#7fbb50"/></g>
-      </g>
-      <path d="M0 668 C200 618 330 640 430 648 C560 626 690 622 800 660 V900 H0Z" fill="url(#stH3)"/>
-      <g fill="#fff4dc" stroke="#4a2e18" stroke-width="3" stroke-linejoin="round"><path d="M0 622 H262 V632 H0Z M538 622 H800 V632 H538Z M0 646 H262 V656 H0Z M538 646 H800 V656 H538Z"/><g transform="translate(30 640)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(130 634)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(230 630)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(570 630)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(670 634)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g><g transform="translate(770 640)"><path d="M-9 34 V-28 L0 -38 L9 -28 V34Z"/></g></g>
-    </svg>
-  </div>
+  <div class="st-sky"><img class="st-pic" alt="" decoding="sync" src="START_PIC"></div>
   <div class="st-grow"><div>
     <i class="sf-stem"><svg viewBox="0 0 20 170" preserveAspectRatio="none"><path d="M5 170 C3 110 6 50 6 0 H14 C14 50 17 110 15 170Z" fill="#6fae45" stroke="#4a2e18" stroke-width="3"/><path d="M8.6 160 C7.6 110 9 50 9 6" stroke="#a5d873" stroke-width="2" fill="none"/></svg></i>
     <i class="sf-l1"><svg viewBox="0 0 74 46"><defs><linearGradient id="stLf" x2="1" y2="1"><stop offset="0" stop-color="#9ed45f"/><stop offset="1" stop-color="#5d9c3a"/></linearGradient></defs><path d="M71 38 C52 46 14 40 3 10 C28 0 62 8 71 38Z" fill="url(#stLf)" stroke="#4a2e18" stroke-width="3" stroke-linejoin="round"/><path d="M68 36 C50 30 30 22 14 15" fill="none" stroke="#3f7f2c" stroke-width="2.2" stroke-linecap="round"/></svg></i>
@@ -2165,7 +2144,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-31.368';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-31.369';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -16864,6 +16843,9 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-31.369', t: 'Новый загрузочный экран', items: [
+    ['🌻', 'Утро в деревне', 'Пока ферма просыпается, подсолнух растёт на поляне у тропинки, а за калиткой видна деревня.'],
+  ] },
   { v: '2026-12-31.368', t: 'Новый экран лавки', items: [
     ['🏪', 'Настоящий прилавок', 'Товары стоят в деревянных ящиках с ценниками, а всё, что осталось на складе, лежит рядом на бумаге: дорогое сверху.'],
     ['🔁', 'Замена в два нажатия', 'Прилавок полон? Нажми на товар со склада, а потом на ящик, куда его поставить.'],
