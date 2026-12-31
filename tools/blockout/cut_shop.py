@@ -14,6 +14,10 @@ def lay(e, x, y, f):   # край поверх с мягким переходо�
     a.paste(X.multiply(t.getchannel('A'), X.lighter(e.getchannel('A'), X.invert(m))), (x, y)); s.paste(Image.composite(e.convert('RGB'), t.convert('RGB'), m), (x, y)); s.putalpha(a)
 lay(q.crop((W - 50, 200, W, 200 + h)), w - 50, 0, lambda i, j: min(255, i * 8)); lay(q.crop((60, H - 50, 60 + w, H)), 0, h - 50, lambda i, j: min(255, j * 8))
 put(s, 'strip', 640, 84)
+# загнутый уголок бумаги отдельно: лежит поверх карточек склада (место — правые 15 % и нижние 20,8 % листа)
+from PIL import ImageDraw
+u = tight(p.crop((0, 0, 1024, 640))); u = u.resize((880, 549), Image.LANCZOS); m = Image.new('L', (3520, 2196)); C = [(336, 235), (400, 240), (480, 240), (590, 247), (680, 232), (740, 197), (775, 172), (800, 172), (800, 745), (150, 745), (150, 698), (228, 643), (288, 558), (327, 440), (344, 340)]
+ImageDraw.Draw(m).polygon([((720 + x / 5) * 4, (400 + y / 5) * 4) for x, y in C], fill=255); u.putalpha(X.multiply(u.getchannel('A'), m.resize((880, 549), Image.LANCZOS))); put(u.crop((748, 435, 880, 549)), 'curl', 132, 90)
 b = Image.open(S + 'shop_board.webp').convert('RGBA'); put(tight(b.crop((0, 90, 2000, 1050))), 'board', 620)
 a = Image.open(S + 'shop_props.webp').convert('RGBA')
 cell = lambda im, r, c: tight(im.crop((c * 667, r * 667, min(2000, c * 667 + 667), min(2000, r * 667 + 667))))
