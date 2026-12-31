@@ -693,10 +693,11 @@ if (!GAME && /girl/.test(location.hash)) S.farmer.girl = true;   // болван
 { const look1 = playerLook, img1 = lookImg, open1 = openProfile; playerLook = (...a) => { const k = look1(...a), g = !!k.girl; return { ...k, me: 1, shirt: g ? '#f2a3a8' : '#d54c41', shirtDark: g ? '#d9858c' : '#a93a32', skin: '#fccfae' }; };
   lookImg = (k, kind) => k.me ? L.face[k.girl ? 'girl' : 'boy'][kind] : k.pic && L.face[k.pic] ? L.face[k.pic][kind] : img1(k, kind);
   openProfile = () => { for (const k in L.face) new Image().src = L.face[k].full; open1(); }; applyFarmer(); }   // обе картинки сразу — чтобы при выборе не мигало
-// почта: фон и ящик — картинки; фон подгружаем заранее, чтобы окно не открывалось пустым
+// почта и лавка: фон, ящики и всё на столе — картинки; фон подгружаем заранее, чтобы окно не открывалось пустым
 { const open1 = openMail, R = document.documentElement.style, M = L.props['Почтовый ящик'].stages; let on = 0; const abs = u => `url("${u.startsWith('data:') ? u : new URL(u, location.href)}")`;
-  openMail = (...a) => { if (!on) { on = 1; R.setProperty('--bgmail', abs(L.bg.mail)); M.forEach((m, i) => R.setProperty('--mbox' + i, abs(m.img))); } open1(...a); };
-  onPlay(() => setTimeout(() => { new window.Image().src = L.bg.mail; }, 6000)); }
+  const pics = () => { if (on) return; on = 1; R.setProperty('--bgmail', abs(L.bg.mail)); for (const k in L.shop) R.setProperty('--sh' + k, abs(L.shop[k])); M.forEach((m, i) => R.setProperty('--mbox' + i, abs(m.img))); };
+  openMail = (...a) => { pics(); open1(...a); }; const stall1 = openStall; openStall = (...a) => { pics(); stall1(...a); document.querySelector('#sheet .sv')?.classList.toggle('top', stgN('stall', 6) === 6); };   // последняя ступень — прилавок белый, как у самой лавки
+  onPlay(() => setTimeout(() => { for (const u of [L.bg.mail, ...Object.values(L.shop)]) new window.Image().src = u; }, 6000)); }
 const manPic = k => { const Q = L.man || {}; let im = MAN.im[k]; if (!im && Q[k]) { im = MAN.im[k] = new Image(); im.onload = () => redraw(); im.src = Q[k].img; warmUp(im); } return im && im.complete && im.naturalWidth ? im : null; };
 const manWho = () => { const w = S.farmer.girl ? 'girl' : 'boy'; if (manPic(w)) MAN.who = w; return MAN.who && manPic(MAN.who) ? MAN.who : null; };   // мальчик или девочка; пока новая картинка едет — прежний фермер, а если её ещё не было — null
 function man(c) {

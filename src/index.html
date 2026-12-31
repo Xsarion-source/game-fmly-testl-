@@ -278,6 +278,25 @@
   body.tgm #shelf, body.tgm #guestBtn, body.tgm #fairBtn:not(.tgt), body.tgm #truckBtn, body.tgm #goalBtn:not(.tgt), body.tgm #toast, body.tgm #dayBtn { visibility: hidden; } body.tgm .act:not(.tgt) { opacity: .45; }
   .land .tg-say { width: min(370px, 43vw); } .land .tg-say.long { width: min(430px, 51vw); } .tg-say.long .tg-skip { display: none; } .land .tg-card { flex-direction: row; gap: 10px; padding: 8px 60px; } .land .tg-gran { flex: 0 0 auto; width: auto; height: 80vh; margin: 0; } .land .tg-paper { max-width: 560px; padding: 12px 16px; max-height: 94vh; overflow: auto; } .land .tg-paper h1 { font-size: 20px; margin-bottom: 4px; } .land .tg-paper p { font-size: 13px; line-height: 1.3; margin-bottom: 5px; } .land .tg-row { margin: 6px 0; } .land .tg-row span { display: inline; font-size: 18px; } .land .tg-go { margin-top: 8px; padding: 8px; font-size: 17px; } .land .tg-card > .tg-skip { position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: 8px; margin: 0; } .land .tg-pill { top: calc(62px + env(safe-area-inset-top)); }
   .tb-n { flex: none; background: #f0b429; color: #fff; border-radius: 10px; padding: 2px 7px; font-size: 12px; }
+  /* лавка: слева прилавок под тентом, справа — товары со склада */
+  /* лавка — столешница, ящики, ценники, бумага и вывеска картинками пользователя (cut_shop.py, inject.js) */
+  .sv { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; overflow: hidden; color: #3a2414; background: linear-gradient(var(--shveil, rgba(60,34,14,.26)) 0 0), #6b4728 var(--shwd, var(--shtop, none)) 0 0 / 360px; } body:not(.land) .sv { height: calc(min(82vh, 760px) - 84px - env(safe-area-inset-bottom)); min-height: 400px; } .sv button { box-shadow: none; }
+  .sv.top { --shveil: transparent; --shwd: var(--shwhite); } /* лавка последней ступени: прилавок белый, крашеный */
+  .svl { flex: none; } .svc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .sc { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 108px; margin: 0; padding: 4px 2px 5px; border: 0; border-radius: 6px; background: none; color: #3a2414; filter: drop-shadow(2px 3px 1px rgba(40,18,4,.45)); }
+.sc:nth-child(1) { rotate: -0.45deg; translate: 0px 0px; } .sc:nth-child(2) { rotate: 0.3deg; translate: 0px -1px; } .sc:nth-child(3) { rotate: -0.2deg; translate: 0px 1px; } .sc:nth-child(4) { rotate: 0.45deg; translate: 0px 0px; } .sc:nth-child(5) { rotate: 0.3deg; translate: 0px 0px; } .sc:nth-child(6) { rotate: -0.45deg; translate: 0px 1px; } .sc:nth-child(7) { rotate: 0.4deg; translate: 0px -1px; } .sc:nth-child(8) { rotate: -0.25deg; translate: 0px 1px; }   /* ящики стоят чуть вразнобой */
+  .sc::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 6px solid transparent; border-image: var(--shclosed, none) 18 stretch; background: linear-gradient(rgba(50,22,4,.45), rgba(50,22,4,0) 9px) padding-box, linear-gradient(90deg, rgba(50,22,4,.32), rgba(50,22,4,0) 6px) padding-box, linear-gradient(rgba(255,250,236,.5) 0 0) padding-box, #dcc09a var(--shpaper, none) 22% 25% / 420px auto padding-box; } .sc.lk::before { border: 0; background: var(--shclosed, none) 0 0 / 100% 100%; }
+  .sc .e { font-size: 40px; line-height: 1; } .sc .e img.ic { display: block; width: 50px; height: 50px; margin: 0; } .sc small { font-size: 13px; font-weight: 700; line-height: 1.1; white-space: nowrap; } .sc small img.ic { margin: 0; }
+  .sc .tg { display: flex; flex-direction: column; align-items: center; min-width: 46px; margin-top: 1px; padding: 1px 3px 3px 0; border: 0 solid transparent; border-left-width: 11px; border-image: var(--shtag, none) 5 5 5 46 fill / 1.5px 1.5px 1.5px 13px stretch; } .sc b { display: flex; align-items: center; gap: 1px; font-size: 16px; font-weight: 900; line-height: 1.15; white-space: nowrap; } .sc b img.ic { margin: 0; }
+  .sc.zero .e { opacity: .45; } .sc.zero small { color: #b02a18; } .sc .pl { font-size: 36px; font-weight: 800; line-height: 1; color: #7a5420; } .sc.lk .e { font-size: 26px; } .sc.lk .e img.ic { width: 32px; height: 32px; } .sc.lk small { font-size: 14px; font-weight: 900; color: #fff6dc; text-shadow: 0 1px 2px #2a1204, 0 0 4px #2a1204; }
+  .swap .sc:not(.lk) { outline: 3px solid #ffd34d; animation: svj .5s ease-in-out infinite alternate; } @keyframes svj { from { transform: rotate(-.8deg); } to { transform: rotate(.8deg); } }
+  .svs { display: flex; align-items: center; gap: 10px; margin-top: 9px; padding: 3px 12px 4px; background: var(--shstrip, none) 0 0 / 100% 100%; color: #3a2414; font-size: 17px; font-weight: 900; filter: drop-shadow(1px 2px 1px rgba(30,12,2,.4)); } .svs b { flex: 1; font-size: 15px; white-space: nowrap; } .svs u { text-decoration: none; } .svs span { display: flex; align-items: center; gap: 5px; } .svs .e { font-style: normal; font-size: 26px; } .svs .e img.ic { display: block; width: 32px; height: 32px; margin: 0; }
+  .svr { flex: 1; min-height: 0; display: flex; flex-direction: column; } .svh { flex: none; display: flex; justify-content: center; align-items: flex-end; gap: 12px; height: 88px; margin-bottom: 5px; } .svh b { box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: center; width: 183px; height: 94px; padding: 22px 34px 8px 38px; background: var(--shboard, none) 0 0 / 100% 100%; color: #f5f7fa; font-size: 17px; font-weight: 800; line-height: 1.12; text-align: center; } .swap .svh b { padding: 20px 26px 6px 30px; font-size: 16px; }
+  .svr { position: relative; } .svr > i { position: absolute; top: 16px; width: 70px; height: 64px; background: center / contain no-repeat; opacity: .7; pointer-events: none; }   /* мелочи — задний план, бледные */
+  .svr .i-co { left: 2px; background-image: var(--shcoins, none); } .svr .i-nu { right: 2px; background-image: var(--shnuts, none); } .svh, .svp, .svr .wide { position: relative; z-index: 1; }
+  .svp { flex: 1; min-height: 0; display: flex; padding: 9px 10px; background: var(--shpaper, none) 0 0 / 100% 100%; } .svg { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); align-content: start; gap: 7px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; } .svg::-webkit-scrollbar { display: none; } .svr .wide { flex: none; margin: 8px 0 0; }
+  .sg { display: flex; flex-direction: column; align-items: center; margin: 0; padding: 7px 2px 6px; border: 0; border-radius: 9px; background: #fffdf8; color: #3a2414; } .svg .e { font-size: 38px; line-height: 1; } .svg .e img.ic { display: block; width: 44px; height: 44px; margin: 0; } .svg b { display: flex; align-items: center; gap: 2px; margin-top: 3px; font-size: 17px; font-weight: 900; line-height: 1.15; } .svg b img.ic { margin: 0; } .svg small { font-size: 13px; font-weight: 600; line-height: 1.2; color: #5b5145; white-space: nowrap; } .svg .zero .e { opacity: .4; } .svg .zero b { color: #8d8478; }
+  .svn { grid-column: 1 / -1; font-size: 18px; font-weight: 800; text-align: center; } .svg:has(.svn) { align-content: center; } .svg .sp { background: #ffeeb0; } .svg .on { background: #ffd95c; } .svg .pick { background: #ffd95c; outline: 3px solid #7a4a10; outline-offset: -3px; }
   /* почта: белое письмо поверх картинки пользователя (--bgmail, bg_mail.webp) и наш ящик с карты (--mbox0/1); картинки подставляет inject.js */
   .mlo { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 22px 21px; --pf: 17px; } .mlo > * { position: relative; }
   .mlst, .mlpic { position: absolute !important; inset: 0; pointer-events: none; } .mlst { filter: drop-shadow(0 0 1px rgba(110,70,20,.75)) drop-shadow(0 3px 3px rgba(90,60,20,.35)); }   /* марка: белая бумага с зубчиками, внутри картинка */
@@ -910,8 +929,8 @@
   .rail .rnav { display: grid; grid-template-columns: 1fr 1fr; align-content: start; } .rail .rnav button { height: clamp(34px, calc((var(--rh, 320px) - 138px) / 3), 46px); min-width: 0; font-size: 26px; display: flex; align-items: center; justify-content: center; } .rail .rnav img.ic { width: 34px; height: 34px; margin: 0; }
   .rail .m-card { flex-direction: column; text-align: center; gap: 6px; padding: 10px 8px; margin: 0; width: 100%; box-sizing: border-box; } .rail .m-card .ms-go { display: none; } .rail .m-card .mc-t { width: 100%; }
   /* содержимое — плитками */
-  .land #sheet[data-rl=stall] { --rw: 236px; } .rail .cgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: min(72px, calc((var(--rh, 320px) - 112px) / 3)); gap: 7px; margin: 0; flex: 1 1 auto; min-height: 0; overflow: hidden auto; align-content: start; scrollbar-width: none; } .rail .crate { aspect-ratio: auto; width: 100%; min-width: 0; min-height: 0; height: 100%; padding: 2px; box-sizing: border-box; }
-  [data-rl=stall] .pane > .cpanel { border: 0; padding: 0; margin: 0; background: none; } .pane .stallg { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .rail .cgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: min(72px, calc((var(--rh, 320px) - 112px) / 3)); gap: 7px; margin: 0; flex: 1 1 auto; min-height: 0; overflow: hidden auto; align-content: start; scrollbar-width: none; } .rail .crate { aspect-ratio: auto; width: 100%; min-width: 0; min-height: 0; height: 100%; padding: 2px; box-sizing: border-box; }
+  .pane .stallg { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
   [data-rl=night] .pane, [data-rl=upgroup] .pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; } [data-rl=night] .pane > :not(.up), [data-rl=upgroup] .pane > :not(.up) { grid-column: 1 / -1; } .pane > #shopAnchor { position: absolute; }
   :is([data-rl=night], [data-rl=upgroup]) .pane > .up { flex-direction: column; align-items: center; text-align: center; gap: 3px; margin: 0; padding: 8px 6px 7px; min-height: 136px; box-sizing: border-box; min-width: 0; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .ico { width: 50px; height: 50px; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .ico img.ic { width: 50px; height: 50px; margin: 0; }
   :is([data-rl=night], [data-rl=upgroup]) .pane > .up .txt { font-size: 12px; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .txt b { font-size: 13px; line-height: 1.12; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up .txt small { font-size: 10.5px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } :is([data-rl=night], [data-rl=upgroup]) .pane > .up button { padding: 0; font-size: 15px; }
@@ -927,8 +946,8 @@
   .land .tmh { min-height: 42px; margin: 0 2px 7px; padding-right: 104px; } .land .tmh img:not(.ic) { height: 42px; margin: -2px 0; } .land .tml { grid-template-columns: repeat(5, 1fr); } .land .tml .hy-row { min-height: 124px; padding: 7px 4px 6px; gap: 2px; } .land .tmi { height: 62px; } .land .tmf { margin-top: 9px; }
   .land #sheet .hz-g { grid-template-columns: repeat(6, 1fr); } .land #sheet .tmp.two { display: grid; grid-template-columns: 1.08fr 1fr; gap: 20px; align-items: start; } .land #sheet .two .hz-g { grid-template-columns: repeat(4, 1fr); gap: 7px; } .land #sheet .two .hz-g .hz-t { height: 62px; } .land #sheet .two .hz-g .hz-e img.ic { width: 30px; height: 30px; } .land .tms { margin-top: 0; gap: 11px; }
   /* календарь — без рейки: ⓘ и ✕ в правом верхнем углу, всё место — календарю и итогам */
-  .land #sheet.railed:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail]) { grid-template-columns: minmax(0, 1fr); } .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail]) > .rail { position: absolute; grid-area: auto; top: 9px; right: 12px; width: auto; height: auto; padding: 0; background: none; box-shadow: none; overflow: visible; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail]) > .rail .rl-t { display: none; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail]) > .rail .sh-head { margin: 0; }
-  .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail]) > .rail { zoom: var(--z, 1); }
+  .land #sheet.railed:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail], [data-rl=stall]) { grid-template-columns: minmax(0, 1fr); } .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail], [data-rl=stall]) > .rail { position: absolute; grid-area: auto; top: 9px; right: 12px; width: auto; height: auto; padding: 0; background: none; box-shadow: none; overflow: visible; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail], [data-rl=stall]) > .rail .rl-t { display: none; } :is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail], [data-rl=stall]) > .rail .sh-head { margin: 0; }
+  .land #sheet:is([data-rl=cal], [data-rl=econ], [data-rl=goals], [data-rl=helpers], [data-rl=profile], [data-rl=mail], [data-rl=stall]) > .rail { zoom: var(--z, 1); }
   .land #calInfo .feedrow:not(.lots) .feedt { padding: 4px 2px 3px; gap: 0; } .land #calInfo .feedrow:not(.lots) .fe { font-size: 28px; line-height: 1; } .land #calInfo .feedrow:not(.lots) .fe img.ic { margin: 0; } .land #calInfo .feedrow:not(.lots) .feedt :is(b, small) { line-height: 1.12; }
   .land #calInfo .dsh.top { height: 34px; margin: 0 86px 3px 4px; font-size: 18px; } .land #calInfo .dsh.top small { margin-left: 4px; font-size: 14px; } #calInfo .dsh.top { flex: none; }
   /* календарь на боку: недели растянуты на всю высоту, справа итоги, под ними кнопки — всегда на виду */
@@ -950,11 +969,13 @@
   #sheet .pfm .pf-t { flex-direction: row; min-width: 0; gap: 5px; height: 46px; padding: 0 6px; border: 0; background: #fffaf0; box-shadow: none; } #sheet .pfm .pf-t img { width: 36px; height: 36px; } #sheet .pfm .pf-t small { font-size: 14px; } #sheet .pfm .pf-t.on { background: #ffe9a8; box-shadow: inset 0 0 0 2.5px #f4a92b; }
   .land .pfm { padding: 10px 10px 12px; } .land .pfm .pf-big { height: 164px; } .land .pfg { grid-template-columns: 276px minmax(0, 1fr); gap: 16px; margin-top: 0; } .land .pfr { padding-top: 0; } .land .pfl { margin-right: 98px; } .land .pfs { grid-template-columns: repeat(3, 1fr); }
   [data-rl=prod] .pane:not(.two) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; } [data-rl=prod] .pane:not(.two) > * { margin: 0; min-width: 0; } [data-rl=prod] .pane:not(.two) > :not(.mline) { grid-column: 1 / -1; }
+  .land .sv { flex-direction: row; gap: 14px; height: calc(var(--rh, 320px) / var(--z, 1) - 25px); min-height: 250px; background-position: 0 0, -110px -62px; } .land .svl { display: flex; flex-direction: column; width: 42%; } .land .svs { gap: 0; justify-content: space-between; height: 54px; box-sizing: border-box; padding: 4px 18px 5px 14px; font-size: 18px; } .land .svs b { flex: none; display: flex; align-items: center; gap: 6px; font-size: 16px; line-height: 1.1; } .land .svs b u { display: block; width: min-content; white-space: normal; } .land .svs b img.ic { width: 26px; height: 26px; margin: 0; } .land .svs .e img.ic { width: 38px; height: 38px; } .land .svc:has(+ .svs) .sc:not(.lk) .e img.ic { width: min(46px, 12vh); height: min(46px, 12vh); } .land .svc { flex: 1; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); } .land .sc { height: auto; min-height: 0; } .land .sc .e img.ic { width: min(52px, 14vh); height: min(52px, 14vh); } .land .sc.lk .e img.ic { width: 32px; height: 32px; } .land .svh { height: 72px; margin: -12px 0 4px; } .land .svh b { width: 160px; height: 80px; padding: 18px 28px 6px 32px; font-size: 16px; } .land .swap .svh b { padding: 17px 22px 5px 26px; font-size: 14px; } .land .svr > i { top: 0; width: 66px; height: 60px; } .land .svr .i-co { left: 46px; } .land .svr .i-nu { right: auto; left: calc(50% + 88px); } .land .svp { padding: 7px 10px; } .land .sg { padding: 5px 2px 4px; } .land .svg .e img.ic { width: 38px; height: 38px; } .land .svg b { margin-top: 2px; }
+  @media (max-height: 720px) { body:not(.land) .sv { gap: 6px; } body:not(.land) .sc { height: 92px; } body:not(.land) .sc .e img.ic { width: 42px; height: 42px; } body:not(.land) .svh { height: 66px; } body:not(.land) .svh b { width: 150px; height: 74px; padding: 17px 26px 6px 30px; font-size: 15px; } body:not(.land) .swap .svh b { padding: 16px 20px 5px 24px; font-size: 13px; } body:not(.land) .svr > i { top: 2px; } }
   .land .mlo { flex-direction: row; gap: 18px; height: calc(var(--rh, 320px) / var(--z, 1) - 25px); min-height: 250px; padding: 22px; } .land .mll { flex: 1; min-width: 0; display: flex; flex-direction: column; } .land .mlt { flex: 1; } .land .mlt > div { justify-content: center; padding: 6px 5px; } .land .mlr { flex: none; width: 232px; justify-content: flex-end; } .land .mlp { flex-direction: column; justify-content: center; gap: 1px; padding: 8px 12px 9px; } .land .mlp b { flex-wrap: wrap; justify-content: center; column-gap: 6px; font-size: 32px; } .land .mlp b i { flex-basis: 100%; text-align: center; } .land .mlb { flex-direction: column-reverse; gap: 11px; } .land .mlb button { flex: none; width: 100%; height: 48px; } .land .mlb .mlno { height: 36px; }
   .land .mlpic { background-position: 0 0, 50% 58%; } .land .mlo:not(.none) .mlbx { display: none; } .land .none { align-items: center; justify-content: flex-end; } .land .none .mlx { min-width: 250px; margin-right: 9%; padding: 16px 26px 18px; } .land .none .mlbx { --s: 380px; left: calc(30% - var(--s) / 2); bottom: calc(26px - var(--s) * .26); }
   .pane .tyard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 14px; align-items: start; } .pane .tyard > .ty-grid { grid-column: 2; grid-row: 1 / span 6; margin: 0; } .pane .tyard > :not(.ty-grid) { grid-column: 1; }
 /* узкое окно (маленький телефон, вырез по бокам): рейка уже, содержимое мельче */
-    .land #sheet.slim { --rw: 130px; } .land #sheet.slim.thin { --rw: 108px; } .land #sheet.slim[data-rl=stall] { --rw: 200px; } .land #sheet.railed .pane { zoom: var(--z, 1); } .slim .rail .ptabs button img.ic, .slim .rail .rnav img.ic { width: 30px; height: 30px; }
+    .land #sheet.slim { --rw: 130px; } .land #sheet.slim.thin { --rw: 108px; } .land #sheet.railed .pane { zoom: var(--z, 1); } .slim .rail .ptabs button img.ic, .slim .rail .rnav img.ic { width: 30px; height: 30px; }
     .slim .rail .crate .ce { font-size: 21px; line-height: 1; } .slim .rail .crate b { font-size: 14px; line-height: 1; } .slim .rail .crate b i { font-size: 10px; } .slim .rail .crate small { font-size: 9px; } .slim .rl-t .rib { font-size: 15px; gap: 4px; } .slim .rl-t .rib img.ic { width: 22px; height: 22px; } .slim .lp .kt-row { gap: 4px; } .slim .lp .kt-row > * { min-width: 0; padding-left: 2px; padding-right: 2px; } .slim .rl-t.s .rib, .slim.thin .rl-t .rib { font-size: 13px; }
   [data-rl=saves] .pane { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } [data-rl=saves] .pane > div { margin: 0; } [data-rl=saves] .pane > :is(:nth-child(-n+2), :nth-child(n+6)) { grid-column: 1 / -1; }
   .pane { min-width: 0; padding: 10px 12px calc(14px + env(safe-area-inset-bottom)); } .pane > :first-child { margin-top: 0; } .rl-close { display: none !important; }
@@ -2144,7 +2165,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-31.367';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2026-12-31.368';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -16254,50 +16275,38 @@ function openStall(sel, shop) {
   if (shop !== undefined) shopSel = shop && S.up.stall2 ? 1 : 0;
   if (!S.up.stall2) shopSel = 0;
   if (sel !== undefined) slotSel = sel;
+  if (!$('overlay').classList.contains('show') || $('sheet').dataset.view !== 'stall') svSwap = null;
   const n = shopCap(shopSel), A = shopArr(shopSel); if (slotSel >= n) slotSel = 0;
   const has = { apple: S.up.orchard, egg: hens(), goldegg: hens(), chick: S.up.rooster, milk: cows(), flour: S.up.mill, cheese: S.up.dairy, sour: S.up.dhouse, butter: S.up.dhouse, bread: S.up.bakery, pie: S.up.bakery, pizza: S.up.bakery, cake: S.up.bakery, croissant: S.up.bakery && S.up.dhouse };
   // всё, что ферма умеет производить или когда-либо было на складе — даже если сейчас 0 шт.
   const known = Object.keys(GOODS).filter(id => !GOODS[id].sp && !seasonal(id) && (S.inv[id] > 0 || (!goodLock(id) && (!recipeBld(id) || recipeOpen(id)))) && (S.inv[id] > 0 || S.shop.a.includes(id) || S.unlocked.includes(id) || has[id] || S.seenGoods.includes(id) || (S.life.sold || {})[id]));
-  let h = `<h2>🏪 Лавка</h2><div class="fpinfo">Покупатели приходят только за тем, что стоит на прилавке, и берут со склада. Остальное копится — для заказов, ярмарки и производства. Менять можно в любой момент.</div>
-    
-    ${S.up.stall2 ? `<div class="pmrow" style="margin-bottom:8px">${['🏪 Лавка 1', '🏪 Лавка 2'].map((t, k) => `<button class="${k === shopSel ? '' : 'alt'}" onclick="openStall(0, ${k})">${t}</button>`).join('')}</div>
-      <div class="fpinfo" style="margin-top:-4px">${shopSel ? 'У второй лавки своя очередь. Продаёшь ты или помощник со станцией «Лавка».' : 'Здесь продаёшь ты или помощник со станцией «Лавка».'}</div>` : ''}
-    <div class="cgrid">`;
-  for (let i = 0; i < 8; i++) {
-    const id = A[i];
-    if (i >= n) { h += `<button class="crate lockd" onclick="toast('🔒 Ещё место — ночью: «Улучшения» → «Ферма» → 🧺 «Место на прилавке»')"><span class="ce">🔒</span><small>место</small></button>`; continue; }
-    h += id ? `<button class="crate full" onclick="tapShopGood('${id}')"><span class="ce">${GOODS[id].e}</span><b>${S.inv[id] || 0}<i> шт</i></b></button>`
-      : `<button class="crate" onclick="toast('Нажми на товар ниже — он встанет в свободный ящик')"><span class="ce plus">＋</span><small>пусто</small></button>`;
-  }
-  h += `</div>`;
-  const cur = A[slotSel], other = S.up.stall2 ? shopArr(1 - shopSel).slice(0, shopCap(1 - shopSel)) : [];
-  const free = n - A.slice(0, n).filter(Boolean).length;   // мест нет — невыставленное бледнеет; считать от n: после покупки ящика список ещё старой длины
-  h += `<div class="cpanel selp"><div class="cptitle">Тапни по товару, чтобы добавить/убрать его из ящика</div><div class="stallg">`;
-  for (const id of known) {
-    const j = A.slice(0, n).indexOf(id), g = GOODS[id], o = other.includes(id);
-    h += `<button class="sg${j >= 0 ? ' on' : o || !free ? ' used' : ''}" onclick="tapShopGood('${id}')"><span class="e">${g.e}</span><b>${g.name}</b><span class="q">${S.inv[id] || 0} шт</span><small>${sellPrice(id)}💰 за штуку</small><i>${j >= 0 ? '🧺 на прилавке' : o ? `🏪 в лавке ${2 - shopSel}` : ''}</i></button>`;
-  }
-  h += `</div></div>`;
-  if (S.up.seasonstand) {   // сезонная пристройка: всегда два товара текущего сезона
-    h += `<h3 style="margin:12px 0 2px">${season().e} Сезонная пристройка</h3><div class="fpinfo" style="margin:0 0 6px">Здесь продаются товары сезона — их пекут в пекарне и варят в Молочном доме. В другой сезон они ждут на складе.</div><div class="cgrid">${seasonNow().map(id => `<div class="crate full"><span class="ce">${GOODS[id].e}</span><b>${S.inv[id] || 0}<i> шт</i></b></div>`).join('')}</div>`;
-  }
+  // слева прилавок, справа всё остальное со склада: что дороже — выше; стоящее на прилавке в списке не повторяется
+  if (svSwap && (A.slice(0, n).includes(svSwap) || A.slice(0, n).includes(null) || A.length < n)) svSwap = null;
+  const spot = i => { const id = A[i];
+    if (i >= n) { const lv = (UP_LVLS.slots || [])[i - 3] || 0; return `<button class="sc lk" aria-label="Место закрыто" onclick="toast('🔒 ${farmLevel() < lv ? `Это место откроется с ⭐ ${lv}` : 'Ещё одно место можно купить ночью: «Улучшения» → «Ферма» → «Место на прилавке»'}')"><span class="e">🔒</span>${farmLevel() < lv ? `<small>⭐ ${lv}</small>` : ''}</button>`; }
+    if (!id) return `<button class="sc no" onclick="toast('Нажми на товар со склада, и он встанет сюда')"><span class="pl">＋</span></button>`;
+    return `<button class="sc${S.inv[id] ? '' : ' zero'}" aria-label="${GOODS[id].name}" onclick="${svSwap ? `svPut(${i})` : `tapShopGood('${id}')`}"><span class="e">${GOODS[id].e}</span><span class="tg"><b>${fmtN(sellPrice(id))}💰</b><small>${S.inv[id] ? fmtN(S.inv[id]) + ' шт' : 'нет'}</small></span></button>`; };
+  const rest = known.filter(id => !A.slice(0, n).includes(id)).sort((a, b) => !(S.inv[a] > 0) - !(S.inv[b] > 0) || sellPrice(b) - sellPrice(a));
+  const tile = (id, c, fn, t) => `<button class="sg${c}" onclick="${fn}('${id}')"><span class="e">${GOODS[id].e}</span><b>${fmtN(sellPrice(id))}💰</b><small>${t || (S.inv[id] ? fmtN(S.inv[id]) + ' шт' : 'нет')}</small></button>`;
   const sps = Object.keys(GOODS).filter(id => GOODS[id].sp && S.inv[id] > 0);
-  if (sps.length) {
-    h += `<h3 style="margin:12px 0 2px">🌟 Особые находки</h3><div style="font-size:12px;color:#7a6650;margin-bottom:6px">Берегутся для конкурса и места на прилавке не занимают. Выставишь — за ними придёт особый покупатель (продаётся самая маленькая).</div><div class="stallg">`;
-    for (const id of sps) { const on = onSale(id), g = GOODS[id]; h += `<button class="sg sp ${on ? 'on' : ''}" onclick="toggleSale('${id}')"><span class="e">${g.e}</span><b>${g.name}</b><small>${S.inv[id]} шт · ${sellPrice(id)}💰</small><i>${on ? '✔ продаём' : '🏆 бережём'}</i></button>`; }
-    h += `</div>`;
-  }
-  h += `<button class="wide" style="width:100%;margin-top:12px" onclick="closeNight()">Готово</button>`;
-  const top = $('sheet').dataset.view === 'stall' ? $('sheet').scrollTop : 0;
-  $('sheet').dataset.view = 'stall'; $('sheet').innerHTML = h; $('overlay').classList.add('show'); $('sheet').scrollTop = top;
+  let h = `<h2>🏪 Лавка</h2><div class="fpinfo">Покупатели приходят только за тем, что стоит на прилавке, и берут со склада. Остальное копится — для заказов, ярмарки и производства. Менять можно в любой момент.<br><br>Нажми на товар со склада — он встанет на прилавок. Нажми на товар на прилавке — вернётся на склад.${sps.length ? '<br><br>🏆 Особые находки берегутся для конкурса и места на прилавке не занимают. Выставишь — за ними придёт особый покупатель.' : ''}</div>
+    <div class="sv${svSwap ? ' swap' : ''}"><div class="svl"><div class="svc">${[0, 1, 2, 3, 4, 5, 6, 7].map(spot).join('')}</div>`;
+  if (S.up.seasonstand) h += `<div class="svs"><b>${season().e} <u>Товары сезона</u></b>${seasonNow().map(id => `<span><i class="e">${GOODS[id].e}</i>${fmtN(S.inv[id] || 0)}</span>`).join('')}</div>`;   // сезонная пристройка: всегда два товара сезона
+  h += `</div><div class="svr"><div class="svh"><b>${svSwap ? 'Вместо чего поставить?' : 'На складе'}</b></div><i class="i-co"></i><i class="i-nu"></i><div class="svp"><div class="svg">`;
+  h += rest.map(id => tile(id, (S.inv[id] ? '' : ' zero') + (svSwap === id ? ' pick' : ''), 'tapShopGood')).join('') + sps.map(id => tile(id, ' sp' + (onSale(id) ? ' on' : ''), 'toggleSale', onSale(id) ? 'продаём' : 'бережём')).join('') || '<div class="svn">Всё уже на прилавке</div>';
+  h += `</div></div>${S.tut?.done ? '' : '<button class="wide" onclick="closeNight()">Готово</button>'}</div></div>`;   // «Готово» ищет обучение
+  const top = $('sheet').dataset.view === 'stall' && $('overlay').classList.contains('show') ? $('sheet').querySelector('.svg')?.scrollTop || 0 : 0;
+  $('sheet').dataset.view = 'stall'; $('sheet').innerHTML = h; $('overlay').classList.add('show'); decorateSheet(); $('sheet').querySelector('.svg').scrollTop = top;
 }
+let svSwap = null;   // прилавок полон: выбранный товар ждёт, вместо чего его поставить
+function svPut(i) { const id = svSwap; svSwap = null; setSlot(i, id); }
 function tapShopGood(id) {   // тап по товару: стоит в этой лавке — убрать; нет — в первый свободный ящик (из другой лавки — переезжает)
   const A = shopArr(shopSel), n = shopCap(shopSel); while (A.length < n) A.push(null);
   const j = A.slice(0, n).indexOf(id);
   if (j >= 0) { setSlot(j, null); return; }
   if (S.up.stall2 && shopArr(1 - shopSel).slice(0, shopCap(1 - shopSel)).includes(id)) { toast(`${GOODS[id].e} уже продаётся в ${shopSel ? 'первой' : 'второй'} лавке`); return; }   // один товар — в одной лавке
   const f = A.slice(0, n).indexOf(null);
-  if (f < 0) { toast('Все ящики заняты — нажми на товар в списке, чтобы убрать его'); return; }
+  if (f < 0) { svSwap = svSwap === id ? null : id; openStall(); return; }
   setSlot(f, id);
 }
 function setSlot(i, id) {   // поставить товар на место i; уже стоит на другом месте — поменять местами; в другой лавке — перенести сюда
@@ -16584,7 +16593,7 @@ function decorateSheet() {
 }
 const sheetDone = () => { const f = $('sheet').firstElementChild; return !!f && (f.classList.contains('sh-head') || f.classList.contains('rail')); };
 // Телефон на боку: окно на весь экран, справа — рейка (название, вкладки, то, что должно быть всегда на виду, ⓘ и ✕), слева — содержимое. Листается само окно, рейка стоит
-const RAIL_KEEP = { stall: '.cgrid', store: '.ws', menu: '.m-card' };   // что ещё живёт на рейке
+const RAIL_KEEP = { store: '.ws', menu: '.m-card' };   // что ещё живёт на рейке
 const RAIL_LEFT = { cal: '.calnav, .cal', fairpack: '.cgrid' };   // левая половина содержимого: стоит, пока правая листается (у цехов — печи, очередь, «Готово»)
 const RAIL_WORKS = '.oven, .bq, .bshelf, .pr-wrap, .pr-q, .fl-wrap';
 const RAIL_NAV = [['☰', 'Меню', 'openMenu()'], ['📒', 'Тетрадь', 'openGoals()'], ['📅', 'Календарь', 'openCalendar()'], ['💰', 'Экономика', 'openEconomy()'], ['🏆', 'Трофеи', 'openTrophies()'], ['👥', 'Команда', 'openHelpers()']];   // окна из меню: переход прямо с рейки
@@ -16598,7 +16607,7 @@ function railSheet() {
   const rail = document.createElement('div'), pane = document.createElement('div'), rest = [...sh.childNodes].filter(n => n !== head); rail.className = 'rail'; pane.className = 'pane'; railOrder = rest;
   const take = el => { if (el) rail.appendChild(el); };
   rail.innerHTML = `<div class="rl-t">${T.innerHTML}</div>`; const name = T.textContent.replace(/^[^а-яё]+/i, '').trim(); if (name.length > 9) rail.firstChild.classList.add('s');
-  const kids = [...sh.children], view = sh.dataset.view || (sh.querySelector('.m-tiles') ? 'menu' : ''), keep = RAIL_KEEP[view], tabs = kids.find(e => e.classList.contains('tabs')), nav = ['cal', 'econ', 'goals', 'helpers', 'profile', 'mail'].includes(view.replace(/:.*/, '')) ? '' : railNav(name);   // у календаря и экономики рейки нет: только ⓘ и ✕ в углу
+  const kids = [...sh.children], view = sh.dataset.view || (sh.querySelector('.m-tiles') ? 'menu' : ''), keep = RAIL_KEEP[view], tabs = kids.find(e => e.classList.contains('tabs')), nav = ['cal', 'econ', 'goals', 'helpers', 'profile', 'mail', 'stall'].includes(view.replace(/:.*/, '')) ? '' : railNav(name);   // у календаря и экономики рейки нет: только ⓘ и ✕ в углу
   sh.dataset.rl = view.replace(/:.*/, '');
   sh.classList.toggle('thin', !tabs && !nav && !(keep && kids.some(e => e.matches(keep))));
   take(tabs); if (keep) take(kids.find(e => e.matches(keep))); if (nav) rail.insertAdjacentHTML('beforeend', nav);
@@ -16855,6 +16864,11 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
+  { v: '2026-12-31.368', t: 'Новый экран лавки', items: [
+    ['🏪', 'Настоящий прилавок', 'Товары стоят в деревянных ящиках с ценниками, а всё, что осталось на складе, лежит рядом на бумаге: дорогое сверху.'],
+    ['🔁', 'Замена в два нажатия', 'Прилавок полон? Нажми на товар со склада, а потом на ящик, куда его поставить.'],
+    ['✨', 'Стол меняется вместе с лавкой', 'Когда лавка дорастёт до последней ступени, столешница в окне станет белой, как прилавок на карте.'],
+  ] },
   { v: '2026-12-31.367', t: 'Ярмарка вернулась', items: [
     ['🎪', 'Целая площадь у моря', 'Праздничная арка, большой цирк, сцена с подсолнухом и палатки соседей: сладости, выпечка и всякая всячина.'],
     ['🎡', 'Колесо обозрения', 'В ярмарочный день оно крутится, а гости гуляют по площади и подходят к палаткам.'],

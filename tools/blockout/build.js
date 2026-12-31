@@ -96,6 +96,7 @@ for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirna
 for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'pig.json'))))) L.cow['pig_' + k] = { ...v, ...PROP('pig_' + k) };   // свинья, m_ — слой грязи того же кроя (tools/meshy/pig)
 for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'birds.json'))))) L.cow[k] = { ...v, ...PROP(k) };   // курица, петух, цыплёнок и гнездо (tools/meshy/birds)
 L.bg = { mail: b64('bg_mail.webp') };   // фоны окон — картинки пользователя
+L.shop = Object.fromEntries(['top', 'white', 'paper', 'strip', 'board', 'closed', 'tag', 'coins', 'nuts'].map(k => [k, b64(`shop_${k}.webp`)]));   // окно лавки (cut_shop.py)
 L.face = Object.fromEntries(['boy', 'girl', 'vanya'].map(k => [k, { head: b64(`p_face_${k}.webp`), full: b64(`p_body_${k}.webp`) }]));   // портреты для окон (cut_face.py)
 // лавка (cut_stall.py): 6 стадий в общих координатах 1000×1000, полки — углы «передний левый, передний правый, задний правый» верхней и нижней полки; лотки, товар, продавца и надпись ставит inject.js
 L.stall = { n: 'Лавка', stages: [1, 2, 3, 4, 5, 6].map(i => ({ img: b64('s_stall' + i + '.webp'), sh: b64('s_stall' + i + '_sh.webp') })), tray: b64('s_tray.webp'), K: .31, base: [480, 928], sh: [[178.5, 602, 541, 781, 605.5, 746.5], [117.5, 677, 480, 857.5, 543.5, 825]],

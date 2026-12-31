@@ -6,6 +6,6 @@ require('./_srv.js')(['lv31', 'lv12'], async (n, { ev, ok, open, again, p }) => 
   ok('нарядная лавка не заканчивается на 5', !(await ev('upAvail("sign")')));
   await ev('buyUpgrade("slots")'); ok('место 7 не куплено', await ev('S.up.slots===4&&S.coins===17000'));
   const l8 = await ev('[farmLevel(),upLocked("slots")]'); ok('место 8 по уровню', l8[1] === l8[0] < 14); await ev('{S.up.slots=5;S.night=false;freshWorld();openStall()}'); await p.waitForTimeout(300);
-  ok('в окне не 8 мест', await ev(`document.querySelectorAll('#sheet .cgrid')[0].querySelectorAll('.crate').length===8&&!document.querySelector('#sheet .crate.lockd')`));
+  ok('в окне не 8 мест', await ev(`document.querySelectorAll('#sheet .svc .sc').length===8&&!document.querySelector('#sheet .sc.lk')`));
   await ev(`{for(const g of Object.keys(CROP))if(!S.shop.a.slice(0,8).includes(g)&&!GOODS[g]?.sp){while(S.shop.a.length<8)S.shop.a.push(null);if(S.shop.a.slice(0,8).includes(null))tapShopGood(g)}}`); ok('8 товаров не встали', await ev('shopGoods().length>=8')); await p.screenshot({ path: `tests/out/shop_${n}.png` });
   const a = JSON.stringify(await ev('{closeNight();save();S.shop.a}')); await again('keep'); ok('после перезапуска прилавок другой', JSON.stringify(await ev('S.shop.a')) === a); return 'мест ' + await ev('shopN()'); });

@@ -1,4 +1,4 @@
-// лавка: купили новый ящик — невыставленные товары сразу цветные; все ящики заняты — бледные. SRC=файл — проверить другую сборку
+// лавка: товар с прилавка в списке склада не повторяется; купили место — тап ставит товар в него; мест нет — тап по товару, потом по прилавку меняет их местами. SRC=файл — проверить другую сборку
 const path = require('path'), OUT = path.resolve(__dirname, 'out') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 const GAME = 'file://' + path.resolve(process.env.SRC || path.resolve(__dirname, '../src/index.html')) + '#play';
 const { chromium, devices } = require('playwright');
@@ -10,16 +10,18 @@ const { chromium, devices } = require('playwright');
     o.inv = { sunflower: 9, wheat: 12, carrot: 7, tomato: 5, corn: 4 }; o.shop = { a: ['sunflower', 'wheat', 'carrot'], b: [], season: [] };
     localStorage.setItem('farm-save-v1', JSON.stringify(o)); localStorage.setItem = () => {}; });
   await p.reload(); await p.waitForTimeout(600);
-  const look = () => p.evaluate(() => { openStall(); const q = s => document.querySelectorAll('#sheet .stallg .sg' + s).length;
-    return { n: shopN(), len: S.shop.a.length, on: q('.on'), used: q('.used'), free: q(':not(.on):not(.used)') }; });
+  const look = () => p.evaluate(() => { openStall(); const q = s => document.querySelectorAll('#sheet ' + s).length;
+    return { n: shopN(), shop: S.shop.a, on: q('.sc:not(.no):not(.lk)'), plus: q('.sc.no'), rest: q('.svg .sg'), twice: [...document.querySelectorAll('.svg .sg')].filter(e => S.shop.a.some(g => g && e.getAttribute('onclick').includes(`'${g}'`))).length }; });
+  const tap = async sel => { const q = await p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, sel); await p.mouse.click(...q); await p.waitForTimeout(200); };
   const ok = (c, t, r) => { console.log(c ? '✓' : '✗', t, JSON.stringify(r)); if (!c) errs.push(t); };
-  let r = await look(); ok(r.on === 3 && r.used > 0 && !r.free, 'ящики заняты — остальное бледное', r);
+  let r = await look(); const rest = r.rest; ok(r.on === 3 && !r.plus && rest > 0 && !r.twice, 'три товара на прилавке, в списке не повторяются', r);
   await p.evaluate(() => { closeNight(); buyUpgrade('slots'); closeNight(); });
-  r = await look(); ok(r.n === 4 && r.on === 3 && !r.used && r.free > 0, 'купили ящик — остальное цветное', r);
+  r = await look(); ok(r.n === 4 && r.on === 3 && r.plus === 1, 'купили место — пустое с плюсом', r);
   await p.waitForTimeout(500); await p.screenshot({ path: OUT + (process.env.SHOT || 'tstall') + '.png' });
-  const box = await p.evaluate(() => { const e = document.querySelector('#sheet .stallg .sg:not(.on)'); if (!e) return null; e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
-  await p.mouse.click(box.x, box.y); await p.waitForTimeout(200);
-  r = await p.evaluate(() => { const q = s => document.querySelectorAll('#sheet .stallg .sg' + s).length; return { shop: S.shop.a, on: q('.on'), used: q('.used'), free: q(':not(.on):not(.used)') }; });
-  ok(r.on === 4 && r.used > 0 && !r.free, 'тап поставил товар в новый ящик', r);
+  await tap(`.svg .sg[onclick*="'tomato'"]`); r = await look(); ok(r.on === 4 && !r.plus && r.shop[3] === 'tomato' && r.rest === rest - 1, 'тап поставил товар на новое место', r);
+  await tap(`.svg .sg[onclick*="'corn'"]`); ok(await p.evaluate(() => !!document.querySelector('.sv.swap') && !S.shop.a.includes('corn')), 'мест нет — просит выбрать, вместо чего', 0);
+  await p.screenshot({ path: OUT + 'tstall_swap.png' });
+  await tap('.sc:nth-child(2)'); r = await look(); ok(r.shop[1] === 'corn' && !r.shop.includes('wheat') && r.on === 4 && !r.twice, 'поставил вместо второго', r);
+  await tap('.sc:nth-child(1)'); r = await look(); ok(!r.shop[0] && r.on === 3 && r.plus === 1, 'тап по прилавку вернул товар на склад', r);
   console.log('errors', errs); await b.close();
 })();

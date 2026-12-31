@@ -15,7 +15,7 @@ const run = async (b, w, h, lv, errs) => {
   await tap('#plantAll'); if (!(await p.evaluate(() => trayOpen))) errs.push(tag + ' семена не открылись'); await inside('семена'); await p.screenshot({ path: OUT + `land-${tag}-seeds.png` });
   await tap('#bakeBtn'); if (await p.evaluate(() => trayOpen)) errs.push(tag + ' семена не закрылись'); if (!(await p.evaluate(() => prodPopOn))) errs.push(tag + ' цеха не открылись'); await inside('цеха'); await p.screenshot({ path: OUT + `land-${tag}-prod.png` }); await tap('#bakeBtn');
   await tap('#stallBtn'); await p.waitForTimeout(400); if (!(await open())) errs.push(tag + ' лавка не открылась'); await p.screenshot({ path: OUT + `land-${tag}-stall.png` });
-  const rail = await p.evaluate(() => { const r = document.querySelector('.rail').getBoundingClientRect(), s = $('sheet').getBoundingClientRect(), t = document.querySelector('.hudrow').getBoundingClientRect(); return [s.right - r.right, s.top - t.bottom, s.width / innerWidth]; }); if (Math.abs(rail[0]) > 4 || rail[1] < 0 || rail[2] < .9) errs.push(tag + ' окно не на весь экран или рейка не справа: ' + rail);
+  const rail = await p.evaluate(() => { const r = document.querySelector('.rail').getBoundingClientRect(), s = $('sheet').getBoundingClientRect(), t = document.querySelector('.hudrow').getBoundingClientRect(); return [s.right - r.right, s.top - t.bottom, s.width / innerWidth]; }); if (rail[0] < 0 || rail[0] > 16 || rail[1] < 0 || rail[2] < .9) errs.push(tag + ' окно не на весь экран или ⓘ и ✕ не в углу: ' + rail);
   await tap('.sh-x'); if (await open()) errs.push(tag + ' крестик не закрыл окно');
   await tap('#stallBtn'); await p.touchscreen.tap(w * .4, 25); await p.waitForTimeout(300); if (await open()) errs.push(tag + ' тап по верхней доске не закрыл окно');
   // свайп вправо закрывает, вертикальный — нет
@@ -25,7 +25,7 @@ const run = async (b, w, h, lv, errs) => {
   // поворот: полка возвращается на место, окно остаётся
   await tap('#stallBtn'); await p.setViewportSize({ width: h, height: w }); await p.waitForTimeout(700);
   const v = await p.evaluate(() => ({ LAND, cls: document.body.classList.contains('land'), sh: $('shelf').parentElement.id, open: $('overlay').classList.contains('show'), w: $('sheet').offsetWidth }));
-  if (v.LAND || v.cls || v.sh !== 'hud' || !v.open || v.w !== h || (await p.evaluate(() => !!document.querySelector('.rail, .pane, .sh-x') || !$('sheet').querySelector('.cgrid') || !document.querySelector('#sheetTitle.show'))) ) errs.push(tag + ' поворот: ' + JSON.stringify(v));
+  if (v.LAND || v.cls || v.sh !== 'hud' || !v.open || v.w !== h || (await p.evaluate(() => !!document.querySelector('.rail, .pane, .sh-x') || !$('sheet').querySelector('.sv') || !document.querySelector('#sheetTitle.show'))) ) errs.push(tag + ' поворот: ' + JSON.stringify(v));
   await p.evaluate(() => closeNight()); await inside('вертикально'); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(500);
   if (!(await p.evaluate(() => LAND && $('shelf').parentElement.className === 'hudrow'))) errs.push(tag + ' обратный поворот');
   // вечер, воскресенье, обучение
