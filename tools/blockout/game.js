@@ -650,6 +650,9 @@ function tapItem(it) {   // тап по блоку карты; false — это 
   return false;
 }
 const inR2 = (r, x, y, m = 0) => x >= r[0] - m && x < r[2] + m && y >= r[1] - m && y < r[3] + m;
+// площадь ярмарки, пока ярмарка не идёт: по тапу фермер туда не ходит — вместо этого подсказка, когда она откроется или приедет
+const fairShut = (x, y) => !MAXV && !fairOn() && !!FE.d && FE.d(x / MS, y / MS) > 0;
+const fairShutToast = () => { if (!fairUnlocked()) { toast(`🎪 Ярмарка откроется на ⭐ ${FAIR_LVL} уровне фермы`); return; } const n = nextFairDay(S.day + 1) - S.day, w = n === 1 ? 'завтра' : `через ${n} ${plural(n, 'день', 'дня', 'дней')}`; toast(fairUp() ? `🎪 Ярмарка закрылась — снова приедет ${w}` : `🎪 Ярмарка приедет ${w}`); };
 onTap = (sx, sy) => {
   const u = (sx - cw / 2) / zoom + cam.x, v = (sy - ch / 2) / zoom + cam.y; let [tx, ty] = cellAtScreen(sx, sy), fx = (u / 32 + v / 16) / 2, fy = (v / 16 - u / 32) / 2;
   const walk = () => { if (DECK && !TOP) { const [a, b] = cellAtScreen(sx, sy + PIERA.lift * zoom), B = gStage(PIERA).box; if (a >= B[0] && a < B[2] && b >= B[1] && b < B[3]) { tx = Math.min(a, DECK[1] * MS); ty = b; } } P.work = 0; const p = findPath(Math.floor(P.x), Math.floor(P.y), tx, ty); if (!p) { const g = !MAXV && !TOP && nearTap(u, v); if (Array.isArray(g)) { tapTree(g[1]); return; } if (g && tapItem(g)) return; toast(!farOpen() && pastRiver(fx, fy) ? '🌉 За рекой пока лес — мостик появится вместе с новой зоной' : 'Сюда не пройти'); return; } setTasks([{ x: tx, y: ty }]); camFree = true; };   // настил мостков выше земли
@@ -667,6 +670,7 @@ onTap = (sx, sy) => {
   { const t = UPG('orchard') || groveZ() ? TREEC.findIndex(q => Math.hypot(q.cx - fx, q.cy - fy) < 1.3) : -1; if (t >= 0) { if (S.night && !treeOpen(t) && upAvail(t < 4 || t === 19 ? 'orchard' : 'grove')) openUpgrade(t < 4 || t === 19 ? 'orchard' : 'grove'); else tapTree(t); return; } }
   const f = flats.find(i => (i.t === 'p' || i.t === 'm' || i.t === 's') && !i.n.startsWith('Рельсы') && inR2(R(i), fx, fy)); if (f && tapItem(f)) return;
   const sm = [...smalls, ...gates].find(i => i.t !== 'a' && inR2(R(i), fx, fy)); if (sm && tapItem(sm)) return;
+  if (fairShut(fx, fy)) { fairShutToast(); return; }
   walk();
 };
 // сохранение: координаты прежней карты один раз заменяем новыми — фермер у дома, трактор у гаража; остальное хранится по номерам и названиям и не меняется
