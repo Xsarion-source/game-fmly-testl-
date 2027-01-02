@@ -46,5 +46,13 @@ const { chromium } = require('playwright'); const fs = require('fs');
   is('в экономике склада нет', await p.evaluate(() => { openEconomy(); return document.querySelectorAll('.ectabs button').length; }), 3);
   is('всё по одному месту', await p.evaluate(() => { const i0 = S.inv, f0 = S.fm.hen.out; S.inv = { sunflower: 8, carrot: 12, egg: 7, pumpkin: 3, flour: 5, sugar: 4, goldegg: 1 }; for (const k in FM) S.fm[k].out = 0; const a = storeUsed(); S.fm.hen.out = 116; S.fm.cow.out = 49; S.fm.hen.q = 20; const r = [a, storeUsed()]; S.inv = i0; S.fm.hen.out = f0; return r; }), [40, 40]);
   is('силос: предел, ожидание, лишнее цело', await p.evaluate(() => { S.up.feedmill = 1; for (const k in FM) Object.assign(S.fm[k], { out: 0, q: 0, t: 0, acc: 0 }); const h = S.fm.hen; h.out = 197; h.q = 5; const go = () => { for (let i = 0; i < 400; i++) updateFeedMill(.5); }; go(); const a = [siloUsed(), h.q > 0]; S.up.feedmill = 2; go(); const b = [siloCap(), h.q, siloUsed()]; h.out = 900; h.q = 3; go(); return [a, b, [h.out, h.q]]; }), [[200, true], [400, 0, 207], [900, 3]]);
+  // зима: мешки считаются каждому виду отдельно, закупка видна всю зиму, только в кормоцехе
+  is('корм на зиму', await p.evaluate(() => { const d0 = S.day; while (season().id !== 'winter') S.day++; S.day += 5; S.up.coop = 3; S.up.barn = 2; S.up.clover = 0; S.coop.extra = 0;
+    const T = (inv, h, c) => { S.inv = inv; S.fm.hen.out = h; S.fm.cow.out = c; const s = winterStockBlock(true); return [feedDays(16).all, /коровам|курам/.exec(s)?.[0] || '', s.includes('buyNeighborFeed') && !winterStockBlock().includes('buyNeighborFeed')]; };
+    const r = [T({}, 0, 0), T({}, 116, 0), T({}, 0, 49), T({ carrot: 300 }, 0, 0), T({ wheat: 900 }, 0, 0), T({}, 200, 200)]; return r; }),
+    [[0, '', true], [0, 'коровам', true], [0, 'курам', true], [0, 'коровам', true], [16, '', true], [16, '', true]]);
+  await p.evaluate(() => { S.inv = {}; S.fm.cow.out = 0; S.coins = 1000; S.night = false; S.t = 5; openFeedMill(); }); await p.waitForTimeout(300);
+  for (const i of [0, 1]) { await p.locator('#sheet .nfeed button').nth(i).click({ timeout: 5000 }); await p.waitForTimeout(300); }
+  is('закупка в кормоцехе: 10 и 30', await p.evaluate(() => [S.inv.wheat, S.coins, $('sheet').dataset.view]), [40, 400, 'feedmill']);
   await b.close(); console.log(errs);
 })();

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<!-- const BUILD = '2027-01-02.381' -->
+<!-- const BUILD = '2027-01-02.382' -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#5a9e4b">
@@ -59,7 +59,7 @@
   .sk-l { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 12px; border-radius: 16px; background: #f6ecd6; font-size: 14.5px; line-height: 1.25; } .sk-l > span:first-child { flex: none; font-size: 26px; line-height: 1; } .sk-l > div { flex: 1; min-width: 0; } .sk-l small { display: block; color: #7a6650; font-size: 13px; } .sk-l.ok { background: #e2f0d8; } .sk-l.low { background: #fbe0d2; }
   .sk-h { display: flex; align-items: baseline; gap: 10px; margin: 16px 2px 8px; } .sk-h b { font-size: 18px; font-weight: 900; } .sk-h small { font-size: 13.5px; color: #7a6650; }
   .sk-c { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; } .sk-c::-webkit-scrollbar { display: none; } .sk-c button { flex: 1 0 42px; height: 40px; padding: 0 6px; border: 1.5px solid #ecdcb8; border-radius: 12px; background: #f3e8cf; color: #6b5440; box-shadow: none; font-size: 20px; line-height: 1; } .sk-c button:first-child { font-size: 14px; font-weight: 800; } .sk-c button.on { background: #fff; border-color: #f0c24a; }
-  .sk-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; } .sk-t { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 10px 3px 8px; border-radius: 16px; background: #f6ecd6; text-align: center; cursor: pointer; } .sk-t .rc-e { font-size: 38px; line-height: 1.1; } .sk-t b { margin-top: 3px; font-size: 17px; font-weight: 900; line-height: 1.2; } .sk-t small { max-width: 100%; font-size: 12.5px; line-height: 1.15; color: #7a6650; overflow-wrap: anywhere; } .sk-t.pick { background: #ffe9a8; box-shadow: inset 0 0 0 2px #f0c24a; } .sk-top.silo { margin: 2px 0 12px; } .sk-top.silo .sk-n b { font-size: 22px; } .sk-t > i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 14px; }
+  .sk-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; } .sk-t { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 10px 3px 8px; border-radius: 16px; background: #f6ecd6; text-align: center; cursor: pointer; } .sk-t .rc-e { font-size: 38px; line-height: 1.1; } .sk-t b { margin-top: 3px; font-size: 17px; font-weight: 900; line-height: 1.2; } .sk-t small { max-width: 100%; font-size: 12.5px; line-height: 1.15; color: #7a6650; overflow-wrap: anywhere; } .sk-t.pick { background: #ffe9a8; box-shadow: inset 0 0 0 2px #f0c24a; } .sk-top.silo { margin: 2px 0 12px; } .nfeed { display: flex; gap: 10px; margin: 8px 0 14px; } .nfeed .sk-up { flex: 1; } .sk-top.silo .sk-n b { font-size: 22px; } .sk-t > i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 14px; }
   .sk-z { display: flex; flex-wrap: wrap; gap: 6px; } .sk-z span { padding: 4px; font-size: 27px; line-height: 1; opacity: .45; }
   .sk-d { position: sticky; bottom: -2px; z-index: 3; margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1.5px #ecdcb8, 0 -6px 18px rgba(90,60,20,.18); } .sk-d .sk-r > .rc-e { font-size: 42px; line-height: 1; } .sk-d .sk-n b { font-size: 17px; } .sk-fav { flex: none; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #dcc9a2; background: #f3e8cf; color: #6b5440; box-shadow: none; font-size: 14px; font-weight: 800; } .sk-fav.on { background: #ffe9a8; border-color: #f0c24a; }
   .sk-b { display: flex; gap: 7px; margin-top: 7px; } .sk-b button { flex: 1; min-height: 46px; padding: 4px 2px; border: 1.5px solid #dcc9a2; border-radius: 12px; background: #f3e8cf; color: var(--ink); box-shadow: none; font-size: 15px; line-height: 1.2; } .sk-b small { display: block; font-size: 13px; font-weight: 700; } .sk-q { margin-top: 9px; font-size: 13.5px; color: #7a6650; }
@@ -2184,7 +2184,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2027-01-02.381';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2027-01-02.382';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -4394,6 +4394,7 @@ function openFeedMill() {
   let h = `<h2>🔸feedmill Кормоцех</h2><div class="fpinfo">Засыпай ${S.up.sty ? '🌾, 🌻, 🥕 и 🫜' : '🌾 и 🌻'} со склада — цех делает мешки корма. Они лежат в силосе и место на складе не занимают. Ночью ${S.up.sty ? 'курам, коровам и свиньям' : 'курам и коровам'} нужно по 1 мешку на день, и урожая так уходит меньше. Кончились мешки — животные едят урожай, как раньше.</div>${prodTabs('feedmill')}`;
   const su = siloUsed(), sc = siloCap(), full = su >= sc;
   h += `<div class="sk-top silo${full ? ' full' : ''}"><div class="sk-n">В силосе <b>${fmtN(su)}</b> из ${fmtN(sc)} мешков</div><div class="sk-bar" style="--w:${Math.min(100, su / sc * 100).toFixed(1)}%;--c:${full ? '#a84a35' : su >= sc * STORE.warn ? '#f4a92b' : '#4f9f3f'}"></div>${full ? '<div class="sk-w">Силос полон — цех подождёт, пока животные съедят лишнее</div>' : ''}</div>`;
+  h += winterStockBlock(true);
   for (const a in FM) { if (!fmOn(a)) continue;
     const F = FM[a], st = S.fm[a], n = fmAnimals(a), ld = st.q < FM_CAP && fmHave(a) > 0;
     h += `<h3 class="bk-h">${F.e} ${F.name}</h3>
@@ -15063,15 +15064,25 @@ function toggleFav(g) {
 }
 // ❄️ Зимний запас: на сколько дней хватит корма курам и коровам (осенью и зимой — на складе)
 const feedNeedDay = () => hens() * FEED_PER_HEN + cows() * feedPerCow();
-function winterStockBlock() {
-  const sid = season().id; if ((sid !== 'autumn' && sid !== 'winter') || !feedNeedDay()) return '';
-  const need = feedNeedDay(), an = hens() + cows(), days = Math.floor((fmBags('hen') * Math.min(1, hens()) + fmBags('cow') * Math.min(1, cows())) / Math.max(1, an) + feedStock() / need), want = sid === 'winter' ? SEASON_LEN - cal().sday + 1 : SEASON_LEN, ok = days >= want, half = days >= want / 2;
-  return `<div class="sk-l ${ok ? 'ok' : half ? '' : 'low'}"><span>❄️</span><div>Корма на <b>${days} дн.</b><small>${sid === 'winter' ? `до весны ${want} дн.` : `зима длится ${SEASON_LEN} дн.`}${sid === 'autumn' && S.up.mill ? ' Мука и сахар занимают вдвое меньше места' : ''}</small></div>${sid === 'winter' && !ok ? `<button class="sk-fav" onclick="buyNeighborFeed()">30 🌾 за ${NEIGHBOR_FEED}💰</button>` : ''}</div>`;
+// на сколько дней хватит корма каждому виду: мешки — только свои, урожай — общий (коровы едят лишь 🌻/🌾, куры — любой)
+function feedDays(max) {
+  const H = hens(), C = cows(), cf = cowFoodStock(), all = feedStock();
+  const hen = d => Math.max(0, d * H - fmBags('hen')) * FEED_PER_HEN, cow = d => Math.max(0, d * C - fmBags('cow')) * feedPerCow();
+  const last = ok => { let d = 0; while (d < max && ok(d + 1)) d++; return d; };
+  const c = C ? last(d => cow(d) <= cf) : max, both = last(d => cow(d) <= cf && cow(d) + hen(d) <= all);
+  return { all: both, cow: c, hen: H ? last(d => cow(Math.min(d, c)) + hen(d) <= all) : max };
 }
-const NEIGHBOR_FEED = 30 * 5 * 3;   // 30 пшеницы втридорога
-function buyNeighborFeed() {
-  if (S.coins < NEIGHBOR_FEED) { toast('Не хватает монет'); return; }
-  spend(NEIGHBOR_FEED, 'seeds'); S.inv.wheat = (S.inv.wheat || 0) + 30; toast('🧓 Тётя Шура привезла 30 🌾 — животные будут сыты'); save(); renderUI(); openStore();
+function winterStockBlock(buy) {   // запас корма на зиму — в окне склада и в кормоцехе; закупка у соседки (buy) — только в кормоцехе, видна всю зиму
+  const sid = season().id; if ((sid !== 'autumn' && sid !== 'winter') || !feedNeedDay()) return '';
+  const win = sid === 'winter', want = win ? SEASON_LEN - cal().sday + 1 : SEASON_LEN, D = feedDays(want), days = D.all, ok = days >= want, half = days >= want / 2;
+  const who = ok || !hens() || !cows() || D.hen === D.cow ? '' : D.cow < D.hen ? ' коровам' : ' курам';
+  const row = `<div class="sk-l ${ok ? 'ok' : half ? '' : 'low'}"><span>❄️</span><div>Корма${who} на <b>${days}&nbsp;дн.</b><small>${win ? `до весны ${want} дн.${!buy && S.up.feedmill ? ' Докупить можно в кормоцехе' : ''}` : `зима длится ${SEASON_LEN} дн.`}</small></div></div>`;
+  return !buy || !win ? row : row + `<div class="nfeed">${NEIGHBOR_FEED.map(n => `<button class="sk-up${S.coins < n * NEIGHBOR_PRICE ? ' poor' : ''}" onclick="buyNeighborFeed(${n})">+${n} 🌾<small>${n * NEIGHBOR_PRICE}💰</small></button>`).join('')}</div>`;
+}
+const NEIGHBOR_FEED = [10, 30], NEIGHBOR_PRICE = 15;   // 🧓 закупка пшеницы зимой: сколько штук и цена за штуку (втридорога)
+function buyNeighborFeed(n) {
+  const k = n * NEIGHBOR_PRICE; if (S.coins < k) { toast('Не хватает монет'); return; }
+  spend(k, 'seeds'); S.inv.wheat = (S.inv.wheat || 0) + n; toast(`🧓 Тётя Шура привезла ${n} 🌾 — ими можно кормить и кур, и коров`); save(); renderUI(); openFeedMill();
 }
 // 📦 окно склада: сверху — сколько занято и одна кнопка расширения, ниже — плитки того, что есть; нажал на товар — карточка: цена, полка, скупщик
 let skPick = null, skCat = '';
@@ -16942,7 +16953,13 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
-  { v: BUILD, t: 'Силос для корма', items: [
+  { v: BUILD, t: 'Корм на зиму', items: [
+    ['🧓', 'Закупка — в кормоцехе', 'Зимой Тётя Шура продаёт пшеницу прямо в окне кормоцеха. Кнопки видны всю зиму и больше не пропадают.'],
+    ['❄️', 'Честный запас', 'Корм для кур и коров теперь считается отдельно: сразу видно, кому не хватит до весны.'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🌾', 'Можно взять поменьше', 'Кроме 30 🌾 за 450💰 теперь можно купить 10 🌾 за 150💰.'],
+  ] },
+  { v: '2027-01-02.381', t: 'Силос для корма', items: [
     ['🏭', 'Корм лежит в силосе', 'Мешки корма больше не занимают кладовую и склад: они хранятся в силосе кормоцеха. Сколько там мешков — видно в окне кормоцеха.'],
     ['📦', 'Один товар — одно место', 'Теперь всё просто: каждая штука в кладовой и на складе занимает ровно одно место.'],
     ['§', '⚖️ Изменения баланса'],
