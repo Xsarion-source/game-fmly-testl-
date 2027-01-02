@@ -58,7 +58,7 @@
   .sk-l { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 12px; border-radius: 16px; background: #f6ecd6; font-size: 14.5px; line-height: 1.25; } .sk-l > span:first-child { flex: none; font-size: 26px; line-height: 1; } .sk-l > div { flex: 1; min-width: 0; } .sk-l small { display: block; color: #7a6650; font-size: 13px; } .sk-l.ok { background: #e2f0d8; } .sk-l.low { background: #fbe0d2; }
   .sk-h { display: flex; align-items: baseline; gap: 10px; margin: 16px 2px 8px; } .sk-h b { font-size: 18px; font-weight: 900; } .sk-h small { font-size: 13.5px; color: #7a6650; }
   .sk-c { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; } .sk-c::-webkit-scrollbar { display: none; } .sk-c button { flex: 1 0 42px; height: 40px; padding: 0 6px; border: 1.5px solid #ecdcb8; border-radius: 12px; background: #f3e8cf; color: #6b5440; box-shadow: none; font-size: 20px; line-height: 1; } .sk-c button:first-child { font-size: 14px; font-weight: 800; } .sk-c button.on { background: #fff; border-color: #f0c24a; }
-  .sk-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; } .sk-t { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 10px 3px 8px; border-radius: 16px; background: #f6ecd6; text-align: center; cursor: pointer; } .sk-t .rc-e { font-size: 38px; line-height: 1.1; } .sk-t b { margin-top: 3px; font-size: 17px; font-weight: 900; line-height: 1.2; } .sk-t small { max-width: 100%; font-size: 12.5px; line-height: 1.15; color: #7a6650; overflow-wrap: anywhere; } .sk-t.pick { background: #ffe9a8; box-shadow: inset 0 0 0 2px #f0c24a; } .sk-t.bag { cursor: default; } .sk-t > i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 14px; }
+  .sk-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; } .sk-t { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 10px 3px 8px; border-radius: 16px; background: #f6ecd6; text-align: center; cursor: pointer; } .sk-t .rc-e { font-size: 38px; line-height: 1.1; } .sk-t b { margin-top: 3px; font-size: 17px; font-weight: 900; line-height: 1.2; } .sk-t small { max-width: 100%; font-size: 12.5px; line-height: 1.15; color: #7a6650; overflow-wrap: anywhere; } .sk-t.pick { background: #ffe9a8; box-shadow: inset 0 0 0 2px #f0c24a; } .sk-top.silo { margin: 2px 0 12px; } .sk-top.silo .sk-n b { font-size: 22px; } .sk-t > i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 14px; }
   .sk-z { display: flex; flex-wrap: wrap; gap: 6px; } .sk-z span { padding: 4px; font-size: 27px; line-height: 1; opacity: .45; }
   .sk-d { position: sticky; bottom: -2px; z-index: 3; margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1.5px #ecdcb8, 0 -6px 18px rgba(90,60,20,.18); } .sk-d .sk-r > .rc-e { font-size: 42px; line-height: 1; } .sk-d .sk-n b { font-size: 17px; } .sk-fav { flex: none; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #dcc9a2; background: #f3e8cf; color: #6b5440; box-shadow: none; font-size: 14px; font-weight: 800; } .sk-fav.on { background: #ffe9a8; border-color: #f0c24a; }
   .sk-b { display: flex; gap: 7px; margin-top: 7px; } .sk-b button { flex: 1; min-height: 46px; padding: 4px 2px; border: 1.5px solid #dcc9a2; border-radius: 12px; background: #f3e8cf; color: var(--ink); box-shadow: none; font-size: 15px; line-height: 1.2; } .sk-b small { display: block; font-size: 13px; font-weight: 700; } .sk-q { margin-top: 9px; font-size: 13.5px; color: #7a6650; }
@@ -1420,10 +1420,13 @@ const FM = {
   pig: { name: 'Корм для свиней', e: '🐖', in: { carrot: 2, beet: 1 }, out: 1, time: 15, bag: '🛍️' },   // 3 овоща → 1 мешок (без корма свинья съедает 4 овоща)
 };
 const PIG_FOOD = ['carrot', 'beet', 'pumpkin'], FEED_PER_PIG = 4;   // без мешков свиньи едят овощи: сначала морковь, потом свёклу и тыкву
-const FM_CAP = 20, FM_BIN = 60;   // очередь порций на линии и сколько мешков лежит в цеху
+const FM_CAP = 20, SILO = [0, 200, 400, 600];   // очередь порций на линии; 🌾 силос — общий предел мешков корма по уровню кормоцеха (место на складе корм не занимает)
 const FM_CELLS = { x0: 15, y0: 0, x1: 17, y1: 1 }, FM_SPOT = { x: 16, y: 2 };   // здание 2×2 справа от поля, к двери — своя тропинка от дорожки через ферму
 const fmPath = (x, y) => x === 16 && y >= 2 && y <= 7;   // тропинка к кормоцеху (видна, когда он построен)
 const fmBags = a => S.fm?.[a]?.out || 0;   // готовые мешки корма
+const siloUsed = () => Object.keys(FM).reduce((a, k) => a + Math.max(0, Math.floor(fmBags(k))), 0);
+const siloCap = (l = S.up.feedmill) => SILO[Math.min(l || 0, SILO.length - 1)];
+const siloFree = () => Math.max(0, siloCap() - siloUsed());   // накопленное сверх предела не отнимаем — просто не делается новое
 const henFoodOk = () => fmBags('hen') > 0 || feedStock() >= FEED_PER_HEN;
 const cowFoodOk = () => fmBags('cow') > 0 || cowFoodStock() >= feedPerCow();
 const pigFoodStock = () => PIG_FOOD.reduce((n, id) => n + (S.inv[id] || 0), 0);
@@ -1443,7 +1446,7 @@ const UPGRADES = {
   clover: { name: 'Клевер на пастбище', ico: '🔸🍀', desc: l => `Коровы едят меньше: из кормоцеха выходит +${l * 50}% → +${(l + 1) * 50}% мешков корма для коров, а урожая без корма нужно ${feedPerCow()} → ${feedPerCow() - 1} 🌻/🌾`, cost: l => [700, 1400][l], max: 2, need: () => cows() > 0, needText: 'Откроется, когда построишь коровник 🐄' },
   tank:   { name: 'Молочный танк',     ico: '🔸🛢', desc: l => 'Коровник хранит до 120 бутылок молока вместо 40 — молоко не пропадает, даже если долго не забирать', cost: l => [12000][l], max: 1, need: () => S.up.milker >= 1, needText: 'Откроется после доильного аппарата 🥛' },
   butcher: { name: 'Мясная лавка', ico: '🔸🥩', desc: l => l === 0 ? 'Пристройка к коровнику: каждая сытая корова раз в день даёт ещё и 🥩 говядину — для бургеров на кухне. Забирается вместе с молоком' : `Сытая корова даёт ${BEEF_N[l]} → ${BEEF_N[l + 1]} 🥩 в день`, cost: l => [6000, 15000][l], max: 2, need: () => cows() > 0, needText: 'Откроется, когда в коровнике появится корова 🐄' },
-  feedmill: { name: 'Кормоцех', ico: '🔸🏭', desc: l => l === 0 ? 'Домик у загонов: из 🌾 и 🌻 делает мешки корма для кур и коров. С кормом урожая уходит меньше, а без него животные едят урожай, как раньше' : `Быстрее: ${fmPerDay('hen', l)} → ${fmPerDay('hen', l + 1)} порций корма для кур в день`, cost: l => [100, 1500, 5000][l], max: 3, need: () => S.up.coop > 0 || S.up.feedmill > 0, needText: 'Откроется, когда построишь курятник 🐔' },
+  feedmill: { name: 'Кормоцех', ico: '🔸🏭', desc: l => l === 0 ? 'Домик у загонов: из 🌾 и 🌻 делает мешки корма для кур и коров. С кормом урожая уходит меньше, а без него животные едят урожай, как раньше' : `Быстрее: ${fmPerDay('hen', l)} → ${fmPerDay('hen', l + 1)} порций корма для кур в день. Силос: ${siloCap(l)} → ${siloCap(l + 1)} мешков`, cost: l => [100, 1500, 5000][l], max: 3, need: () => S.up.coop > 0 || S.up.feedmill > 0, needText: 'Откроется, когда построишь курятник 🐔' },
   pasture:{ name: 'Большое пастбище',  ico: '🐄🌿', desc: l => `+2 места для коров (сейчас ${3 + 2 * l}). Новых коров покупай в «Коровнике»`, cost: l => [6000, 15000, 30000][l], max: 3, need: () => S.up.barn >= 3, needText: 'Откроется, когда в коровнике будет 3 коровы 🐄' },
   grove: { name: 'Сад и цветы', ico: '🔸🌸', desc: l => ['В саду за домом: ряд вишен 🍒 и 12 цветочных грядок 🌷. Деревья и цветы плодоносят каждый в свой сезон', 'Ряд груш 🍐 и ещё 6 цветочных грядок', 'Ряд персиков 🍑 и ещё 6 цветочных грядок'][l], cost: l => [90000, 100000, 130000][l], max: 3 },
   store: { name: 'Склад', ico: '🔸📦', desc: () => 'Красный амбар за полем вместо тесной кладовой: ' + storeCapAt(S.up.store > 0 ? S.store.lvl : storeBarnLvl()) + ' мест, и его можно расширять дальше. Раз в месяц, в последнее воскресенье, приезжает грузовик 🚚 с заказом — погрузи товар заранее, заплатят дороже обычного', cost: () => 6000, max: 1 },
@@ -2167,7 +2170,7 @@ function save() {
 // копия в браузере уступает облачной. Пока сверка не прошла, в облако НИЧЕГО не пишем.
 const CLOUD = { db: null, uid: null, ready: false, dirty: false, busy: false, state: 'wait', cache: {} };
 const APP_URL = 'https://xsarion-source.github.io/game-fmly-testl-/';   // игра как отдельный сайт / приложение на экране «Домой»
-const BUILD = '2026-12-31.380';   // версия игры: приложение сверяет её с сайтом и обновляется само
+const BUILD = '2027-01-02.381';   // версия игры: приложение сверяет её с сайтом и обновляется само
 const EMBED = (() => { try { return window.top !== window; } catch { return true; } })();   // внутри claude.ai — встроенное окно
 if (!EMBED) try { navigator.storage?.persist?.(); } catch {}   // отдельный сайт / приложение: просим не стирать
 const progress = o => o ? (o.day || 0) * 1e7 + (o.life?.earned || 0) : -1;
@@ -2778,27 +2781,25 @@ const STORE = {
   cost: l => [0, 200, 600, 0, 2500, 4000, 6500, 10000, 15000, 22000, 32000][l],   // цена расширения до уровня l (амбар — цена улучшения store)
   barn: 3,
   buy: .15,                                          // 🧺 скупщик: берёт что угодно оптом по 15 % цены
-  vol: { pumpkin: 2, chick: 0, goldegg: 0, flour: .5, sugar: .5 },   // мука и сахар — зимний запас, лежат плотно
-  bag: .5,                                            // мешок корма — полместа         // мест на штуку (по умолчанию 1); особые находки места не занимают
   warn: .85,                                         // с какой заполненности подсказывать «пора продать»
 };
 S.store ??= { lvl: 0 };
 const storeOn = () => !!FEAT.store;
 const storeName = () => S.up.store > 0 ? 'Склад' : 'Кладовая';
-const storeVol = id => GOODS[id]?.sp ? 0 : STORE.vol[id] ?? 1;
+const buyerTakes = id => !GOODS[id]?.sp && id !== 'goldegg' && id !== 'chick';   // особые находки, золотые яйца и цыплят скупщику не предлагаем
 const storeCapAt = l => STORE.cap[Math.min(l, STORE.cap.length - 1)];
 const storeCap = () => storeOn() ? storeCapAt(S.store.lvl) : Infinity;
 // 🧊 холодильник внутри склада (строка — в окне склада): молочное, мясо и готовые блюда кладутся в него и не занимают мест склада (лишнее сверх холодильника — на склад)
 const FRIDGE = { cap: [0, 150, 300, 500] };
 const COLD = new Set(['milk', 'cheese', 'sour', 'butter', 'icecream', 'shake', 'cherryyog', 'peachmousse', 'beef', 'bacon', 'omelet', 'salad', 'soup', 'stew', 'borsch', 'sandwich', 'burger', 'cheeseburger', 'baconburger', 'steak', 'breakfast', 'puree', 'fries', 'draniki', 'combo']);
 const fridgeCap = () => FRIDGE.cap[S.up.fridge || 0] || 0;
-const coldUsed = () => Object.entries(S.inv).reduce((a, [id, n]) => a + (COLD.has(id) ? Math.max(0, n || 0) * storeVol(id) : 0), 0);
-const storeBags = () => Object.keys(FM).reduce((a, k) => a + Math.max(0, Math.floor(fmBags(k))), 0);   // мешки корма тоже лежат на складе, по месту на мешок
-const storeUsed = () => Math.ceil(Object.entries(S.inv).reduce((a, [id, n]) => a + Math.max(0, n || 0) * storeVol(id), 0) - Math.min(coldUsed(), fridgeCap()) + storeBags() * STORE.bag - 1e-9);
+const coldUsed = () => Object.entries(S.inv).reduce((a, [id, n]) => a + (COLD.has(id) ? Math.max(0, n || 0) : 0), 0);
+// каждая штука — одно место, без исключений; мешки корма — в силосе кормоцеха (siloUsed), не здесь
+const storeUsed = () => Math.ceil(Object.entries(S.inv).reduce((a, [id, n]) => a + Math.max(0, n || 0), 0) - Math.min(coldUsed(), fridgeCap()) - 1e-9);
 const storeFree = () => Math.max(0, storeCap() - storeUsed());
 const storeFill = () => storeOn() ? Math.min(1, storeUsed() / storeCap()) : 0;   // 0…1 — для индикатора в шапке
 const storeWarn = () => storeFill() >= STORE.warn;
-const storeFit = (id, n = 1) => { const v = storeVol(id); return v ? Math.max(0, Math.min(n, Math.floor(storeFree() / v))) : n; };
+const storeFit = (id, n = 1) => Math.min(n, storeFree());
 const fits = (id, n = 1) => storeFit(id, n) >= n;
 const bakeFits = () => Object.entries(S.bake.out).some(([g, k]) => k && fits(g));
 const storeMaxed = () => S.store.lvl >= STORE.cap.length - 1;
@@ -2823,7 +2824,7 @@ function storeFullNote(id) {
 }
 // v2: предел с первого дня. Прежние уровни сдвинулись на один (мест столько же); фермам, где предела ещё не было, — место под то, что уже накоплено.
 // Лишнее никогда не отнимаем: сверх предела просто не помещается новое
-function storeMigrate() {   // в самом конце загрузки: нужны мешки корма и холодильник
+function storeMigrate() {   // в самом конце загрузки: нужен холодильник
   if (S.store.v === 2) return;
   if (S.store.open) S.store.lvl++;
   else { S.store.lvl = 0; while (!storeMaxed() && (STORE.need[S.store.lvl + 1] <= farmLevel() || (S.store.lvl < STORE.barn - 1 && storeUsed() > storeCap() * STORE.warn))) S.store.lvl++; }
@@ -2902,7 +2903,7 @@ function truckMake() {
     got[id] = 0; pay[id] = Math.round(p * T.mul);
   }
   if (storeOn()) {   // весь заказ должен помещаться в склад с запасом — его копят там до погрузки
-    const vol = ids.reduce((a, id) => a + items[id] * storeVol(id), 0), lim = storeCap() * TRUCK.room;
+    const vol = ids.reduce((a, id) => a + items[id], 0), lim = storeCap() * TRUCK.room;
     if (vol > lim) for (const id of ids) { const step = GOODS[id].price < 40 ? 5 : 1; items[id] = Math.max(step, Math.floor(items[id] * lim / vol / step) * step); }
   }
   return { si, tier: T.id, items, got, pay, due, made: S.day };
@@ -4065,7 +4066,7 @@ function updateProd(dt) {
       if (!s2.q) s2.t = 0; else if (s2.out < Math.max(20, prodCap(k))) { s2.t += dt * prodSpeed(k) * wxMill(); while (s2.t >= SUGAR.time && s2.q > 0) { s2.t -= SUGAR.time; s2.q--; s2.out++; } } }
     if (k === 'mill' && st.o) { const o = st.o;   // пресс: скорость как у привода мельницы, ветер не помогает
       if (!o.q) o.t = 0; else if (o.out < Math.max(20, prodCap(k))) { o.t += dt * prodSpeed(k); while (o.t >= OIL.time && o.q > 0) { o.t -= OIL.time; o.q--; o.out++;
-        if (S.up.feedmill && S.up.barn) { o.cake = (o.cake || 0) + 1; if (o.cake >= OIL_CAKE) { o.cake -= OIL_CAKE; S.fm.cow.out++; } } } } }   // жмых — в мешки корма для коров
+        if (S.up.feedmill && S.up.barn) { o.cake = (o.cake || 0) + 1; if (o.cake >= OIL_CAKE && siloFree() > 0) { o.cake -= OIL_CAKE; S.fm.cow.out++; } } } } }   // жмых — в мешки корма для коров
     if (k === 'mill' && st.u) { const o = st.u;   // трюфельное масло: одна закладка — 4 бутылки
       if (!o.q) o.t = 0; else if (o.out < Math.max(20, prodCap(k) * TOIL.k)) { o.t += dt * prodSpeed(k); while (o.t >= TOIL.time && o.q > 0) { o.t -= TOIL.time; o.q--; o.out += TOIL.k; } } }
     if (!st.q) { st.t = 0; continue; }
@@ -4369,15 +4370,16 @@ function updateFeedMill(dt) {
   for (const a in FM) {
     const st = S.fm[a], T = FM[a].time;
     if (!st.q) { st.t = 0; continue; }
-    const room = () => storeOn() ? Math.floor(storeFree() / STORE.bag) : FM_BIN - st.out;   // со складом мешки идут туда (предел — склад), до склада — не больше FM_BIN в цеху
-    if (room() < 1) continue;   // некуда класть — ждёт
+    if (siloFree() < 1) continue;   // силос полон — засыпанное ждёт
     st.t += dt * S.up.feedmill;
-    while (st.t >= T && st.q > 0 && room() >= 1) { st.t -= T; st.q--; st.acc = (st.acc || 0) + fmYield(a); const k = Math.min(Math.floor(st.acc), room()); st.acc -= k; st.out += k; }
+    while (st.t >= T && st.q > 0 && siloFree() >= 1) { st.t -= T; st.q--; st.acc = (st.acc || 0) + fmYield(a); const k = Math.min(Math.floor(st.acc), siloFree()); st.acc -= k; st.out += k; }
   }
 }
 function openFeedMill() {
   prodOpen = 'feedmill';
-  let h = `<h2>🏭 Кормоцех</h2><div class="fpinfo">Засыпай ${S.up.sty ? '🌾, 🌻, 🥕 и 🫜' : '🌾 и 🌻'} со склада — цех делает мешки корма. Ночью ${S.up.sty ? 'курам, коровам и свиньям' : 'курам и коровам'} нужно по 1 мешку на день, и урожая так уходит меньше. Кончились мешки — животные едят урожай, как раньше.</div>${prodTabs('feedmill')}`;
+  let h = `<h2>🏭 Кормоцех</h2><div class="fpinfo">Засыпай ${S.up.sty ? '🌾, 🌻, 🥕 и 🫜' : '🌾 и 🌻'} со склада — цех делает мешки корма. Они лежат в силосе и место на складе не занимают. Ночью ${S.up.sty ? 'курам, коровам и свиньям' : 'курам и коровам'} нужно по 1 мешку на день, и урожая так уходит меньше. Кончились мешки — животные едят урожай, как раньше.</div>${prodTabs('feedmill')}`;
+  const su = siloUsed(), sc = siloCap(), full = su >= sc;
+  h += `<div class="sk-top silo${full ? ' full' : ''}"><div class="sk-n">В силосе <b>${fmtN(su)}</b> из ${fmtN(sc)} мешков</div><div class="sk-bar" style="--w:${Math.min(100, su / sc * 100).toFixed(1)}%;--c:${full ? '#a84a35' : su >= sc * STORE.warn ? '#f4a92b' : '#4f9f3f'}"></div>${full ? '<div class="sk-w">Силос полон — цех подождёт, пока животные съедят лишнее</div>' : ''}</div>`;
   for (const a in FM) { if (!fmOn(a)) continue;
     const F = FM[a], st = S.fm[a], n = fmAnimals(a), ld = st.q < FM_CAP && fmHave(a) > 0;
     h += `<h3 class="bk-h">${F.e} ${F.name}</h3>
@@ -4391,7 +4393,7 @@ function openFeedMill() {
   const helped = S.helpers.some(c => c.feed && (c.stations.includes('coop') || c.stations.includes('barn') || c.stations.includes('pigs')));
   if (helped) h += `<div class="phelp">👷 Пополняет помощник</div>`;
   const U = UPGRADES.feedmill, l = S.up.feedmill;
-  h += upList(['feedmill'], upRow('feedmill', 'Привод', `${fmPerDay('hen')} порций в день`, l >= U.max ? 'максимум' : `${fmPerDay('hen', l + 1)} порций в день`));
+  h += upList(['feedmill'], upRow('feedmill', 'Привод', `${fmPerDay('hen')} порций в день`, l >= U.max ? 'максимум' : `${fmPerDay('hen', l + 1)} порций в день, силос на ${siloCap(l + 1)} мешков`));
   $('sheet').dataset.view = 'feedmill'; $('sheet').innerHTML = h; $('overlay').classList.add('show');
 }
 setInterval(() => {   // окно кормоцеха открыто — полоски живые
@@ -15004,8 +15006,6 @@ const STORE_GROUPS = [
   ['🌸 Сезонное', () => Object.keys(GOODS).filter(seasonal)],
   ['🌟 Находки', () => Object.keys(GOODS).filter(g => GOODS[g].sp)],
 ];
-// мешки корма лежат на складе вместе с товарами (живут в S.fm, не в S.inv)
-const storeBagTiles = () => !S.up.feedmill ? '' : Object.keys(FM).filter(a => fmBags(a) >= 1).map(a => `<div class="sk-t bag"><span class="rc-e">${FM[a].bag}</span><b>${fmtN(Math.floor(fmBags(a)))}</b><small>${FM[a].name}</small></div>`).join('');
 const goodLock = g => { if ((EXO.includes(g) || EXO_REC.includes(g)) && !S.up.station) return `⭐${UP_LVL.station}`; if ((SPC.includes(g) || SPC_REC.includes(g)) && !spcOn()) return `⭐${SPC_LVL}`; if (EXO.includes(g)) return '';
   if (CROP[g]?.fl || ['cherry', 'pear', 'peach'].includes(g)) return S.up.grove ? '' : `⭐${UP_LVL.grove}`;
   const c = CROP[g]; if (c) return S.unlocked.includes(g) ? '' : `⭐${c.lvl}`;
@@ -15058,14 +15058,14 @@ function skTab(c) { skCat = c; skPick = null; openStore(); }
 function skCard() {   // карточка выбранного товара — прилипает к низу окна
   const g = skPick, G = GOODS[g], n = Math.floor(S.inv[g] || 0), on = (S.shelfFav || []).includes(g), half = Math.ceil(n / 2);
   const opts = [...new Set([10, half, n])].filter(k => k > 0 && k <= n).sort((a, b) => a - b);
-  let h = `<div class="sk-d"><div class="sk-r"><span class="rc-e">${G.e}</span><div class="sk-n"><b>${G.name}</b><br>${G.sp ? 'Особая находка' : `в лавке по ${fmtN(sellPrice(g))}💰`}${storeVol(g) > 1 ? ` · занимает ${storeVol(g)} места` : ''}</div>${G.sp ? '' : `<button class="sk-fav${on ? ' on' : ''}" onclick="toggleFav('${g}')">⭐ ${on ? 'На полке' : 'На полку'}</button>`}</div>`;
-  if (n && storeVol(g)) h += `<div class="sk-q">Скупщик заберёт сразу, но дёшево</div><div class="sk-b">${opts.map(k => `<button onclick="stwSell('${g}',${k})">${k === n ? 'Все' : k === half ? 'Половину' : k}<small>+${fmtN(buyerPay(g, k))}💰</small></button>`).join('')}</div>`;
+  let h = `<div class="sk-d"><div class="sk-r"><span class="rc-e">${G.e}</span><div class="sk-n"><b>${G.name}</b><br>${G.sp ? 'Особая находка' : `в лавке по ${fmtN(sellPrice(g))}💰`}</div>${G.sp ? '' : `<button class="sk-fav${on ? ' on' : ''}" onclick="toggleFav('${g}')">⭐ ${on ? 'На полке' : 'На полку'}</button>`}</div>`;
+  if (n && buyerTakes(g)) h += `<div class="sk-q">Скупщик заберёт сразу, но дёшево</div><div class="sk-b">${opts.map(k => `<button onclick="stwSell('${g}',${k})">${k === n ? 'Все' : k === half ? 'Половину' : k}<small>+${fmtN(buyerPay(g, k))}💰</small></button>`).join('')}</div>`;
   return h + '</div>';
 }
 function stwSell(g, k) {
   const n = Math.min(k, S.inv[g] || 0); if (!n) return;
   const pay = buyerSell(g, n);
-  toast(`🧺 Скупщик забрал ${fmtN(n)} ${GOODS[g].e}${pay ? ` · +${fmtN(pay)}💰` : ' даром'} · освободилось ${fmtN(n * storeVol(g))} мест`);
+  toast(`🧺 Скупщик забрал ${fmtN(n)} ${GOODS[g].e}${pay ? ` · +${fmtN(pay)}💰` : ' даром'} · освободилось ${fmtN(n)} мест`);
   if (!S.inv[g]) skPick = null;
   shelfSig = ''; save(); renderUI(); openStore();
 }
@@ -15083,13 +15083,13 @@ function openStore() {
   if (storeOn()) h += storeCapBlock();
   h += winterStockBlock();
   if (truckOn() && S.truck.c) h += truckStrip();
-  const bags = storeBagTiles(), seen = new Set();
-  const cats = STORE_GROUPS.map(([t, ids]) => ({ e: t.split(' ')[0], t: t.replace(/^\S+\s/, ''), ids: ids().filter(g => GOODS[g] && !seen.has(g) && seen.add(g)) })).map(c => ({ ...c, has: c.ids.filter(g => S.inv[g] >= 1) })).filter(c => c.has.length || (c.t === 'Животные' && bags));
+  const seen = new Set();
+  const cats = STORE_GROUPS.map(([t, ids]) => ({ e: t.split(' ')[0], t: t.replace(/^\S+\s/, ''), ids: ids().filter(g => GOODS[g] && !seen.has(g) && seen.add(g)) })).map(c => ({ ...c, has: c.ids.filter(g => S.inv[g] >= 1) })).filter(c => c.has.length);
   if (skCat && !cats.some(c => c.t === skCat)) skCat = '';
   const show = cats.filter(c => !skCat || c.t === skCat), out = [...seen].filter(g => !(S.inv[g] >= 1) && !GOODS[g].sp && !goodLock(g) && (!seasonal(g) || GOODS[g].season === season().id));
   h += `<div class="sk-h"><b>${skCat || 'Товары'}</b>${cats.length ? '<small>нажми на товар, чтобы продать</small>' : ''}</div>`;
   if (cats.length > 2) h += `<div class="sk-c"><button class="${skCat ? '' : 'on'}" onclick="skTab('')">Все</button>${cats.map(c => `<button class="${skCat === c.t ? 'on' : ''}" aria-label="${c.t}" onclick="skTab('${c.t}')">${c.e}</button>`).join('')}</div>`;
-  h += cats.length ? `<div class="sk-g">${show.map(c => c.has.map(g => `<div class="sk-t${skPick === g ? ' pick' : ''}" onclick="skTap('${g}')">${F.includes(g) ? '<i>⭐</i>' : ''}<span class="rc-e">${GOODS[g].e}</span><b>${fmtN(Math.floor(S.inv[g]))}</b><small>${GOODS[g].name}</small></div>`).join('') + (c.t === 'Животные' ? bags : '')).join('')}</div>` : '<div class="ecard enone">Пока пусто</div>';
+  h += cats.length ? `<div class="sk-g">${show.map(c => c.has.map(g => `<div class="sk-t${skPick === g ? ' pick' : ''}" onclick="skTap('${g}')">${F.includes(g) ? '<i>⭐</i>' : ''}<span class="rc-e">${GOODS[g].e}</span><b>${fmtN(Math.floor(S.inv[g]))}</b><small>${GOODS[g].name}</small></div>`).join('')).join('')}</div>` : '<div class="ecard enone">Пока пусто</div>';
   if (!skCat && out.length) h += `<div class="sk-h"><b>Закончились</b></div><div class="sk-z">${out.map(g => `<span onclick="skTap('${g}')">${GOODS[g].e}</span>`).join('')}</div>`;
   if (skPick) h += skCard();
   $('sheet').dataset.view = 'store'; const top = keep ? $('sheet').scrollTop : 0; $('sheet').innerHTML = h; $('overlay').classList.add('show'); decorateSheet(); $('sheet').scrollTop = top;
@@ -16898,7 +16898,14 @@ if (S.toSpawn === 0 && !S.night) startDay(); else { sceneBack(); renderUI(); }
 if (!S.night) S.toSpawn = Math.max(S.toSpawn, visitorsPerDay());   // старые сохранения получают новый поток покупателей сразу
 // ✨ Что нового: после обновления вместо итогов ночи — список новинок, которых игрок ещё не видел
 const WHATSNEW = [   // новое — сверху; v — версия, с которой это появилось
-  { v: BUILD, t: 'Первые гости приходят по одному', items: [
+  { v: BUILD, t: 'Силос для корма', items: [
+    ['🏭', 'Корм лежит в силосе', 'Мешки корма больше не занимают кладовую и склад: они хранятся в силосе кормоцеха. Сколько там мешков — видно в окне кормоцеха.'],
+    ['📦', 'Один товар — одно место', 'Теперь всё просто: каждая штука в кладовой и на складе занимает ровно одно место.'],
+    ['§', '⚖️ Изменения баланса'],
+    ['🌾', 'Место в силосе', 'Силос вмещает 200 мешков, а с улучшением кормоцеха — 400 и 600. Если он полон, цех подождёт. Всё, что уже накоплено, останется у тебя.'],
+    ['🎃', 'Мука, сахар и тыква', 'Мука и сахар раньше занимали половину места, а тыква — два. Теперь всё по одному. Золотые яйца, цыплята и особые находки тоже занимают по одному месту.'],
+  ] },
+  { v: '2026-12-31.380', t: 'Первые гости приходят по одному', items: [
     ['🧍', 'Без толпы в первый день', 'Гости больше не появляются пачкой из одного покупателя — задание «обслужи троих» теперь можно спокойно выполнить самому.'],
     ['👵', 'Про очередь — когда она есть', 'Бабушка расскажет о терпении гостей, когда у лавки на самом деле соберутся двое.'],
   ] },
